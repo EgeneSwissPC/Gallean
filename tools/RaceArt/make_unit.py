@@ -117,7 +117,16 @@ def main():
 
     for stage in STAGES[first:last + 1]:
         print(f"== {stage}", flush=True)
-        if stage == "concept":
+        if stage == "concept" and run.box:
+            # the user's rule: local concepts use compressed FLUX on the CPU (about 9 min per 832x1216 image)
+            os.makedirs(f"{work}/concepts", exist_ok=True)
+            run.local(f"{HERE}/gen_cpu.sh", f"{work}/concepts", spec.get("seed", 1), 832, 1216, spec["prompt"],
+                      spec.get("concepts", 4))
+            if not opt("--pick"):
+                print(f"choose a concept in {work}/concepts, then rerun with --from model --pick N "
+                      "(the model stage needs the GPU box)")
+                return
+        elif stage == "concept":
             run.remote(f"mkdir -p {rw}/concepts && cd {W} && python3 gen.py {rw}/concepts {spec.get('seed', 1)} 832 1216 "
                        f"{shlex.quote(spec['prompt'])} 4", gpu_only=True)
             os.makedirs(f"{work}/concepts", exist_ok=True)
