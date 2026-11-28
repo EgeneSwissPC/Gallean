@@ -20,6 +20,9 @@ unit.json = add_unit.py's settings plus:
   "prompt": "...", "seed": 11,                              FLUX prompt (never name the game: it paints a logo)
   "template_unit": "g000uu5028",                            original unit whose pictures give the layout
   "weapon": {"weapon_radius": 0.035}                        optional rig_fix tuning, merged into the bone map
+Without a GPU box: LOCAL_BOX=<dir> runs the Blender stages (rigfix, render) on this machine's CPU in the
+gallean-deb12:test container with <dir> as /workspace (Blender from ~/.hermes/tools/blender-*); the AI stages
+(concept, model, rig) need the GPU box, so their outputs must already be in <dir>/units/<pack>/.
 The GPU box: env VAST_SSH="-p <port> root@<host>" (the proxy line works when the direct port is down),
 key ~/.ssh/vastai_ed25519, box set up with tools/RaceArt/gpu/setup*.sh, scripts copied to /workspace.
 Local needs: ffmpeg (FFMPEG env or the Hermes copy), a Python with Pillow (PILLOW_PYTHON env).
@@ -52,6 +55,11 @@ class Run:
     def __init__(self, dry):
         self.dry = dry
         self.ssh = shlex.split(os.environ.get("VAST_SSH", ""))
+        self.box = os.path.expanduser(os.environ.get("LOCAL_BOX", "")) or None
+        self.blender = find("~/.hermes/tools/blender-*-linux-x64")
+
+    def mapped(self, path):
+        return path.replace(W, self.box, 1) if self.box and path.startswith(W) else path
 
     def local(self, *cmd, ok=(0,)):
         print("  $", " ".join(shlex.quote(str(c)) for c in cmd), flush=True)
@@ -68,15 +76,26 @@ class Run:
         port = self.ssh[self.ssh.index("-p") + 1] if "-p" in self.ssh else "22"
         return port, self.ssh[-1]
 
-    def remote(self, command):
+    def remote(self, command, gpu_only=False):
+        if self.box:
+            if gpu_only:
+                sys.exit("this stage needs the GPU box (AI models); put its outputs into LOCAL_BOX or set VAST_SSH")
+            return self.local("docker", "run", "--rm", "-v", f"{self.box}:{W}", "-v", f"{self.blender}:/blender:ro",
+                              "gallean-deb12:test", "bash", "-c", f"ln -sf /blender/blender /usr/local/bin/blender; {command}")
         port, host = self._target()
         return self.local("ssh", "-i", KEY, "-o", "BatchMode=yes", "-o", "ConnectTimeout=20", "-p", port, host, command)
 
     def push(self, src, dst):
+        if self.box:
+            os.makedirs(os.path.dirname(self.mapped(dst)), exist_ok=True)
+            return self.local("cp", src, self.mapped(dst))
         port, host = self._target()
         return self.local("scp", "-q", "-i", KEY, "-P", port, src, f"{host}:{dst}")
 
     def pull(self, src, dst, recursive=False):
+        if self.box:
+            hits = glob.glob(self.mapped(src)) or [self.mapped(src)]
+            return self.local("cp", *(["-r"] if recursive else []), *hits, dst)
         port, host = self._target()
         return self.local("scp", "-q", *(["-r"] if recursive else []), "-i", KEY, "-P", port, f"{host}:{src}", dst)
 
@@ -100,7 +119,7 @@ def main():
         print(f"== {stage}", flush=True)
         if stage == "concept":
             run.remote(f"mkdir -p {rw}/concepts && cd {W} && python3 gen.py {rw}/concepts {spec.get('seed', 1)} 832 1216 "
-                       f"{shlex.quote(spec['prompt'])} 4")
+                       f"{shlex.quote(spec['prompt'])} 4", gpu_only=True)
             os.makedirs(f"{work}/concepts", exist_ok=True)
             run.pull(f"{rw}/concepts/*.png", f"{work}/concepts/")
             if not opt("--pick"):
@@ -109,13 +128,14 @@ def main():
         elif stage == "model":
             pick = int(opt("--pick", "1"))
             run.remote(f"cd {rw}/concepts && ln -sf \"$(ls *.png | sed -n {pick}p)\" ../concept.png && "
-                       f"cd {W}/Hunyuan3D-2.1 && HY3DGEN_MODELS={W}/hf /venv/h3d/bin/python to3d.py {rw}/concept.png {rw}/model")
+                       f"cd {W}/Hunyuan3D-2.1 && HY3DGEN_MODELS={W}/hf /venv/h3d/bin/python to3d.py {rw}/concept.png {rw}/model", gpu_only=True)
             run.pull(f"{rw}/model/cutout.png", f"{work}/cutout.png")
         elif stage == "rig":
-            run.remote(f"cd {W}/UniRig && . /venv/unirig/bin/activate && M={rw}/model && "
-                       "bash launch/inference/generate_skeleton.sh --input $M/textured.obj --output $M/skel.fbx && "
+            if not (run.box and os.path.exists(run.mapped(f"{rw}/model/rigged.glb"))):
+                run.remote(f"cd {W}/UniRig && . /venv/unirig/bin/activate && M={rw}/model && "
+                           "bash launch/inference/generate_skeleton.sh --input $M/textured.obj --output $M/skel.fbx && "
                        "bash launch/inference/generate_skin.sh --input $M/skel.fbx --output $M/skin.fbx && "
-                       "bash launch/inference/merge.sh --source $M/skin.fbx --target $M/textured.obj --output $M/rigged.glb")
+                       "bash launch/inference/merge.sh --source $M/skin.fbx --target $M/textured.obj --output $M/rigged.glb", gpu_only=True)
             run.pull(f"{rw}/model/rigged.glb", f"{work}/rigged.glb")
             print("  $ bonemap.py", f"{work}/rigged.glb", ">", f"{work}/bones.json")
             if not run.dry:
@@ -135,6 +155,13 @@ def main():
                        f"{rw}/bones2.json 2>&1 | grep -E '^rendered|rror'")
             run.local("rm", "-rf", f"{work}/frames")
             run.pull(f"{rw}/frames", f"{work}/frames", recursive=True)
+            # animate.py renders mirrored (the setup checked in the game) and leaves the flip to us
+            if not run.dry and json.load(open(f"{work}/frames/frames.json")).get("mirror"):
+                pngs = glob.glob(f"{work}/frames/*/*/*.png")
+                print(f"  # flipping {len(pngs)} frames horizontally")
+                flip = (f'{shlex.quote(FFMPEG)} -y -loglevel error -i "$0" -vf hflip "$0.flip.png" && mv "$0.flip.png" "$0"')
+                subprocess.run(["xargs", "-0", "-P", str(os.cpu_count() or 4), "-n", "1", "sh", "-c", flip],
+                               input="\0".join(pngs).encode(), check=True)
         elif stage == "check":
             code = run.local(PILLOW, "-I", f"{HERE}/check_frames.py", f"{work}/frames", ok=(0, 1))
             if code and "--accept" not in args:

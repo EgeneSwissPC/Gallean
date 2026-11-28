@@ -23,7 +23,12 @@ glb, out, bone_map = args[0], args[1], json.load(open(args[2]))
 CANVAS_W, CANVAS_H, FOOT_FROM_BOTTOM = 340, 280, 30   # logical px
 PIXEL_SCALE = 2
 UNIT_HEIGHT_PX = 150                                     # logical px for the whole figure
-SIDES = {"attacker": -35, "defender": 145}               # camera azimuth from the unit front; checked in game: thrusts must point at the enemy (attacker screen-right, defender screen-left)
+SIDES = {"attacker": 35, "defender": 215}                # camera azimuth from the model's -Y
+# MIRROR (default on): frames are flipped horizontally after rendering (make_unit.py does it), which is the
+# setup checked in the real game: thrusts point at the enemy (attacker screen-right, defender screen-left).
+# Lights are mirrored here so that after the flip the key light comes from the upper left.
+MIRROR = os.environ.get("MIRROR", "1") == "1"
+LIGHT_SIGN = -1 if MIRROR else 1
 ELEVATION = 28
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -185,7 +190,22 @@ def get(key):
     return pb[value[int(idx)] if idx else value]
 
 
-X, Z = (1, 0, 0), (0, 0, 1)   # +X rotation leans forward (up -> -Y); -X raises a hanging arm forward
+# The model's real facing: generated meshes come out turned (the concept is a three-quarter view), so take
+# the direction the feet point (foot bone head -> tail) instead of assuming -Y. YAW rotates -Y onto it;
+# motion directions and camera azimuths are relative to it.
+feet = [arm.matrix_world @ (pb[bone_map[leg][2]].bone.tail_local - pb[bone_map[leg][2]].bone.head_local)
+        for leg in ("leg_l", "leg_r")]
+fwd = sum((Vector((f.x, f.y, 0)).normalized() for f in feet), Vector())
+YAW = math.atan2(fwd.x, -fwd.y) if fwd.length > 1e-6 else 0.0
+# Off by default: the foot bones of UniRig rigs don't point reliably forward (tested on the Tide Warden:
+# the corrected camera showed his front from both sides). AUTO_YAW=1 to try it, YAW=<deg> to set it.
+if not os.environ.get("AUTO_YAW"):
+    YAW = 0.0
+if os.environ.get("YAW") is not None:
+    YAW = math.radians(float(os.environ["YAW"]))
+FACE = Matrix.Rotation(YAW, 3, "Z")
+print("facing yaw", round(math.degrees(YAW), 1))
+X, Z = tuple(FACE @ Vector((1, 0, 0))), (0, 0, 1)   # +X rotation leans forward; -X raises a hanging arm forward
 
 
 def ease(t):
@@ -237,7 +257,7 @@ for leg in ("leg_l", "leg_r"):
     scene_coll.objects.link(target)
     scene_coll.objects.link(pole)
     target.location = ankle
-    pole.location = knee + Vector((0, -0.6, 0))
+    pole.location = knee + FACE @ Vector((0, -0.6, 0))
     con = shin.constraints.new("IK")
     con.target, con.pole_target, con.chain_count = target, pole, 2
     # pick the pole angle that leaves the rest pose unchanged
@@ -262,11 +282,12 @@ def pose(fn, t):
         b = get(key)
         b.rotation_quaternion = world_rot(b, axis, deg) @ b.rotation_quaternion
     hips = get("hips")
-    hips.location = world_loc(hips, offset)
+    hips.location = world_loc(hips, FACE @ Vector(offset))
     for leg, (target, ankle, pole, pole_rest) in ik.items():
         d = Vector(feet.get(leg, (0, 0, 0)))
+        d = FACE @ d
         target.location = ankle + d
-        pole.location = pole_rest + Vector((0, d.y, 0))
+        pole.location = pole_rest + Vector((d.x, d.y, 0))
 
 
 scene = bpy.context.scene
@@ -278,7 +299,7 @@ prefs.get_devices()
 for d in prefs.devices:
     d.use = d.type != "CPU"
 print("devices", [(d.name, d.type, d.use) for d in prefs.devices])
-scene.cycles.samples = 32
+scene.cycles.samples = int(os.environ.get("CYCLES_SAMPLES", 32))
 scene.cycles.use_denoising = True
 scene.render.resolution_x, scene.render.resolution_y = CANVAS_W * PIXEL_SCALE, CANVAS_H * PIXEL_SCALE
 scene.render.film_transparent = True
@@ -334,14 +355,14 @@ def render(path, shadow):
 
 
 for side, azimuth in SIDES.items():
-    a, e = math.radians(azimuth), math.radians(ELEVATION)
+    a, e = math.radians(azimuth) + YAW, math.radians(ELEVATION)
     direction = Vector((math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e)))
     cam.location = foot + direction * 20
     cam.rotation_euler = (-direction).to_track_quat("-Z", "Y").to_euler()
     # light from the screen's upper left in both views, so the shadow falls to the lower right
-    key.rotation_euler = (math.radians(45), 0, a - math.radians(50))
-    fill.rotation_euler = (math.radians(60), 0, a + math.radians(70))
-    shadow_sun.rotation_euler = (math.radians(SHADOW_TILT), 0, a + math.radians(SHADOW_TURN))
+    key.rotation_euler = (math.radians(45), 0, a - LIGHT_SIGN * math.radians(50))
+    fill.rotation_euler = (math.radians(60), 0, a + LIGHT_SIGN * math.radians(70))
+    shadow_sun.rotation_euler = (math.radians(SHADOW_TILT), 0, a + LIGHT_SIGN * math.radians(SHADOW_TURN))
     for name, (count, fn) in ANIMS.items():
         if os.environ.get("ONLY") and name != os.environ["ONLY"]:
             continue
@@ -361,5 +382,5 @@ for side, azimuth in SIDES.items():
         print("rendered", side, name, count, flush=True)
 
 json.dump({"canvas": [CANVAS_W, CANVAS_H], "foot_from_bottom": FOOT_FROM_BOTTOM, "pixel_scale": PIXEL_SCALE,
-           "anims": {n: c for n, (c, _) in ANIMS.items()}, "trigger": TRIGGER, "shadow": True},
+           "anims": {n: c for n, (c, _) in ANIMS.items()}, "trigger": TRIGGER, "shadow": True, "mirror": MIRROR},
           open(f"{out}/frames.json", "w"), indent=1)

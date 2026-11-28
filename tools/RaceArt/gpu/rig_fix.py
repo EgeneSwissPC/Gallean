@@ -82,6 +82,7 @@ z = low.z
 track_r = bone_map.get("weapon_track_radius", 0.05)
 taken = set()
 steps = 0
+track = []          # (centre, z, spread) of every slice, to extrapolate the shaft below the last one
 while True:
     sl = [(v, p) for v, p in verts_w if z - 0.02 < p.z <= z and (Vector((p.x, p.y)) - c).length < track_r]
     if len(sl) < 3:
@@ -91,6 +92,7 @@ while True:
     if spread > track_r * 0.9:
         break
     taken.update(v.index for v, _ in sl)
+    track.append((m, z, spread))
     c, z, steps = m, z - 0.02, steps + 1
 print("lower shaft tracked", steps, "slices down to z", round(z, 2))
 # The butt of the shaft touches the ground next to a foot, so the slice widens there and tracking stops
@@ -108,13 +110,44 @@ def is_foot(v):
     return sum(g.weight for g in data.groups if g.group in foot_groups) > 0.5
 
 
-butt = [v.index for v, p in verts_w if p.z <= z + 0.03 and not is_foot(v)
-        and (Vector((p.x, p.y)) - c).length < bone_map.get("weapon_butt_radius", 0.06)]
+# The shaft's own radius (median slice spread) and direction (last slices), extrapolated to the ground:
+# only vertices that close to the shaft's line belong to it; a foot next to the butt is farther out.
+spreads = sorted(t[2] for t in track) or [bone_map.get("weapon_radius", 0.035)]
+butt_core = spreads[len(spreads) // 2] * 1.25
+if len(track) >= 4:
+    (c0, z0, _), (c1, z1, _) = track[-4], track[-1]
+    slope = (c1 - c0) / (z1 - z0) if z1 != z0 else Vector((0, 0))
+else:
+    slope = Vector((0, 0))
+
+
+def shaft_centre(pz):
+    return c + slope * (pz - z)
+
+
+# only a short extension below the last clean slice: further down, a claw of the foot touches the line
+# (check_frames.py found it riding on the butt in the attack frames)
+butt_reach = bone_map.get("weapon_butt_reach", 0.03)
+butt = [v.index for v, p in verts_w if z - butt_reach <= p.z <= z + 0.03
+        and (Vector((p.x, p.y)) - shaft_centre(p.z)).length < butt_core]
+print("shaft radius", round(butt_core, 3))
 taken.update(butt)
 print("shaft butt vertices", len(butt))
 for f in bm.faces:
     if not f.select and all(v.index in taken for v in f.verts):
         f.select = True
+
+# The growth must stop where the shaft ends: the straight line through the weapon continues into the
+# ground next to a foot, and growing there took a claw of the foot (it then floated with the butt).
+grow_floor = z + 0.005
+
+
+def near_line(p, r):  # noqa: F811  (redefined with the floor)
+    if p.z < grow_floor:
+        return False
+    t = (p - centre).dot(axis)
+    return (p - (centre + axis * t)).length < (max(r, head_r) if t > head_from else r)
+
 
 frontier = [f for f in bm.faces if f.select]
 while frontier:
@@ -126,6 +159,51 @@ while frontier:
                     g.select = True
                     nxt.append(g)
     frontier = nxt
+n_faces = sum(f.select for f in bm.faces)
+bmesh.update_edit_mesh(body.data)
+# Keep only selected pieces that lie on the weapon's line. The mesh is split at every UV seam, so pieces
+# are found on welded positions (2 mm grid). A piece off the line (a foot claw the lower-shaft tracking
+# started from, check_frames.py caught it floating with the weapon) goes back to the body.
+def key(v):
+    p = mw @ v.co
+    return (round(p.x / 0.002), round(p.y / 0.002), round(p.z / 0.002))
+
+
+selected = [f for f in bm.faces if f.select]
+by_key = {}
+for f in selected:
+    for v in f.verts:
+        by_key.setdefault(key(v), []).append(f)
+seen, dropped = set(), 0
+for f in selected:
+    if f.index in seen:
+        continue
+    stack, comp = [f], []
+    seen.add(f.index)
+    while stack:
+        g = stack.pop()
+        comp.append(g)
+        for v in g.verts:
+            for h in by_key[key(v)]:
+                if h.index not in seen:
+                    seen.add(h.index)
+                    stack.append(h)
+    pts = [mw @ v.co for g in comp for v in g.verts]
+    mid = sum(pts, Vector()) / len(pts)
+    # on the weapon = along the straight line of its upper part, or along the traced lower shaft (which
+    # generated meshes often bend away from that line)
+    t_mid = (mid - centre).dot(axis)
+    off_line = (mid - (centre + axis * t_mid)).length
+    near = [tc for tc in track if abs(tc[1] - mid.z) < 0.15]
+    off_track = min(((Vector((mid.x, mid.y)) - tc[0]).length for tc in near), default=9.0)
+    limit = head_r if t_mid > head_from else bone_map.get("weapon_piece_offset", 0.06)
+    # where the lower shaft was traced, only the trace counts (the straight line runs past the feet there)
+    off_piece = off_track if near else off_line
+    if off_piece > (bone_map.get("weapon_piece_offset", 0.06) if near else limit):
+        for g in comp:
+            g.select = False
+        dropped += len(comp)
+print("weapon pieces off the line given back to the body:", dropped, "faces")
 n_faces = sum(f.select for f in bm.faces)
 bmesh.update_edit_mesh(body.data)
 bpy.ops.mesh.separate(type="SELECTED")
