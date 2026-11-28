@@ -95,7 +95,21 @@ while True:
 print("lower shaft tracked", steps, "slices down to z", round(z, 2))
 # The butt of the shaft touches the ground next to a foot, so the slice widens there and tracking stops
 # a few cm early: take everything below that point within the shaft radius of the last centre.
-butt = [v.index for v, p in verts_w if p.z <= z + 0.03 and (Vector((p.x, p.y)) - c).length < bone_map.get("weapon_butt_radius", 0.08)]
+# Never take foot vertices (UniRig weight mostly on a foot/toe bone): check_frames.py caught a piece of
+# the foot travelling with the shaft when this radius was 8 cm without the check.
+foot_groups = {body.vertex_groups[n].index for leg in ("leg_l", "leg_r") for n in bone_map[leg][2:] + bone_map.get(leg + "_toes", [])
+               if n in body.vertex_groups}
+toes = [b.name for b in arm.data.bones if b.parent and b.parent.name in (bone_map["leg_l"][-1], bone_map["leg_r"][-1])]
+foot_groups |= {body.vertex_groups[n].index for n in toes if n in body.vertex_groups}
+
+
+def is_foot(v):
+    data = body.data.vertices[v.index]
+    return sum(g.weight for g in data.groups if g.group in foot_groups) > 0.5
+
+
+butt = [v.index for v, p in verts_w if p.z <= z + 0.03 and not is_foot(v)
+        and (Vector((p.x, p.y)) - c).length < bone_map.get("weapon_butt_radius", 0.06)]
 taken.update(butt)
 print("shaft butt vertices", len(butt))
 for f in bm.faces:
