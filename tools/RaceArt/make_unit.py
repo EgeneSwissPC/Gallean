@@ -20,6 +20,8 @@ unit.json = add_unit.py's settings plus:
   "prompt": "...", "seed": 11,                              FLUX prompt (never name the game: it paints a logo)
   "template_unit": "g000uu5028",                            original unit whose pictures give the layout
   "weapon": {"weapon_radius": 0.035}                        optional rig_fix tuning, merged into the bone map
+  "refs": ["g000uu5028", "g000uu5126"]                     optional: game pictures guiding FLUX 3 concepts (refs.py)
+  "concept_model": "flux3"                                  optional: FLUX 3 without references
 Without a GPU box: LOCAL_BOX=<dir> runs the Blender stages (rigfix, render) on this machine's CPU in the
 gallean-deb12:test container with <dir> as /workspace (Blender from ~/.hermes/tools/blender-*); the AI stages
 (concept, model, rig) need the GPU box, so their outputs must already be in <dir>/units/<pack>/.
@@ -120,8 +122,16 @@ def main():
         if stage == "concept" and run.box:
             # the user's rule: local concepts use compressed FLUX on the CPU (about 9 min per 832x1216 image)
             os.makedirs(f"{work}/concepts", exist_ok=True)
-            run.local(f"{HERE}/gen_cpu.sh", f"{work}/concepts", spec.get("seed", 1), 832, 1216, spec["prompt"],
-                      spec.get("concepts", 4))
+            if spec.get("refs") or spec.get("concept_model") == "flux3":
+                # FLUX 3 Image Klein, guided by the chosen game pictures ("refs": unit IDs, see refs.py)
+                refs = f"{work}/refs"
+                if spec.get("refs"):
+                    run.local(PILLOW, "-I", f"{HERE}/refs.py", "pick", refs, *spec["refs"])
+                run.local(f"{HERE}/gen_flux3.sh", f"{work}/concepts", spec.get("seed", 1), 832, 1216, spec["prompt"],
+                          spec.get("concepts", 4), *([refs] if spec.get("refs") else []))
+            else:
+                run.local(f"{HERE}/gen_cpu.sh", f"{work}/concepts", spec.get("seed", 1), 832, 1216, spec["prompt"],
+                          spec.get("concepts", 4))
             if not opt("--pick"):
                 print(f"choose a concept in {work}/concepts, then rerun with --from model --pick N "
                       "(the model stage needs the GPU box)")
