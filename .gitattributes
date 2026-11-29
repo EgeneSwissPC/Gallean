@@ -11,3 +11,4 @@
 *.ttf binary
 *.webp binary
 *.galleanpack binary
+*.sh text eol=lf
