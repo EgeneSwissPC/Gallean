@@ -1,5 +1,8 @@
 # AI parallel army planning
 
+> **Reverted (2026-12-02, user decision).** The merge bc1a640b was reverted on gallean-upgrade by 31ae0dc3. Reason: on top of the exact move-search work (docs/ai-move-search-bound.md, merge 9014fd72) it saved almost nothing on the user's 4-core CPU (save 691, Classic+, 10 rounds, taskset 4 cores: 23.6 s with it vs 24.0 s without, rounds 2-10 1.97 vs 2.02 s; Classic identical either way), while it changes Classic+ decisions and adds locks/plan caches to the path code. The code stays on branch upgrade/ai-parallel-plan.
+
+
 Status: phase 1 done and merged into gallean-upgrade (bc1a640b, at the user's request). Measured gain is small: -15 % computer-player time on the 16-core host, -4 % with 4 cores. See "Phase 1 — done" for why, and "What could gain more" for the next options.
 
 ## Decisions
