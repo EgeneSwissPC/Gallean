@@ -252,6 +252,11 @@ internal sealed partial class WorldScreenViewModel :
             return;
         }
 
+        if (ResolveSelectedStack() is null && TryOpenMine(position))
+        {
+            return;
+        }
+
         if (await TryHandleMoveActionAsync(position))
         {
             return;
@@ -346,7 +351,7 @@ internal sealed partial class WorldScreenViewModel :
             {
                 OpenFortification(fortification);
             }
-            else
+            else if (!TryOpenMine(stack.Position))
             {
                 WorldPathSelection? path = BuildPathSelection(stack, stack.Position);
 
@@ -431,6 +436,29 @@ internal sealed partial class WorldScreenViewModel :
         }
 
         OpenFortification(fortification);
+
+        return true;
+    }
+
+    // Gallean Upgrade, mine upgrades on large maps (docs/large-map-economy.md): a click on a mine on own land (no army
+    // selected, or the selected army standing on it, like a city) opens the mine panel. Small maps: never.
+    private bool TryOpenMine(WorldPosition position)
+    {
+        WorldPlan plan = WorldPlan.For(WorldState);
+
+        if (plan.GetResourceNodeAt(position) is null || plan.GetLandOwner(position) != ViewPlayerId)
+        {
+            return false;
+        }
+
+        WorldGetResourceNodeInfoCommand.Result? info = GetResourceNodeInfo(position, plan);
+
+        if (info is null || !info.CanBeUpgraded)
+        {
+            return false;
+        }
+
+        Game.OpenScreen(new MineScreenViewModel(GameModel, Game, position));
 
         return true;
     }

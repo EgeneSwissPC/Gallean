@@ -1,6 +1,7 @@
 # Large-map economy: no 9999 cap, mine upgrades
 
-Status: spec agreed (all questions answered 2026-12-02). Phase 1 (engine) built, see "Phase 1 — done".
+Status: spec agreed (all questions answered 2026-12-02). Phase 1 (engine) and phase 2 (client) built, see "Phase 1 — done"
+and "Phase 2 — done".
 
 Applies only on large maps (`LargeMapRules.AppliesTo`, 256x256 and bigger), like own-land vision and
 summon upkeep. Campaigns and original scenarios (144x144 at most) are unchanged.
@@ -47,8 +48,8 @@ summon upkeep. Campaigns and original scenarios (144x144 at most) are unchanged.
 
 1. Engine: per-map cap, overflow-safe clamps, mine levels + upgrade command/events/turn rule, capture
    pause/resume, save, map rules. Tests (engine).
-2. Client: short number format on the resource plate (EN/RU visual at large values), mine panel
-   (level, income, upgrade button, progress, resume price), income screen line, editor boxes for the map rule.
+2. ~~Client: short number format on the resource plate (EN/RU visual at large values), mine panel
+   (level, income, upgrade button, progress, resume price), income screen line, editor boxes for the map rule.~~ Done.
 3. AI: the knob in all our AIs + designer block; Classic unchanged (S099 CSV diff); War of the Ring 1024 bench
    before/after (gold/mana totals, mines upgraded, upgrades lost to capture).
 
@@ -100,3 +101,63 @@ Decisions taken without asking (change in the named place):
   income 0-9999, cost 0-1,000,000, turns 1-50 (`CustomMap.MaxMine*`).
 - The query's `UpgradeError` is evaluated for the asking player (the command itself always acts for the current
   player).
+
+## Phase 2 — done
+
+Client only (plus two public defaults on `CustomMap`). Commits `c8d7c239` (feature) and `f79dd334` (one existing test
+expectation), branch `upgrade/large-map-economy`.
+
+- Short numbers: `Formatters/ResourceAmountFormatter.cs` (`Format(long)`, `IsShortened`). Used by
+  `AnimatedNumberTextBlock` (every `ResourceSetView`: the world resource plate, capital/city/cities screens, prices) and
+  the income table texts (`WorldIncomeRowViewModel`). Exact numbers: a shortened amount's item tooltip reads
+  "Gold: 2147483647" (`ResourceSetItemViewModel.ToolTipText`), and the world plate's income tooltip gets a "Treasury"
+  column with the exact amounts while any amount is shortened (`WorldIncomeViewModel.Treasury`/`ShowTreasury`; rows
+  also for a shortened resource with no income).
+- Mine panel: `Screens/World/Mine/MineScreenViewModel.cs` + `MineScreenView.axaml` (ModalPanel like the game's
+  prompts, the city panel's stat table, the city upgrade's PriceButton): level "N of 5", income per turn (+0 while
+  upgrading), income at the next/target level, upgrade time, status lines (upgrading N of M turns / paused, N of M
+  turns done / fully upgraded), "Upgrade to level N" or "Resume upgrade" with the gold price (red and disabled when
+  unaffordable; other `UpgradeError`s show the formatter's reason under the button), dispatching
+  `WorldUpgradeResourceNodeCommand`. It refreshes on every snapshot, so all five upgrade events refresh it.
+- Opening: `WorldScreenViewModel.TryOpenMine`: a click on a mine on own land with no army selected, or on the selected
+  army standing on the mine (like a city). Only when the query says `CanBeUpgraded` (large maps); small maps unchanged.
+- Info popup (right click): `WorldTileInfoViewModel.FormatMineLevelLines` adds "Level: N of 5" and the upgrade line
+  on large maps, plus "Click the mine with no army selected to upgrade it" on own mines that can be upgraded/resumed.
+  The popup's income comes from the engine (0 while upgrading).
+- Income: the world income tooltip's "Sources" column comes from `WorldGetPlayerInfoCommand` (engine
+  `PlayerIncomeCalculator`), so an upgrading mine already counts 0 there; no screen lists per-node income otherwise.
+- Editor: "Mines" block in the economy panel after "Towns" (`MapEditorScreenViewModel.Economy.cs` `MineRuleRows`,
+  `MapEditorMineRuleRowViewModel`, `MapEditorMineFieldViewModel`): Level 1-5 captions, rows "Income per turn" (5 boxes),
+  "Upgrade cost (gold)" and "Upgrade time (turns)" (levels 2-5, a dash under level 1), and a note that it applies on
+  256x256 and bigger. Boxes show the engine defaults while the map has no table (`CustomMap.GetDefaultMineIncome(globals)`,
+  `DefaultMineUpgradeCost`, `DefaultMineUpgradeTurns`); changing a box saves the whole table; one undo step per box
+  while typing; limits from `CustomMap.MaxMine*` (clamped).
+- Strings: 20 new keys via `Tr`, Russian translated, English in the other 6 catalogs.
+- Tests: 20 new non-visual (`ResourceAmountFormatterTests` 12 incl. cases, `MineScreenViewModelTests` 7,
+  `MapEditorScreenViewModelTests.MineRulesTest` 1); `WorldStatusViewModelTests.CreatePlayerStatusTest` and
+  `WorldScreenViewModelTests.PerspectiveOnAiTurnTest` now expect the status's `Treasury`. Full non-visual suite:
+  5727 passed, 0 failed (12 assemblies). `AiEditorMenuTests.BackGoesToMainMenuTest` failed once in an earlier full run
+  and passed alone twice and with its fixture: an order flake in an untouched area.
+- Visual (real pack, 1366x768): new `VisualTests.MineUpgrades.cs`: `LargeMapResourcePlateTest` (256x256 custom map, all
+  six resources at 2,147,483,647 = "2.1B", EN + RU, no collision with the four top-left buttons), `MinePanelTest`
+  (info popup idle, panel idle, upgrading after the button, info popup upgrading), `MinePanelPausedTest` (paused
+  upgrade, Resume 660 unaffordable, EN + RU). `MapEditorEconomyTest` gained step `8-mine-rules`.
+  `CitiesButtonWideResourcesTest` (9999 x 6, EN + RU) still fine. All 16 map editor visual tests passed (11 min).
+  Screenshots reviewed with vision; copies in `~/work/gallean-tools/out/mine-upgrades/`.
+- No AOT/real-client click-through in this phase (no file I/O added); the visual tests on a real 256x256 custom map
+  with the real pack are the check. In-game recipe: make a 256x256 map in the editor with a mine on your land, play
+  it, deselect the army (or stand on the mine and click the army) and click the mine.
+
+Decisions taken without asking (change in the named place):
+
+- 1,000,000 shows as "1.0M" (always one decimal) and 999,999 as "999999" (no thousands separator, like today's
+  9999). M/B suffix in every language; the decimal separator follows the current culture (the game runs with the
+  system culture, so the Russian UI shows "2.1B" on an English system). `ResourceAmountFormatter`.
+- Exact amounts of the world plate go into its existing income tooltip as a "Treasury" column (the plate already has
+  that tooltip; its items aren't hit-testable).
+- The mine panel opens on click only with no army selected or on the selected army standing on the mine, so clicks
+  that move an army keep working (`TryOpenMine`). Enemy and neutral mines get no panel (the info popup shows their level).
+- No pop-up messages for the five upgrade events (the game has no toast system; a modal at every turn start would nag):
+  the panel and the info popup refresh instead. Starting or resuming plays the city-upgrade sound.
+- Panel texts are built when it opens (like other game screens), so a language switch shows after reopening.
+- Editor boxes always show numbers (defaults when the map has none); there is no "reset to defaults" button.

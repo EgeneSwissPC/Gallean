@@ -1780,6 +1780,26 @@
     "Mines can be upgraded only on large maps": "Mines can be upgraded only on large maps",
     "The mine must be on your land": "The mine must be on your land",
     "The mine has reached its maximum level": "The mine has reached its maximum level",
-    "The mine is already being upgraded": "The mine is already being upgraded"
+    "The mine is already being upgraded": "The mine is already being upgraded",
+    "1 turn": "1 turn",
+    "At level {0}": "At level {0}",
+    "Level: {0:*} of {1}": "Level: {0:*} of {1}",
+    "Mines": "Mines",
+    "Resume upgrade": "Resume upgrade",
+    "The land changed hands. Whoever owns it now can pay the rest to finish the upgrade.": "The land changed hands. Whoever owns it now can pay the rest to finish the upgrade.",
+    "The mine brings nothing until the upgrade is done.": "The mine brings nothing until the upgrade is done.",
+    "The mine is fully upgraded.": "The mine is fully upgraded.",
+    "Treasury": "Treasury",
+    "Upgrade cost (gold)": "Upgrade cost (gold)",
+    "Upgrade time": "Upgrade time",
+    "Upgrade time (turns)": "Upgrade time (turns)",
+    "Upgrade to level {0}": "Upgrade to level {0}",
+    "Upgrade to level {0} paused: {1:*} of {2} turns done": "Upgrade to level {0} paused: {1:*} of {2} turns done",
+    "Upgrading to level {0}: {1:*} of {2} turns": "Upgrading to level {0}: {1:*} of {2} turns",
+    "Used on maps of 256x256 and bigger: an owner pays to raise a mine one level, and it brings nothing until the upgrade is done.": "Used on maps of 256x256 and bigger: an owner pays to raise a mine one level, and it brings nothing until the upgrade is done.",
+    "While upgrading, the mine brings nothing.": "While upgrading, the mine brings nothing.",
+    "{0} of {1}": "{0} of {1}",
+    "{0} turns": "{0} turns",
+    "Click the mine with no army selected to upgrade it": "Click the mine with no army selected to upgrade it"
   }
 }

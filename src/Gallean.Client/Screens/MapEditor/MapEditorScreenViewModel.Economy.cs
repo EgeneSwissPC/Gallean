@@ -93,6 +93,7 @@ internal sealed partial class MapEditorScreenViewModel
             NeutralTownRadiusText = map.NeutralTownRadius.ToString(System.Globalization.CultureInfo.InvariantCulture);
             NeutralMarginText = map.NeutralAttackMargin.ToString(System.Globalization.CultureInfo.InvariantCulture);
             ShowTownIncome();
+            ShowMineRules();
         }
         finally
         {
@@ -527,6 +528,155 @@ internal sealed class MapEditorEconomyRaceViewModel(CustomMapEconomyRace race, W
         ? Tr("Land: {0} tiles ({1}%) · 1 rod", race.LandTiles, race.LandPercent)
         : Tr("Land: {0} tiles ({1}%) · {2} rods", race.LandTiles, race.LandPercent, race.Rods);
     public IReadOnlyList<MapEditorEconomyRowViewModel> Rows { get; } = [.. race.Rows.Select(row => new MapEditorEconomyRowViewModel(row, showTowns))];
+}
+
+// Gallean Upgrade, mine upgrades on large maps (docs/large-map-economy.md, phase 2): the map rules MINE_INCOME (levels
+// 1-5), MINE_UPGRADE_COST and MINE_UPGRADE_TURNS (upgrades to levels 2-5). The boxes show the engine defaults while the
+// map has no table; changing one box saves the whole table. Typing into the same box keeps one undo step.
+internal sealed partial class MapEditorScreenViewModel
+{
+    internal enum MineRule
+    {
+        Income,
+        Cost,
+        Turns
+    }
+
+    [ObservableProperty]
+    public partial IReadOnlyList<MapEditorMineRuleRowViewModel> MineRuleRows { get; private set; } = [];
+
+    private (MineRule Rule, int Level) mineRuleEditKey;
+    private int mineRuleUndoCount = -1;
+
+    public IReadOnlyList<string> MineLevelLabels { get; } = [.. Enumerable.Range(1, 5).Select(level => Tr("Level {0}", level))];
+
+    private void ShowMineRules()
+    {
+        MineRuleRows =
+        [
+            CreateMineRuleRow(MineRule.Income, Tr("Income per turn"), 1, CustomMap.MaxMineIncome),
+            CreateMineRuleRow(MineRule.Cost, Tr("Upgrade cost (gold)"), 2, CustomMap.MaxMineUpgradeCost),
+            CreateMineRuleRow(MineRule.Turns, Tr("Upgrade time (turns)"), 2, CustomMap.MaxMineUpgradeTurns)
+        ];
+    }
+
+    private MapEditorMineRuleRowViewModel CreateMineRuleRow(MineRule rule, string label, int firstLevel, int max)
+    {
+        IReadOnlyList<int> values = GetMineTable(rule);
+        List<MapEditorMineFieldViewModel?> fields = [];
+
+        for (int level = 1; level <= 5; level++)
+        {
+            if (level < firstLevel)
+            {
+                fields.Add(null);
+            }
+            else
+            {
+                int index = level - firstLevel;
+                int fieldLevel = level;
+                fields.Add(new MapEditorMineFieldViewModel(values[index], max, amount => SetMineRule(rule, fieldLevel, amount)));
+            }
+        }
+
+        return new MapEditorMineRuleRowViewModel(label, [.. fields.Select(field => field ?? MapEditorMineFieldViewModel.Blank)]);
+    }
+
+    private IReadOnlyList<int> GetMineTable(MineRule rule)
+    {
+        return rule switch
+        {
+            MineRule.Income => map.MineIncome.IsDefaultOrEmpty ? CustomMap.GetDefaultMineIncome(editorGame.Session.EngineContext.Globals) : map.MineIncome,
+            MineRule.Cost => map.MineUpgradeCost.IsDefaultOrEmpty ? CustomMap.DefaultMineUpgradeCost : map.MineUpgradeCost,
+            MineRule.Turns => map.MineUpgradeTurns.IsDefaultOrEmpty ? CustomMap.DefaultMineUpgradeTurns : map.MineUpgradeTurns
+        };
+    }
+
+    private void SetMineRule(MineRule rule, int level, int amount)
+    {
+        if (showingSpellMarkup)
+        {
+            return;
+        }
+
+        int firstLevel = rule == MineRule.Income ? 1 : 2;
+        System.Collections.Immutable.ImmutableArray<int> table = [.. GetMineTable(rule)];
+        table = table.SetItem(level - firstLevel, amount);
+        CustomMap before = map.Clone();
+
+        bool changed = rule switch
+        {
+            MineRule.Income => map.SetMineIncome(table),
+            MineRule.Cost => map.SetMineUpgradeCost(table),
+            MineRule.Turns => map.SetMineUpgradeTurns(table)
+        };
+
+        if (!changed)
+        {
+            return;
+        }
+
+        if (mineRuleEditKey != (rule, level) || mineRuleUndoCount != undoSteps.Count)
+        {
+            undoSteps.Push(before);
+            TrimUndo();
+        }
+
+        mineRuleEditKey = (rule, level);
+        mineRuleUndoCount = undoSteps.Count;
+        CanUndo = true;
+        IsDirty = true;
+    }
+}
+
+// One row of the mine rules: its label and five boxes (levels 1-5; Blank where the level has no value).
+internal sealed record MapEditorMineRuleRowViewModel(string Label, IReadOnlyList<MapEditorMineFieldViewModel> Fields);
+
+// One box of the mine rules. Empty counts as the minimum; values above the limit are clamped by CustomMap.
+internal sealed partial class MapEditorMineFieldViewModel : ObservableObject
+{
+    private readonly Action<int>? commit;
+
+    public static MapEditorMineFieldViewModel Blank { get; } = new();
+
+    private MapEditorMineFieldViewModel()
+    {
+        Text = string.Empty;
+        IsBlank = true;
+    }
+
+    public MapEditorMineFieldViewModel(int value, int max, Action<int> commit)
+    {
+        Text = value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        MaxLength = max.ToString(System.Globalization.CultureInfo.InvariantCulture).Length;
+        this.commit = commit;
+    }
+
+    public bool IsBlank { get; }
+    public bool IsBox => !IsBlank;
+    public int MaxLength { get; } = 1;
+
+    [ObservableProperty]
+    public partial string Text { get; set; }
+
+    partial void OnTextChanged(string value)
+    {
+        if (commit is null)
+        {
+            return;
+        }
+
+        string trimmed = value.Trim();
+
+        if (trimmed.Length == 0)
+        {
+            commit(0);
+        }
+        else if (int.TryParse(trimmed, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out int amount))
+        {
+            commit(amount);
+        }
+    }
 }
 
 // A resource type: the game's income row (icon, name, capital, sources, total) plus how many resources of it.

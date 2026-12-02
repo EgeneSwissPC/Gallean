@@ -164,11 +164,13 @@
                       <ColumnDefinition Width="Auto" SharedSizeGroup="IncomeNodes" />
                       <ColumnDefinition Width="Auto" SharedSizeGroup="IncomeTowns" />
                       <ColumnDefinition Width="Auto" SharedSizeGroup="IncomeTotal" />
+                      <ColumnDefinition Width="Auto" SharedSizeGroup="IncomeTreasury" />
                     </Grid.ColumnDefinitions>
                     <TextBlock Grid.Column="1" Classes="income-cell caption" Text="{local:Text 'Capital'}" Foreground="{StaticResource SecondaryTextBrush}" />
                     <TextBlock Grid.Column="2" Classes="income-cell caption" Text="{local:Text 'Sources'}" Foreground="{StaticResource SecondaryTextBrush}" />
                     <TextBlock Grid.Column="3" Classes="income-cell caption" Text="{local:Text 'Towns'}" Foreground="{StaticResource SecondaryTextBrush}" IsVisible="{Binding ShowTowns}" />
                     <TextBlock Grid.Column="4" Classes="income-cell caption" Text="{local:Text 'Total'}" Foreground="{StaticResource SecondaryTextBrush}" />
+                    <TextBlock Grid.Column="5" Classes="income-cell caption" Text="{local:Text 'Treasury'}" Foreground="{StaticResource SecondaryTextBrush}" IsVisible="{Binding ShowTreasury}" />
                   </Grid>
                   <ItemsControl ItemsSource="{Binding Rows}">
                     <ItemsControl.ItemsPanel>
@@ -185,6 +187,7 @@
                             <ColumnDefinition Width="Auto" SharedSizeGroup="IncomeNodes" />
                             <ColumnDefinition Width="Auto" SharedSizeGroup="IncomeTowns" />
                             <ColumnDefinition Width="Auto" SharedSizeGroup="IncomeTotal" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="IncomeTreasury" />
                           </Grid.ColumnDefinitions>
                           <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6">
                             <local:IconVisual Moniker="{Binding Icon}" Width="18" Height="18" VerticalAlignment="Center" />
@@ -194,6 +197,7 @@
                           <TextBlock Grid.Column="2" Classes="income-cell body" Text="{Binding ResourceNodesIncomeText}" Foreground="{StaticResource SecondaryTextBrush}" />
                           <TextBlock Grid.Column="3" Classes="income-cell body" Text="{Binding TownsIncomeText}" Foreground="{StaticResource SecondaryTextBrush}" IsVisible="{Binding ShowTowns}" />
                           <TextBlock Grid.Column="4" Classes="income-cell body" Text="{Binding IncomeText}" />
+                          <TextBlock Grid.Column="5" Classes="income-cell body" Text="{Binding TreasuryText}" Foreground="{StaticResource SecondaryTextBrush}" IsVisible="{Binding ShowTreasury}" />
                         </Grid>
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>

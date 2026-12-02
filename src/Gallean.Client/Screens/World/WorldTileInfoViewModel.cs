@@ -82,7 +82,7 @@ internal sealed record WorldTileInfoViewModel(
 
         if (resourceNode is not null && resourceNodeInfo is not null)
         {
-            return CreateResourceNodeInfo(resourceNode, resourceNodeInfo, plan, world, definitions, texts);
+            return CreateResourceNodeInfo(resourceNode, resourceNodeInfo, plan, world, viewPlayerId, definitions, texts);
         }
 
         WorldRod? rod = plan.GetRodAt(position);
@@ -116,20 +116,58 @@ internal sealed record WorldTileInfoViewModel(
         WorldGetResourceNodeInfoCommand.Result resourceNodeInfo,
         WorldPlan plan,
         WorldState world,
+        WorldPlayerId viewPlayerId,
         IGameDefinitionProvider definitions,
         IGameTextProvider texts)
     {
         string title = FormatResourceNodeTitle(resourceNode.ResourceType);
         ResourceSetViewModel income = new(resourceNodeInfo.Income, ResourceSetProjection.All);
         WorldPlayerId? ownerId = plan.GetLandOwner(resourceNode.Position);
+        List<TextSpans> lines = [];
 
         if (ownerId is not null)
         {
-            return new WorldTileInfoViewModel(title, [FormatOwnerLine(ownerId.Value, world, definitions, texts)]) { Income = income };
+            lines.Add(FormatOwnerLine(ownerId.Value, world, definitions, texts));
+        }
+
+        lines.AddRange(FormatMineLevelLines(resourceNodeInfo));
+
+        if (resourceNodeInfo.CanBeUpgraded && ownerId == viewPlayerId && resourceNodeInfo.Level < resourceNodeInfo.MaxLevel && resourceNodeInfo.Upgrade is null or { Paused: true })
+        {
+            lines.Add(TrSpans("Click the mine with no army selected to upgrade it"));
+        }
+
+        return new WorldTileInfoViewModel(title, lines) { Income = income };
+    }
+
+    // Gallean Upgrade, mine upgrades on large maps (docs/large-map-economy.md): level and upgrade progress. Small maps
+    // (CanBeUpgraded false) show exactly the old popup.
+    internal static IReadOnlyList<TextSpans> FormatMineLevelLines(WorldGetResourceNodeInfoCommand.Result info)
+    {
+        if (!info.CanBeUpgraded)
+        {
+            return [];
+        }
+
+        List<TextSpans> lines = [TrSpans("Level: {0:*} of {1}", info.Level, info.MaxLevel)];
+
+        if (info.Upgrade is { } upgrade)
+        {
+            lines.Add(FormatMineUpgradeLine(upgrade));
+        }
+
+        return lines;
+    }
+
+    internal static TextSpans FormatMineUpgradeLine(WorldResourceNodeUpgrade upgrade)
+    {
+        if (upgrade.Paused)
+        {
+            return TrSpans("Upgrade to level {0} paused: {1:*} of {2} turns done", upgrade.TargetLevel, upgrade.TurnsDone, upgrade.TotalTurns);
         }
         else
         {
-            return new WorldTileInfoViewModel(title, []) { Income = income };
+            return TrSpans("Upgrading to level {0}: {1:*} of {2} turns", upgrade.TargetLevel, upgrade.TurnsDone, upgrade.TotalTurns);
         }
     }
 
@@ -267,7 +305,7 @@ internal sealed record WorldTileInfoViewModel(
         return texts.GetGlobalText(definition.NameTextId).Text;
     }
 
-    private static string FormatResourceNodeTitle(WorldResourceType resourceType)
+    internal static string FormatResourceNodeTitle(WorldResourceType resourceType)
     {
         return resourceType switch
         {
