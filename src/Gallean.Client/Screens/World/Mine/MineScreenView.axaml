@@ -1,0 +1,63 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Gallean.Client"
+             xmlns:texts="clr-namespace:Gallean.Client.Texts;assembly=Gallean.Client.Texts"
+             x:Class="Gallean.Client.MineScreenView"
+             x:DataType="local:MineScreenViewModel">
+
+  <!-- Gallean Upgrade: mine upgrades on large maps (docs/large-map-economy.md). Same frame as the game's prompts
+       (RodPlantPromptView: icon + text) with the city panel's stat table and the city upgrade's price button. -->
+  <Border Background="{StaticResource ModalBackdropBrush}" local:Backdrop.CloseCommand="{Binding CloseCommand}">
+    <local:ModalPanel Classes="accent" Width="520" Padding="28,10,28,24" Title="{Binding Title}" InitialFocus="{Binding #CloseButton}">
+
+      <local:ModalPanel.Footer>
+        <Grid Classes="pill-group" ColumnDefinitions="*,Auto,Auto,*">
+          <local:PriceButton x:Name="UpgradeButton"
+                             Grid.Column="1"
+                             Content="{Binding ActionLabel}"
+                             Status="{Binding ActionStatus}"
+                             Classes="pill primary"
+                             local:PlateChrome.TextureSeed="1"
+                             Command="{Binding UpgradeCommand}"
+                             IsVisible="{Binding HasAction}"
+                             MinWidth="180"
+                             Margin="0,0,12,0" />
+          <Button x:Name="CloseButton"
+                  Grid.Column="2"
+                  Content="{local:Text 'Close'}"
+                  Classes="pill"
+                  local:PlateChrome.TextureSeed="2"
+                  Command="{Binding CloseCommand}"
+                  MinWidth="150" />
+        </Grid>
+      </local:ModalPanel.Footer>
+
+      <StackPanel Spacing="12" Margin="0,20,0,8">
+        <local:IconVisual Moniker="{Binding Icon}"
+                          Width="48"
+                          Height="48"
+                          HorizontalAlignment="Center" />
+        <ItemsControl Width="320" HorizontalAlignment="Center" Classes="stat-table" ItemsSource="{Binding Stats}" />
+        <Rectangle Classes="details-rule" />
+        <ItemsControl ItemsSource="{Binding StatusLines}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="texts:TextSpans">
+              <TextBlock Classes="body"
+                         Foreground="{StaticResource PrimaryTextBrush}"
+                         TextWrapping="Wrap"
+                         TextAlignment="Center"
+                         Margin="0,2"
+                         local:TextRuns.Spans="{Binding}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <ContentControl Content="{Binding ActionStatus}"
+                        Classes="body"
+                        HorizontalAlignment="Center"
+                        IsVisible="{Binding ActionStatus.IsReasonVisible, FallbackValue=False}" />
+      </StackPanel>
+
+    </local:ModalPanel>
+  </Border>
+
+</UserControl>

@@ -1,4 +1,3 @@
-using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -65,8 +64,9 @@ internal sealed class AnimatedNumberTextBlock : TextBlock
 
     private void UpdateText()
     {
-        int value = (int)Math.Round(Value);
+        long value = (long)Math.Round(Value);
 
-        Text = value.ToString(CultureInfo.CurrentCulture);
+        // Gallean Upgrade (docs/large-map-economy.md): 1.2M / 1.2B from a million on (large maps lift the 9999 cap).
+        Text = ResourceAmountFormatter.Format(value);
     }
 }

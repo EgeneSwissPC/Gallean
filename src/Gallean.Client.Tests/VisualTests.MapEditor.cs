@@ -864,6 +864,15 @@ public sealed partial class VisualTests
         townBox.FindAncestorOfType<Avalonia.Controls.ScrollViewer>()!.ScrollToEnd();
         await SkipFramesAsync(10);
         await CaptureAsync(window, "7-town-income-boxes");
+
+        // Mine upgrade rules (large maps): the three rows of boxes, one cost changed.
+        editor.MineRuleRows[1].Fields[2].Text = "750";
+        Avalonia.Controls.ItemsControl mineRules = view.GetVisualDescendants().OfType<Avalonia.Controls.ItemsControl>().First(control => control.Name == "MineRulesList");
+        Avalonia.Controls.ScrollViewer economyScroll = mineRules.FindAncestorOfType<Avalonia.Controls.ScrollViewer>()!;
+        economyScroll.Offset = new Vector(0, Math.Max(0, mineRules.TranslatePoint(default, (Avalonia.Visual)economyScroll.Content!)!.Value.Y - 140));
+        await SkipFramesAsync(10);
+        Assert.That(editor.Map.MineUpgradeCost, Is.EqualTo(new[] { 500, 750, 2000, 4000 }));
+        await CaptureAsync(window, "8-mine-rules");
     }
 
     [AvaloniaTest]

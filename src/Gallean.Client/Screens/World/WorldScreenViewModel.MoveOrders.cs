@@ -65,6 +65,47 @@ internal sealed partial class WorldScreenViewModel
     }
 
 
+    // A site is entered from a tile next to its entrance (upstream 0.17, 651e4200), so an army sent
+    // to a site never stands on the clicked tile: the stored destination would never clear on its own.
+    private bool IsAtDestination(WorldStack stack, WorldPosition destination)
+    {
+        if (stack.Position == destination)
+        {
+            return true;
+        }
+
+        WorldPlan plan = WorldPlan.For(WorldState);
+
+        return plan.GetSiteAt(destination) is { } site &&
+               plan.GetSiteEntranceAt(stack.Position)?.Id == site.Id;
+    }
+
+    // The army entered the site it was sent to: its walk is done (no stored path, no order).
+    private void CompleteSiteDestination(WorldStackId stackId)
+    {
+        if (!stackDestinations.ContainsKey(stackId))
+        {
+            return;
+        }
+
+        bool hadOrder = HasMoveOrder(stackId);
+
+        ForgetMoveOrder(stackId);
+        stackDestinations = stackDestinations.Remove(stackId);
+
+        if (cursor.StackId == stackId)
+        {
+            SetCursor(cursor with { Path = null });
+        }
+
+        if (hadOrder)
+        {
+            NotifyMoveOrderCommandsChanged();
+            UpdateStackActions();
+            UpdateEndTurnHighlighted();
+        }
+    }
+
     // Called when the stored destination of an army changes or is removed.
     private void ForgetMoveOrder(WorldStackId stackId)
     {

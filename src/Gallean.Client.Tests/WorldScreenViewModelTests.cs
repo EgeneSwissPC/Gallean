@@ -3412,7 +3412,7 @@ public sealed class WorldScreenViewModelTests
             new WorldIncomeViewModel(new WorldGetPlayerInfoCommand.Result(
                 TotalIncome: new WorldResourceSet(100, 25, 0, 0, 0, 0),
                 CapitalIncome: new WorldResourceSet(100, 25, 0, 0, 0, 0),
-                ResourceNodesIncome: WorldResourceSet.Empty)));
+                ResourceNodesIncome: WorldResourceSet.Empty)) { Treasury = new WorldResourceSet(350, 26, 2, 3, 4, 5) });
 
         Assert.That(world.Status, Is.EqualTo(expectedStatus));
     }

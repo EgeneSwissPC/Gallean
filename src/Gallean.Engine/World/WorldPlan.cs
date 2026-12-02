@@ -104,11 +104,20 @@ public sealed class WorldPlan
     {
         ObjectiveKey key = new(scenario, playerId);
 
-        if (!objectives.TryGetValue(key, out ImmutableArray<WorldObjective> result))
+        // Gallean Upgrade (parallel army planning): plans of several armies may read one state's plan at once.
+        lock (objectives)
         {
-            result = ObjectiveCalculator.GetObjectives(scenario, state, playerId);
+            if (objectives.TryGetValue(key, out ImmutableArray<WorldObjective> cached))
+            {
+                return cached;
+            }
+        }
 
-            objectives.Add(key, result);
+        ImmutableArray<WorldObjective> result = ObjectiveCalculator.GetObjectives(scenario, state, playerId);
+
+        lock (objectives)
+        {
+            objectives.TryAdd(key, result);
         }
 
         return result;
@@ -665,8 +674,14 @@ public sealed class WorldPlan
         WorldMovementLimit limit)
     {
         // A bounded map from an earlier GetPathMap call answers targets within its bound without a full search.
-        if (!pathMaps.TryGetValue(new PathMapKey(start, fogOfWar, profile), out WorldPathMap? pathMap) ||
-            (pathMap is not null && !pathMap.IsSettled(end)))
+        WorldPathMap? pathMap;
+        bool found;
+        lock (pathMaps)
+        {
+            found = pathMaps.TryGetValue(new PathMapKey(start, fogOfWar, profile), out pathMap);
+        }
+
+        if (!found || (pathMap is not null && !pathMap.IsSettled(end)))
         {
             pathMap = GetPathMap(start, fogOfWar, profile);
         }
@@ -688,8 +703,14 @@ public sealed class WorldPlan
         int maxCost = int.MaxValue)
     {
         PathMapKey key = new(start, fogOfWar, profile);
+        WorldPathMap? pathMap;
+        bool found;
+        lock (pathMaps)
+        {
+            found = pathMaps.TryGetValue(key, out pathMap);
+        }
 
-        if (!pathMaps.TryGetValue(key, out WorldPathMap? pathMap) || (pathMap is not null && pathMap.MaxCost < maxCost))
+        if (!found || (pathMap is not null && pathMap.MaxCost < maxCost))
         {
             pathMap = PathMapCalculator.Calculate(
                 state.Map,
@@ -700,7 +721,10 @@ public sealed class WorldPlan
                 (from, to) => GetStepCost(from, to, profile),
                 maxCost);
 
-            pathMaps[key] = pathMap;
+            lock (pathMaps)
+            {
+                pathMaps[key] = pathMap;
+            }
         }
 
         return pathMap;
@@ -717,7 +741,14 @@ public sealed class WorldPlan
     {
         PathMapKey key = new(start, fogOfWar, profile);
 
-        if (pathMaps.TryGetValue(key, out WorldPathMap? cached) && (cached is null || targets.All(cached.IsSettled)))
+        WorldPathMap? cached;
+        bool found;
+        lock (pathMaps)
+        {
+            found = pathMaps.TryGetValue(key, out cached);
+        }
+
+        if (found && (cached is null || targets.All(cached.IsSettled)))
         {
             return cached;
         }
@@ -740,7 +771,10 @@ public sealed class WorldPlan
 
         if (cached is null || pathMap is null || pathMap.MaxCost > cached.MaxCost)
         {
-            pathMaps[key] = pathMap;
+            lock (pathMaps)
+            {
+                pathMaps[key] = pathMap;
+            }
         }
 
         return pathMap;
@@ -795,10 +829,23 @@ public sealed class WorldPlan
 
     private ImmutableBitmap GetBlockedCells(WorldMovementCalculator.MovementProfile profile)
     {
-        if (!blockedCells.TryGetValue(profile, out ImmutableBitmap? cells))
+        lock (blockedCells)
         {
-            cells = BuildBlockedCells(profile);
-            blockedCells.Add(profile, cells);
+            if (blockedCells.TryGetValue(profile, out ImmutableBitmap? cached))
+            {
+                return cached;
+            }
+        }
+
+        ImmutableBitmap cells = BuildBlockedCells(profile);
+
+        lock (blockedCells)
+        {
+            // The first one stored wins, so every reader of this plan sees the same bitmap object.
+            if (!blockedCells.TryAdd(profile, cells))
+            {
+                cells = blockedCells[profile];
+            }
         }
 
         return cells;

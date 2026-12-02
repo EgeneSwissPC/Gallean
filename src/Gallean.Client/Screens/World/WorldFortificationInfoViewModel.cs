@@ -92,7 +92,7 @@ internal sealed record WorldFortificationInfoViewModel(
                 null,
                 visitingStackTitle,
                 CreateVisitingStack(visitingStack, world, viewPlayerId, definitions, texts, stats),
-                WorldUnitGroupInfoGridViewModel.Create(fortification.Garrison, isFacingLeft: true, definitions, texts, stats));
+                WorldUnitGroupInfoGridViewModel.Create(fortification.Garrison, isFacingLeft: true, definitions, texts, stats, owner));
         }
         else
         {
@@ -116,7 +116,7 @@ internal sealed record WorldFortificationInfoViewModel(
     {
         if (visitingStack is not null && WorldVisibility.KnowsPlayerContents(world, viewPlayerId, visitingStack.OwnerId))
         {
-            return WorldUnitGroupInfoGridViewModel.Create(visitingStack.Units, isFacingLeft: false, definitions, texts, stats);
+            return WorldUnitGroupInfoGridViewModel.Create(visitingStack.Units, isFacingLeft: false, definitions, texts, stats, world.Players[visitingStack.OwnerId]);
         }
         else
         {

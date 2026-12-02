@@ -1464,6 +1464,44 @@ public sealed class MapEditorScreenViewModelTests
         Assert.That((saved.ForeignSpellMarkup, saved.NeutralKinds), Is.EqualTo((50, true)));
     }
 
+    // Mine upgrade rules (docs/large-map-economy.md, phase 2): the economy panel shows the engine defaults while the map
+    // has no table; a box saves the whole table (one undo step while typing a box), values are clamped, and the map saves it.
+    [Test]
+    public async Task MineRulesTest()
+    {
+        using Sandbox sb = Sandbox.Create();
+        (GameViewModel game, GameLoader loader) = Build(sb);
+        using GameViewModel disposeGame = game;
+
+        MapEditorScreenViewModel editor = PlaceCapitals(await CreateMapAsync(game, WorldRace.Human, WorldRace.Dwarf));
+        editor.ToggleEconomyCommand.Execute(null);
+
+        Assert.That(editor.MineRuleRows.Select(row => row.Label), Is.EqualTo(new[] { "Income per turn", "Upgrade cost (gold)", "Upgrade time (turns)" }));
+        Assert.That(editor.MineRuleRows.Select(row => string.Join(",", row.Fields.Select(field => field.IsBlank ? "-" : field.Text))),
+            Is.EqualTo(new[] { "50,100,150,200,250", "-,500,1000,2000,4000", "-,2,3,4,5" }));
+        Assert.That((editor.Map.MineIncome.IsEmpty, editor.Map.MineUpgradeCost.IsEmpty, editor.Map.MineUpgradeTurns.IsEmpty), Is.EqualTo((true, true, true)));
+
+        editor.MineRuleRows[1].Fields[2].Text = "7";
+        editor.MineRuleRows[1].Fields[2].Text = "75";
+        editor.MineRuleRows[1].Fields[2].Text = "750";
+        Assert.That((editor.Map.MineUpgradeCost, editor.IsDirty), Is.EqualTo((new[] { 500, 750, 2000, 4000 }, true)));
+        editor.MineRuleRows[2].Fields[4].Text = "99";
+        Assert.That(editor.Map.MineUpgradeTurns, Is.EqualTo(new[] { 2, 3, 4, CustomMap.MaxMineUpgradeTurns }));
+        editor.MineRuleRows[0].Fields[0].Text = "60";
+        Assert.That(editor.Map.MineIncome, Is.EqualTo(new[] { 60, 100, 150, 200, 250 }));
+
+        editor.UndoCommand.Execute(null);
+        Assert.That((editor.Map.MineIncome.IsEmpty, editor.MineRuleRows[0].Fields[0].Text), Is.EqualTo((true, "50")));
+        editor.UndoCommand.Execute(null);
+        editor.UndoCommand.Execute(null);
+        Assert.That(editor.Map.MineUpgradeCost.IsEmpty, Is.True, "One undo step for the typing.");
+
+        editor.MineRuleRows[1].Fields[4].Text = "8000";
+        editor.SaveCommand.Execute(null);
+        CustomMap saved = loader.CreateMapStore()!.Open(editor.Map.Id, editor.Definitions);
+        Assert.That(saved.MineUpgradeCost, Is.EqualTo(new[] { 500, 1000, 2000, 8000 }));
+    }
+
     // Map rule "town income": new maps start with it on (10/25/50/75/100); the economy panel switches it and edits the
     // five amounts (one undo step while typing a box), the income table gets a towns column, and the map saves it.
     [Test]

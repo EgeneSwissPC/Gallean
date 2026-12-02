@@ -129,6 +129,9 @@ internal sealed class UnitGridViewModel(GameModel gameModel, UnitGridSelectionVi
             isHighlighted: highlight?.Contains(position) ?? false,
             showsPurchaseHint: false,
             selection,
-            details);
+            details)
+        {
+            IsUpgradeBlocked = experience.IsPendingUpgrade && details.IsUpgradeBlocked
+        };
     }
 }
