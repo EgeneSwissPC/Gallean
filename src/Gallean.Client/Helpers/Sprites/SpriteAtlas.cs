@@ -19,6 +19,11 @@ internal sealed class SpriteAtlas(
 
     public int SpriteCount => sources.Length;
 
+    public SKRect GetSpriteBounds(int index)
+    {
+        return bounds[index];
+    }
+
     public void UpdateAnimations(int frameIndex, Rect visible)
     {
         SKRect visibleRect = visible.ToSKRect();
@@ -43,6 +48,16 @@ internal sealed class SpriteAtlas(
             return;
         }
 
+        if (tints is null)
+        {
+            // Skia only uses the cull rect to reject the whole call, never single sprites, so a full-map atlas
+            // (coasts, borders, roads: tens of thousands of sprites on a 1024 map) was sent in full every frame.
+            // DrawRange keeps the sprites that touch the view, in their original order.
+            DrawRange(canvas, paint, visible, 0, sources.Length);
+
+            return;
+        }
+
         SKRect visibleRect = visible.ToSKRect();
 
         canvas.DrawAtlas(
@@ -56,7 +71,8 @@ internal sealed class SpriteAtlas(
             paint);
     }
 
-    public void DrawRange(SKCanvas canvas, SKPaint paint, Rect visible, int spriteStart, int spriteCount)
+    // isShown, when given, is asked for each sprite inside the visible rect (by index) and skips it when false.
+    public void DrawRange(SKCanvas canvas, SKPaint paint, Rect visible, int spriteStart, int spriteCount, Func<int, bool>? isShown = null)
     {
         if (spriteCount <= 0)
         {
@@ -69,7 +85,7 @@ internal sealed class SpriteAtlas(
         int visibleCount = 0;
         for (int index = spriteStart; index < spriteEnd; index++)
         {
-            if (cullRect.IntersectsWith(bounds[index]))
+            if (cullRect.IntersectsWith(bounds[index]) && (isShown is null || isShown(index)))
             {
                 visibleCount++;
             }
@@ -89,7 +105,7 @@ internal sealed class SpriteAtlas(
 
             for (int index = spriteStart; index < spriteEnd; index++)
             {
-                if (cullRect.IntersectsWith(bounds[index]))
+                if (cullRect.IntersectsWith(bounds[index]) && (isShown is null || isShown(index)))
                 {
                     visibleSources[cursor] = sources[index];
                     visibleTransforms[cursor] = transforms[index];

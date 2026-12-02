@@ -8,8 +8,7 @@ internal sealed partial class WorldRenderComposer
     private static class ResourceNodes
     {
         public readonly record struct Input(
-            ImmutableSortedDictionary<WorldResourceNodeId, WorldResourceNode> ResourceNodes,
-            WorldVisibility Visibility);
+            ImmutableSortedDictionary<WorldResourceNodeId, WorldResourceNode> ResourceNodes);
 
         public static IReadOnlyList<MapObject> Build(Input input)
         {
@@ -17,13 +16,10 @@ internal sealed partial class WorldRenderComposer
 
             foreach (WorldResourceNode node in input.ResourceNodes.Values)
             {
-                if (IsObjectVisible(input.Visibility, node.Position))
-                {
-                    objects.Add(new ResourceNode(
-                        node.Position,
-                        GetDepth(node.Position, Layer.Crystals),
-                        new AssetAnimationKey.Crystal(node.ResourceType)));
-                }
+                objects.Add(new ResourceNode(
+                    node.Position,
+                    GetDepth(node.Position, Layer.Crystals),
+                    new AssetAnimationKey.Crystal(node.ResourceType)));
             }
 
             return objects;

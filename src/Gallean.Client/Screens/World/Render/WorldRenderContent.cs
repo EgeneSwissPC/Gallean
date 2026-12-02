@@ -28,6 +28,13 @@ internal sealed record WorldRenderContent(
     WorldMountainCloudShaderProgram MountainCloudShaderProgram,
     WorldBattleTransitionShaderProgram BattleTransitionShaderProgram)
 {
+    // The object atlas and the object direct sprites hold every map object, fogged or not (so revealing tiles keeps
+    // them): the renderer and the minimap skip the sprites whose footprint this hides. ObjectSpriteFootprints holds the
+    // footprint of each ObjectAtlas sprite, like ObjectSpriteDepths its depth.
+    public WorldObjectFog ObjectFog { get; init; } = WorldObjectFog.AllVisible;
+
+    public IReadOnlyList<WorldFootprint> ObjectSpriteFootprints { get; init; } = [];
+
     public sealed record GroundLayer(TileMeshChunks Mesh, SKShader TerrainShader);
 
     public sealed record TerrainExpansionLayer(
@@ -55,10 +62,23 @@ internal sealed record WorldRenderContent(
 
     public sealed record StackSprite(WorldRenderState.Stack Stack, Rect Bounds);
 
-    public sealed record MountainCloudSprite(int Depth, Rect Bounds, SKShader Mask, float Phase, float Strength);
+    public sealed record MountainCloudSprite(int Depth, Rect Bounds, SKShader Mask, float Phase, float Strength)
+    {
+        // The footprint of the mountain, for the fog test at draw time.
+        public WorldFootprint? FogFootprint { get; init; }
+    }
 
     public closed record DirectSprite(Point Anchor, int Depth, Rect Bounds, double Opacity)
     {
+        // The footprint of the map object the sprite belongs to, for the fog test at draw time; null draws it always
+        // (stacks and city shields are filtered by the composer).
+        public WorldFootprint? FogFootprint { get; init; }
+
+        public bool IsShown(WorldObjectFog fog)
+        {
+            return FogFootprint is not { } footprint || fog.IsVisible(footprint);
+        }
+
         public sealed record Animation(AssetAnimationKey Key, Point Anchor, int Depth, Rect Bounds, double Opacity)
             : DirectSprite(Anchor, Depth, Bounds, Opacity);
 

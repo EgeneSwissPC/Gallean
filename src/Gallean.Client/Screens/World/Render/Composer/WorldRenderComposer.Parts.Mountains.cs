@@ -8,8 +8,7 @@ internal sealed partial class WorldRenderComposer
     private static class Mountains
     {
         public readonly record struct Input(
-            ImmutableSortedDictionary<WorldMountainId, WorldMountain> Mountains,
-            WorldVisibility Visibility);
+            ImmutableSortedDictionary<WorldMountainId, WorldMountain> Mountains);
 
         private const int CloudSalt = 1;
         private const int PhaseSalt = 2;
@@ -22,49 +21,46 @@ internal sealed partial class WorldRenderComposer
 
             foreach (WorldMountain mountain in input.Mountains.Values)
             {
-                if (IsObjectVisible(input.Visibility, mountain.Footprint))
+                int size = Math.Max(mountain.Footprint.Width, mountain.Footprint.Height);
+                AssetSpriteKey.Mountain mountainKey = new(mountain.Race, size, mountain.Variant.Value);
+                double phase = GetFraction(mountain.Footprint.TopLeft, PhaseSalt);
+                bool hasCloud;
+
+                if (size == CloudSize && GetFraction(mountain.Footprint.TopLeft, CloudSalt) < CloudShare)
                 {
-                    int size = Math.Max(mountain.Footprint.Width, mountain.Footprint.Height);
-                    AssetSpriteKey.Mountain mountainKey = new(mountain.Race, size, mountain.Variant.Value);
-                    double phase = GetFraction(mountain.Footprint.TopLeft, PhaseSalt);
-                    bool hasCloud;
+                    hasCloud = true;
+                }
+                else
+                {
+                    hasCloud = false;
+                }
 
-                    if (size == CloudSize && GetFraction(mountain.Footprint.TopLeft, CloudSalt) < CloudShare)
-                    {
-                        hasCloud = true;
-                    }
-                    else
-                    {
-                        hasCloud = false;
-                    }
-
-                    if (hasCloud)
-                    {
-                        objects.Add(new MountainCloud(
-                            mountain.Footprint.TopLeft,
-                            GetFootprintDepth(mountain.Footprint, Layer.MountainCloudsBack),
-                            mountain.Footprint,
-                            mountainKey,
-                            phase,
-                            MountainCloudLayer.Back));
-                    }
-
-                    objects.Add(new Mountain(
+                if (hasCloud)
+                {
+                    objects.Add(new MountainCloud(
                         mountain.Footprint.TopLeft,
-                        GetFootprintDepth(mountain.Footprint, Layer.Mountains),
+                        GetFootprintDepth(mountain.Footprint, Layer.MountainCloudsBack),
                         mountain.Footprint,
-                        mountainKey));
+                        mountainKey,
+                        phase,
+                        MountainCloudLayer.Back));
+                }
 
-                    if (hasCloud)
-                    {
-                        objects.Add(new MountainCloud(
-                            mountain.Footprint.TopLeft,
-                            GetFootprintDepth(mountain.Footprint, Layer.MountainCloudsFront),
-                            mountain.Footprint,
-                            mountainKey,
-                            phase,
-                            MountainCloudLayer.Front));
-                    }
+                objects.Add(new Mountain(
+                    mountain.Footprint.TopLeft,
+                    GetFootprintDepth(mountain.Footprint, Layer.Mountains),
+                    mountain.Footprint,
+                    mountainKey));
+
+                if (hasCloud)
+                {
+                    objects.Add(new MountainCloud(
+                        mountain.Footprint.TopLeft,
+                        GetFootprintDepth(mountain.Footprint, Layer.MountainCloudsFront),
+                        mountain.Footprint,
+                        mountainKey,
+                        phase,
+                        MountainCloudLayer.Front));
                 }
             }
 

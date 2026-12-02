@@ -9,8 +9,7 @@ internal sealed partial class WorldRenderComposer
     {
         public readonly record struct Input(
             ImmutableSortedDictionary<WorldLandmarkId, WorldLandmark> Landmarks,
-            WorldMap Map,
-            WorldVisibility Visibility);
+            WorldMap Map);
 
         public static IReadOnlyList<MapObject> Build(Input input)
         {
@@ -18,14 +17,11 @@ internal sealed partial class WorldRenderComposer
 
             foreach (WorldLandmark landmark in input.Landmarks.Values)
             {
-                if (IsObjectVisible(input.Visibility, landmark.Footprint))
-                {
-                    objects.Add(new Landmark(
-                        landmark.Footprint.TopLeft,
-                        GetFootprintDepth(landmark.Footprint, Layer.Landmarks),
-                        landmark.Footprint,
-                        GetAssetKey(input.Map, landmark)));
-                }
+                objects.Add(new Landmark(
+                    landmark.Footprint.TopLeft,
+                    GetFootprintDepth(landmark.Footprint, Layer.Landmarks),
+                    landmark.Footprint,
+                    GetAssetKey(input.Map, landmark)));
             }
 
             return objects;

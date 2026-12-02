@@ -9,8 +9,7 @@ internal sealed partial class WorldRenderComposer
     private static class Sites
     {
         public readonly record struct Input(
-            ImmutableSortedDictionary<WorldSiteId, WorldSite> Sites,
-            WorldVisibility Visibility);
+            ImmutableSortedDictionary<WorldSiteId, WorldSite> Sites);
 
         public static IReadOnlyList<MapObject> Build(Input input, IAssetMetadataProvider assets)
         {
@@ -18,33 +17,30 @@ internal sealed partial class WorldRenderComposer
 
             foreach (WorldSite site in input.Sites.Values)
             {
-                if (IsObjectVisible(input.Visibility, site.Footprint))
+                AssetAnimationKey.SiteType type = GetSiteType(site);
+
+                objects.Add(new Site(
+                    site.Entrance,
+                    GetFootprintDepth(site.Footprint, Layer.Sites),
+                    site.Footprint,
+                    new AssetAnimationKey.Site(type, site.Variant.Value)));
+
+                AssetAnimationKey.SiteShadow shadowKey = new(type, site.Variant.Value);
+
+                if (assets.GetOptionalAnimationMetadata(shadowKey) is not null)
                 {
-                    AssetAnimationKey.SiteType type = GetSiteType(site);
-
-                    objects.Add(new Site(
+                    objects.Add(new ObjectShadow(
                         site.Entrance,
-                        GetFootprintDepth(site.Footprint, Layer.Sites),
+                        GetFootprintDepth(site.Footprint, Layer.StacksShadow),
                         site.Footprint,
-                        new AssetAnimationKey.Site(type, site.Variant.Value)));
-
-                    AssetAnimationKey.SiteShadow shadowKey = new(type, site.Variant.Value);
-
-                    if (assets.GetOptionalAnimationMetadata(shadowKey) is not null)
-                    {
-                        objects.Add(new ObjectShadow(
-                            site.Entrance,
-                            GetFootprintDepth(site.Footprint, Layer.StacksShadow),
-                            site.Footprint,
-                            shadowKey));
-                    }
-
-                    objects.Add(new LocationBanner(
-                        site.Entrance,
-                        GetDepth(site.Entrance, Layer.Banners),
-                        site.Footprint,
-                        new AssetAnimationKey.SiteBanner(type)));
+                        shadowKey));
                 }
+
+                objects.Add(new LocationBanner(
+                    site.Entrance,
+                    GetDepth(site.Entrance, Layer.Banners),
+                    site.Footprint,
+                    new AssetAnimationKey.SiteBanner(type)));
             }
 
             return objects;
