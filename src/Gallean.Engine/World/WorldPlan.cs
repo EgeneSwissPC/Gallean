@@ -780,6 +780,53 @@ public sealed class WorldPlan
         return pathMap;
     }
 
+    // Gallean Upgrade (AI speed): a map that is complete up to the cost of the cheapest target: the search stops once the
+    // first target is settled, after the cells of the same cost. Every target as cheap as the cheapest one is in it with
+    // the path a full search finds, so "the cheapest target" (ties in any order) is answered as on a full map. Without
+    // targets the map holds only the cells that cost nothing to reach (null when the start is blocked, as always).
+    internal WorldPathMap? GetPathMapToNearestTarget(
+        WorldPosition start,
+        ImmutableBitmap? fogOfWar,
+        WorldMovementCalculator.MovementProfile profile,
+        IReadOnlyCollection<WorldPosition> targets)
+    {
+        PathMapKey key = new(start, fogOfWar, profile);
+
+        if (pathMaps.TryGetValue(key, out WorldPathMap? cached) && (cached is null || targets.Any(cached.IsSettled)))
+        {
+            return cached;
+        }
+
+        if (targets.Count == 0)
+        {
+            return GetPathMap(start, fogOfWar, profile, maxCost: 0);
+        }
+
+        HashSet<int> stopTargets = [];
+        foreach (WorldPosition target in targets)
+        {
+            stopTargets.Add(target.Y * state.Map.Width + target.X);
+        }
+
+        WorldPathMap? pathMap = PathMapCalculator.Calculate(
+            state.Map,
+            start,
+            fogOfWar,
+            GetBlockedCells(profile),
+            terminalCells.Value,
+            (from, to) => GetStepCost(from, to, profile),
+            int.MaxValue,
+            stopTargets,
+            stopAtFirstTarget: true);
+
+        if (cached is null || pathMap is null || pathMap.MaxCost > cached.MaxCost)
+        {
+            pathMaps[key] = pathMap;
+        }
+
+        return pathMap;
+    }
+
     private ImmutableBitmap GetBlockedCells(WorldMovementCalculator.MovementProfile profile)
     {
         lock (blockedCells)
