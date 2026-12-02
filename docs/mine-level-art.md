@@ -14,6 +14,15 @@ Status: spec, questions A-F answered (2026-12-02); phase 1 (art) next.
 - D: mana sources stay unchanged for now; to be thought about later.
 - E: small maps (always level 1) use the new level 1 art too.
 - F: level 1 = the FLUX redraw of today's sprite (seed 7, colour-matched), so all five levels match.
+- Sizes (agreed after in-game previews): the mine still occupies one tile, but the sprite is drawn larger and may hang
+  over neighbouring tiles like trees and cities. Logical widths 59 / 70 / 80 / 88 / 96 for levels 1-5 (level 1 = 59x53,
+  ~25% larger than today's 47x42); check level 5 next to an army behind it.
+- Readable from a distance: players know gold mines as a dark, black shape. Every level keeps level 1's big black roof
+  over the tunnel as its main, largest element, and the whole sprite stays as dark as level 1 (brightness matched to
+  level 1); new parts are added around the black roof, not instead of it. A lighter brown level 2 was hard to spot
+  at normal zoom even when darkened afterwards.
+- Level 5 must not look like a town (no houses, red-tiled roofs or walls), so players don't mistake it for a city:
+  an industrial mine works instead (head frames, ore heaps, chutes, carts, winch), still dark.
 
 ## Problem
 Mines have levels 1-5 (income 50-250 gold), but the map draws every gold mine with the same sprite, so a player can't
