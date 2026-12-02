@@ -90,11 +90,14 @@ internal sealed partial class WorldAiPlanner
             return best?.Command;
         }
 
-        // Hostile armies the player sees (neutrals count, like every "enemy" test of the AI).
+        // Hostile armies the player sees that may move (neutrals count, like every "enemy" test of the AI). Armies told
+        // to stand or guard stay where they are, so they can't step onto the land: on generated large maps every neutral
+        // guard stands, often next to a mine, and counting them blocked almost every mine.
         private static List<WorldStack> FindThreats(WorldState state, WorldPlayer player, IEngineContext context)
         {
             return state.Stacks.Values
                 .Where(stack => stack.OwnerId != player.Id &&
+                                stack.Order is not (WorldStackOrder.Stand or WorldStackOrder.Guard) &&
                                 DiplomacyCalculator.IsHostile(state, player.Id, stack.OwnerId) &&
                                 player.FogOfWar.Get(stack.Position.X, stack.Position.Y))
                 .ToList();

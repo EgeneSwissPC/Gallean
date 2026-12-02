@@ -15,7 +15,7 @@ public sealed class WorldAiMineUpgradeTests
     private static readonly WorldPosition MinePosition = new(100, 100);
 
     // AI player 1 (Undead) owns the whole map with one gold mine; player 2 (Heretic, human) may have an army.
-    private static WorldEngine Build(int gold, int level = 1, WorldResourceNodeUpgrade? upgrade = null, int mapSize = LargeMapRules.MinMapSize, WorldPosition? enemyAt = null)
+    private static WorldEngine Build(int gold, int level = 1, WorldResourceNodeUpgrade? upgrade = null, int mapSize = LargeMapRules.MinMapSize, WorldPosition? enemyAt = null, WorldCanonicalStackOrder? enemyOrder = null)
     {
         WorldMap map = TestHelpers.SimpleMap(mapSize, mapSize, 'U');
         WorldPlayer ai = TestHelpers.SimplePlayer(AiId, WorldRace.Undead, map) with { IsAi = true, Resources = WorldResourceSet.Empty with { Gold = gold } };
@@ -36,7 +36,7 @@ public sealed class WorldAiMineUpgradeTests
         {
             builder = builder.WithStack(TestHelpers.SimpleStack(new WorldStackId("enemy"), EnemyId, position,
                 new UnitGrid<WorldUnit>.Builder().Place(TestHelpers.SimpleUnit(new WorldUnitId("leader"), leader), GridPosition.BackBottom, false).Build(),
-                movementPoints: 6));
+                movementPoints: 6) with { Order = enemyOrder ?? WorldStackOrder.Normal.Instance });
         }
 
         return builder.Build();
@@ -110,6 +110,7 @@ public sealed class WorldAiMineUpgradeTests
     {
         Assert.That(Starts(Build(gold: 2000, enemyAt: new WorldPosition(150, 150)), AiPersonalities.ClassicPlusId), Is.True, "enemy far away");
         Assert.That(Starts(Build(gold: 2000, enemyAt: new WorldPosition(103, 104)), AiPersonalities.ClassicPlusId), Is.False, "enemy 4 tiles away, 6 movement");
+        Assert.That(Starts(Build(gold: 2000, enemyAt: new WorldPosition(103, 104), enemyOrder: WorldStackOrder.Stand.Instance), AiPersonalities.ClassicPlusId), Is.True, "a standing guard doesn't move");
     }
 
     [Test]
