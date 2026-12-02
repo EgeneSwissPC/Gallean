@@ -1,7 +1,7 @@
 # Large-map economy: no 9999 cap, mine upgrades
 
-Status: spec agreed (all questions answered 2026-12-02). Phase 1 (engine) and phase 2 (client) built, see "Phase 1 — done"
-and "Phase 2 — done".
+Status: all phases done (spec agreed 2026-12-02). Phase 1 (engine), phase 2 (client) and phase 3 (AI) built, see
+"Phase 1 — done", "Phase 2 — done" and "Phase 3 — done".
 
 Applies only on large maps (`LargeMapRules.AppliesTo`, 256x256 and bigger), like own-land vision and
 summon upkeep. Campaigns and original scenarios (144x144 at most) are unchanged.
@@ -50,8 +50,8 @@ summon upkeep. Campaigns and original scenarios (144x144 at most) are unchanged.
    pause/resume, save, map rules. Tests (engine).
 2. ~~Client: short number format on the resource plate (EN/RU visual at large values), mine panel
    (level, income, upgrade button, progress, resume price), income screen line, editor boxes for the map rule.~~ Done.
-3. AI: the knob in all our AIs + designer block; Classic unchanged (S099 CSV diff); War of the Ring 1024 bench
-   before/after (gold/mana totals, mines upgraded, upgrades lost to capture).
+3. ~~AI: the knob in all our AIs + designer block; Classic unchanged (S099 CSV diff); War of the Ring 1024 bench
+   before/after (gold/mana totals, mines upgraded, upgrades lost to capture).~~ Done.
 
 ## Phase 1 — done
 
@@ -161,3 +161,63 @@ Decisions taken without asking (change in the named place):
   the panel and the info popup refresh instead. Starting or resuming plays the city-upgrade sound.
 - Panel texts are built when it opens (like other game screens), so a language switch shows after reopening.
 - Editor boxes always show numbers (defaults when the map has none); there is no "reset to defaults" button.
+
+## Phase 3 — done
+
+AI only (engine + the designer block). Commits `1f441a95` and `080668cc`, branch `upgrade/large-map-economy`.
+
+- Knobs `WorldAiProfile.UpgradeMines` (bool) and `MinePaybackTurns` (`WorldAiSpending.DefaultMinePaybackTurns` = 20);
+  Classic false/0. Set in all four `AiPersonalities` entries, `DesignedStageEvaluator.ToProfile` (block value or 20) and
+  the no-stage fallback of `DesignedWorldAiBrain`.
+- `WorldAiPlanner.UpgradeMineAction` (economy action, both lists, priority -1): large maps and playable races only. For
+  every mine on own land that `WorldUpgradeResourceNodeCommand.GetError` allows (start or resume): payback =
+  (cost + current income x upgrade turns) / (target level income - current income), incomes scaled like real income
+  (`PlayerIncomeCalculator.GetResourceNodeLevelIncome`); a resume uses `ResumeCost` and the turns left. Taken when
+  payback <= `MinePaybackTurns` and no visible hostile army that may move has the mine within its maximum movement
+  points; cheapest payback first, then cheapest cost. At or above the gold spending line (6999) the payback test is
+  skipped. One mine per decision; the next decision may pick another.
+- Designer: "Upgrade mines" tuning block (`AiDesignerRule.UpgradeMines`, "Upgrade mines that pay back within [20] turns",
+  0-100) -> `DesignedWorldRules.MinePaybackTurns` (`minePaybackTurns` in the AI file). No block = on, 20 turns. 3 new Tr
+  keys, Russian translated, English in the other 6 catalogs.
+- Tests: `WorldAiMineUpgradeTests` (7: profiles, good payback with Classic control and a designed AI at 20/11 turns,
+  slow payback only when rich, enemy in reach / far / standing guard, small map, 500 gold kept, resume a paused upgrade
+  with Classic control), `AiDesignerTests.UpgradeMinesBlockTest` (block, save, reopen, `ToProfile`),
+  `DesignedWorldAiTests` full design + `RulesBecomeProfileTest` (store round trip, block and no-block values); the two
+  Classic-copy tests expect `UpgradeMines = true, MinePaybackTurns = DefaultMinePaybackTurns`. Mutation-checked: removing
+  the threat test, the spending-line bypass or the 500-gold rule fails one test each.
+- Full non-visual suite: 5745 passed, 1 failed (`AiEditorMenuTests.BackGoesToMainMenuTest`, fails the same on the base
+  `ef518b11` build: not this phase). S099 Classic tournament (4 games x 50 turns) CSV columns 1-13: identical to the base
+  build.
+- Bench (War of the Ring 1024, `~/work/gallean-tools/manabench/maps2/S601SC0000` = the regenerated map with foreign
+  mana sources, 60 turns, seed 1, every race playing Classic+ with the knob off vs on; numbers are the 5 playable
+  races summed at turn 60; bench file and runner hook in `~/work/gallean-tools/minebench/`, not committed):
+
+  | | off | on |
+  |---|---|---|
+  | mine upgrades started / completed / resumed | 0 | 107 / 103 / 0 |
+  | upgrades lost to capture | 0 | 0 |
+  | gold spent on mines | 0 | 53,500 |
+  | gold income (60 turns) | 160,600 | 209,600 (+31 %) |
+  | mana income | 303,550 | 403,500 (+33 %) |
+  | gold / mana at turn 60 | 8,919 / 74,505 | 16,781 / 83,105 |
+  | cities owned | 22 | 22 |
+  | units / sum of unit levels | 142 / 169 | 177 / 213 |
+
+  Per race (on): Human 21, Elf 26, Dwarf 33, Heretic 27, Undead 0 (Undead earns ~190 gold a turn, ends turns below
+  the 500 kept and lost cities in both runs). Only level 2 is ever reached: level 2 -> 3 pays back in 26 turns
+  (1000 + 3 x 100 lost for +50), over the 20-turn limit, and no race reaches the 6999 spending line. Nothing is lost
+  at the cap on large maps any more (decision 1).
+
+Decisions taken without asking (change in the named place):
+
+- Priority -1 (below every economy action, Classic's units included): mines are only bought when leaders, buildings,
+  units, spells and city upgrades have nothing to do in that step, so they never take gold those would use.
+  `UpgradeMineAction.ActionPriority`.
+- Below the spending line an upgrade must leave 500 gold in the treasury (like site purchases' `GoldKept`); designer
+  gold reserves apply on top (economy actions see the treasury minus the reserve). `UpgradeMineAction.GoldKept`.
+- "Enemy can reach the land next turn" = a visible hostile army (neutrals count) whose maximum movement points cover
+  the straight-line tile distance to the mine at road cost (1 per tile); an upper bound, no path search. Armies under
+  Stand or Guard orders don't count: on the bench map every neutral stack stands, and counting them blocked 30 of 30
+  mines for Humans/Heretics (first run: 37 upgrades, 0 for Heretic and Undead). `UpgradeMineAction.FindThreats`.
+- Mana income counts 1:1 against the gold cost (a mana source pays back like a gold mine of the same income).
+- The designer number 0 means "only when rich" (payback limit 0 turns, so only the spending-line rule upgrades).

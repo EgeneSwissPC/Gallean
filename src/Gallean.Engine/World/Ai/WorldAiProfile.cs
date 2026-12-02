@@ -62,4 +62,9 @@ internal sealed record WorldAiProfile
     // Gallean Upgrade, parallel army planning (docs/ai-parallel-planning.md): all armies plan at once on every core and
     // keep their plan until something changes within this many tiles of the army or its target. 0 = off (Classic).
     public int ParallelPlanRadius { get; init; }
+    // Gallean Upgrade, large-map economy phase 3 (docs/large-map-economy.md): on large maps, upgrade (or resume) mines on
+    // own land with no enemy army in reach when the extra income pays the cost back within MinePaybackTurns turns
+    // (whenever affordable above the gold spending line). False = Classic.
+    public bool UpgradeMines { get; init; }
+    public int MinePaybackTurns { get; init; }
 }

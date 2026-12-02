@@ -14,6 +14,9 @@ internal static class WorldAiSpending
     public const int DefaultSummonUpkeepPercent = 50;
     public const int RichSummonUpkeepPercent = 100;
 
+    // docs/large-map-economy.md decision 4: a mine upgrade must pay for itself within 20 turns.
+    public const int DefaultMinePaybackTurns = 20;
+
     // True when casting this summon keeps the running summon upkeep of every mana it costs within the profile's
     // share of that mana's income. Always true for Classic (knob 0) and on maps without summon upkeep.
     // User decision (option B): a mana at or above the spending line may carry upkeep up to 100 % of its income.

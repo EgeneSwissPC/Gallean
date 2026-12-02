@@ -126,6 +126,7 @@ public sealed class DesignedWorldAiStore(string directory)
 
                 WriteOptional(writer, "goldReserve", stage.Rules.GoldReserve);
                 WriteOptional(writer, "spendAbovePercent", stage.Rules.SpendAbovePercent);
+                WriteOptional(writer, "minePaybackTurns", stage.Rules.MinePaybackTurns);
 
                 writer.WriteEndObject();
                 writer.WriteEndObject();
@@ -197,7 +198,8 @@ public sealed class DesignedWorldAiStore(string directory)
                 ReadOptional(rulesElement, "gatherArmies"),
                 rulesElement.TryGetProperty("rushEnemyCapital", out JsonElement rush) ? rush.GetBoolean() : null,
                 ReadOptional(rulesElement, "goldReserve"),
-                ReadOptional(rulesElement, "spendAbovePercent"));
+                ReadOptional(rulesElement, "spendAbovePercent"),
+                ReadOptional(rulesElement, "minePaybackTurns"));
         }
 
         return new DesignedWorldStage(name, when.ToImmutable(), ReadTiers(element, "economy"), ReadTiers(element, "army"), rules);

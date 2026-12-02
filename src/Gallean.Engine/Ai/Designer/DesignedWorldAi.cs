@@ -99,7 +99,9 @@ public sealed record DesignedWorldRules(
     bool? RushEnemyCapital = null,
     int? GoldReserve = null,
     // Overflow spending (docs/ai-overflow-spending.md, phase 4): null = the default 70 %.
-    int? SpendAbovePercent = null)
+    int? SpendAbovePercent = null,
+    // Mine upgrades (docs/large-map-economy.md phase 3): null = the default 20 turns of payback.
+    int? MinePaybackTurns = null)
 {
     public static DesignedWorldRules Classic { get; } = new();
 }

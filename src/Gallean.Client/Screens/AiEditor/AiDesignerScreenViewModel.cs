@@ -754,6 +754,11 @@ internal sealed partial class AiDesignerScreenViewModel : AbstractScreenViewMode
             viewModel.Rules.Add(AiDesignerBlocks.CreateBlock(AiDesignerBlocks.ItemFor(AiDesignerRule.SpendAbove), OnChanged, spend));
         }
 
+        if (rules.MinePaybackTurns is { } payback)
+        {
+            viewModel.Rules.Add(AiDesignerBlocks.CreateBlock(AiDesignerBlocks.ItemFor(AiDesignerRule.UpgradeMines), OnChanged, payback));
+        }
+
         viewModel.RefreshState();
         loading = wasLoading;
 
@@ -936,7 +941,8 @@ internal sealed partial class AiDesignerScreenViewModel : AbstractScreenViewMode
             Rule(AiDesignerRule.GatherArmies)?.Number(0),
             Rule(AiDesignerRule.RushEnemyCapital) is null ? null : true,
             Rule(AiDesignerRule.GoldReserve)?.Number(0),
-            Rule(AiDesignerRule.SpendAbove)?.Number(0));
+            Rule(AiDesignerRule.SpendAbove)?.Number(0),
+            Rule(AiDesignerRule.UpgradeMines)?.Number(0));
 
         return new DesignedWorldStage(stage.Name.Trim(), when, ToTiers(stage.Economy), ToTiers(stage.Army), rules);
     }
