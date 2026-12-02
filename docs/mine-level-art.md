@@ -1,6 +1,6 @@
 # Gold mine level art (5 sprites, one per mine level)
 
-Status: phase 1 (art) done 2026-12-02: 5 picked sprites in ~/work/gallean-tools/art/goldmine/levels (PICKED.md). Phase 2 (scaffolding art) next.
+Status: phase 1 (art) done 2026-12-02: 5 picked sprites in ~/work/gallean-tools/art/goldmine/levels (PICKED.md). Phase 2 (scaffolding art) in progress.
 
 ## Decisions
 - The user wants a sprite for every mine level (levels 1-5 from `docs/large-map-economy.md`) and agreed to work from
@@ -65,8 +65,10 @@ not only fine texture. While an upgrade runs, the mine shows scaffolding.
 3. Code: `AssetAnimationKey.Crystal(ResourceType, Level)` with id `crystal/gold/<level>` for gold, and a fallback to
    `crystal/gold` when the pack lacks the level (base pack only / upstream pack). Composer passes `node.Level`.
    Mana sources keep their key.
-5. Scaffolding: a separate overlay sprite per level (`crystal/gold/<level>/scaffold`, drawn over the current level
-   while `node.Upgrade` is set, also while paused), painted with FLUX from each level's master.
+5. Scaffolding: one complete "under construction" sprite per upgrade (`crystal/gold/<level>/upgrading`, levels 1-4:
+   the current level with scaffolding and timber around it), drawn instead of the level sprite while `node.Upgrade`
+   is set, also while paused. Decided 2026-12-02 instead of a separate overlay layer: FLUX can't paint thin poles on
+   transparency, and green-key cutouts of poles are poor; the code is the same size.
 4. Checks: client visual test with mines of levels 1-5 next to each other; in-game screenshots at default and full zoom;
    review every level at real size before shipping.
 
