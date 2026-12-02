@@ -36,6 +36,7 @@ internal sealed partial class WorldAiPlanner
             WorldPlan plan = WorldPlan.For(state);
             ScenarioDefinition scenario = context.Scenario.Definition;
             List<WorldStack>? threats = null;
+            int paybackLimit = WorldAiSpending.GetMinePaybackTurns(profile, state.TurnInfo.TurnNumber);
             (WorldUpgradeResourceNodeCommand Command, double Payback, int Cost)? best = null;
 
             foreach (WorldResourceNode node in state.ResourceNodes.Values.OrderBy(node => node.Id.Value, StringComparer.Ordinal))
@@ -69,7 +70,7 @@ internal sealed partial class WorldAiPlanner
                 long total = cost + current * turns;
                 double payback = (double)total / gain;
 
-                if (!spending && total > gain * profile.MinePaybackTurns)
+                if (!spending && total > gain * paybackLimit)
                 {
                     continue;
                 }

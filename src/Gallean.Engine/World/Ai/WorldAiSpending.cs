@@ -14,8 +14,22 @@ internal static class WorldAiSpending
     public const int DefaultSummonUpkeepPercent = 50;
     public const int RichSummonUpkeepPercent = 100;
 
-    // docs/large-map-economy.md decision 4: a mine upgrade must pay for itself within 20 turns.
+    // docs/large-map-economy.md decision 4: a mine upgrade must pay for itself within this many turns (user option B:
+    // 30, so level 3 is reachable). User: "best of both": early in the game the limit is two thirds of it (20), then it
+    // grows linearly to the full value between MinePaybackRampStartTurn and MinePaybackRampEndTurn.
     public const int DefaultMinePaybackTurns = 30;
+    public const int MinePaybackRampStartTurn = 30;
+    public const int MinePaybackRampEndTurn = 70;
+
+    // The payback limit this turn: 2/3 of the profile's value up to the ramp start, the full value from the ramp end.
+    public static int GetMinePaybackTurns(WorldAiProfile profile, int turnNumber)
+    {
+        int full = profile.MinePaybackTurns;
+        int early = full * 2 / 3;
+        int progress = Math.Clamp(turnNumber - MinePaybackRampStartTurn, 0, MinePaybackRampEndTurn - MinePaybackRampStartTurn);
+
+        return early + ((full - early) * progress / (MinePaybackRampEndTurn - MinePaybackRampStartTurn));
+    }
 
     // True when casting this summon keeps the running summon upkeep of every mana it costs within the profile's
     // share of that mana's income. Always true for Classic (knob 0) and on maps without summon upkeep.
