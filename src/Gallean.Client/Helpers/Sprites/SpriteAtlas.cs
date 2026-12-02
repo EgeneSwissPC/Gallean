@@ -43,6 +43,16 @@ internal sealed class SpriteAtlas(
             return;
         }
 
+        if (tints is null)
+        {
+            // Skia only uses the cull rect to reject the whole call, never single sprites, so a full-map atlas
+            // (coasts, borders, roads: tens of thousands of sprites on a 1024 map) was sent in full every frame.
+            // DrawRange keeps the sprites that touch the view, in their original order.
+            DrawRange(canvas, paint, visible, 0, sources.Length);
+
+            return;
+        }
+
         SKRect visibleRect = visible.ToSKRect();
 
         canvas.DrawAtlas(
