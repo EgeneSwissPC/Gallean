@@ -1709,7 +1709,7 @@
     "Spend more above": "Spend more above",
     "% of the cap": "% of the cap",
     "Upgrade mines": "Upgrade mines",
-    "On maps of 256x256 and bigger, upgrades mines on its own land with no enemy army near when the extra income pays the cost back within that many turns, counting the turns the mine earns nothing. When rich it upgrades whatever it can afford. Without this block: 20 turns. Classic never does this.": "On maps of 256x256 and bigger, upgrades mines on its own land with no enemy army near when the extra income pays the cost back within that many turns, counting the turns the mine earns nothing. When rich it upgrades whatever it can afford. Without this block: 20 turns. Classic never does this.",
+    "On maps of 256x256 and bigger, upgrades mines on its own land with no enemy army near when the extra income pays the cost back within that many turns, counting the turns the mine earns nothing. When rich it upgrades whatever it can afford. Without this block: 30 turns. Classic never does this.": "On maps of 256x256 and bigger, upgrades mines on its own land with no enemy army near when the extra income pays the cost back within that many turns, counting the turns the mine earns nothing. When rich it upgrades whatever it can afford. Without this block: 30 turns. Classic never does this.",
     "Upgrade mines that pay back within": "Upgrade mines that pay back within",
     "Cancel order": "Cancel order",
     "Tab skips armies with orders": "Tab skips armies with orders",

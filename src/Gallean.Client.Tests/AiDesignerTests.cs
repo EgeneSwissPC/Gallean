@@ -204,12 +204,12 @@ public sealed class AiDesignerTests
     {
         (_, AiDesignerScreenViewModel designer) = await OpenAsync(DesignedWorldAi.FromClassic("plain", "Plain"));
         AiDesignerStageViewModel stage = designer.Stages.Single();
-        Assert.That(DesignedStageEvaluator.ToProfile(designer.ToDesign().Stages[0]).MinePaybackTurns, Is.EqualTo(20), "no block");
+        Assert.That(DesignedStageEvaluator.ToProfile(designer.ToDesign().Stages[0]).MinePaybackTurns, Is.EqualTo(30), "no block");
 
         designer.AddBlockCommand.Execute(Palette(designer, item => item.Rule == AiDesignerRule.UpgradeMines));
         AiDesignerBlockViewModel block = stage.Rules.Single(block => block.Item.Rule == AiDesignerRule.UpgradeMines);
         Assert.That(block.Item.Category, Is.EqualTo(AiDesignerCategory.Tuning));
-        Assert.That(designer.ToDesign().Stages[0].Rules.MinePaybackTurns, Is.EqualTo(20), "default");
+        Assert.That(designer.ToDesign().Stages[0].Rules.MinePaybackTurns, Is.EqualTo(30), "default");
 
         ((MapEditorBlockNumber)block.Parts[1]).Text = "35";
         Assert.That(designer.ToDesign().Stages[0].Rules, Is.EqualTo(new DesignedWorldRules(MinePaybackTurns: 35)));

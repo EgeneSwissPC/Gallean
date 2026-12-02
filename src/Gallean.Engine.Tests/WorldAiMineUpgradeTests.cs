@@ -68,7 +68,7 @@ public sealed class WorldAiMineUpgradeTests
 
         DesignedWorldStage stage = DesignedWorldAi.FromClassic("custom:test", "Test").Stages[0];
         WorldAiProfile designed = DesignedStageEvaluator.ToProfile(stage);
-        Assert.That((designed.UpgradeMines, designed.MinePaybackTurns), Is.EqualTo((true, 20)), "no block: on, 20 turns");
+        Assert.That((designed.UpgradeMines, designed.MinePaybackTurns), Is.EqualTo((true, WorldAiSpending.DefaultMinePaybackTurns)), "no block: on, 30 turns");
         WorldAiProfile tuned = DesignedStageEvaluator.ToProfile(stage with { Rules = new DesignedWorldRules(MinePaybackTurns: 35) });
         Assert.That((tuned.UpgradeMines, tuned.MinePaybackTurns), Is.EqualTo((true, 35)));
     }
@@ -87,7 +87,7 @@ public sealed class WorldAiMineUpgradeTests
 
         try
         {
-            Assert.That(Starts(Build(gold: 2000), "custom:mines"), Is.True, "designed AI, default 20 turns");
+            Assert.That(Starts(Build(gold: 2000), "custom:mines"), Is.True, "designed AI, default 30 turns");
             Assert.That(Starts(Build(gold: 2000), "custom:strict"), Is.False, "designed AI, 11 turns");
         }
         finally
@@ -96,13 +96,15 @@ public sealed class WorldAiMineUpgradeTests
         }
     }
 
-    // Level 2 -> 3: 1000 gold + 3 turns x 100 lost = 1300 for +50 = 26 turns: too slow, unless gold is above 6999.
+    // Level 2 -> 3: 1000 gold + 3 turns x 100 lost = 1300 for +50 = 26 turns: within the default 30.
+    // Level 3 -> 4: 2000 gold + 4 turns x 150 lost = 2600 for +50 = 52 turns: too slow, unless gold is above 6999.
     [Test]
     public void SlowPaybackOnlyWhenRichTest()
     {
-        Assert.That(Starts(Build(gold: 6000, level: 2), AiPersonalities.ClassicPlusId), Is.False, "26 turns > 20");
-        Assert.That(Starts(Build(gold: 7000, level: 2), AiPersonalities.ClassicPlusId), Is.True, "above the spending line");
-        Assert.That(Starts(Build(gold: 7000, level: 2), AiBrainRegistry.ClassicId), Is.False);
+        Assert.That(Starts(Build(gold: 6000, level: 2), AiPersonalities.ClassicPlusId), Is.True, "26 turns <= 30");
+        Assert.That(Starts(Build(gold: 6000, level: 3), AiPersonalities.ClassicPlusId), Is.False, "52 turns > 30");
+        Assert.That(Starts(Build(gold: 7000, level: 3), AiPersonalities.ClassicPlusId), Is.True, "above the spending line");
+        Assert.That(Starts(Build(gold: 7000, level: 3), AiBrainRegistry.ClassicId), Is.False);
     }
 
     [Test]
