@@ -7,6 +7,12 @@ namespace Gallean.Client.Tests;
 
 public sealed class WorldRenderComposerTests
 {
+    // The map objects the view player sees: the composer lists fogged objects too, the renderer hides them.
+    private static MapObject[] VisibleObjects(WorldRenderState renderState)
+    {
+        return [.. renderState.MapObjects.Where(renderState.ObjectFog.IsVisible)];
+    }
+
     private static WorldRenderRequest MakeSceneRequest(WorldState state, bool fogEnabled, WorldCursor cursor)
     {
         return new WorldRenderRequest(
@@ -329,7 +335,7 @@ public sealed class WorldRenderComposerTests
 
         WorldRenderState renderState = Compose(state, definitions, fogEnabled: true, cursor: WorldCursor.Empty.SelectStack(new WorldStackId("s1")));
 
-        Assert.That(renderState.MapObjects, Is.EqualTo(new MapObject[]
+        Assert.That(VisibleObjects(renderState), Is.EqualTo(new MapObject[]
         {
             new Fortification(
                 Position: new WorldPosition(4, 5),
@@ -854,7 +860,7 @@ public sealed class WorldRenderComposerTests
 
         WorldRenderState renderState = Compose(state, definitions, fogEnabled: true, cursor: WorldCursor.Empty);
 
-        Assert.That(renderState.MapObjects, Is.EqualTo(new MapObject[]
+        Assert.That(VisibleObjects(renderState), Is.EqualTo(new MapObject[]
         {
             new Rod(
                 Position: new WorldPosition(3, 1),
@@ -969,7 +975,7 @@ public sealed class WorldRenderComposerTests
 
         WorldRenderState renderState = Compose(state, definitions, fogEnabled: true, cursor: WorldCursor.Empty);
 
-        Assert.That(renderState.MapObjects, Is.EqualTo(new MapObject[]
+        Assert.That(VisibleObjects(renderState), Is.EqualTo(new MapObject[]
         {
             new Site(
                 Position: new WorldPosition(2, 2),
@@ -1069,7 +1075,7 @@ public sealed class WorldRenderComposerTests
 
         WorldRenderState renderState = Compose(state, definitions, fogEnabled: true, cursor: WorldCursor.Empty);
 
-        Assert.That(renderState.MapObjects, Is.EqualTo(new MapObject[]
+        Assert.That(VisibleObjects(renderState), Is.EqualTo(new MapObject[]
         {
             new Mountain(
                 Position: new WorldPosition(4, 0),
@@ -1218,7 +1224,7 @@ public sealed class WorldRenderComposerTests
 
         WorldRenderState renderState = Compose(state, definitions, fogEnabled: true, cursor: WorldCursor.Empty);
 
-        Assert.That(renderState.MapObjects, Is.EqualTo(new MapObject[]
+        Assert.That(VisibleObjects(renderState), Is.EqualTo(new MapObject[]
         {
             new Bag(
                 Position: new WorldPosition(0, 1),
@@ -2275,7 +2281,7 @@ public sealed class WorldRenderComposerTests
 
         WorldRenderState renderState = Compose(state, definitions, fogEnabled: true, cursor: WorldCursor.Empty);
 
-        Assert.That(renderState.MapObjects, Is.Empty);
+        Assert.That(VisibleObjects(renderState), Is.Empty);
         Assert.That(renderState.Stacks, Is.EqualTo(new MapObject[]
         {
             new Stack(
@@ -4340,7 +4346,7 @@ public sealed class WorldRenderComposerTests
 
         WorldRenderState renderState = Compose(state, definitions, fogEnabled: true, cursor: WorldCursor.Empty);
 
-        Assert.That(renderState.MapObjects, Is.EqualTo(new MapObject[]
+        Assert.That(VisibleObjects(renderState), Is.EqualTo(new MapObject[]
         {
             new Tomb(
                 Position: new WorldPosition(0, 1),

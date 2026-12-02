@@ -9,8 +9,7 @@ internal sealed partial class WorldRenderComposer
     {
         public readonly record struct Input(
             ImmutableSortedDictionary<WorldTombId, WorldTomb> Tombs,
-            WorldMap Map,
-            WorldVisibility Visibility);
+            WorldMap Map);
 
         public static IReadOnlyList<MapObject> Build(Input input)
         {
@@ -19,7 +18,7 @@ internal sealed partial class WorldRenderComposer
 
             foreach (WorldTomb tomb in input.Tombs.Values)
             {
-                if (positions.Add(tomb.Position) && IsObjectVisible(input.Visibility, tomb.Position))
+                if (positions.Add(tomb.Position))
                 {
                     WorldMapCell cell = input.Map.GetCellAt(tomb.Position);
                     bool isWater = cell.Terrain == WorldMapTerrain.Water;

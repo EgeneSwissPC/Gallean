@@ -26,6 +26,7 @@ internal sealed partial class WorldRenderComposer(
     private readonly Part<Minimap.HiddenInput, IReadOnlyList<WorldPosition>> minimapHiddenPart = new(Minimap.BuildHidden);
     private readonly Part<Minimap.Input, MinimapState> minimapPart = new(Minimap.Build);
     private readonly Part<Mountains.Input, IReadOnlyList<MapObject>> mountainsPart = new(Mountains.Build);
+    private readonly Part<WorldVisibility, WorldObjectFog> objectFogPart = new(WorldObjectFog.Create);
     private readonly Part<Objectives.Input, IReadOnlyList<ObjectiveMarker>> objectivesPart = new(Objectives.Build);
     private readonly Part<ResourceNodes.Input, IReadOnlyList<MapObject>> resourceNodesPart = new(ResourceNodes.Build);
     private readonly Part<Rods.Input, IReadOnlyList<MapObject>> rodsPart = new(Rods.Build);
@@ -57,15 +58,18 @@ internal sealed partial class WorldRenderComposer(
         TerrainExpansionAnimation? terrainExpansion = ResolveTerrainExpansion(terrain);
         IReadOnlyList<Cloud> clouds = cloudsPart.Resolve(new Clouds.Input(state.Map.Width, state.Map.Height));
         IReadOnlyList<FogTile> fogTiles = fogPart.Resolve(new Fog.Input(visibility));
-        IReadOnlyList<MapObject> landmarks = landmarksPart.Resolve(new Landmarks.Input(state.Landmarks, state.Map, visibility));
-        IReadOnlyList<MapObject> mountains = mountainsPart.Resolve(new Mountains.Input(state.Mountains, visibility));
-        IReadOnlyList<MapObject> sites = sitesPart.Resolve(new Sites.Input(state.Sites, visibility));
-        IReadOnlyList<MapObject> mapFeatures = mapFeaturesPart.Resolve(new MapFeatures.Input(state.Map, visibility));
-        IReadOnlyList<MapObject> resourceNodes = resourceNodesPart.Resolve(new ResourceNodes.Input(state.ResourceNodes, visibility));
-        IReadOnlyList<MapObject> rods = rodsPart.Resolve(new Rods.Input(state.Rods, playerRaces, visibility));
-        IReadOnlyList<MapObject> tombs = tombsPart.Resolve(new Tombs.Input(state.Tombs, state.Map, visibility));
-        IReadOnlyList<MapObject> bags = bagsPart.Resolve(new Bags.Input(state.Bags, state.Map, visibility));
-        IReadOnlyList<MapObject> fortifications = fortificationsPart.Resolve(new Fortifications.Input(state.Fortifications, playerRaces, visibility));
+        // The object lists hold every object, fogged or not, so revealing tiles keeps them; the fog hides objects when
+        // they are drawn (WorldObjectFog).
+        WorldObjectFog objectFog = objectFogPart.Resolve(visibility);
+        IReadOnlyList<MapObject> landmarks = landmarksPart.Resolve(new Landmarks.Input(state.Landmarks, state.Map));
+        IReadOnlyList<MapObject> mountains = mountainsPart.Resolve(new Mountains.Input(state.Mountains));
+        IReadOnlyList<MapObject> sites = sitesPart.Resolve(new Sites.Input(state.Sites));
+        IReadOnlyList<MapObject> mapFeatures = mapFeaturesPart.Resolve(new MapFeatures.Input(state.Map));
+        IReadOnlyList<MapObject> resourceNodes = resourceNodesPart.Resolve(new ResourceNodes.Input(state.ResourceNodes));
+        IReadOnlyList<MapObject> rods = rodsPart.Resolve(new Rods.Input(state.Rods, playerRaces));
+        IReadOnlyList<MapObject> tombs = tombsPart.Resolve(new Tombs.Input(state.Tombs, state.Map));
+        IReadOnlyList<MapObject> bags = bagsPart.Resolve(new Bags.Input(state.Bags, state.Map));
+        IReadOnlyList<MapObject> fortifications = fortificationsPart.Resolve(new Fortifications.Input(state.Fortifications, playerRaces));
         IReadOnlyList<MapObject> stacks = stacksPart.Resolve(new Stacks.Input(staticStacks, state.Subraces, state.Fortifications, playerRaces, state.Map, visibility, request.ViewPlayerId, animatedStackId));
         IReadOnlyList<MapObject> mapObjects = mapObjectsPart.Resolve(new MapObjects.Input(landmarks, mountains, sites, mapFeatures, resourceNodes, rods, tombs, bags, fortifications));
         IReadOnlyList<ObjectiveMarker> objectiveMarkers = objectivesPart.Resolve(new Objectives.Input(objectives, visibility, animatedStackId));
@@ -76,12 +80,12 @@ internal sealed partial class WorldRenderComposer(
         ReachOverlay? reach = null;
         List<Highlight> highlights = [];
 
-        highlights.AddRange(BuildRiotHighlights(state.Fortifications, fortifications));
+        highlights.AddRange(BuildRiotHighlights(state.Fortifications, fortifications, objectFog));
 
         if (animation is not (StackBattle or BattleTransition))
         {
             reach = BuildReachOverlay(request, animatedStackId);
-            highlights.AddRange(BuildCursorHighlights(request, plan, stacks, fortifications, animatedStackId));
+            highlights.AddRange(BuildCursorHighlights(request, plan, stacks, fortifications, objectFog, animatedStackId));
         }
 
         HighlightOverlay highlightOverlay = new(highlights);
@@ -92,6 +96,7 @@ internal sealed partial class WorldRenderComposer(
         WorldRenderState world = BuildWorld(
             terrain,
             mapObjects,
+            objectFog,
             stacks,
             animation,
             terrainExpansion,
@@ -113,6 +118,7 @@ internal sealed partial class WorldRenderComposer(
     private WorldRenderState BuildWorld(
         MapTerrain terrain,
         IReadOnlyList<MapObject> mapObjects,
+        WorldObjectFog objectFog,
         IReadOnlyList<MapObject> stacks,
         WorldAnimation? animation,
         TerrainExpansionAnimation? terrainExpansion,
@@ -129,6 +135,7 @@ internal sealed partial class WorldRenderComposer(
         if (previousState is not null &&
             ReferenceEquals(previousState.Terrain, terrain) &&
             ReferenceEquals(previousState.MapObjects, mapObjects) &&
+            ReferenceEquals(previousState.ObjectFog, objectFog) &&
             ReferenceEquals(previousState.Stacks, stacks) &&
             ReferenceEquals(previousState.Animation, animation) &&
             ReferenceEquals(previousState.TerrainExpansion, terrainExpansion) &&
@@ -160,7 +167,10 @@ internal sealed partial class WorldRenderComposer(
                 reach,
                 highlights,
                 selectedPath,
-                minimap);
+                minimap)
+            {
+                ObjectFog = objectFog
+            };
         }
     }
 
@@ -379,7 +389,8 @@ internal sealed partial class WorldRenderComposer(
 
     private static IReadOnlyList<Highlight> BuildRiotHighlights(
         ImmutableSortedDictionary<WorldFortificationId, WorldFortification> fortifications,
-        IReadOnlyList<MapObject> fortificationObjects)
+        IReadOnlyList<MapObject> fortificationObjects,
+        WorldObjectFog objectFog)
     {
         List<Highlight> highlights = [];
 
@@ -389,7 +400,7 @@ internal sealed partial class WorldRenderComposer(
             {
                 foreach (MapObject item in fortificationObjects)
                 {
-                    if (item is Fortification target && target.Footprint == fortification.Footprint)
+                    if (item is Fortification target && target.Footprint == fortification.Footprint && objectFog.IsVisible(target.Footprint))
                     {
                         highlights.Add(new Highlight(target, Theme.World.Highlight.RiotColor));
                     }
@@ -405,6 +416,7 @@ internal sealed partial class WorldRenderComposer(
         WorldPlan plan,
         IReadOnlyList<MapObject> stacks,
         IReadOnlyList<MapObject> fortifications,
+        WorldObjectFog objectFog,
         WorldStackId? animatedStackId)
     {
         WorldCursor cursor = request.Cursor;
@@ -470,7 +482,7 @@ internal sealed partial class WorldRenderComposer(
             {
                 foreach (MapObject item in fortifications)
                 {
-                    if (item is Fortification data && data.Footprint == fortification.Footprint)
+                    if (item is Fortification data && data.Footprint == fortification.Footprint && objectFog.IsVisible(data.Footprint))
                     {
                         return data;
                     }
@@ -602,44 +614,7 @@ internal sealed partial class WorldRenderComposer(
 
     private static bool IsObjectVisible(WorldVisibility visibility, WorldFootprint footprint)
     {
-        WorldPosition topLeft = footprint.TopLeft;
-        WorldPosition bottomRight = new(topLeft.X + footprint.Width - 1, topLeft.Y + footprint.Height - 1);
-        int edgePadding = Math.Max(footprint.Width, footprint.Height) + 1;
-
-        bool onEdge = topLeft.X < edgePadding ||
-                      topLeft.Y < edgePadding ||
-                      bottomRight.X >= visibility.Width - edgePadding ||
-                      bottomRight.Y >= visibility.Height - edgePadding;
-
-        if (onEdge && !visibility.IsAnyRevealed(footprint))
-        {
-            return false;
-        }
-
-        if (visibility.Fog is not null)
-        {
-            FogWindowMask mask = FogWindowMask.For(visibility.Fog);
-
-            if (mask.Contains(footprint))
-            {
-                return mask.IsAnyExploredAround(footprint);
-            }
-        }
-
-        const int isometricPadding = FogWindowMask.Padding;
-
-        for (int y = topLeft.Y - isometricPadding; y < topLeft.Y + footprint.Height; y++)
-        {
-            for (int x = topLeft.X - isometricPadding; x < topLeft.X + footprint.Width; x++)
-            {
-                if (visibility.IsRevealed(new WorldPosition(x, y)))
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
+        return WorldObjectFog.IsVisible(visibility, footprint);
     }
 
     private static int GetDepth(WorldPosition position, Layer layer)

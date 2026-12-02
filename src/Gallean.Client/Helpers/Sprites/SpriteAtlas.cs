@@ -56,7 +56,8 @@ internal sealed class SpriteAtlas(
             paint);
     }
 
-    public void DrawRange(SKCanvas canvas, SKPaint paint, Rect visible, int spriteStart, int spriteCount)
+    // isShown, when given, is asked for each sprite inside the visible rect (by index) and skips it when false.
+    public void DrawRange(SKCanvas canvas, SKPaint paint, Rect visible, int spriteStart, int spriteCount, Func<int, bool>? isShown = null)
     {
         if (spriteCount <= 0)
         {
@@ -69,7 +70,7 @@ internal sealed class SpriteAtlas(
         int visibleCount = 0;
         for (int index = spriteStart; index < spriteEnd; index++)
         {
-            if (cullRect.IntersectsWith(bounds[index]))
+            if (cullRect.IntersectsWith(bounds[index]) && (isShown is null || isShown(index)))
             {
                 visibleCount++;
             }
@@ -89,7 +90,7 @@ internal sealed class SpriteAtlas(
 
             for (int index = spriteStart; index < spriteEnd; index++)
             {
-                if (cullRect.IntersectsWith(bounds[index]))
+                if (cullRect.IntersectsWith(bounds[index]) && (isShown is null || isShown(index)))
                 {
                     visibleSources[cursor] = sources[index];
                     visibleTransforms[cursor] = transforms[index];

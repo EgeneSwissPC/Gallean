@@ -18,6 +18,10 @@ internal sealed partial record WorldRenderState(
     WorldRenderState.PathOverlay? SelectedPath,
     MinimapState Minimap)
 {
+    // Which of MapObjects the view player sees: the object lists ignore the fog, the renderer and the minimap test each
+    // object they draw against this. Not part of Equals: it comes from the same fog as FogTiles, which is.
+    public WorldObjectFog ObjectFog { get; init; } = WorldObjectFog.AllVisible;
+
     public bool Equals(WorldRenderState? other)
     {
         if (other is null)

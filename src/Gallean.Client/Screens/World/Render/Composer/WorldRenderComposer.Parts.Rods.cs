@@ -9,8 +9,7 @@ internal sealed partial class WorldRenderComposer
     {
         public readonly record struct Input(
             ImmutableSortedDictionary<WorldRodId, WorldRod> Rods,
-            PlayerRaces PlayerRaces,
-            WorldVisibility Visibility);
+            PlayerRaces PlayerRaces);
 
         public static IReadOnlyList<MapObject> Build(Input input)
         {
@@ -18,13 +17,10 @@ internal sealed partial class WorldRenderComposer
 
             foreach (WorldRod rod in input.Rods.Values)
             {
-                if (IsObjectVisible(input.Visibility, rod.Position))
-                {
-                    objects.Add(new Rod(
-                        rod.Position,
-                        GetDepth(rod.Position, Layer.Rods),
-                        new AssetSpriteKey.Rod(input.PlayerRaces[rod.OwnerId])));
-                }
+                objects.Add(new Rod(
+                    rod.Position,
+                    GetDepth(rod.Position, Layer.Rods),
+                    new AssetSpriteKey.Rod(input.PlayerRaces[rod.OwnerId])));
             }
 
             return objects;

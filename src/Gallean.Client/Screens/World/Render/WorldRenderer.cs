@@ -274,6 +274,10 @@ internal sealed partial class WorldRenderer
 
         int objectCount = content.ObjectAtlas.SpriteCount;
         IReadOnlyList<int> objectDepths = content.ObjectSpriteDepths;
+        // The object atlas holds fogged objects too: only the sprites on screen are tested.
+        WorldObjectFog fog = content.ObjectFog;
+        IReadOnlyList<WorldFootprint> objectFootprints = content.ObjectSpriteFootprints;
+        Func<int, bool>? isObjectShown = fog.IsAllVisible ? null : index => fog.IsVisible(objectFootprints[index]);
         IReadOnlyList<DirectSprite> directSprites = content.DirectSprites;
         IReadOnlyList<MountainCloudSprite> clouds = content.MountainClouds;
         IReadOnlyList<StackSprite> stacks = content.Stacks;
@@ -306,13 +310,13 @@ internal sealed partial class WorldRenderer
                     objectCursor++;
                 }
 
-                content.ObjectAtlas.DrawRange(canvas, atlasPaint, visible, start, objectCursor - start);
+                content.ObjectAtlas.DrawRange(canvas, atlasPaint, visible, start, objectCursor - start, isObjectShown);
             }
             else if (directDepth <= Math.Min(cloudDepth, Math.Min(stackDepth, animationDepth)))
             {
                 DirectSprite sprite = directSprites[directCursor];
 
-                if (visible.Intersects(sprite.Bounds))
+                if (visible.Intersects(sprite.Bounds) && sprite.IsShown(fog))
                 {
                     directPaint.ColorF = new SKColorF(0, 0, 0, (float)sprite.Opacity);
                     WorldDirectSpriteRenderer.Draw(canvas, directPaint, assets, sprite, frameIndex);
@@ -324,7 +328,7 @@ internal sealed partial class WorldRenderer
             {
                 MountainCloudSprite cloud = clouds[cloudCursor];
 
-                if (visible.Intersects(cloud.Bounds))
+                if (visible.Intersects(cloud.Bounds) && (cloud.FogFootprint is not { } cloudFootprint || fog.IsVisible(cloudFootprint)))
                 {
                     MountainClouds.Draw(canvas, content.MountainCloudShaderProgram, cloud, loopTime);
                 }

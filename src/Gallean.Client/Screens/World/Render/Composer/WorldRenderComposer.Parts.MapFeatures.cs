@@ -11,22 +11,11 @@ internal sealed partial class WorldRenderComposer
         // million, and a step that revealed a tile scanned them all and made a new object for each visible one.
         private static readonly ConditionalWeakTable<WorldMap, MapTileFeature[]> Forests = new();
 
-        public readonly record struct Input(WorldMap Map, WorldVisibility Visibility);
+        public readonly record struct Input(WorldMap Map);
 
         public static IReadOnlyList<MapObject> Build(Input input)
         {
-            WorldMap map = input.Map;
-            List<MapObject> objects = [];
-
-            foreach (MapTileFeature forest in Forests.GetValue(map, FindForests))
-            {
-                if (IsObjectVisible(input.Visibility, forest.Position))
-                {
-                    objects.Add(forest);
-                }
-            }
-
-            return objects;
+            return Forests.GetValue(input.Map, FindForests);
         }
 
         private static MapTileFeature[] FindForests(WorldMap map)

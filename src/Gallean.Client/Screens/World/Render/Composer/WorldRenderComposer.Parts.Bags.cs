@@ -9,8 +9,7 @@ internal sealed partial class WorldRenderComposer
     {
         public readonly record struct Input(
             ImmutableSortedDictionary<WorldBagId, WorldBag> Bags,
-            WorldMap Map,
-            WorldVisibility Visibility);
+            WorldMap Map);
 
         public static IReadOnlyList<MapObject> Build(Input input)
         {
@@ -18,16 +17,13 @@ internal sealed partial class WorldRenderComposer
 
             foreach (WorldBag bag in input.Bags.Values)
             {
-                if (IsObjectVisible(input.Visibility, bag.Position))
-                {
-                    WorldMapCell cell = input.Map.GetCellAt(bag.Position);
-                    bool isWater = cell.Terrain == WorldMapTerrain.Water;
+                WorldMapCell cell = input.Map.GetCellAt(bag.Position);
+                bool isWater = cell.Terrain == WorldMapTerrain.Water;
 
-                    objects.Add(new Bag(
-                        bag.Position,
-                        GetDepth(bag.Position, Layer.Bags),
-                        new AssetSpriteKey.Bag(isWater, bag.Variant.Value)));
-                }
+                objects.Add(new Bag(
+                    bag.Position,
+                    GetDepth(bag.Position, Layer.Bags),
+                    new AssetSpriteKey.Bag(isWater, bag.Variant.Value)));
             }
 
             return objects;
