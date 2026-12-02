@@ -298,6 +298,7 @@ internal sealed partial class WorldScreenViewModel
                 if (WorldPlan.For(WorldState).GetSiteEntranceAt(stack.Position) is { } site)
                 {
                     FocusStack(stack);
+                    CompleteSiteDestination(stackId);
                     EnqueueEntry(new WorldEventQueue.Entry.SiteEnter(WorldState, stackId, site.Id));
                     await WaitForIdleAsync();
 
