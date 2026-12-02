@@ -664,6 +664,60 @@ public sealed class WorldMoveOrdersTests
     }
 
     [Test]
+    public async Task ReachedSiteEndsOrderTest()
+    {
+        Setup setup = CreateWorld(sitePosition: new WorldPosition(5, 0));
+
+        await OrderFirstAsync(setup, x: 5);
+        await NextTurnAsync(setup);
+        await PressEndTurnAsync(setup);
+
+        Task task = setup.World.EndTurnCommand.ExecuteAsync(null);
+
+        for (int i = 0; i < 100 && setup.GameViewModel.TopScreen is WorldScreenViewModel && !task.IsCompleted; i++)
+        {
+            setup.World.CompleteAnimation();
+            await Task.Yield();
+        }
+
+        Assert.IsOfType<ManagementScreenViewModel>(setup.GameViewModel.TopScreen).CloseCommand.Execute(null);
+        await FinishAsync(setup, task);
+
+        // The site was the destination: once opened, the order is done and never walks there again.
+        Assert.That(setup.World.HasMoveOrder(First), Is.False);
+        Assert.That(Item(setup.World, First).HasMoveOrder, Is.False);
+
+        await PressEndTurnAsync(setup);
+        await PressEndTurnAsync(setup);
+
+        // The site didn't open again (an autosave error screen from parallel test runs doesn't matter here).
+        Assert.That(setup.GameViewModel.TopScreen, Is.Not.InstanceOf<ManagementScreenViewModel>());
+        Assert.That(PositionOf(setup, First), Is.EqualTo(new WorldPosition(4, 0)));
+        Assert.That(setup.World.HasMoveOrder(First), Is.False);
+    }
+
+    [Test]
+    public async Task ClickedSiteInReachLeavesNoOrderTest()
+    {
+        Setup setup = CreateWorld(sitePosition: new WorldPosition(2, 0));
+        WorldScreenViewModel world = setup.World;
+
+        world.SelectStackItemCommand.Execute(First);
+        world.UpdateHover(new WorldPosition(2, 0), null);
+        await world.HandleMapClickAsync(new WorldPosition(2, 0), null, 1);
+
+        for (int i = 0; i < 20; i++)
+        {
+            world.CompleteAnimation();
+        }
+
+        Assert.IsOfType<ManagementScreenViewModel>(setup.GameViewModel.TopScreen).CloseCommand.Execute(null);
+
+        Assert.That(world.HasMoveOrder(First), Is.False);
+        Assert.That(Item(world, First).HasMoveOrder, Is.False);
+    }
+
+    [Test]
     public async Task WalkPicksUpOrderedBagTest()
     {
         // Paths never cross a bag, so a walk meets one only as its destination.

@@ -1549,6 +1549,14 @@
     <Setter Property="CornerRadius" Value="11" />
     <Setter Property="ToolTip.Tip" Value="{local:Text 'Upgrades after its next battle'}" />
   </Style>
+  <Style Selector="local|UnitPortrait:upgrade-blocked /template/ Border.upgrade-badge">
+    <Setter Property="Background" Value="{StaticResource PillDangerHoverFaceMiddleBrush}" />
+    <Setter Property="BorderBrush" Value="{StaticResource UnitDetailsWarningBrush}" />
+    <Setter Property="ToolTip.Tip" Value="{local:Text 'Needs a building in the capital to upgrade'}" />
+  </Style>
+  <Style Selector="local|UnitPortrait:upgrade-blocked /template/ Border.upgrade-badge > local|IconVisual">
+    <Setter Property="Foreground" Value="{StaticResource UnitDetailsWarningBrush}" />
+  </Style>
   <Style Selector="Border.upgrade-badge > local|IconVisual">
     <Setter Property="Width" Value="12" />
     <Setter Property="Height" Value="12" />

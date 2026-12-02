@@ -1282,6 +1282,11 @@ internal sealed partial class WorldScreenViewModel :
             await MoveStackAsync(move.Stack.Id, move.Selection.Destination);
         }
 
+        if (WorldState.Stacks.TryGetValue(move.Stack.Id, out WorldStack? arrived) && IsAtDestination(arrived, move.Selection.Destination))
+        {
+            CompleteSiteDestination(move.Stack.Id);
+        }
+
         EnqueueEntry(new Entry.SiteEnter(WorldState, move.Stack.Id, encounter.SiteId));
     }
 

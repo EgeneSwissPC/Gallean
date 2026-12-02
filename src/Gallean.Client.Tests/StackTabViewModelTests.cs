@@ -3666,6 +3666,8 @@ public sealed class StackTabViewModelTests
                 Summons: null,
                 GrantedWards: null)));
             Assert.That(squireSlot.IsPendingUpgrade, Is.True);
+            Assert.That(squireSlot.IsUpgradeBlocked, Is.True);
+            Assert.That(FindSlot(screen.UnitGrid, GridPosition.FrontBottom).IsUpgradeBlocked, Is.False);
         }
     }
 

@@ -112,6 +112,132 @@ public sealed class WorldStackInfoViewModelTests
     }
 
     [Test]
+    public void PendingUpgradeTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(8, 8);
+        WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Human, map);
+
+        UnitDefinition leaderDefinition = TestHelpers.SimpleLeaderDefinition(
+            TestHelpers.SimpleUnitDefinition("leader", maxHitpoints: 100, initiative: 50, damage: 10),
+            movementPoints: 20, leadership: 3);
+        UnitDefinition squireDefinition = TestHelpers.SimpleUnitDefinition("squire", maxHitpoints: 35, initiative: 50, damage: 10);
+
+        WorldUnit leader = new(new WorldUnitId("leader"), leaderDefinition.Id, 100, 0, leaderDefinition.Level, [], null, false);
+        WorldUnit squire = new(new WorldUnitId("squire"), squireDefinition.Id, 35, 999, squireDefinition.Level, [], null, false);
+        IGameDefinitionProvider stackDefinitions = new TestGameDefinitionProviderBuilder()
+            .AddUnit(leaderDefinition)
+            .AddUnit(squireDefinition)
+            .Build();
+
+        WorldStack stack = TestHelpers.SimpleStack(
+            new WorldStackId("Stack1"),
+            player.Id,
+            new WorldPosition(4, 4),
+            TestHelpers.StackUnitGrid(
+                stackDefinitions,
+                [
+                    (leader, GridPosition.FrontBottom),
+                    (squire, GridPosition.FrontCenter)
+                ]),
+            movementPoints: 20);
+
+        (GameSession session, IEngineContext engine) = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(TestHelpers.SimpleLord(player.LordId, player.Race, LordCategory.Warrior))
+            .WithPlayer(player)
+            .WithDefinition(leaderDefinition)
+            .WithDefinition(squireDefinition)
+            .WithStack(stack)
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .BuildSession();
+
+        WorldStackInfoViewModel info = WorldStackInfoViewModel.Create(
+            session.World.State,
+            session.World.State.TurnInfo.CurrentPlayerId,
+            stack,
+            engine.Definitions,
+            TestGameTextProvider.Instance,
+            engine.UnitStats);
+
+        // The right-click info shows the same badge as the army screen (UnitGridViewModel).
+        Dictionary<string, bool> pending = info.Grid.Units.ToDictionary(unit => unit.FaceKey.CanonicalId, unit => unit.IsPendingUpgrade);
+        Assert.That(pending, Is.EqualTo(new Dictionary<string, bool>
+        {
+            [new AssetSpriteKey.UnitFace(leaderDefinition.Id).CanonicalId] = false,
+            [new AssetSpriteKey.UnitFace(squireDefinition.Id).CanonicalId] = true
+        }));
+        Assert.That(info.Grid.Units.Select(unit => unit.IsUpgradeBlocked), Is.All.False);
+    }
+
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    public void BlockedUpgradeTest(bool hasBarracks, bool expectedBlocked)
+    {
+        WorldMap map = TestHelpers.SimpleMap(8, 8);
+
+        UnitDefinition leaderDefinition = TestHelpers.SimpleLeaderDefinition(
+            TestHelpers.SimpleUnitDefinition("leader", maxHitpoints: 100, initiative: 50, damage: 10),
+            movementPoints: 20, leadership: 3);
+        UnitDefinition squireDefinition = TestHelpers.SimpleUnitDefinition("squire", maxHitpoints: 35, initiative: 50, damage: 10);
+        UnitDefinition knightDefinition = TestHelpers.SimpleUnitDefinition("knight", maxHitpoints: 50, initiative: 50, damage: 15);
+        WorldPlayerBuildingDefinition barracks = TestHelpers.SimpleBuildingDefinition(new WorldPlayerBuildingDefinitionId("barracks"), WorldPlayerBuildingCategory.Unit);
+        WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Human, map) with
+        {
+            Buildings = new WorldPlayerBuildings([barracks.Id], hasBarracks ? [barracks.Id] : [])
+        };
+
+        WorldUnit leader = new(new WorldUnitId("leader"), leaderDefinition.Id, 100, 0, leaderDefinition.Level, [], null, false);
+        WorldUnit squire = new(new WorldUnitId("squire"), squireDefinition.Id, 35, 999, squireDefinition.Level, [], null, false);
+        IGameDefinitionProvider stackDefinitions = new TestGameDefinitionProviderBuilder()
+            .AddUnit(leaderDefinition)
+            .AddUnit(squireDefinition)
+            .Build();
+
+        WorldStack stack = TestHelpers.SimpleStack(
+            new WorldStackId("Stack1"),
+            player.Id,
+            new WorldPosition(4, 4),
+            TestHelpers.StackUnitGrid(
+                stackDefinitions,
+                [
+                    (leader, GridPosition.FrontBottom),
+                    (squire, GridPosition.FrontCenter)
+                ]),
+            movementPoints: 20);
+
+        (GameSession session, IEngineContext engine) = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(TestHelpers.SimpleLord(player.LordId, player.Race, LordCategory.Warrior))
+            .WithPlayer(player)
+            .WithDefinition(leaderDefinition)
+            .WithDefinition(squireDefinition)
+            .WithDefinition(knightDefinition)
+            .WithDefinition(barracks)
+            .WithUnitUpgrade(new UnitUpgradeDefinition(squireDefinition.Id, knightDefinition.Id, barracks.Id))
+            .WithStack(stack)
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .BuildSession();
+
+        WorldStackInfoViewModel info = WorldStackInfoViewModel.Create(
+            session.World.State,
+            session.World.State.TurnInfo.CurrentPlayerId,
+            stack,
+            engine.Definitions,
+            TestGameTextProvider.Instance,
+            engine.UnitStats);
+
+        // Full experience but no building for the upgrade: the badge turns red (IsUpgradeBlocked).
+        WorldUnitGroupInfoUnitViewModel squireInfo = info.Grid.Units.Single(unit => unit.FaceKey == new AssetSpriteKey.UnitFace(squireDefinition.Id));
+        WorldUnitGroupInfoUnitViewModel leaderInfo = info.Grid.Units.Single(unit => unit.FaceKey == new AssetSpriteKey.UnitFace(leaderDefinition.Id));
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(squireInfo.IsPendingUpgrade, Is.True);
+            Assert.That(squireInfo.IsUpgradeBlocked, Is.EqualTo(expectedBlocked));
+            Assert.That(leaderInfo.IsUpgradeBlocked, Is.False);
+        }
+    }
+
+    [Test]
     public void UnspiedEnemyStackTest()
     {
         WorldMap map = TestHelpers.SimpleMap(8, 8);
