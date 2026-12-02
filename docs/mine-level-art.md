@@ -1,6 +1,6 @@
 # Gold mine level art (5 sprites, one per mine level)
 
-Status: spec, questions A-F answered (2026-12-02); phase 1 (art) next.
+Status: phase 1 (art) done 2026-12-02: 5 picked sprites in ~/work/gallean-tools/art/goldmine/levels (PICKED.md). Phase 2 (scaffolding art) next.
 
 ## Decisions
 - The user wants a sprite for every mine level (levels 1-5 from `docs/large-map-economy.md`) and agreed to work from
