@@ -213,7 +213,10 @@ public static class ScenarioLoader
             NeutralUnitFactor = scenarioDb.ScenarioRulesByScenario[scenarioId].FirstOrDefault()?.NeutralUnitFactor ?? ScenarioDefinition.DefaultNeutralUnitFactor,
             NeutralArmyRadius = scenarioDb.ScenarioRulesByScenario[scenarioId].FirstOrDefault()?.NeutralArmyRadius ?? ScenarioDefinition.DefaultNeutralArmyRadius,
             NeutralTownRadius = scenarioDb.ScenarioRulesByScenario[scenarioId].FirstOrDefault()?.NeutralTownRadius ?? ScenarioDefinition.DefaultNeutralTownRadius,
-            NeutralAttackMargin = scenarioDb.ScenarioRulesByScenario[scenarioId].FirstOrDefault()?.NeutralAttackMargin ?? ScenarioDefinition.DefaultNeutralAttackMargin
+            NeutralAttackMargin = scenarioDb.ScenarioRulesByScenario[scenarioId].FirstOrDefault()?.NeutralAttackMargin ?? ScenarioDefinition.DefaultNeutralAttackMargin,
+            MineIncome = MineUpgradeCalculator.Parse(scenarioDb.ScenarioRulesByScenario[scenarioId].FirstOrDefault()?.MineIncome, MineUpgradeCalculator.MaxLevel, "Mine income"),
+            MineUpgradeCost = MineUpgradeCalculator.Parse(scenarioDb.ScenarioRulesByScenario[scenarioId].FirstOrDefault()?.MineUpgradeCost, MineUpgradeCalculator.UpgradeCount, "Mine upgrade cost"),
+            MineUpgradeTurns = MineUpgradeCalculator.Parse(scenarioDb.ScenarioRulesByScenario[scenarioId].FirstOrDefault()?.MineUpgradeTurns, MineUpgradeCalculator.UpgradeCount, "Mine upgrade turns")
         };
 
         WorldState state = new(
@@ -1487,7 +1490,7 @@ public static class ScenarioLoader
                 resources = ResourceSetCalculator.ScalePercent(resources, startingPercent);
             }
 
-            resources = ResourceSetCalculator.Clamp(resources, globals.MaxResourceAmount);
+            resources = ResourceSetCalculator.Clamp(resources, LargeMapRules.GetResourceCap(scenarioInfo.MapSize, globals));
 
             result.Add(playerId, new WorldPlayer(
                 playerId,

@@ -23,7 +23,7 @@ internal partial class WorldEngine
 
         WorldResourceSet looterResources = looter.Resources;
         looterResources = ResourceSetCalculator.Add(looterResources, ev.Resources);
-        looterResources = ResourceSetCalculator.Clamp(looterResources, Context.Globals.MaxResourceAmount);
+        looterResources = ResourceSetCalculator.Clamp(looterResources, LargeMapRules.GetResourceCap(state.Map, Context.Globals));
 
         WorldPlayer updatedLooter = looter with { Resources = looterResources };
 

@@ -1776,6 +1776,10 @@
     "Skip this spot": "Skip this spot",
     "Stop auto rod": "Stop auto rod",
     "Auto rod": "Auto rod",
-    "No rod jobs or land left": "No rod jobs or land left"
+    "No rod jobs or land left": "No rod jobs or land left",
+    "Mines can be upgraded only on large maps": "Mines can be upgraded only on large maps",
+    "The mine must be on your land": "The mine must be on your land",
+    "The mine has reached its maximum level": "The mine has reached its maximum level",
+    "The mine is already being upgraded": "The mine is already being upgraded"
   }
 }

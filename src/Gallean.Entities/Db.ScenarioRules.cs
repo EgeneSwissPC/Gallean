@@ -21,6 +21,11 @@ public static partial class Db
         // Neutral armies (phase 5): hunt radius around home, town radius, and the strength margin in percent.
         [property: JsonPropertyName("NEUTRAL_ARMY_RADIUS")] int? NeutralArmyRadius = null,
         [property: JsonPropertyName("NEUTRAL_TOWN_RADIUS")] int? NeutralTownRadius = null,
-        [property: JsonPropertyName("NEUTRAL_ATTACK_MARGIN")] int? NeutralAttackMargin = null
+        [property: JsonPropertyName("NEUTRAL_ATTACK_MARGIN")] int? NeutralAttackMargin = null,
+        // Mine upgrades on large maps (docs/large-map-economy.md), comma-separated; null = defaults: income for levels
+        // 1-5, gold cost and turns of the upgrades to levels 2-5.
+        [property: JsonPropertyName("MINE_INCOME")] string? MineIncome = null,
+        [property: JsonPropertyName("MINE_UPGRADE_COST")] string? MineUpgradeCost = null,
+        [property: JsonPropertyName("MINE_UPGRADE_TURNS")] string? MineUpgradeTurns = null
     );
 }
