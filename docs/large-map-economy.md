@@ -37,7 +37,7 @@ summon upkeep. Campaigns and original scenarios (144x144 at most) are unchanged.
 4. **AI (user: option A)**: new `WorldAiProfile.UpgradeMines` knob, off in Classic, on in Classic+, Aggressive,
    Builder, Expansionist, `DesignedStageEvaluator.ToProfile` and the no-stage fallback in `DesignedWorldAiBrain`.
    - Only mines on own land with no enemy army within reach (enemy can step onto the land next turn).
-   - Pick a mine when the extra income pays back the cost within the payback limit (default 20 turns),
+   - Pick a mine when the extra income pays back the cost within the payback limit (default 30 turns; user raised it from 20 so our AIs reach level 3),
      counting the turns it produces nothing; cheapest payback first.
    - Above the spending line (6999) it upgrades whenever it can afford it (payback limit ignored).
    - Resumes a captured half-done upgrade when its remaining share passes the same payback test.
@@ -166,8 +166,8 @@ Decisions taken without asking (change in the named place):
 
 AI only (engine + the designer block). Commits `1f441a95` and `080668cc`, branch `upgrade/large-map-economy`.
 
-- Knobs `WorldAiProfile.UpgradeMines` (bool) and `MinePaybackTurns` (`WorldAiSpending.DefaultMinePaybackTurns` = 20);
-  Classic false/0. Set in all four `AiPersonalities` entries, `DesignedStageEvaluator.ToProfile` (block value or 20) and
+- Knobs `WorldAiProfile.UpgradeMines` (bool) and `MinePaybackTurns` (`WorldAiSpending.DefaultMinePaybackTurns` = 30 (was 20));
+  Classic false/0. Set in all four `AiPersonalities` entries, `DesignedStageEvaluator.ToProfile` (block value or 30) and
   the no-stage fallback of `DesignedWorldAiBrain`.
 - `WorldAiPlanner.UpgradeMineAction` (economy action, both lists, priority -1): large maps and playable races only. For
   every mine on own land that `WorldUpgradeResourceNodeCommand.GetError` allows (start or resume): payback =
@@ -176,8 +176,8 @@ AI only (engine + the designer block). Commits `1f441a95` and `080668cc`, branch
   payback <= `MinePaybackTurns` and no visible hostile army that may move has the mine within its maximum movement
   points; cheapest payback first, then cheapest cost. At or above the gold spending line (6999) the payback test is
   skipped. One mine per decision; the next decision may pick another.
-- Designer: "Upgrade mines" tuning block (`AiDesignerRule.UpgradeMines`, "Upgrade mines that pay back within [20] turns",
-  0-100) -> `DesignedWorldRules.MinePaybackTurns` (`minePaybackTurns` in the AI file). No block = on, 20 turns. 3 new Tr
+- Designer: "Upgrade mines" tuning block (`AiDesignerRule.UpgradeMines`, "Upgrade mines that pay back within [30] turns",
+  0-100) -> `DesignedWorldRules.MinePaybackTurns` (`minePaybackTurns` in the AI file). No block = on, 30 turns. 3 new Tr
   keys, Russian translated, English in the other 6 catalogs.
 - Tests: `WorldAiMineUpgradeTests` (7: profiles, good payback with Classic control and a designed AI at 20/11 turns,
   slow payback only when rich, enemy in reach / far / standing guard, small map, 500 gold kept, resume a paused upgrade
@@ -221,3 +221,9 @@ Decisions taken without asking (change in the named place):
   mines for Humans/Heretics (first run: 37 upgrades, 0 for Heretic and Undead). `UpgradeMineAction.FindThreats`.
 - Mana income counts 1:1 against the gold cost (a mana source pays back like a gold mine of the same income).
 - The designer number 0 means "only when rich" (payback limit 0 turns, so only the spending-line rule upgrades).
+
+## Payback default raised to 30 (user option B)
+
+At 20 turns only level 2 was reachable (2->3 pays back in 26 turns at normal difficulty: 1000 + 3x100 lost / +50).
+At 30 every difficulty reaches level 3; 3->4 (52 turns) and 4->5 (100) still need gold above 6999, a richer AI
+income multiplier is not enough (Very hard: 39.6 turns), or a designed AI / map setting.

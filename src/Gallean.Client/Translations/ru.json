@@ -1709,7 +1709,7 @@
     "Spend more above": "Тратить больше, когда запас выше",
     "% of the cap": "% от лимита",
     "Upgrade mines": "Улучшать шахты",
-    "On maps of 256x256 and bigger, upgrades mines on its own land with no enemy army near when the extra income pays the cost back within that many turns, counting the turns the mine earns nothing. When rich it upgrades whatever it can afford. Without this block: 20 turns. Classic never does this.": "На картах 256x256 и больше улучшает шахты на своей земле, рядом с которыми нет вражеских армий, если прирост дохода окупает цену за столько ходов (с учётом ходов, когда шахта ничего не приносит). При избытке золота улучшает всё, на что хватает. Без этого блока: 20 ходов. Классический ИИ так не делает.",
+    "On maps of 256x256 and bigger, upgrades mines on its own land with no enemy army near when the extra income pays the cost back within that many turns, counting the turns the mine earns nothing. When rich it upgrades whatever it can afford. Without this block: 30 turns. Classic never does this.": "На картах 256x256 и больше улучшает шахты на своей земле, рядом с которыми нет вражеских армий, если прирост дохода окупает цену за столько ходов (с учётом ходов, когда шахта ничего не приносит). При избытке золота улучшает всё, на что хватает. Без этого блока: 30 ходов. Классический ИИ так не делает.",
     "Upgrade mines that pay back within": "Улучшать шахты, окупающиеся за",
     "Cancel order": "Отменить приказ",
     "Tab skips armies with orders": "Tab пропускает армии с приказом",

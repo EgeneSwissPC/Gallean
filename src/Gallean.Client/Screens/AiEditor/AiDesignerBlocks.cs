@@ -213,7 +213,7 @@ internal static class AiDesignerBlocks
         new(AiDesignerCategory.Tuning, Tr("Savings for a leader"), Tr("How much gold it may still be missing while it saves up for a new leader (it buys nothing else meanwhile). Classic: 400."), Rule: AiDesignerRule.LeaderSavings),
         new(AiDesignerCategory.Tuning, Tr("Wait for a free capital"), Tr("Doesn't save up for a leader while an army stands on the capital entrance, so that army leaves first."), Rule: AiDesignerRule.WaitForFreeCapital),
         new(AiDesignerCategory.Tuning, Tr("Spend when rich"), Tr("When gold or a mana reaches that share of the 9999 cap, it spends more: more spells and research, units without the one-per-turn limit, extra leaders, city upgrades. Without this block: 70 %. Classic never does this."), Rule: AiDesignerRule.SpendAbove),
-        new(AiDesignerCategory.Tuning, Tr("Upgrade mines"), Tr("On maps of 256x256 and bigger, upgrades mines on its own land with no enemy army near when the extra income pays the cost back within that many turns, counting the turns the mine earns nothing. When rich it upgrades whatever it can afford. Without this block: 20 turns. Classic never does this."), Rule: AiDesignerRule.UpgradeMines)
+        new(AiDesignerCategory.Tuning, Tr("Upgrade mines"), Tr("On maps of 256x256 and bigger, upgrades mines on its own land with no enemy army near when the extra income pays the cost back within that many turns, counting the turns the mine earns nothing. When rich it upgrades whatever it can afford. Without this block: 30 turns. Classic never does this."), Rule: AiDesignerRule.UpgradeMines)
     ];
 
     public static IReadOnlyList<AiDesignerPaletteItem> Behaviours =>
@@ -320,7 +320,7 @@ internal static class AiDesignerBlocks
             { Rule: AiDesignerRule.RushEnemyCapital } => [new MapEditorBlockText(Tr("March on the nearest enemy capital"))],
             { Rule: AiDesignerRule.GoldReserve } => [new MapEditorBlockText(Tr("Never spend below")), Number(first ?? 300, 0, 9999), new MapEditorBlockText(Tr("gold"))],
             { Rule: AiDesignerRule.SpendAbove } => [new MapEditorBlockText(Tr("Spend more above")), Number(first ?? 70, 50, 100), new MapEditorBlockText(Tr("% of the cap"))],
-            { Rule: AiDesignerRule.UpgradeMines } => [new MapEditorBlockText(Tr("Upgrade mines that pay back within")), Number(first ?? 20, 0, 100), new MapEditorBlockText(Tr("turns"))],
+            { Rule: AiDesignerRule.UpgradeMines } => [new MapEditorBlockText(Tr("Upgrade mines that pay back within")), Number(first ?? 30, 0, 100), new MapEditorBlockText(Tr("turns"))],
             { Condition: AiDesignerCondition.FromRound } => [new MapEditorBlockText(Tr("From round")), Number(first ?? 3, 1, 99)],
             { Condition: AiDesignerCondition.PowerShareBelow } => [new MapEditorBlockText(Tr("We hold less than")), Number(first ?? 40, 0, 100), new MapEditorBlockText(Tr("% of the power"))],
             { Condition: AiDesignerCondition.PowerShareAbove } => [new MapEditorBlockText(Tr("We hold more than")), Number(first ?? 60, 0, 100), new MapEditorBlockText(Tr("% of the power"))],
