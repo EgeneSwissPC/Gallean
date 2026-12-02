@@ -407,7 +407,7 @@ internal sealed record UnitDetailsViewModel(
         }
     }
 
-    private static bool CheckUpgradeBlocked(
+    internal static bool CheckUpgradeBlocked(
         UnitDefinitionId definitionId,
         bool isTypeLocked,
         UnitExperience experience,

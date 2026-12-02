@@ -7,7 +7,7 @@ using Avalonia.Media;
 
 namespace Gallean.Client;
 
-[PseudoClasses(DeadPseudoClass, FreePseudoClass, HighlightedPseudoClass, MarkedPseudoClass, SelectedPseudoClass)]
+[PseudoClasses(DeadPseudoClass, FreePseudoClass, HighlightedPseudoClass, MarkedPseudoClass, SelectedPseudoClass, UpgradeBlockedPseudoClass)]
 internal sealed class UnitPortrait : ContentControl
 {
     private const string DeadPseudoClass = ":dead";
@@ -15,6 +15,7 @@ internal sealed class UnitPortrait : ContentControl
     private const string HighlightedPseudoClass = ":highlighted";
     private const string MarkedPseudoClass = ":marked";
     private const string SelectedPseudoClass = ":selected";
+    private const string UpgradeBlockedPseudoClass = ":upgrade-blocked";
 
     public static readonly StyledProperty<AssetSpriteKey?> FaceKeyProperty =
         AvaloniaProperty.Register<UnitPortrait, AssetSpriteKey?>(nameof(FaceKey));
@@ -42,6 +43,10 @@ internal sealed class UnitPortrait : ContentControl
 
     public static readonly StyledProperty<bool> IsPendingUpgradeProperty =
         AvaloniaProperty.Register<UnitPortrait, bool>(nameof(IsPendingUpgrade));
+
+    // Experience is full but the capital lacks the building the upgrade needs: the badge turns red.
+    public static readonly StyledProperty<bool> IsUpgradeBlockedProperty =
+        AvaloniaProperty.Register<UnitPortrait, bool>(nameof(IsUpgradeBlocked));
 
     public static readonly StyledProperty<IBrush?> MarkerProperty =
         AvaloniaProperty.Register<UnitPortrait, IBrush?>(nameof(Marker));
@@ -114,6 +119,12 @@ internal sealed class UnitPortrait : ContentControl
         set => SetValue(IsPendingUpgradeProperty, value);
     }
 
+    public bool IsUpgradeBlocked
+    {
+        get => GetValue(IsUpgradeBlockedProperty);
+        set => SetValue(IsUpgradeBlockedProperty, value);
+    }
+
     public IBrush? Marker
     {
         get => GetValue(MarkerProperty);
@@ -146,7 +157,8 @@ internal sealed class UnitPortrait : ContentControl
             e.Property == IsSelectedProperty ||
             e.Property == IsHighlightedProperty ||
             e.Property == IsDeadProperty ||
-            e.Property == MarkerProperty)
+            e.Property == MarkerProperty ||
+            e.Property == IsUpgradeBlockedProperty)
         {
             UpdatePseudoClasses();
         }
@@ -159,5 +171,6 @@ internal sealed class UnitPortrait : ContentControl
         PseudoClasses.Set(HighlightedPseudoClass, IsHighlighted);
         PseudoClasses.Set(MarkedPseudoClass, Marker is not null);
         PseudoClasses.Set(SelectedPseudoClass, IsSelected);
+        PseudoClasses.Set(UpgradeBlockedPseudoClass, IsUpgradeBlocked);
     }
 }

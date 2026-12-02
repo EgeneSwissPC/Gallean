@@ -17,6 +17,9 @@ internal sealed record WorldUnitGroupInfoUnitViewModel(
     // Same "ready to upgrade" badge as the army screen's unit grid (UnitGridViewModel).
     public bool IsPendingUpgrade { get; init; }
 
+    // Pending, but the owner lacks the building the upgrade needs (red badge).
+    public bool IsUpgradeBlocked { get; init; }
+
     public static WorldUnitGroupInfoUnitViewModel Create(
         WorldUnit unit,
         GridPosition position,
@@ -24,7 +27,8 @@ internal sealed record WorldUnitGroupInfoUnitViewModel(
         bool isFacingLeft,
         IGameDefinitionProvider definitions,
         IGameTextProvider texts,
-        IUnitStatsProvider stats)
+        IUnitStatsProvider stats,
+        WorldPlayer? owner = null)
     {
         UnitStats unitStats = stats.GetWorldUnitStats(unit);
         int row = 2 - position.Flank;
@@ -44,6 +48,7 @@ internal sealed record WorldUnitGroupInfoUnitViewModel(
         }
 
         int columnSpan = isLarge ? 2 : 1;
+        UnitExperience experience = stats.GetWorldUnitExperience(unit);
         IReadOnlyList<UnitModifierViewModel> modifiers = UnitModifierViewModel.CreateAll(unit, definitions, texts);
         IReadOnlyList<UnitStatusViewModel> statuses = UnitStatusViewModel.CreateAll([], modifiers);
 
@@ -58,7 +63,8 @@ internal sealed record WorldUnitGroupInfoUnitViewModel(
             columnSpan,
             statuses)
         {
-            IsPendingUpgrade = stats.GetWorldUnitExperience(unit).IsPendingUpgrade
+            IsPendingUpgrade = experience.IsPendingUpgrade,
+            IsUpgradeBlocked = experience.IsPendingUpgrade && UnitDetailsViewModel.CheckUpgradeBlocked(unit.DefinitionId, unit.IsTypeLocked, experience, owner, stats)
         };
     }
 
@@ -80,6 +86,7 @@ internal sealed record WorldUnitGroupInfoUnitViewModel(
                MaxHitpoints == other.MaxHitpoints &&
                IsAlive == other.IsAlive &&
                IsPendingUpgrade == other.IsPendingUpgrade &&
+               IsUpgradeBlocked == other.IsUpgradeBlocked &&
                Row == other.Row &&
                Column == other.Column &&
                ColumnSpan == other.ColumnSpan &&
@@ -96,6 +103,7 @@ internal sealed record WorldUnitGroupInfoUnitViewModel(
         hash.Add(MaxHitpoints);
         hash.Add(IsAlive);
         hash.Add(IsPendingUpgrade);
+        hash.Add(IsUpgradeBlocked);
         hash.Add(Row);
         hash.Add(Column);
         hash.Add(ColumnSpan);

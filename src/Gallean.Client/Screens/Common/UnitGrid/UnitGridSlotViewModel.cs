@@ -81,6 +81,10 @@ internal sealed partial class UnitGridSlotViewModel(
     [ObservableProperty]
     public partial bool IsPendingUpgrade { get; private set; } = isPendingUpgrade;
 
+    // Pending, but the owner lacks the building the upgrade needs (red badge).
+    [ObservableProperty]
+    public partial bool IsUpgradeBlocked { get; internal set; }
+
     public bool HasUnit => FaceKey is not null;
 
     [ObservableProperty]
@@ -113,6 +117,7 @@ internal sealed partial class UnitGridSlotViewModel(
         MaxHitpoints = other.MaxHitpoints;
         IsAlive = other.IsAlive;
         IsPendingUpgrade = other.IsPendingUpgrade;
+        IsUpgradeBlocked = other.IsUpgradeBlocked;
         IsVisible = other.IsVisible;
         IsSelected = other.IsSelected;
         IsHighlighted = other.IsHighlighted;
@@ -149,6 +154,7 @@ internal sealed partial class UnitGridSlotViewModel(
                MaxHitpoints == other.MaxHitpoints &&
                IsAlive == other.IsAlive &&
                IsPendingUpgrade == other.IsPendingUpgrade &&
+               IsUpgradeBlocked == other.IsUpgradeBlocked &&
                IsVisible == other.IsVisible &&
                IsSelected == other.IsSelected &&
                IsHighlighted == other.IsHighlighted &&
@@ -176,6 +182,7 @@ internal sealed partial class UnitGridSlotViewModel(
         hash.Add(MaxHitpoints);
         hash.Add(IsAlive);
         hash.Add(IsPendingUpgrade);
+        hash.Add(IsUpgradeBlocked);
         hash.Add(IsVisible);
         hash.Add(IsSelected);
         hash.Add(IsHighlighted);
