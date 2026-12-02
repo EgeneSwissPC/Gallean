@@ -34,6 +34,7 @@ internal sealed class TestWorldEngineBuilder
     private int suggestedLevel;
     private WorldTurnInfo? turnInfo;
     private ImmutableArray<int> townIncome = [];
+    private Func<ScenarioDefinition, ScenarioDefinition> scenarioRules = definition => definition;
 
     private static ScenarioInfoTexts MakeTexts(ScenarioId scenarioId)
     {
@@ -105,6 +106,13 @@ internal sealed class TestWorldEngineBuilder
     public TestWorldEngineBuilder WithTownIncome(ImmutableArray<int> newTownIncome)
     {
         townIncome = newTownIncome;
+        return this;
+    }
+
+    // Gallean Upgrade: other map rules (SRules.json) on the scenario definition, e.g. mine upgrade tables.
+    public TestWorldEngineBuilder WithScenarioRules(Func<ScenarioDefinition, ScenarioDefinition> rules)
+    {
+        scenarioRules = rules;
         return this;
     }
 
@@ -377,7 +385,7 @@ internal sealed class TestWorldEngineBuilder
 
         TestWorldStateValidator.Validate(state, definitions);
 
-        ScenarioDefinition scenarioDefinition = new(scenarioId, MakeTexts(scenarioId), suggestedLevel, maxLeaderLevel, maxCityLevel, NextScenarioId: null) { TownIncome = townIncome };
+        ScenarioDefinition scenarioDefinition = scenarioRules(new(scenarioId, MakeTexts(scenarioId), suggestedLevel, maxLeaderLevel, maxCityLevel, NextScenarioId: null) { TownIncome = townIncome });
         EngineContext context = new(random, definitions, new UnitStatsProvider(definitions, globals, scenarioDefinition), new GameScenarioProvider(scenarioEvents, scenarioLocations, scenarioStackTemplates, scenarioVariables, scenarioDefinition), globals);
 
         return (new WorldEngine(context, state), context);
@@ -425,7 +433,7 @@ internal sealed class TestWorldEngineBuilder
 
         TestWorldStateValidator.Validate(state, definitions);
 
-        ScenarioDefinition scenarioDefinition = new(scenarioId, MakeTexts(scenarioId), suggestedLevel, maxLeaderLevel, maxCityLevel, NextScenarioId: null) { TownIncome = townIncome };
+        ScenarioDefinition scenarioDefinition = scenarioRules(new(scenarioId, MakeTexts(scenarioId), suggestedLevel, maxLeaderLevel, maxCityLevel, NextScenarioId: null) { TownIncome = townIncome });
         EngineContext context = new(random, definitions, new UnitStatsProvider(definitions, globals, scenarioDefinition), new GameScenarioProvider(scenarioEvents, scenarioLocations, scenarioStackTemplates, scenarioVariables, scenarioDefinition), globals);
         GameSession session = new(context, state);
 

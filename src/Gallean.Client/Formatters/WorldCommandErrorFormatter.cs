@@ -112,7 +112,11 @@ internal static class WorldCommandErrorFormatter
             WorldCommandError.UnitResurrectForbidden => Tr("The unit cannot be resurrected"),
             WorldCommandError.UnitTrainingForbidden => Tr("The unit cannot be trained"),
             WorldCommandError.UnitTypeLockForbidden => Tr("The type of this unit cannot be locked"),
-            WorldCommandError.AiPlayerRequired => Tr("Only computer players can have their own AI")
+            WorldCommandError.AiPlayerRequired => Tr("Only computer players can have their own AI"),
+            WorldCommandError.ResourceNodeUpgradeNotAvailable => Tr("Mines can be upgraded only on large maps"),
+            WorldCommandError.ResourceNodeNotOwned => Tr("The mine must be on your land"),
+            WorldCommandError.ResourceNodeFullyUpgraded => Tr("The mine has reached its maximum level"),
+            WorldCommandError.ResourceNodeAlreadyUpgrading => Tr("The mine is already being upgraded")
         };
     }
 }

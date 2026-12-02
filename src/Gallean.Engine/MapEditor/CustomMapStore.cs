@@ -106,6 +106,9 @@ public sealed class CustomMapStore(string mapsDirectory, GlobalDatabase globalDb
         map.SetNeutralArmyRadius(scenario.Provider.Definition.NeutralArmyRadius);
         map.SetNeutralTownRadius(scenario.Provider.Definition.NeutralTownRadius);
         map.SetNeutralAttackMargin(scenario.Provider.Definition.NeutralAttackMargin);
+        map.SetMineIncome(scenario.Provider.Definition.MineIncome);
+        map.SetMineUpgradeCost(scenario.Provider.Definition.MineUpgradeCost);
+        map.SetMineUpgradeTurns(scenario.Provider.Definition.MineUpgradeTurns);
         map.SetNeutralStartingGold(scenario.State.Players[WorldCommandHelpers.GetNeutralPlayerId(scenario.State)].Resources.Gold);
 
         return map;

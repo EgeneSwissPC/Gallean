@@ -151,6 +151,11 @@ public sealed partial class GameSession
         public Empty Visit(WorldResourcesGivenEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldResourcesStolenEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldSummonUpkeepPaidEvent ev, Empty context) => Empty.Value;
+        public Empty Visit(WorldResourceNodeUpgradeStartedEvent ev, Empty context) => Empty.Value;
+        public Empty Visit(WorldResourceNodeUpgradeResumedEvent ev, Empty context) => Empty.Value;
+        public Empty Visit(WorldResourceNodeUpgradeProgressedEvent ev, Empty context) => Empty.Value;
+        public Empty Visit(WorldResourceNodeUpgradePausedEvent ev, Empty context) => Empty.Value;
+        public Empty Visit(WorldResourceNodeUpgradeCompletedEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldNeutralUnitHiredEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldNeutralArmyOrderedEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldAiOverrideChangedEvent ev, Empty context) => Empty.Value;

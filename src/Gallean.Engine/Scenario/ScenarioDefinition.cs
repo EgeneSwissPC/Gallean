@@ -54,4 +54,13 @@ public sealed record ScenarioDefinition(
     public const int DefaultNeutralArmyRadius = 10;
     public const int DefaultNeutralTownRadius = 60;
     public const int DefaultNeutralAttackMargin = 140;
+
+    // Gallean Upgrade map rules for mine upgrades on large maps (docs/large-map-economy.md, SRules.json MINE_INCOME,
+    // MINE_UPGRADE_COST, MINE_UPGRADE_TURNS). MineIncome = income for levels 1-5 (empty = level x ResourceNodeIncome);
+    // cost (gold) and turns are for the upgrades to levels 2-5 (empty = 500/1000/2000/4000 gold, 2/3/4/5 turns).
+    public ImmutableArray<int> MineIncome { get; init; } = [];
+
+    public ImmutableArray<int> MineUpgradeCost { get; init; } = [];
+
+    public ImmutableArray<int> MineUpgradeTurns { get; init; } = [];
 }

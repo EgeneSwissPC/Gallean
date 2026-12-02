@@ -33,7 +33,7 @@ internal static class PlayerIncomeCalculator
             {
                 if (plan.GetLandOwner(node.Position) == player.Id)
                 {
-                    nodesIncome = ResourceSetCalculator.Add(nodesIncome, ResourceNodeCalculator.GetIncome(node, context.Globals));
+                    nodesIncome = ResourceSetCalculator.Add(nodesIncome, ResourceNodeCalculator.GetIncome(node, player.Id, state, context));
                 }
             }
 
@@ -61,7 +61,15 @@ internal static class PlayerIncomeCalculator
 
     public static WorldResourceSet GetResourceNodeIncome(WorldPlayer player, WorldResourceNode node, WorldState state, IEngineContext context)
     {
-        WorldResourceSet income = ResourceNodeCalculator.GetIncome(node, context.Globals);
+        WorldResourceSet income = ResourceNodeCalculator.GetIncome(node, WorldPlan.For(state).GetLandOwner(node.Position), state, context);
+
+        return Scale(income, player, state, context);
+    }
+
+    // Gallean Upgrade: scaled income of a mine of the given level for this player (mine panel's next-level line).
+    public static WorldResourceSet GetResourceNodeLevelIncome(WorldPlayer player, WorldResourceNode node, int level, WorldState state, IEngineContext context)
+    {
+        WorldResourceSet income = ResourceNodeCalculator.ForType(node.ResourceType, MineUpgradeCalculator.GetLevelIncome(level, context.Scenario.Definition, context.Globals));
 
         return Scale(income, player, state, context);
     }

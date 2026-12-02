@@ -2,11 +2,16 @@ namespace Gallean.Engine;
 
 internal static class ResourceNodeCalculator
 {
-    public static WorldResourceSet GetIncome(WorldResourceNode node, GlobalVariables globals)
+    // Gallean Upgrade: on large maps the income depends on the mine's level and upgrade (MineUpgradeCalculator);
+    // landOwner is the player who owns the mine's land.
+    public static WorldResourceSet GetIncome(WorldResourceNode node, WorldPlayerId? landOwner, WorldState state, IEngineContext context)
     {
-        int income = globals.ResourceNodeIncome;
+        return ForType(node.ResourceType, MineUpgradeCalculator.GetIncomeAmount(node, landOwner, state, context));
+    }
 
-        return node.ResourceType switch
+    public static WorldResourceSet ForType(WorldResourceType type, int income)
+    {
+        return type switch
         {
             WorldResourceType.Gold => new WorldResourceSet(income, 0, 0, 0, 0, 0),
             WorldResourceType.DeathMana => new WorldResourceSet(0, income, 0, 0, 0, 0),

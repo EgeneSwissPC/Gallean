@@ -14,7 +14,7 @@ internal partial class WorldEngine
 
         WorldResourceSet receiverResources = receiver.Resources;
         receiverResources = ResourceSetCalculator.Add(receiverResources, ev.Resources);
-        receiverResources = ResourceSetCalculator.Clamp(receiverResources, Context.Globals.MaxResourceAmount);
+        receiverResources = ResourceSetCalculator.Clamp(receiverResources, LargeMapRules.GetResourceCap(state.Map, Context.Globals));
 
         ImmutableSortedDictionary<WorldPlayerId, WorldPlayer> players = state.Players
             .SetItem(ev.PlayerId, giver with { Resources = giverResources })
