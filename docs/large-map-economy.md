@@ -227,3 +227,17 @@ Decisions taken without asking (change in the named place):
 At 20 turns only level 2 was reachable (2->3 pays back in 26 turns at normal difficulty: 1000 + 3x100 lost / +50).
 At 30 every difficulty reaches level 3; 3->4 (52 turns) and 4->5 (100) still need gold above 6999, a richer AI
 income multiplier is not enough (Very hard: 39.6 turns), or a designed AI / map setting.
+
+Bench, War of the Ring 1024 (manabench/maps2 S601SC0000), all five races Classic+, seed 1, sums of the five races:
+
+| | off | payback 20 | payback 30 |
+|---|---|---|---|
+| 60 turns: mines finished / gold on mines | 0 / 0 | 103 / 53,500 | 149 / 103,320 |
+| 60 turns: gold / mana income | - | 209,600 / 403,500 | 210,500 / 408,400 |
+| 60 turns: units / unit levels | 142 / 169 | 177 / 213 | 151 / 175 |
+| 100 turns: mines finished / lost to capture | 0 / 0 | 180 / 0 | 257 / 4 |
+| 100 turns: gold / mana income | 280,100 / 525,150 | 414,950 / 808,900 | 457,850 / 906,750 |
+| 100 turns: units / unit levels | 157 / 196 | 171 / 210 | 174 / 209 |
+
+30 costs army size around turn 60 (level 3 has not paid back yet) and is ahead by turn 100 (+10 % gold,
++12 % mana income than 20, same army).
