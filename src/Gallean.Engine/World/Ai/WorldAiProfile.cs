@@ -59,4 +59,7 @@ internal sealed record WorldAiProfile
     public bool VisitSites { get; init; }
     // Gallean Upgrade, unused features phase 5: leaders equip banners, tomes, artifacts and boots. False = Classic.
     public bool EquipItems { get; init; }
+    // Gallean Upgrade, parallel army planning (docs/ai-parallel-planning.md): all armies plan at once on every core and
+    // keep their plan until something changes within this many tiles of the army or its target. 0 = off (Classic).
+    public int ParallelPlanRadius { get; init; }
 }
