@@ -38,6 +38,9 @@ internal sealed record ResourceSetItemViewModel(WorldResourceType Type, int Valu
         WorldResourceType.GroveMana => Tr("Grove mana")
     };
 
+    // Gallean Upgrade (docs/large-map-economy.md): a shortened amount (1.2M) shows the exact number in the tooltip.
+    public string ToolTipText => ResourceAmountFormatter.IsShortened(Value) ? Tr("{0}: {1}", Name, Value) : Name;
+
     public IconMoniker Icon => Type switch
     {
         WorldResourceType.Gold => IconMoniker.Gold,

@@ -1780,6 +1780,26 @@
     "Mines can be upgraded only on large maps": "Шахты можно улучшать только на больших картах",
     "The mine must be on your land": "Шахта должна быть на вашей земле",
     "The mine has reached its maximum level": "Шахта достигла максимального уровня",
-    "The mine is already being upgraded": "Шахта уже улучшается"
+    "The mine is already being upgraded": "Шахта уже улучшается",
+    "1 turn": "1 ход",
+    "At level {0}": "На уровне {0}",
+    "Level: {0:*} of {1}": "Уровень: {0:*} из {1}",
+    "Mines": "Шахты",
+    "Resume upgrade": "Продолжить улучшение",
+    "The land changed hands. Whoever owns it now can pay the rest to finish the upgrade.": "Земля сменила владельца. Нынешний владелец может доплатить остаток и завершить улучшение.",
+    "The mine brings nothing until the upgrade is done.": "Пока улучшение не завершено, шахта ничего не приносит.",
+    "The mine is fully upgraded.": "Шахта полностью улучшена.",
+    "Treasury": "Казна",
+    "Upgrade cost (gold)": "Цена улучшения (золото)",
+    "Upgrade time": "Время улучшения",
+    "Upgrade time (turns)": "Время улучшения (ходы)",
+    "Upgrade to level {0}": "Улучшить до уровня {0}",
+    "Upgrade to level {0} paused: {1:*} of {2} turns done": "Улучшение до уровня {0} приостановлено: пройдено {1:*} из {2} ходов",
+    "Upgrading to level {0}: {1:*} of {2} turns": "Улучшение до уровня {0}: {1:*} из {2} ходов",
+    "Used on maps of 256x256 and bigger: an owner pays to raise a mine one level, and it brings nothing until the upgrade is done.": "Действует на картах 256x256 и больше: владелец платит за повышение уровня шахты, и до конца улучшения она ничего не приносит.",
+    "While upgrading, the mine brings nothing.": "Во время улучшения шахта ничего не приносит.",
+    "{0} of {1}": "{0} из {1}",
+    "{0} turns": "Ходов: {0}",
+    "Click the mine with no army selected to upgrade it": "Щёлкните по шахте, когда не выбрана армия, чтобы улучшить её"
   }
 }

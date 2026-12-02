@@ -22,7 +22,7 @@ internal sealed record WorldStatusViewModel(
             Tr("Turn {0}", state.TurnInfo.TurnNumber),
             new AssetSpriteKey.LordFace(player.Race, player.FaceVariant.Value, false),
             CreateResources(player, previous),
-            new WorldIncomeViewModel(playerInfo));
+            new WorldIncomeViewModel(playerInfo) { Treasury = player.Resources });
     }
 
     private static ResourceSetViewModel CreateResources(WorldPlayer player, WorldStatusViewModel? previous)

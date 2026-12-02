@@ -13,6 +13,7 @@ internal sealed class ViewDataTemplate : IDataTemplate
             AttackPromptViewModel => new AttackPromptView(),
             MoveOrderPromptViewModel => new MoveOrderPromptView(),
             RodPlantPromptViewModel => new RodPlantPromptView(),
+            MineScreenViewModel => new MineScreenView(),
             BattleLogPopupViewModel => new BattleLogPopupView(),
             BattleSandboxScreenViewModel => new BattleSandboxScreenView(),
             BattleSandboxUpgradesViewModel => new BattleSandboxUpgradesView(),

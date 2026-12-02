@@ -45,7 +45,7 @@ public sealed class WorldStatusViewModelTests
             "Turn 7",
             new AssetSpriteKey.LordFace(WorldRace.Human, 0, IsLarge: false),
             new ResourceSetViewModel(new WorldResourceSet(250, 1, 2, 3, 4, 5), ResourceSetProjection.All),
-            new WorldIncomeViewModel(playerInfo));
+            new WorldIncomeViewModel(playerInfo) { Treasury = new WorldResourceSet(250, 1, 2, 3, 4, 5) });
 
         Assert.That(status, Is.EqualTo(expected));
     }

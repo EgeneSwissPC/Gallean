@@ -495,6 +495,50 @@
                          TextWrapping="Wrap"
                          Foreground="{StaticResource SecondaryTextBrush}" />
             </StackPanel>
+            <!-- Map rules for mine upgrades on large maps (docs/large-map-economy.md). -->
+            <StackPanel Spacing="4" Margin="16,6,14,0">
+              <local:OutlinedTextBlock Text="{local:Text 'Mines'}" Classes="body" Foreground="{StaticResource PrimaryTextBrush}" />
+              <ItemsControl ItemsSource="{Binding MineLevelLabels}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <UniformGrid Columns="5" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="x:String">
+                    <TextBlock Classes="caption" Text="{Binding}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="0,0,6,0" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <ItemsControl x:Name="MineRulesList" ItemsSource="{Binding MineRuleRows}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="local:MapEditorMineRuleRowViewModel">
+                    <StackPanel Spacing="2" Margin="0,0,0,4">
+                      <TextBlock Classes="caption" Text="{Binding Label}" Foreground="{StaticResource SecondaryTextBrush}" TextTrimming="CharacterEllipsis" />
+                      <ItemsControl ItemsSource="{Binding Fields}">
+                        <ItemsControl.ItemsPanel>
+                          <ItemsPanelTemplate>
+                            <UniformGrid Columns="5" />
+                          </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="local:MapEditorMineFieldViewModel">
+                            <Panel Margin="0,0,6,0">
+                              <TextBox Text="{Binding Text}" MaxLength="{Binding MaxLength}" HorizontalContentAlignment="Right" IsVisible="{Binding IsBox}" />
+                              <TextBlock Classes="caption" Text="-" HorizontalAlignment="Center" VerticalAlignment="Center" IsVisible="{Binding IsBlank}" Foreground="{StaticResource SecondaryTextBrush}" />
+                            </Panel>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Text="{local:Text 'Used on maps of 256x256 and bigger: an owner pays to raise a mine one level, and it brings nothing until the upgrade is done.'}"
+                         Classes="caption"
+                         TextWrapping="Wrap"
+                         Foreground="{StaticResource SecondaryTextBrush}" />
+            </StackPanel>
             <StackPanel Spacing="6" Margin="16,6,14,0">
               <local:OutlinedTextBlock Text="{local:Text 'Mage towers'}" Classes="body" Foreground="{StaticResource PrimaryTextBrush}" />
               <Grid ColumnDefinitions="*,54,Auto">

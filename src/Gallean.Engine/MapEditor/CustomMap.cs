@@ -402,6 +402,13 @@ public sealed partial class CustomMap
 
     public ImmutableArray<int> MineUpgradeTurns { get; private set; } = [];
 
+    // What the engine uses when a table is empty (the editor shows these in its boxes).
+    public static ImmutableArray<int> GetDefaultMineIncome(GlobalVariables globals) => [.. Enumerable.Range(1, MineUpgradeCalculator.MaxLevel).Select(level => globals.ResourceNodeIncome * level)];
+
+    public static ImmutableArray<int> DefaultMineUpgradeCost => MineUpgradeCalculator.DefaultUpgradeCost;
+
+    public static ImmutableArray<int> DefaultMineUpgradeTurns => MineUpgradeCalculator.DefaultUpgradeTurns;
+
     public const int MaxMineIncome = 9999;
     public const int MaxMineUpgradeCost = 1_000_000;
     public const int MaxMineUpgradeTurns = 50;

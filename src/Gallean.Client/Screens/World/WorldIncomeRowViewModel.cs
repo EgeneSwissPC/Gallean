@@ -22,16 +22,24 @@ internal sealed record WorldIncomeRowViewModel(WorldResourceType Type, int Capit
         WorldResourceType.GroveMana => IconMoniker.ManaGrove
     };
 
-    public string CapitalIncomeText => CapitalIncome.ToString();
+    public string CapitalIncomeText => ResourceAmountFormatter.Format(CapitalIncome);
 
-    public string ResourceNodesIncomeText => ResourceNodesIncome.ToString();
+    public string ResourceNodesIncomeText => ResourceAmountFormatter.Format(ResourceNodesIncome);
 
     // Gallean Upgrade, map rule "town income": the towns column (gold only), shown when the map has the rule.
     public int TownsIncome { get; init; }
 
     public bool ShowTowns { get; init; }
 
-    public string TownsIncomeText => TownsIncome.ToString();
+    public string TownsIncomeText => ResourceAmountFormatter.Format(TownsIncome);
 
-    public string IncomeText => $"+{Income}";
+    public string IncomeText => $"+{ResourceAmountFormatter.Format(Income)}";
+
+    // Gallean Upgrade (docs/large-map-economy.md): the exact amount the player has, shown in the income tooltip while
+    // the resource plate shortens an amount (1.2M).
+    public long Treasury { get; init; }
+
+    public bool ShowTreasury { get; init; }
+
+    public string TreasuryText => Treasury.ToString(System.Globalization.CultureInfo.CurrentCulture);
 }
