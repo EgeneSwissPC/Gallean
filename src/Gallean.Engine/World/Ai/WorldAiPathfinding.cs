@@ -47,6 +47,32 @@ internal sealed partial class WorldAiPathfinding(IEngineContext context)
         return plan.GetPathMapToTargets(stack.Position, fogOfWar, GetMovementProfile(stack), positions);
     }
 
+    // Gallean Upgrade (AI speed): a path map that is complete up to the cheapest of the targets (see
+    // WorldPlan.GetPathMapToNearestTarget): enough to pick the target with the cheapest path exactly as on a full map.
+    public WorldPathMap? GetPathMapToNearestTarget(WorldState state, WorldStack stack, IReadOnlyCollection<WorldPosition> targets)
+    {
+        WorldPlan plan = WorldPlan.For(state);
+        WorldPlayer player = state.Players[stack.OwnerId];
+        ImmutableBitmap? fogOfWar = stack.Order.Accept(WorldAiFogOfWarVisitor.Instance, player);
+
+        return plan.GetPathMapToNearestTarget(stack.Position, fogOfWar, GetMovementProfile(stack), targets);
+    }
+
+    public static List<WorldPosition> GetPositions(WorldState state, IEnumerable<WorldAiTarget> targets)
+    {
+        List<WorldPosition> positions = [];
+
+        foreach (WorldAiTarget target in targets)
+        {
+            if (target.Accept(WorldAiTargetPositionVisitor.Instance, state) is WorldPosition position)
+            {
+                positions.Add(position);
+            }
+        }
+
+        return positions;
+    }
+
     public WorldPosition? FindMoveTowardCell(WorldState state, WorldStack stack, WorldPathMap pathMap, WorldPosition target)
     {
         WorldMovementLimit movementLimit = new(

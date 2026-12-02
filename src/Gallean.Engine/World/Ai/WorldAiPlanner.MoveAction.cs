@@ -211,8 +211,11 @@ internal sealed partial class WorldAiPlanner
             }
 
             // Gallean Upgrade (AI speed): the search stops once every target is settled (same paths as a full search).
+            // Ordered scoring takes only the cheapest target, so its search stops at the cheapest one.
             List<WorldAiTarget> targetList = [.. targets];
-            WorldPathMap? pathMap = Context.Pathfinding.GetPathMapToTargets(state, stack, targetList);
+            WorldPathMap? pathMap = scoring == ScoringType.Ordered
+                ? Context.Pathfinding.GetPathMapToNearestTarget(state, stack, WorldAiPathfinding.GetPositions(state, targetList))
+                : Context.Pathfinding.GetPathMapToTargets(state, stack, targetList);
 
             if (pathMap is null)
             {
@@ -269,32 +272,68 @@ internal sealed partial class WorldAiPlanner
                 }
             }
 
-            (int Score, WorldPosition Target)? best = null;
-
-            for (int y = 0; y < state.Map.Height; y++)
-            {
-                for (int x = 0; x < state.Map.Width; x++)
-                {
-                    WorldPosition target = new(x, y);
-
-                    int? score = ScoreFrontier(target);
-
-                    if (score is not null && (best is null || score > best.Value.Score))
-                    {
-                        best = (score.Value, target);
-                    }
-                }
-            }
+            WorldPosition? best = FindBestFrontier();
 
             if (best is null)
             {
                 return null;
             }
 
-            WorldAiTarget.Location frontier = new(best.Value.Target);
+            WorldAiTarget.Location frontier = new(best.Value);
             WorldAiMemory memory = context.Memory.WithStackMemory(stack.Id, stackMemory with { Target = frontier });
 
             return PlanMoveToward(context, pathMap, frontier.Position, memory);
+
+            // Gallean Upgrade (AI speed): the frontier cell with the highest ScoreFrontier, the first in row order on a tie,
+            // like a scan of every cell. ScoreFrontier's score is hidden neighbours x 10 minus the path cost, which the map
+            // gives without building the path, so the cells are ranked by that first and only checked fully (blocked
+            // target, path, battle on the way) in rank order until one passes. The full checks of every visible frontier
+            // cell were ~45 % of the computer players' time on a 1024 map.
+            WorldPosition? FindBestFrontier()
+            {
+                int width = state.Map.Width;
+                List<(int Score, int Index)> candidates = [];
+
+                for (int y = 0; y < state.Map.Height; y++)
+                {
+                    for (int x = 0; x < width; x++)
+                    {
+                        if (!player.FogOfWar.Get(x, y))
+                        {
+                            continue;
+                        }
+
+                        WorldPosition target = new(x, y);
+                        int hiddenCount = CountAdjacentHiddenCells(state, player, target);
+
+                        if (hiddenCount <= 0)
+                        {
+                            continue;
+                        }
+
+                        int cost = pathMap.GetCost(target);
+
+                        if (cost < int.MaxValue)
+                        {
+                            candidates.Add((hiddenCount * 10 - cost, y * width + x));
+                        }
+                    }
+                }
+
+                candidates.Sort(static (a, b) => a.Score != b.Score ? b.Score.CompareTo(a.Score) : a.Index.CompareTo(b.Index));
+
+                foreach ((_, int index) in candidates)
+                {
+                    WorldPosition target = new(index % width, index / width);
+
+                    if (ScoreFrontier(target) is not null)
+                    {
+                        return target;
+                    }
+                }
+
+                return null;
+            }
 
             int? ScoreFrontier(WorldPosition target)
             {

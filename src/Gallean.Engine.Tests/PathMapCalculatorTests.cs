@@ -744,6 +744,94 @@ public sealed class PathMapCalculatorTests
     }
 
     [Test]
+    public void NearestTargetSearchMatchesFullSearchTest()
+    {
+        // Gallean Upgrade (AI speed): a search that stops at the cheapest target must hold every target that costs no
+        // more than the cheapest one with the path of a full search, and leave out every dearer one.
+        WorldMap map = TestHelpers.BuildMap([
+            "..++~~..==..",
+            ".^^+~~.==...",
+            "..++..==.^^.",
+            "~~..==...++.",
+            "~~==....~~+.",
+            "..=..^^.~~..",
+            ".==.++..^.~~",
+            "=....++...~."
+        ]);
+        WorldPosition start = new(0, 0);
+        WorldPosition island = new(11, 7);
+        WorldPathMap full = Assert.NotNull(WorldPlan.For(CreateEmptyState(map)).GetPathMap(start, CreateFullFog(map), DefaultProfile));
+        WorldPosition[][] targetSets =
+        [
+            [new(6, 6), new(1, 0)],
+            [new(3, 2), new(7, 1), new(11, 0)],
+            [island, new(2, 2), new(0, 7)],
+            [new(4, 0), new(0, 4)]
+        ];
+
+        foreach (WorldPosition[] targets in targetSets)
+        {
+            WorldPathMap nearest = Assert.NotNull(WorldPlan.For(CreateEmptyState(map)).GetPathMapToNearestTarget(start, CreateFullFog(map), DefaultProfile, targets));
+            int cheapest = targets.Min(full.GetCost);
+
+            foreach (WorldPosition target in targets)
+            {
+                int cost = full.GetCost(target);
+
+                if (cost <= cheapest)
+                {
+                    Assert.That(nearest.TryGetPath(target, WorldMovementLimit.Unlimited, out WorldPath? path), Is.True, $"{target}");
+                    Assert.That(full.TryGetPath(target, WorldMovementLimit.Unlimited, out WorldPath? fullPath), Is.True, $"{target}");
+                    Assert.That(path!.Positions, Is.EqualTo(fullPath!.Positions), $"{target}");
+                    Assert.That(path.Cost, Is.EqualTo(fullPath.Cost), $"{target}");
+                }
+                else
+                {
+                    Assert.That(nearest.IsSettled(target), Is.EqualTo(cost == int.MaxValue), $"{target}");
+                }
+            }
+        }
+    }
+
+    [Test]
+    public void NearestTargetSearchBoundaryTest()
+    {
+        // Gallean Upgrade (AI speed): the cut is the cheapest target's cost. A target one step dearer is left out, one of
+        // the same cost is in; with only unreachable targets the whole map is searched; without targets only the start.
+        WorldMap map = TestHelpers.SimpleMap(20, 20);
+        ImmutableBitmap fog = CreateFullFog(map);
+        WorldPosition start = new(0, 0);
+        WorldPathMap full = Assert.NotNull(WorldPlan.For(CreateEmptyState(map)).GetPathMap(start, fog, DefaultProfile));
+        Assert.That(full.GetCost(new WorldPosition(6, 0)), Is.GreaterThan(full.GetCost(new WorldPosition(5, 0))));
+        Assert.That(full.GetCost(new WorldPosition(0, 5)), Is.EqualTo(full.GetCost(new WorldPosition(5, 0))));
+
+        WorldPathMap nearest = Assert.NotNull(WorldPlan.For(CreateEmptyState(map)).GetPathMapToNearestTarget(start, fog, DefaultProfile, [new WorldPosition(6, 0), new WorldPosition(5, 0)]));
+        Assert.That(nearest.IsSettled(new WorldPosition(5, 0)), Is.True);
+        Assert.That(nearest.IsSettled(new WorldPosition(0, 5)), Is.True);
+        Assert.That(nearest.IsSettled(new WorldPosition(6, 0)), Is.False);
+
+        ImmutableBitmap.Builder partialFogBuilder = CreateFullFog(map).ToBuilder();
+        partialFogBuilder.Clear(19, 19);
+        ImmutableBitmap partialFog = partialFogBuilder.ToImmutable();
+        WorldPathMap unreachable = Assert.NotNull(WorldPlan.For(CreateEmptyState(map)).GetPathMapToNearestTarget(start, partialFog, DefaultProfile, [new WorldPosition(19, 19)]));
+        Assert.That(unreachable.IsSettled(new WorldPosition(18, 18)), Is.True);
+
+        WorldPathMap none = Assert.NotNull(WorldPlan.For(CreateEmptyState(map)).GetPathMapToNearestTarget(start, fog, DefaultProfile, []));
+        Assert.That(none.IsSettled(start), Is.True);
+        Assert.That(none.IsSettled(new WorldPosition(1, 0)), Is.False);
+
+        // A wider cached map answers the search and a narrower one never replaces it.
+        WorldPlan plan = WorldPlan.For(CreateEmptyState(map));
+        WorldPathMap wide = Assert.NotNull(plan.GetPathMap(start, fog, DefaultProfile));
+        Assert.That(plan.GetPathMapToNearestTarget(start, fog, DefaultProfile, [new WorldPosition(1, 0)]), Is.SameAs(wide));
+
+        // A cached narrower map that holds none of the targets doesn't answer the search.
+        WorldPlan narrow = WorldPlan.For(CreateEmptyState(map));
+        Assert.That(narrow.GetPathMapToTargets(start, fog, DefaultProfile, [new WorldPosition(1, 1)])!.IsSettled(new WorldPosition(19, 19)), Is.False);
+        Assert.That(narrow.GetPathMapToNearestTarget(start, fog, DefaultProfile, [new WorldPosition(19, 19)])!.IsSettled(new WorldPosition(19, 19)), Is.True);
+    }
+
+    [Test]
     public void BlockedCellsFollowEachStateTest()
     {
         // Blocked cells are kept across states that share the map and the obstacle collections; the armies standing on
