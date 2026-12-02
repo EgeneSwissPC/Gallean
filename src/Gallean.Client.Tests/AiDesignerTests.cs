@@ -198,6 +198,29 @@ public sealed class AiDesignerTests
         Assert.That(DesignedStageEvaluator.ToProfile(reopened.ToDesign().Stages[0]).SpendAbovePercent, Is.EqualTo(90));
     }
 
+    // Large-map economy phase 3 (docs/large-map-economy.md): the "Upgrade mines" tuning block.
+    [Test]
+    public async Task UpgradeMinesBlockTest()
+    {
+        (_, AiDesignerScreenViewModel designer) = await OpenAsync(DesignedWorldAi.FromClassic("plain", "Plain"));
+        AiDesignerStageViewModel stage = designer.Stages.Single();
+        Assert.That(DesignedStageEvaluator.ToProfile(designer.ToDesign().Stages[0]).MinePaybackTurns, Is.EqualTo(20), "no block");
+
+        designer.AddBlockCommand.Execute(Palette(designer, item => item.Rule == AiDesignerRule.UpgradeMines));
+        AiDesignerBlockViewModel block = stage.Rules.Single(block => block.Item.Rule == AiDesignerRule.UpgradeMines);
+        Assert.That(block.Item.Category, Is.EqualTo(AiDesignerCategory.Tuning));
+        Assert.That(designer.ToDesign().Stages[0].Rules.MinePaybackTurns, Is.EqualTo(20), "default");
+
+        ((MapEditorBlockNumber)block.Parts[1]).Text = "35";
+        Assert.That(designer.ToDesign().Stages[0].Rules, Is.EqualTo(new DesignedWorldRules(MinePaybackTurns: 35)));
+
+        designer.SaveCommand.Execute(null);
+        AiDesignerScreenViewModel reopened = new(designer.Game, DesignedAiLibrary.Store.LoadAll().Single());
+        Assert.That(reopened.ToDesign().Stages[0].Rules.MinePaybackTurns, Is.EqualTo(35));
+        WorldAiProfile profile = DesignedStageEvaluator.ToProfile(reopened.ToDesign().Stages[0]);
+        Assert.That((profile.UpgradeMines, profile.MinePaybackTurns), Is.EqualTo((true, 35)));
+    }
+
     [Test]
     public async Task ProblemsTest()
     {

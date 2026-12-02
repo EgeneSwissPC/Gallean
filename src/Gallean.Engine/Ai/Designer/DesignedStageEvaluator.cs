@@ -115,7 +115,9 @@ internal static class DesignedStageEvaluator
             SummonUpkeepPercent = WorldAiSpending.DefaultSummonUpkeepPercent,
             UseAllSpells = true,
             VisitSites = true,
-            EquipItems = true
+            EquipItems = true,
+            UpgradeMines = true,
+            MinePaybackTurns = rules.MinePaybackTurns ?? WorldAiSpending.DefaultMinePaybackTurns
         };
     }
 

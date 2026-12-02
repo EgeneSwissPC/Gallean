@@ -59,4 +59,9 @@ internal sealed record WorldAiProfile
     public bool VisitSites { get; init; }
     // Gallean Upgrade, unused features phase 5: leaders equip banners, tomes, artifacts and boots. False = Classic.
     public bool EquipItems { get; init; }
+    // Gallean Upgrade, large-map economy phase 3 (docs/large-map-economy.md): on large maps, upgrade (or resume) mines on
+    // own land with no enemy army in reach when the extra income pays the cost back within MinePaybackTurns turns
+    // (whenever affordable above the gold spending line). False = Classic.
+    public bool UpgradeMines { get; init; }
+    public int MinePaybackTurns { get; init; }
 }
