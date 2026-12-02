@@ -54,7 +54,7 @@ internal sealed partial class WorldRenderContentProvider
                 SKImage shore = BuildShore(tiles, waterTiles.MapWidth, waterTiles.MapHeight);
 
                 return new WaterLayer(
-                    BuildTileMesh(tiles, TerrainTileBleed),
+                    BuildTileMeshChunks(tiles, TerrainTileBleed),
                     BuildProgram(shore),
                     BuildAlbedo(assets));
             }
@@ -147,7 +147,7 @@ internal sealed partial class WorldRenderContentProvider
             return MathF.Sqrt(1 + (lost * lost / (target * target) * missingVariance));
         }
 
-        public static void Draw(SKCanvas canvas, WaterLayer? water, TimeSpan loopTime, double zoom, int frameIndex)
+        public static void Draw(SKCanvas canvas, WaterLayer? water, TimeSpan loopTime, double zoom, int frameIndex, SKRect? visible = null)
         {
             if (water is not null)
             {
@@ -155,10 +155,10 @@ internal sealed partial class WorldRenderContentProvider
                 using SKPaint paint = SkiaHelpers.MakeImagePaint();
 
                 paint.Shader = ResolveAlbedo(water, frameIndex);
-                canvas.DrawVertices(water.Mesh, SKBlendMode.Modulate, paint);
+                water.Mesh.Draw(canvas, SKBlendMode.Modulate, paint, visible);
 
                 paint.Shader = shader;
-                canvas.DrawVertices(water.Mesh, SKBlendMode.Modulate, paint);
+                water.Mesh.Draw(canvas, SKBlendMode.Modulate, paint, visible);
             }
         }
 

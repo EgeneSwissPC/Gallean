@@ -28,7 +28,7 @@ internal sealed record WorldRenderContent(
     WorldMountainCloudShaderProgram MountainCloudShaderProgram,
     WorldBattleTransitionShaderProgram BattleTransitionShaderProgram)
 {
-    public sealed record GroundLayer(SKVertices Mesh, SKShader TerrainShader);
+    public sealed record GroundLayer(TileMeshChunks Mesh, SKShader TerrainShader);
 
     public sealed record TerrainExpansionLayer(
         IReadOnlyList<GroundLayer> GroundLayers,
@@ -40,7 +40,7 @@ internal sealed record WorldRenderContent(
         TimeSpan Fade,
         TimeSpan Duration);
 
-    public sealed record WaterLayer(SKVertices Mesh, WaterShaderProgram ShaderProgram, IReadOnlyList<SKShader> Albedo);
+    public sealed record WaterLayer(TileMeshChunks Mesh, WaterShaderProgram ShaderProgram, IReadOnlyList<SKShader> Albedo);
 
     // The fog's alpha mask in square chunks; MapEdgeMesh is the part of the band outside the map a chunk on the edge covers.
     public sealed record FogLayer(IReadOnlyList<FogChunk> Chunks);

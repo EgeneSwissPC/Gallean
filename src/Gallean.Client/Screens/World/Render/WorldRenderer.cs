@@ -180,7 +180,7 @@ internal sealed partial class WorldRenderer
         canvas.Save();
         canvas.ClipPath(content.MapClip);
 
-        Water.Draw(canvas, content.Water, loopTime, canvas.TotalMatrix.ScaleX, frameIndex);
+        Water.Draw(canvas, content.Water, loopTime, canvas.TotalMatrix.ScaleX, frameIndex, visible.ToSKRect());
 
         content.CoastAtlas.UpdateAnimations(frameIndex, visible);
         content.CoastAtlas.Draw(canvas, terrainPaint, visible);
@@ -188,7 +188,7 @@ internal sealed partial class WorldRenderer
         foreach (GroundLayer layer in content.GroundLayers)
         {
             terrainPaint.Shader = layer.TerrainShader;
-            canvas.DrawVertices(layer.Mesh, SKBlendMode.Modulate, terrainPaint);
+            layer.Mesh.Draw(canvas, SKBlendMode.Modulate, terrainPaint, visible.ToSKRect());
         }
 
         terrainPaint.Shader = null;
@@ -224,7 +224,7 @@ internal sealed partial class WorldRenderer
         canvas.SaveLayer(layerBounds.ToSKRect(), null);
         canvas.ClipPath(terrainExpansion.Clip, antialias: true);
 
-        Water.Draw(canvas, content.Water, loopTime, canvas.TotalMatrix.ScaleX, frameIndex);
+        Water.Draw(canvas, content.Water, loopTime, canvas.TotalMatrix.ScaleX, frameIndex, visible.ToSKRect());
 
         terrainExpansion.CoastAtlas.UpdateAnimations(frameIndex, visible);
         terrainExpansion.CoastAtlas.Draw(canvas, terrainPaint, visible);
@@ -232,7 +232,7 @@ internal sealed partial class WorldRenderer
         foreach (GroundLayer layer in terrainExpansion.GroundLayers)
         {
             terrainPaint.Shader = layer.TerrainShader;
-            canvas.DrawVertices(layer.Mesh, SKBlendMode.Modulate, terrainPaint);
+            layer.Mesh.Draw(canvas, SKBlendMode.Modulate, terrainPaint, visible.ToSKRect());
         }
 
         terrainPaint.Shader = null;
