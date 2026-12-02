@@ -257,7 +257,7 @@ internal sealed partial class WorldRenderContentProvider
                 RenderSamplingOptions.Linear,
                 transform);
 
-            layers.Add(new GroundLayer(BuildTileMesh(tiles, TerrainTileBleed), terrainShader));
+            layers.Add(new GroundLayer(BuildTileMeshChunks(tiles, TerrainTileBleed), terrainShader));
         }
 
         return layers;
@@ -265,9 +265,31 @@ internal sealed partial class WorldRenderContentProvider
 
     private static SKVertices BuildTileMesh(IReadOnlyList<WorldPosition> tiles, int bleed)
     {
+        (List<SKPoint> positions, List<(int Top, int Right, int Bottom, int Left)> tileCorners) = BuildTileCorners(tiles, bleed);
+        List<int> indexes = new(tiles.Count * 6);
+
+        foreach ((int top, int right, int bottom, int left) in tileCorners)
+        {
+            indexes.AddRange([top, right, bottom, top, bottom, left]);
+        }
+
+        return TileMeshVertices.Create(positions, indexes);
+    }
+
+    private static TileMeshChunks BuildTileMeshChunks(IReadOnlyList<WorldPosition> tiles, int bleed)
+    {
+        (List<SKPoint> positions, List<(int Top, int Right, int Bottom, int Left)> tileCorners) = BuildTileCorners(tiles, bleed);
+
+        return TileMeshChunks.Create(tiles, tileCorners, positions);
+    }
+
+    private static (List<SKPoint> Positions, List<(int Top, int Right, int Bottom, int Left)> TileCorners) BuildTileCorners(
+        IReadOnlyList<WorldPosition> tiles,
+        int bleed)
+    {
         Dictionary<(int X, int Y), int> corners = [];
         List<SKPoint> positions = [];
-        List<int> indexes = [];
+        List<(int Top, int Right, int Bottom, int Left)> tileCorners = new(tiles.Count);
 
         foreach (WorldPosition tile in tiles)
         {
@@ -281,10 +303,10 @@ internal sealed partial class WorldRenderContentProvider
             positions[bottom] += new SKPoint(0, bleed / 2.0f);
             positions[left] += new SKPoint(-bleed, 0);
 
-            indexes.AddRange([top, right, bottom, top, bottom, left]);
+            tileCorners.Add((top, right, bottom, left));
         }
 
-        return TileMeshVertices.Create(positions, indexes);
+        return (positions, tileCorners);
 
         int Corner(int x, int y)
         {
@@ -916,13 +938,13 @@ internal sealed partial class WorldRenderContentProvider
 
         using (SKPaint paint = new() { IsAntialias = false })
         {
-            Water.Draw(canvas, water, TimeSpan.Zero, zoom: 0, frameIndex: 0);
+            Water.Draw(canvas, water, TimeSpan.Zero, zoom: 0, frameIndex: 0, visible: null);
             DrawAtlasFrame(canvas, paint, coastAtlas.Source, frameIndex: 0, visible);
 
             foreach (GroundLayer layer in groundLayers)
             {
                 paint.Shader = layer.TerrainShader;
-                canvas.DrawVertices(layer.Mesh, SKBlendMode.Modulate, paint);
+                layer.Mesh.Draw(canvas, SKBlendMode.Modulate, paint, visible: null);
             }
 
             paint.Shader = null;
