@@ -12,7 +12,7 @@ internal partial class WorldEngine
 
         WorldResourceSet thiefResources = thiefPlayer.Resources;
         thiefResources = ResourceSetCalculator.Add(thiefResources, ev.Resources);
-        thiefResources = ResourceSetCalculator.Clamp(thiefResources, Context.Globals.MaxResourceAmount);
+        thiefResources = ResourceSetCalculator.Clamp(thiefResources, LargeMapRules.GetResourceCap(state.Map, Context.Globals));
 
         WorldResourceSet targetResources = targetPlayer.Resources;
         targetResources = ResourceSetCalculator.Subtract(targetResources, ev.Resources);

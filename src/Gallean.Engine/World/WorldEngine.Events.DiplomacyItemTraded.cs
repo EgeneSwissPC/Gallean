@@ -27,7 +27,7 @@ internal partial class WorldEngine
 
         WorldResourceSet sellerResources = seller.Resources;
         sellerResources = ResourceSetCalculator.Add(sellerResources, gold);
-        sellerResources = ResourceSetCalculator.Clamp(sellerResources, Context.Globals.MaxResourceAmount);
+        sellerResources = ResourceSetCalculator.Clamp(sellerResources, LargeMapRules.GetResourceCap(state.Map, Context.Globals));
 
         WorldResourceSet buyerResources = buyer.Resources;
         buyerResources = ResourceSetCalculator.Subtract(buyerResources, gold);

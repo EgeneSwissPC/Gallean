@@ -11,7 +11,7 @@ internal partial class WorldEngine
 
         WorldResourceSet playerResources = player.Resources;
         playerResources = ResourceSetCalculator.Add(playerResources, ev.Resources);
-        playerResources = ResourceSetCalculator.Clamp(playerResources, Context.Globals.MaxResourceAmount);
+        playerResources = ResourceSetCalculator.Clamp(playerResources, LargeMapRules.GetResourceCap(state.Map, Context.Globals));
 
         WorldResourceSet targetResources = targetPlayer.Resources;
         targetResources = ResourceSetCalculator.Subtract(targetResources, ev.Resources);

@@ -2803,6 +2803,34 @@ public sealed class CustomMapTests
         Assert.That(plainSession.World.State.Stacks.Values.Any(stack => stack.OwnerId == wolves.Id), Is.False);
     }
 
+    // Large-map economy (docs/large-map-economy.md): the mine upgrade map rules go through SRules.json into the loaded
+    // scenario definition; maps without them keep the engine defaults (empty tables).
+    [Test]
+    public void MineUpgradeRulesTest()
+    {
+        CustomMap map = CreateMap();
+        CustomMapStore store = new(mapsDirectory, globalDb, campaignDb);
+        Assert.That((map.MineIncome.Length, map.MineUpgradeCost.Length, map.MineUpgradeTurns.Length), Is.EqualTo((0, 0, 0)));
+        store.Save(map);
+        ScenarioDefinition defaults = ScenarioLoader.Load(globalDb, store.LoadDatabase(map.Id), campaignDb, new ScenarioId(map.Id), definitions, new GlobalVariables()).Provider.Definition;
+        Assert.That((defaults.MineIncome.Length, defaults.MineUpgradeCost.Length, defaults.MineUpgradeTurns.Length), Is.EqualTo((0, 0, 0)));
+
+        Assert.That(map.SetMineIncome([10, 20, 30, 40, -5]), Is.True);
+        Assert.That(map.SetMineUpgradeCost([100, 200, 300, 2_000_000]), Is.True);
+        Assert.That(map.SetMineUpgradeTurns([0, 1, 2, 3]), Is.True);
+        Assert.That(map.SetMineUpgradeTurns([1, 1, 2, 3]), Is.False, "Turns clamp to at least 1.");
+        Assert.Throws<ArgumentException>(() => map.SetMineIncome([1, 2]));
+        Assert.That(map.Clone().MineUpgradeCost, Is.EqualTo(new[] { 100, 200, 300, CustomMap.MaxMineUpgradeCost }));
+        store.Save(map);
+
+        CustomMap reopened = store.Open(map.Id, definitions);
+        Assert.That(reopened.MineIncome, Is.EqualTo(new[] { 10, 20, 30, 40, 0 }));
+        Assert.That(reopened.MineUpgradeTurns, Is.EqualTo(new[] { 1, 1, 2, 3 }));
+        ScenarioDefinition loaded = ScenarioLoader.Load(globalDb, store.LoadDatabase(map.Id), campaignDb, new ScenarioId(map.Id), definitions, new GlobalVariables()).Provider.Definition;
+        Assert.That(loaded.MineUpgradeCost, Is.EqualTo(new[] { 100, 200, 300, CustomMap.MaxMineUpgradeCost }));
+        Assert.That(loaded.MineIncome, Is.EqualTo(new[] { 10, 20, 30, 40, 0 }));
+    }
+
     // Neutral armies (town income phase 5): a bought army that is full hunts beatable hostile armies within the army
     // radius of its home, else takes a beatable hostile town within the town radius; one that isn't full stays or goes
     // home; a captured town becomes its home; placed armies are left alone; plain neutrals may take towns too.

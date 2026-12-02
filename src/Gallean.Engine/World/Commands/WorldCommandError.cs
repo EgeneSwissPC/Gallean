@@ -108,5 +108,9 @@ public enum WorldCommandError
     UnitTypeLockForbidden,
 
     // Gallean Upgrade
-    AiPlayerRequired
+    AiPlayerRequired,
+    ResourceNodeUpgradeNotAvailable,
+    ResourceNodeNotOwned,
+    ResourceNodeFullyUpgraded,
+    ResourceNodeAlreadyUpgrading
 }

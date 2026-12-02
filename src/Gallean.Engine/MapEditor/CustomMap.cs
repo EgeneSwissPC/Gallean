@@ -348,7 +348,10 @@ public sealed partial class CustomMap
             NeutralUnitFactor = NeutralUnitFactor,
             NeutralArmyRadius = NeutralArmyRadius,
             NeutralTownRadius = NeutralTownRadius,
-            NeutralAttackMargin = NeutralAttackMargin
+            NeutralAttackMargin = NeutralAttackMargin,
+            MineIncome = MineIncome,
+            MineUpgradeCost = MineUpgradeCost,
+            MineUpgradeTurns = MineUpgradeTurns
         };
     }
 
@@ -386,6 +389,44 @@ public sealed partial class CustomMap
         }
 
         TownIncome = table;
+
+        return true;
+    }
+
+    // Map rules for mine upgrades on large maps (SRules.json MINE_INCOME / MINE_UPGRADE_COST / MINE_UPGRADE_TURNS,
+    // docs/large-map-economy.md): income for mine levels 1-5, gold cost and turns of the upgrades to levels 2-5.
+    // Empty = the engine's defaults (50-250 income, 500/1000/2000/4000 gold, 2/3/4/5 turns).
+    public ImmutableArray<int> MineIncome { get; private set; } = [];
+
+    public ImmutableArray<int> MineUpgradeCost { get; private set; } = [];
+
+    public ImmutableArray<int> MineUpgradeTurns { get; private set; } = [];
+
+    public const int MaxMineIncome = 9999;
+    public const int MaxMineUpgradeCost = 1_000_000;
+    public const int MaxMineUpgradeTurns = 50;
+
+    public bool SetMineIncome(IReadOnlyList<int> values) => SetTable(values, MineUpgradeCalculator.MaxLevel, 0, MaxMineIncome, MineIncome, table => MineIncome = table);
+
+    public bool SetMineUpgradeCost(IReadOnlyList<int> values) => SetTable(values, MineUpgradeCalculator.UpgradeCount, 0, MaxMineUpgradeCost, MineUpgradeCost, table => MineUpgradeCost = table);
+
+    public bool SetMineUpgradeTurns(IReadOnlyList<int> values) => SetTable(values, MineUpgradeCalculator.UpgradeCount, 1, MaxMineUpgradeTurns, MineUpgradeTurns, table => MineUpgradeTurns = table);
+
+    private static bool SetTable(IReadOnlyList<int> values, int count, int min, int max, ImmutableArray<int> current, Action<ImmutableArray<int>> set)
+    {
+        if (values.Count != 0 && values.Count != count)
+        {
+            throw new ArgumentException($"The table needs {count} values or none.", nameof(values));
+        }
+
+        ImmutableArray<int> table = [.. values.Select(value => Math.Clamp(value, min, max))];
+
+        if (table.SequenceEqual(current.IsDefault ? [] : current))
+        {
+            return false;
+        }
+
+        set(table);
 
         return true;
     }

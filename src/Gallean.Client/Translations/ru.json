@@ -1776,6 +1776,10 @@
     "Skip this spot": "Пропустить это место",
     "Stop auto rod": "Остановить автожезл",
     "Auto rod": "Автожезл",
-    "No rod jobs or land left": "Нет мест для жезлов и неисследованных земель"
+    "No rod jobs or land left": "Нет мест для жезлов и неисследованных земель",
+    "Mines can be upgraded only on large maps": "Шахты можно улучшать только на больших картах",
+    "The mine must be on your land": "Шахта должна быть на вашей земле",
+    "The mine has reached its maximum level": "Шахта достигла максимального уровня",
+    "The mine is already being upgraded": "Шахта уже улучшается"
   }
 }
