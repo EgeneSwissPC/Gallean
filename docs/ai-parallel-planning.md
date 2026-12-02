@@ -1,6 +1,6 @@
 # AI parallel army planning
 
-Status: phase 1 done on branch `upgrade/ai-parallel-plan` (not merged). Measured gain is small: -15 % computer-player time on the 16-core host, -4 % with 4 cores. See "Phase 1 — done" for why, and "What could gain more" for the next options.
+Status: phase 1 done and merged into gallean-upgrade (bc1a640b, at the user's request). Measured gain is small: -15 % computer-player time on the 16-core host, -4 % with 4 cores. See "Phase 1 — done" for why, and "What could gain more" for the next options.
 
 ## Decisions
 
@@ -45,7 +45,7 @@ Code: `World/Ai/WorldAiParallelPlanning.cs` (new), `WorldAiController` (parallel
 
 ## Phase 1 — done
 
-Branch `upgrade/ai-parallel-plan`, feature commit 58a929c9 (not merged).
+Branch `upgrade/ai-parallel-plan`, feature commit 58a929c9, merged in bc1a640b after merging gallean-upgrade into the branch (f8429162): suite 5716 passed, S099 Classic and Classic+ CSVs (4 and 8 games x 50 turns, columns 1-13) identical to gallean-upgrade 001b8103.
 
 - Full non-visual suite: 5689 passed, 0 failed (base 692aaa6c: 5683; +6 new tests).
 - S099 Classic tournament CSV (4 games x 50 turns, columns 1-13) identical to the base; S099 Classic+ CSV (8 games) identical too (large-map gate).
