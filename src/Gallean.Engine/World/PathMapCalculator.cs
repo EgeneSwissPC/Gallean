@@ -15,7 +15,8 @@ internal static class PathMapCalculator
         ImmutableBitmap terminalCells,
         Func<WorldPosition, WorldPosition, int> stepCost,
         int maxCost = int.MaxValue,
-        HashSet<int>? stopTargets = null)
+        HashSet<int>? stopTargets = null,
+        bool stopAtFirstTarget = false)
     {
         if (blockedCells.Get(start.X, start.Y))
         {
@@ -26,7 +27,7 @@ internal static class PathMapCalculator
 
         try
         {
-            return Search(map, start, fogOfWar, blockedCells, terminalCells, stepCost, maxCost, scratch, stopTargets);
+            return Search(map, start, fogOfWar, blockedCells, terminalCells, stepCost, maxCost, scratch, stopTargets, stopAtFirstTarget);
         }
         finally
         {
@@ -43,7 +44,8 @@ internal static class PathMapCalculator
         Func<WorldPosition, WorldPosition, int> stepCost,
         int maxCost,
         Scratch scratch,
-        HashSet<int>? stopTargets = null)
+        HashSet<int>? stopTargets,
+        bool stopAtFirstTarget)
     {
         Span<WorldPosition> neighbors = stackalloc WorldPosition[8];
 
@@ -74,8 +76,9 @@ internal static class PathMapCalculator
 
             scratch.Close(currentIndex);
 
-            // Once every target is settled, finish the cells of the same cost and stop (a bounded map up to that cost).
-            if (stopTargets is not null && stopTargets.Remove(currentIndex) && stopTargets.Count == 0)
+            // Once every target is settled (or the first one, with stopAtFirstTarget), finish the cells of the same cost and
+            // stop (a bounded map up to that cost).
+            if (stopTargets is not null && stopTargets.Remove(currentIndex) && (stopAtFirstTarget || stopTargets.Count == 0))
             {
                 maxCost = (int)(priority >> 32);
             }

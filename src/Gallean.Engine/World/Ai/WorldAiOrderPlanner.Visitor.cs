@@ -165,26 +165,61 @@ internal partial class WorldAiOrderPlanner
             return null;
         }
 
-        WorldPathMap? pathMap = Context.Pathfinding.GetPathMap(state, stack);
+        WorldPlan plan = WorldPlan.For(state);
+
+        List<WorldAiTarget> targets =
+        [
+            .. state.Fortifications.Values
+                .Where(fortification => FortificationCalculator.GetOwner(fortification) == stack.OwnerId)
+                .Select(fortification => new WorldAiTarget.Fortification(fortification.Id))
+        ];
+
+        // Gallean Upgrade (AI speed): whether a fortification would reinforce the army doesn't depend on the path, so the
+        // search only has to reach the cheapest fortification that would; that map orders every fortification up to
+        // its cost like a full map does. A full map cost ~16 ms per army on a 1024 map (~20 % of computer turns).
+        List<WorldPosition> reinforcingPositions = [];
+
+        foreach (WorldAiTarget target in targets)
+        {
+            if (target.Accept(WorldAiTargetPositionVisitor.Instance, state) is WorldPosition position &&
+                CanReinforce(target, position))
+            {
+                reinforcingPositions.Add(position);
+            }
+        }
+
+        WorldPathMap? pathMap = Context.Pathfinding.GetPathMapToNearestTarget(state, stack, reinforcingPositions);
 
         if (pathMap is null)
         {
             return null;
         }
 
-        WorldPlan plan = WorldPlan.For(state);
-
-        IEnumerable<WorldAiTarget> targets = state.Fortifications.Values
-            .Where(fortification => FortificationCalculator.GetOwner(fortification) == stack.OwnerId)
-            .Select(fortification => new WorldAiTarget.Fortification(fortification.Id));
-
         IReadOnlyList<WorldAiPathfinding.TargetPath> targetPaths = Context.Pathfinding.GetTargetPaths(state, pathMap, targets);
 
         foreach (WorldAiPathfinding.TargetPath targetPath in targetPaths.OrderBy(targetPath => targetPath.Path.Cost))
         {
-            WorldStack? fortificationStack = plan.GetStackAt(targetPath.Position);
-
             if (targetPath.Target is WorldAiTarget.Fortification fortificationTarget &&
+                CanReinforce(targetPath.Target, targetPath.Position))
+            {
+                return new WorldStackOrder.Reinforce(fortificationTarget.FortificationId);
+            }
+        }
+
+        WorldFortification? stackFortification = plan.GetFortificationAt(stack.Position);
+
+        if (stackFortification is not null && FortificationCalculator.GetOwner(stackFortification) == stack.OwnerId)
+        {
+            return new WorldStackOrder.Reinforce(stackFortification.Id);
+        }
+
+        return null;
+
+        bool CanReinforce(WorldAiTarget target, WorldPosition position)
+        {
+            WorldStack? fortificationStack = plan.GetStackAt(position);
+
+            if (target is WorldAiTarget.Fortification fortificationTarget &&
                 (fortificationStack is null || fortificationStack.Id == stack.Id))
             {
                 WorldFortification fortification = state.Fortifications[fortificationTarget.FortificationId];
@@ -198,21 +233,11 @@ internal partial class WorldAiOrderPlanner
                     GarrisonCalculator.GetTotalCapacity(fortification, Context.Engine.Globals),
                     Context.Engine.Definitions);
 
-                if (GetStrengthRatio(autoFitResult.StackUnits) > strength)
-                {
-                    return new WorldStackOrder.Reinforce(fortification.Id);
-                }
+                return GetStrengthRatio(autoFitResult.StackUnits) > strength;
             }
+
+            return false;
         }
-
-        WorldFortification? stackFortification = plan.GetFortificationAt(stack.Position);
-
-        if (stackFortification is not null && FortificationCalculator.GetOwner(stackFortification) == stack.OwnerId)
-        {
-            return new WorldStackOrder.Reinforce(stackFortification.Id);
-        }
-
-        return null;
     }
 
     private int GetStrengthRatio(UnitGrid<WorldUnit> units)
