@@ -138,6 +138,8 @@ public sealed class AiEditorMenuTests
         (GameViewModel game, AiEditorMenuScreenViewModel menu) = await OpenAsync();
 
         menu.BackCommand.Execute(null);
+        // The main menu lists the saved games first (async when the test saves folder has files).
+        await (game.ShowMainMenuCommand.ExecutionTask ?? Task.CompletedTask);
 
         Assert.IsOfType<MainMenuScreenViewModel>(game.RootScreen);
     }
