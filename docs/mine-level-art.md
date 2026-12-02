@@ -1,12 +1,19 @@
 # Gold mine level art (5 sprites, one per mine level)
 
-Status: spec, nothing built. Open questions: A-F (below).
+Status: spec, questions A-F answered (2026-12-02); phase 1 (art) next.
 
 ## Decisions
 - The user wants a sprite for every mine level (levels 1-5 from `docs/large-map-economy.md`) and agreed to work from
   high-detail masters rather than the game's 2x sprite (2026-12-02).
 - Local, open-source tools only: FLUX 3 Image Klein on the CPU (`tools/RaceArt/gen_flux3.sh`), no cloud image models.
 - Masters at ~1024 px are kept; the pack gets 4x frames (188x168 for the 47x42 gold mine), like the units.
+- A: keep the original style, but the levels improve the way cities do (`city/1`..`city/5`): an old, ramshackle mine at
+  level 1 grows into a proper, larger and more "modern" mine for its era, like a village growing into a town.
+- B: the mine grows a little with each level, so the upgrade is clearly visible on the map.
+- C: an upgrade in progress shows scaffolding (important to the user); part of the scope, not optional.
+- D: mana sources stay unchanged for now; to be thought about later.
+- E: small maps (always level 1) use the new level 1 art too.
+- F: level 1 = the FLUX redraw of today's sprite (seed 7, colour-matched), so all five levels match.
 
 ## Problem
 Mines have levels 1-5 (income 50-250 gold), but the map draws every gold mine with the same sprite, so a player can't
@@ -33,10 +40,11 @@ upscaled only), while units are 4x (Refine step).
 - Real-ESRGAN x2plus on the CPU (seconds) gives a clean but smooth result; not used for new art.
 
 ## What the player would see
-Each gold mine on the map shows its level: level 1 = today's small mine, each level visibly bigger and busier
-(e.g. level 2 more timber and a second cart, level 3 a head frame over the shaft, level 4 a shed and rails,
-level 5 a larger works with a winch and piles of gold). The difference must read at real size (47x42 logical px):
-silhouette and size, not only fine texture. An upgrade in progress could show scaffolding (question C).
+Each gold mine on the map shows its level, growing like the cities do: level 1 = an old, ramshackle mine (today's
+sprite, redrawn), each level a little bigger and more solidly built for its era (e.g. level 2 repaired timber and a
+second cart, level 3 a head frame over the shaft, level 4 stone footings, a shed and rails, level 5 a proper mine works
+with a winch house and piles of gold). The difference must read at real size (47x42 logical px): silhouette and size,
+not only fine texture. While an upgrade runs, the mine shows scaffolding.
 
 ## Technical approach
 1. Art: level 1 master = FLUX redraw of the current sprite (done as a test). Levels 2-5 = FLUX edit mode with the
@@ -47,7 +55,9 @@ silhouette and size, not only fine texture. An upgrade in progress could show sc
    the Tide Warden pack.
 3. Code: `AssetAnimationKey.Crystal(ResourceType, Level)` with id `crystal/gold/<level>` for gold, and a fallback to
    `crystal/gold` when the pack lacks the level (base pack only / upstream pack). Composer passes `node.Level`.
-   Mana sources keep their key (question D).
+   Mana sources keep their key.
+5. Scaffolding: a separate overlay sprite per level (`crystal/gold/<level>/scaffold`, drawn over the current level
+   while `node.Upgrade` is set, also while paused), painted with FLUX from each level's master.
 4. Checks: client visual test with mines of levels 1-5 next to each other; in-game screenshots at default and full zoom;
    review every level at real size before shipping.
 
@@ -56,20 +66,16 @@ silhouette and size, not only fine texture. An upgrade in progress could show sc
 - Visual test (`VisualTests`) of 5 mines; smoke run in the map editor and in a large-map game after an upgrade.
 
 ## Phases
-1. Art for the 5 gold mine levels (FLUX, ~25-40 min per image on the CPU, 2 seeds per level = ~4-6 h), review with the
-   user per level. Small code: none.
-2. Level-aware key + fallback + sparse pack + tests (~half a day).
-3. Optional: upgrade-in-progress look, mana source levels.
+1. Art for the 5 gold mine levels (FLUX, ~25-40 min per image on the CPU, 2 seeds per level = ~4-6 h), city sprites
+   as style references, review with the user per level. No code.
+2. Scaffolding art for levels 1-4 (shown while upgrading to the next level).
+3. Level-aware key + fallback + scaffolding overlay + sparse pack + tests (~1 day).
+Later: mana source levels.
 
-## Open questions
-- A. Level designs: is the growth idea above (timber -> head frame -> shed/rails -> big works) right, or do you have a
-  look in mind (e.g. dwarven, fortified)? Recommendation: keep the original's rustic wooden style throughout.
-- B. Size: keep all levels within the same 47x42 footprint, or let levels 4-5 grow larger (up to one tile)?
-  Recommendation: grow slightly from level 3 on, so the level reads at a glance; check overlap with neighbours.
-- C. Show an upgrade in progress (scaffolding overlay)? Recommendation: later, phase 3.
-- D. Mana sources (5 types, animated 25-35 frames): FLUX can't keep frames consistent. Leave them unchanged for now,
-  or plan another approach (GPU Refine/video model)? Recommendation: leave for now.
-- E. Small maps: mines are always level 1 there; should they also get the new level 1 art? Recommendation: yes, one
-  look everywhere.
-- F. Level 1: use the FLUX redraw (seed 7, colour-matched) or keep the original sprite? Recommendation: FLUX redraw,
-  so all five levels match.
+## Questions (answered 2026-12-02, see Decisions)
+- ~~A. Level designs~~ original style, improving like cities (village -> town).
+- ~~B. Size~~ grow a little per level.
+- ~~C. Upgrade in progress~~ scaffolding, in scope.
+- ~~D. Mana sources~~ unchanged for now.
+- ~~E. Small maps~~ new level 1 art.
+- ~~F. Level 1~~ FLUX redraw.
