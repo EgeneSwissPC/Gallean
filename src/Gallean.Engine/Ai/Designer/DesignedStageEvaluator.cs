@@ -116,6 +116,8 @@ internal static class DesignedStageEvaluator
             UseAllSpells = true,
             VisitSites = true,
             EquipItems = true,
+            UpgradeMines = true,
+            MinePaybackTurns = rules.MinePaybackTurns ?? WorldAiSpending.DefaultMinePaybackTurns,
             ParallelPlanRadius = WorldAiParallelPlanning.DefaultRadius
         };
     }
