@@ -15,7 +15,7 @@ public sealed class WorldAiMineUpgradeTests
     private static readonly WorldPosition MinePosition = new(100, 100);
 
     // AI player 1 (Undead) owns the whole map with one gold mine; player 2 (Heretic, human) may have an army.
-    private static WorldEngine Build(int gold, int level = 1, WorldResourceNodeUpgrade? upgrade = null, int mapSize = LargeMapRules.MinMapSize, WorldPosition? enemyAt = null, WorldCanonicalStackOrder? enemyOrder = null)
+    private static WorldEngine Build(int gold, int level = 1, WorldResourceNodeUpgrade? upgrade = null, int mapSize = LargeMapRules.MinMapSize, WorldPosition? enemyAt = null, WorldCanonicalStackOrder? enemyOrder = null, int turn = 1)
     {
         WorldMap map = TestHelpers.SimpleMap(mapSize, mapSize, 'U');
         WorldPlayer ai = TestHelpers.SimplePlayer(AiId, WorldRace.Undead, map) with { IsAi = true, Resources = WorldResourceSet.Empty with { Gold = gold } };
@@ -30,6 +30,7 @@ public sealed class WorldAiMineUpgradeTests
             .WithPlayer(ai)
             .WithDefinition(TestHelpers.SimpleLord(enemy.LordId, enemy.Race, LordCategory.Warrior))
             .WithPlayer(enemy)
+            .WithTurnInfo(new WorldTurnInfo(turn, AiId))
             .WithResourceNode(new WorldResourceNode(MineId, MinePosition, WorldResourceType.Gold, AiPriority: 1) { Level = level, Upgrade = upgrade });
 
         if (enemyAt is { } position)
@@ -96,13 +97,24 @@ public sealed class WorldAiMineUpgradeTests
         }
     }
 
-    // Level 2 -> 3: 1000 gold + 3 turns x 100 lost = 1300 for +50 = 26 turns: within the default 30.
+    [Test]
+    public void PaybackLimitGrowsOverTheGameTest()
+    {
+        WorldAiProfile profile = WorldAiProfile.Classic with { UpgradeMines = true, MinePaybackTurns = 30 };
+        int[] limits = new[] { 1, 30, 50, 70, 200 }.Select(turn => WorldAiSpending.GetMinePaybackTurns(profile, turn)).ToArray();
+        Assert.That(limits, Is.EqualTo(new[] { 20, 20, 25, 30, 30 }));
+    }
+
+    // Level 2 -> 3: 1000 gold + 3 turns x 100 lost = 1300 for +50 = 26 turns: too slow early (limit 20, 25 at turn 50),
+    // within the full 30 from turn 70.
     // Level 3 -> 4: 2000 gold + 4 turns x 150 lost = 2600 for +50 = 52 turns: too slow, unless gold is above 6999.
     [Test]
     public void SlowPaybackOnlyWhenRichTest()
     {
-        Assert.That(Starts(Build(gold: 6000, level: 2), AiPersonalities.ClassicPlusId), Is.True, "26 turns <= 30");
-        Assert.That(Starts(Build(gold: 6000, level: 3), AiPersonalities.ClassicPlusId), Is.False, "52 turns > 30");
+        Assert.That(Starts(Build(gold: 6000, level: 2), AiPersonalities.ClassicPlusId), Is.False, "26 turns > 20 early");
+        Assert.That(Starts(Build(gold: 6000, level: 2, turn: 50), AiPersonalities.ClassicPlusId), Is.False, "26 turns > 25 at turn 50");
+        Assert.That(Starts(Build(gold: 6000, level: 2, turn: 70), AiPersonalities.ClassicPlusId), Is.True, "26 turns <= 30 late");
+        Assert.That(Starts(Build(gold: 6000, level: 3, turn: 70), AiPersonalities.ClassicPlusId), Is.False, "52 turns > 30");
         Assert.That(Starts(Build(gold: 7000, level: 3), AiPersonalities.ClassicPlusId), Is.True, "above the spending line");
         Assert.That(Starts(Build(gold: 7000, level: 3), AiBrainRegistry.ClassicId), Is.False);
     }

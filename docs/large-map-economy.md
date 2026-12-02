@@ -241,3 +241,13 @@ Bench, War of the Ring 1024 (manabench/maps2 S601SC0000), all five races Classic
 
 30 costs army size around turn 60 (level 3 has not paid back yet) and is ahead by turn 100 (+10 % gold,
 +12 % mana income than 20, same army).
+
+## Payback limit grows over the game (user: "best of both", merged on the user's word)
+
+`WorldAiSpending.GetMinePaybackTurns(profile, turn)`: two thirds of `MinePaybackTurns` (20 of 30) until turn 30,
+linear to the full value by turn 70 (`MinePaybackRampStartTurn`/`EndTurn`). The designer block's number is the late
+value. Decision taken without asking: ramp turns 30 -> 70 and the 2/3 share.
+
+Bench (same seed, sums of five races): 60 turns gold income 199,800 (fixed 20: 209,600, fixed 30: 210,500), units 154
+(177 / 151); 100 turns gold income 411,800 (414,950 / 457,850), mana 847,000 (808,900 / 906,750), units 188
+(171 / 174). One seed per version: the user chose to merge without the 5-seed comparison.
