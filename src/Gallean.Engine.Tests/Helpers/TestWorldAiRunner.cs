@@ -2,13 +2,13 @@ using Gallean.Tests.Common;
 
 namespace Gallean.Engine.Tests;
 
-internal sealed class TestWorldAiRunner(GameSession session, IEngineContext context, WorldAiProfile? profile = null)
+internal sealed class TestWorldAiRunner(GameSession session, IEngineContext context)
 {
     public sealed record Trace(WorldAiActionPlan Plan, BattleTrace? Battle, WorldStackOrder? StackOrder);
 
     public sealed record BattleTrace(WorldStackId AttackerStackId, BattleOutcome Outcome);
 
-    private readonly WorldAiController controller = new(context, profile);
+    private readonly WorldAiController controller = new(context);
     private WorldAiMemory memory = WorldAiMemory.Empty;
 
     public IReadOnlyList<Trace> PlayTurn()

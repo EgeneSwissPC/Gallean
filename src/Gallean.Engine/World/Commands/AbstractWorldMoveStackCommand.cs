@@ -56,7 +56,7 @@ public closed partial record AbstractWorldMoveStackCommand(WorldStackId StackId,
         WorldMovementLimit limit = new(stack.MovementPoints, stackStats.MaxMovementPoints, TurnLimit: 1);
 
         ImmutableBitmap? fogOfWar = GetFogOfWar(state, stack);
-        WorldPath? path = FindPath(plan, stack, fogOfWar, profile, limit);
+        WorldPath? path = plan.GetPath(stack.Position, TargetPosition, fogOfWar, profile, limit);
         if (path is null)
         {
             return WorldCommandResult.Fail(WorldCommandError.PathNotFound);
@@ -95,15 +95,4 @@ public closed partial record AbstractWorldMoveStackCommand(WorldStackId StackId,
     }
 
     private protected abstract ImmutableBitmap? GetFogOfWar(WorldState state, WorldStack stack);
-
-    // Gallean Upgrade (parallel army planning): the AI's move may bring a path it already found (docs/ai-parallel-planning.md).
-    private protected virtual WorldPath? FindPath(
-        WorldPlan plan,
-        WorldStack stack,
-        ImmutableBitmap? fogOfWar,
-        WorldMovementCalculator.MovementProfile profile,
-        WorldMovementLimit limit)
-    {
-        return plan.GetPath(stack.Position, TargetPosition, fogOfWar, profile, limit);
-    }
 }

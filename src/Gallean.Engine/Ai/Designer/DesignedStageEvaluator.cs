@@ -115,8 +115,7 @@ internal static class DesignedStageEvaluator
             SummonUpkeepPercent = WorldAiSpending.DefaultSummonUpkeepPercent,
             UseAllSpells = true,
             VisitSites = true,
-            EquipItems = true,
-            ParallelPlanRadius = WorldAiParallelPlanning.DefaultRadius
+            EquipItems = true
         };
     }
 

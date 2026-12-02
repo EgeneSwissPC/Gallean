@@ -17,7 +17,7 @@ internal static class AiPersonalities
         [
             new ProfileWorldAiBrain(
                 new AiBrainInfo(ClassicPlusId, "Classic+", "The original AI, but it no longer waits in the capital to save up for a leader."),
-                new WorldAiProfile { WaitForFreeCapital = true, SpendAbovePercent = WorldAiSpending.DefaultSpendAbovePercent, SummonUpkeepPercent = WorldAiSpending.DefaultSummonUpkeepPercent, UseAllSpells = true, VisitSites = true, EquipItems = true, ParallelPlanRadius = WorldAiParallelPlanning.DefaultRadius }),
+                new WorldAiProfile { WaitForFreeCapital = true, SpendAbovePercent = WorldAiSpending.DefaultSpendAbovePercent, SummonUpkeepPercent = WorldAiSpending.DefaultSummonUpkeepPercent, UseAllSpells = true, VisitSites = true, EquipItems = true }),
             new ProfileWorldAiBrain(
                 new AiBrainInfo(AggressiveId, "Aggressive", "Attacks with less advantage and sends armies out earlier, before they are full or healed."),
                 new WorldAiProfile
@@ -28,7 +28,6 @@ internal static class AiPersonalities
                     UseAllSpells = true,
                     VisitSites = true,
                     EquipItems = true,
-                    ParallelPlanRadius = WorldAiParallelPlanning.DefaultRadius,
                     AttackPowerPercent = 80,
                     HurtThreshold = 700,
                     HealedThreshold = 850,
@@ -44,7 +43,6 @@ internal static class AiPersonalities
                     UseAllSpells = true,
                     VisitSites = true,
                     EquipItems = true,
-                    ParallelPlanRadius = WorldAiParallelPlanning.DefaultRadius,
                     AttackPowerPercent = 130,
                     HurtThreshold = 900,
                     HealedThreshold = 950,
@@ -60,7 +58,6 @@ internal static class AiPersonalities
                     UseAllSpells = true,
                     VisitSites = true,
                     EquipItems = true,
-                    ParallelPlanRadius = WorldAiParallelPlanning.DefaultRadius,
                     LeaderOvercommitGold = 800,
                     ReinforceThreshold = 500,
                     RodPriority = 3
