@@ -14,6 +14,9 @@ internal sealed record WorldUnitGroupInfoUnitViewModel(
     int ColumnSpan,
     IReadOnlyList<UnitStatusViewModel> Statuses)
 {
+    // Same "ready to upgrade" badge as the army screen's unit grid (UnitGridViewModel).
+    public bool IsPendingUpgrade { get; init; }
+
     public static WorldUnitGroupInfoUnitViewModel Create(
         WorldUnit unit,
         GridPosition position,
@@ -53,7 +56,10 @@ internal sealed record WorldUnitGroupInfoUnitViewModel(
             row,
             column,
             columnSpan,
-            statuses);
+            statuses)
+        {
+            IsPendingUpgrade = stats.GetWorldUnitExperience(unit).IsPendingUpgrade
+        };
     }
 
     public bool Equals(WorldUnitGroupInfoUnitViewModel? other)
@@ -73,6 +79,7 @@ internal sealed record WorldUnitGroupInfoUnitViewModel(
                Hitpoints == other.Hitpoints &&
                MaxHitpoints == other.MaxHitpoints &&
                IsAlive == other.IsAlive &&
+               IsPendingUpgrade == other.IsPendingUpgrade &&
                Row == other.Row &&
                Column == other.Column &&
                ColumnSpan == other.ColumnSpan &&
@@ -88,6 +95,7 @@ internal sealed record WorldUnitGroupInfoUnitViewModel(
         hash.Add(Hitpoints);
         hash.Add(MaxHitpoints);
         hash.Add(IsAlive);
+        hash.Add(IsPendingUpgrade);
         hash.Add(Row);
         hash.Add(Column);
         hash.Add(ColumnSpan);

@@ -21,6 +21,7 @@
                           Hitpoints="{Binding Hitpoints}"
                           MaxHitpoints="{Binding MaxHitpoints}"
                           IsDead="{Binding !IsAlive}"
+                          IsPendingUpgrade="{Binding IsPendingUpgrade}"
                           Statuses="{Binding Statuses}"
                           StatusTemplate="{StaticResource UnitStatusBadgeTemplate}">
         <local:OutlinedTextBlock Classes="object-name compact unit-group-info-name" Text="{Binding Name}" />
