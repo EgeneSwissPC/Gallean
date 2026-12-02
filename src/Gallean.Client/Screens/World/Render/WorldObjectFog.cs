@@ -23,6 +23,9 @@ internal sealed class WorldObjectFog : IEquatable<WorldObjectFog>
 
     public bool IsAllVisible => visibility.Fog is null;
 
+    // The explored tiles; null when the fog is off.
+    public ImmutableBitmap? Fog => visibility.Fog;
+
     public static WorldObjectFog Create(WorldVisibility visibility)
     {
         return visibility.Fog is null ? AllVisible : new WorldObjectFog(visibility);

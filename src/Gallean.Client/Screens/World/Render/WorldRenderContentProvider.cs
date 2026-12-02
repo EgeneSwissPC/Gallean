@@ -10,7 +10,7 @@ namespace Gallean.Client;
 
 internal sealed partial class WorldRenderContentProvider
 {
-    private sealed record MinimapContent(SKImage TerrainImage, ObjectLayer Objects, MinimapState Minimap, WorldObjectFog ObjectFog);
+    private sealed record MinimapContent(SKImage ObjectsImage, MinimapState Minimap);
 
     private sealed record ObjectLayer(SpriteAtlas Atlas, int[] SpriteDepths, WorldFootprint[] SpriteFootprints, IReadOnlyList<DirectSprite> DirectSprites);
 
@@ -63,8 +63,9 @@ internal sealed partial class WorldRenderContentProvider
     private readonly Part<MapTerrain, SKPath> mapClipPart = new();
     // The image holds the terrain, the objects and the hidden tiles; the markers are drawn on top by MinimapRenderer.
     // Keying on the hidden tiles list instead of the whole MinimapState keeps a moving stack from rebuilding it.
-    private readonly Part<MinimapContent, (SKImage, ObjectLayer, int, int, IReadOnlyList<WorldPosition>, WorldObjectFog), SKImage> minimapImagePart =
-        new(static content => (content.TerrainImage, content.Objects, content.Minimap.MapWidth, content.Minimap.MapHeight, content.Minimap.HiddenPositions, content.ObjectFog));
+    private readonly Part<MinimapContent, (SKImage, int, int, IReadOnlyList<WorldPosition>), SKImage> minimapImagePart =
+        new(static content => (content.ObjectsImage, content.Minimap.MapWidth, content.Minimap.MapHeight, content.Minimap.HiddenPositions));
+    private readonly MinimapObjects minimapObjects = new();
     private readonly Part<MapTerrain, SKImage> minimapTerrainPart = new();
     private readonly OverlayPart<IReadOnlyList<MapObject>, AssetSpriteKey> mountainCloudMaskPart = new();
     private readonly Part<IReadOnlyList<MapObject>, IReadOnlyList<MountainCloudSprite>> mountainCloudsPart = new();
@@ -184,7 +185,8 @@ internal sealed partial class WorldRenderContentProvider
         IReadOnlyList<HighlightLayer> highlights = highlightsPart.Resolve(state, source => Highlights.Build(source.Highlights, assets));
         SKPath mapClip = mapClipPart.Resolve(state.Terrain, terrain => BuildMapClip(terrain.Map));
         SKImage minimapTerrainImage = minimapTerrainPart.Resolve(state.Terrain, terrain => BuildMinimapTerrainImage(terrain, groundLayers, water.Layer, coastAtlas, borderAtlas, roadAtlas));
-        SKImage minimapImage = minimapImagePart.Resolve(new MinimapContent(minimapTerrainImage, objectLayer, state.Minimap, state.ObjectFog), content => BuildMinimapImage(content, assets));
+        SKImage minimapObjectsImage = minimapObjects.Resolve(minimapTerrainImage, objectLayer, state.ObjectFog, state.Minimap.MapWidth, state.Minimap.MapHeight, assets);
+        SKImage minimapImage = minimapImagePart.Resolve(new MinimapContent(minimapObjectsImage, state.Minimap), BuildMinimapImage);
         IReadOnlyList<HitTarget> hitTargets = hitTargetsPart.Resolve(state.Stacks, objects => BuildHitTargets(objects, assets));
 
         return new WorldRenderContent(
@@ -963,13 +965,10 @@ internal sealed partial class WorldRenderContentProvider
         return surface.CreateRasterImage();
     }
 
-    private static SKImage BuildMinimapImage(MinimapContent content, IAssetProvider assets)
+    private static SKImage BuildMinimapImage(MinimapContent content)
     {
         MinimapLayout layout = GetMinimapLayout(content.Minimap.MapWidth, content.Minimap.MapHeight);
-        int width = Math.Max(1, (int)Math.Ceiling(layout.Box.Width));
-        int height = Math.Max(1, (int)Math.Ceiling(layout.Box.Height));
-
-        SKImageInfo info = new(width, height, SKColorType.Bgra8888, SKAlphaType.Premul);
+        SKImageInfo info = new(content.ObjectsImage.Width, content.ObjectsImage.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
         using SKSurface surface = SKSurface.Create(info);
         SKCanvas canvas = surface.Canvas;
         canvas.Clear(SKColors.Transparent);
@@ -978,21 +977,8 @@ internal sealed partial class WorldRenderContentProvider
         using (SKPaint blurPaint = new() { ImageFilter = blurFilter })
         {
             canvas.SaveLayer(blurPaint);
-
-            canvas.DrawImage(content.TerrainImage, 0, 0, RenderSamplingOptions.Nearest);
-
-            canvas.Save();
-            PushMinimapTransform(canvas, layout);
-
-            using (SKPaint paint = new() { IsAntialias = false })
-            {
-                DrawMinimapObjects(canvas, paint, content.Objects, content.ObjectFog, assets, GetMinimapBounds(content.Minimap.MapWidth, content.Minimap.MapHeight));
-            }
-
-            canvas.Restore();
-
+            canvas.DrawImage(content.ObjectsImage, 0, 0, RenderSamplingOptions.Nearest);
             DrawMinimapHiddenTiles(canvas, content.Minimap, layout);
-
             canvas.Restore();
         }
 
@@ -1006,11 +992,18 @@ internal sealed partial class WorldRenderContentProvider
         atlas.Draw(canvas, paint, visible);
     }
 
-    private static void DrawMinimapObjects(SKCanvas canvas, SKPaint paint, ObjectLayer objects, WorldObjectFog fog, IAssetProvider assets, Rect visible)
+    // Draws the objects the fog shows whose bounds intersect both rects: bounds is the whole minimap, cull the part
+    // being drawn again.
+    private static void DrawMinimapObjects(SKCanvas canvas, SKPaint paint, ObjectLayer objects, WorldObjectFog fog, IAssetProvider assets, Rect cull, Rect bounds)
     {
         SpriteAtlas atlas = objects.Atlas.Source.CreateAtlas();
         WorldFootprint[] footprints = objects.SpriteFootprints;
-        Func<int, bool>? isShown = fog.IsAllVisible ? null : index => fog.IsVisible(footprints[index]);
+        SKRect boundsRect = bounds.ToSKRect();
+        bool isCulled = cull != bounds;
+        Func<int, bool>? isShown = fog.IsAllVisible && !isCulled
+            ? null
+            : index => (!isCulled || boundsRect.IntersectsWith(atlas.GetSpriteBounds(index))) && fog.IsVisible(footprints[index]);
+        Rect visible = cull;
 
         atlas.UpdateAnimations(frameIndex: 0, visible);
 
@@ -1038,7 +1031,7 @@ internal sealed partial class WorldRenderContentProvider
             {
                 DirectSprite sprite = objects.DirectSprites[directCursor];
 
-                if (visible.Intersects(sprite.Bounds) && sprite.IsShown(fog))
+                if (visible.Intersects(sprite.Bounds) && bounds.Intersects(sprite.Bounds) && sprite.IsShown(fog))
                 {
                     WorldDirectSpriteRenderer.Draw(canvas, paint, assets, sprite, frameIndex: 0);
                 }

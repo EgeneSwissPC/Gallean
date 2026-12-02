@@ -19,6 +19,11 @@ internal sealed class SpriteAtlas(
 
     public int SpriteCount => sources.Length;
 
+    public SKRect GetSpriteBounds(int index)
+    {
+        return bounds[index];
+    }
+
     public void UpdateAnimations(int frameIndex, Rect visible)
     {
         SKRect visibleRect = visible.ToSKRect();

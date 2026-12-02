@@ -260,6 +260,36 @@ public sealed class WorldObjectFogTests
     }
 
     [Test]
+    public void MinimapRevealMatchesFreshBuildTest()
+    {
+        using TestAssetProvider assets = CreateAssets();
+
+        // (3, 16) is in the fog window of the big tree at (4, 17): revealing it shows the tree. Without the hidden tiles
+        // the minimap image is the object image the provider updates in place.
+        // One composer and one provider, as in the game: the reveal keeps the object atlas and updates the image.
+        WorldRenderComposer composer = CreateComposer();
+        WorldRenderState before = WithoutHiddenTiles(composer.Compose(MakeRequest(BuildState(withFoggedTrees: true), fogEnabled: true)));
+        WorldRenderState after = WithoutHiddenTiles(composer.Compose(MakeRequest(BuildState(withFoggedTrees: true, new WorldPosition(3, 16)), fogEnabled: true)));
+        WorldRenderContentProvider provider = new();
+
+        WorldRenderContent beforeContent = provider.Get(before, assets);
+        WorldRenderContent updatedContent = provider.Get(after, assets);
+        SKImage beforeMinimap = beforeContent.MinimapImage;
+        SKImage updatedMinimap = updatedContent.MinimapImage;
+        SKImage freshMinimap = new WorldRenderContentProvider().Get(after, assets).MinimapImage;
+
+        Assert.That(updatedContent.ObjectAtlas, Is.SameAs(beforeContent.ObjectAtlas));
+        Assert.That(after.ObjectFog.IsVisible(new WorldFootprint(FoggedBigTree, 1, 1)), Is.True);
+        Assert.That(CountDifferences(beforeMinimap, freshMinimap), Is.Positive);
+        Assert.That(CountDifferences(updatedMinimap, freshMinimap), Is.Zero);
+
+        static WorldRenderState WithoutHiddenTiles(WorldRenderState state)
+        {
+            return state with { Minimap = state.Minimap with { HiddenPositions = [] } };
+        }
+    }
+
+    [Test]
     public void MountainCloudsCarryFootprintTest()
     {
         using TestAssetProvider assets = CreateAssets();
