@@ -1,6 +1,6 @@
 # Gold mine level art (5 sprites, one per mine level)
 
-Status: phase 1 (art) done 2026-12-02: 5 picked sprites in ~/work/gallean-tools/art/goldmine/levels (PICKED.md). Phase 2 (scaffolding art) done 2026-12-03: 4 upgrading sprites picked (PICKED.md). Phase 3 (code) done 2026-12-03 on `upgrade/mine-level-art` (9d5f20c1, not merged): level and upgrading sprites in the real client, see "Phase 3 — done".
+Status: phase 1 (art) done 2026-12-02: 5 picked sprites in ~/work/gallean-tools/art/goldmine/levels (PICKED.md). Phase 2 (scaffolding art) done 2026-12-03: 4 upgrading sprites picked (PICKED.md). Phase 3 (code) done 2026-12-03 on `upgrade/mine-level-art` (9d5f20c1): level and upgrading sprites in the real client, see "Phase 3 — done". Merged into gallean-upgrade 2026-12-03 after the real-client check on a 320x320 map: an upgrade started from the mine screen shows the scaffolding sprite, the level-2 sprite appears when it completes, and a build without mine-levels.galleanpack falls back to the original gold mine sprite (screenshots in ~/Pictures/gallean/mine-levels-merge/).
 
 ## Decisions
 - The user wants a sprite for every mine level (levels 1-5 from `docs/large-map-economy.md`) and agreed to work from
