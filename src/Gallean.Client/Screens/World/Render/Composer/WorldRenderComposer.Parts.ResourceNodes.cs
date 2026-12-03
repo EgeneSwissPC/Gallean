@@ -10,7 +10,7 @@ internal sealed partial class WorldRenderComposer
         public readonly record struct Input(
             ImmutableSortedDictionary<WorldResourceNodeId, WorldResourceNode> ResourceNodes);
 
-        public static IReadOnlyList<MapObject> Build(Input input)
+        public static IReadOnlyList<MapObject> Build(Input input, IAssetMetadataProvider assets)
         {
             List<MapObject> objects = [];
 
@@ -19,7 +19,7 @@ internal sealed partial class WorldRenderComposer
                 objects.Add(new ResourceNode(
                     node.Position,
                     GetDepth(node.Position, Layer.Crystals),
-                    new AssetAnimationKey.Crystal(node.ResourceType)));
+                    ResourceNodeArt.GetAssetKey(node, assets)));
             }
 
             return objects;

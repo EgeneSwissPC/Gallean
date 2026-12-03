@@ -73,6 +73,12 @@ public sealed class AssetKeyTests
             Assert.That(new MountainRemoveEffect(0).CanonicalId, Is.EqualTo("mountain-remove-effect/3"));
             Assert.That(new MountainRemoveEffect(9).CanonicalId, Is.EqualTo("mountain-remove-effect/7"));
             Assert.That(new Crystal(WorldResourceType.GroveMana).CanonicalId, Is.EqualTo("crystal/grove-mana"));
+            Assert.That(new Crystal(WorldResourceType.Gold, 3).CanonicalId, Is.EqualTo("crystal/gold/3"));
+            Assert.That(new Crystal(WorldResourceType.Gold, 0).CanonicalId, Is.EqualTo("crystal/gold/1"));
+            Assert.That(new Crystal(WorldResourceType.Gold, 9).CanonicalId, Is.EqualTo("crystal/gold/5"));
+            Assert.That(new Crystal(WorldResourceType.Gold, 2, IsUpgrading: true).CanonicalId, Is.EqualTo("crystal/gold/2/upgrading"));
+            Assert.That(new Crystal(WorldResourceType.Gold, IsUpgrading: true).CanonicalId, Is.EqualTo("crystal/gold"));
+            Assert.That(new Crystal(WorldResourceType.Gold, 4, IsUpgrading: true).Base, Is.EqualTo(new Crystal(WorldResourceType.Gold)));
             Assert.That(new City(2).CanonicalId, Is.EqualTo("city/2"));
             Assert.That(new City(0).CanonicalId, Is.EqualTo("city/1"));
             Assert.That(new City(9).CanonicalId, Is.EqualTo("city/5"));
@@ -317,6 +323,9 @@ public sealed class AssetKeyTests
             Assert.That(AssetAnimationKey.Parse("battle-effect-death/dragon/large", null), Is.EqualTo(new AssetAnimationKey.BattleEffect.Death(UnitDeathAnimation.Dragon, IsLarge: true)));
             Assert.That(AssetAnimationKey.Parse("battle-effect-status/reduce-level/small", null), Is.EqualTo(new AssetAnimationKey.BattleEffect.Status(AssetAnimationKey.BattleEffect.StatusType.ReduceLevel, IsLarge: false)));
             Assert.That(AssetAnimationKey.Parse("crystal/grove-mana", null), Is.EqualTo(new Crystal(WorldResourceType.GroveMana)));
+            Assert.That(AssetAnimationKey.Parse("crystal/gold/4", null), Is.EqualTo(new Crystal(WorldResourceType.Gold, 4)));
+            Assert.That(AssetAnimationKey.Parse("crystal/gold/1/upgrading", null), Is.EqualTo(new Crystal(WorldResourceType.Gold, 1, IsUpgrading: true)));
+            Assert.That(AssetAnimationKey.Parse(new Crystal(WorldResourceType.Gold, 3, IsUpgrading: true).CanonicalId, null), Is.EqualTo(new Crystal(WorldResourceType.Gold, 3, IsUpgrading: true)));
             Assert.That(AssetAnimationKey.Parse("city-shadow/2", null), Is.EqualTo(new CityShadow(2)));
             Assert.That(AssetAnimationKey.Parse("capital/dwarf", null), Is.EqualTo(new Capital(WorldRace.Dwarf, IsCaptured: false)));
             Assert.That(AssetAnimationKey.Parse("capital/captured/dwarf", null), Is.EqualTo(new Capital(WorldRace.Dwarf, IsCaptured: true)));
@@ -371,6 +380,8 @@ public sealed class AssetKeyTests
             Assert.That(AssetSpriteKey.TryParse("road/nx", null, out _), Is.False);
             Assert.That(AssetAnimationKey.TryParse("cloud/4", null, out _), Is.False);
             Assert.That(AssetAnimationKey.TryParse("capital/captured", null, out _), Is.False);
+            Assert.That(AssetAnimationKey.TryParse("crystal/gold/1/building", null, out _), Is.False);
+            Assert.That(AssetAnimationKey.TryParse("crystal/gold/upgrading", null, out _), Is.False);
             Assert.That(AssetAnimationKey.TryParse("battle-unit/g000uu0001/paralyzed/attacker", null, out _), Is.False);
             Assert.That(AssetAnimationKey.TryParse("battle-unit-shadow/g000uu0001/paralyzed/attacker", null, out _), Is.False);
             Assert.That(AssetAnimationKey.TryParse("battle-unit-aura/g000uu0001/paralyzed/attacker", null, out _), Is.False);
