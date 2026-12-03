@@ -112,3 +112,14 @@ Later: mana source levels.
 - ~~D. Mana sources~~ unchanged for now.
 - ~~E. Small maps~~ new level 1 art.
 - ~~F. Level 1~~ FLUX redraw.
+
+## Mana sources (later phase, idea agreed 2026-12-03)
+The user's idea for animated mana sources, which FLUX can't keep consistent frame to frame:
+- FLUX paints one still per level, with frame 0 of today's animation as the base (img2img), like the gold mine.
+- The animation is added by code, not by FLUX: measured on the base pack, the shape of every mana source is static;
+  only light/colour changes on the crystal (share of object pixels that change: rune 82 %, death 76 %, life 70 %,
+  infernal 38 % = flame tips, grove 14 % = the green stone; script `~/work/gallean-tools/art/goldmine/mana_motion.py`).
+- Method under test: take the original animation's per-pixel brightness/colour change relative to its mean frame
+  (frame_t / mean), smooth it, map it onto the new still and multiply only inside the crystal area. Same frame count
+  and timing as the original, so the shimmer matches the game and nothing but the light moves.
+- Proof of concept: rune mana level 1 (redrawn) next to the original as a video; decide on the method after it.
