@@ -129,6 +129,17 @@ Later: mana source levels.
 - C: one combined pack for all resource art (gold mine + mana sources), e.g. rename `mine-levels.galleanpack` to
   `resource-levels.galleanpack`.
 - D: order after rune: death, infernal, life, grove.
+- Upgrade look for mana sources (decided 2026-12-03 after test videos): no scaffolding and no upgrading sprites.
+  Crystals are grown by magic: while an upgrade runs, the next level's crystals fade in as brighter, bluer "ghosts"
+  behind the current ones (opacity = TurnsDone / TotalTurns, slight pulse), the current crystals pulse brighter, small
+  sparkles rise, and a glowing rune circle (ring + rune marks, back half behind / front half in front of the source)
+  pulses on the ground so the upgrade is obvious at a glance. When the upgrade completes, the circle disappears and
+  the new level stays. Ring colour per source (rune pale blue; e.g. infernal red, grove green, death sickly green,
+  life gold). Rejected: FLUX ritual pictures (static, need one render per upgrade per source); the user liked their
+  circle but preferred the ghost growth with rising sparkles. Test: `~/Pictures/gallean/rune-growth-ghost-ring.mp4`
+  (prototype `~/work/gallean-tools/art/mana/ghost_growth.py`, RING=1).
+- Rune levels picked 2026-12-03 (`~/work/gallean-tools/art/mana/rune/PICKED.md`): L1 redraw option B, L2 crystals B,
+  L3 A, L4 A, L5 fuller B (sides filled); colour-matched + animated in `rune/final/`.
 - Same rules as the gold mine: one tile, sprite may hang over neighbours; every level stays recognisable as its
   source from a distance (keep the crystal colour and silhouette as the main element); grows like the gold mine.
 
@@ -148,11 +159,15 @@ Later: mana source levels.
 4. `animate.py`: light transfer from the original animation. For bigger levels the light map has to be stretched over
    the new crystal area; needs a mask that pairs the new crystals with the original ones (crystal colour key), and for
    added crystals a copy of the nearest original crystal's light pattern.
-5. Upgrading sprites (levels 1-4): the level still with scaffolding (same paste-up as the gold mine), animated the
-   same way so the crystal keeps shimmering under the scaffolding.
+5. Upgrade look: drawn by the client at runtime (no art): next level's animation as a tinted ghost with
+   opacity = progress, pulse on the current level, rising sparkles, rune ring in the source's colour.
 6. Review: per-level option pictures (Option A/B labels), side-by-side videos with the original, in-game check.
 
 ### Code
+- Mana upgrade effect in the world renderer: while `node.Upgrade` is set on a mana source, draw the current level,
+  then the next level's animation with alpha = TurnsDone/TotalTurns (tinted, pulsing), a sparkle particle layer and the
+  rune ring (two halves around the node's depth). Needs the ring colour per resource type and a small particle system
+  (or pre-baked sparkle/ring animations in the pack, `crystal/ring/<type>`, drawn additively).
 - Extend `ResourceNodeArt` / `AssetAnimationKey.Crystal` from gold to every resource type:
   `crystal/<type>/<level>` and `crystal/<type>/<level>/upgrading`, same fallback chain. Small change + tests.
 - Pack: either extend `assets/packs/mine-levels.galleanpack` or a second sparse pack `mana-levels.galleanpack`
