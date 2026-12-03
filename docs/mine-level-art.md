@@ -1,6 +1,6 @@
 # Gold mine level art (5 sprites, one per mine level)
 
-Status: phase 1 (art) done 2026-12-02: 5 picked sprites in ~/work/gallean-tools/art/goldmine/levels (PICKED.md). Phase 2 (scaffolding art) done 2026-12-03: 4 upgrading sprites picked (PICKED.md). Phase 3 (code) next.
+Status: phase 1 (art) done 2026-12-02: 5 picked sprites in ~/work/gallean-tools/art/goldmine/levels (PICKED.md). Phase 2 (scaffolding art) done 2026-12-03: 4 upgrading sprites picked (PICKED.md). Phase 3 (code) done 2026-12-03 on `upgrade/mine-level-art` (9d5f20c1, not merged): level and upgrading sprites in the real client, see "Phase 3 — done".
 
 ## Decisions
 - The user wants a sprite for every mine level (levels 1-5 from `docs/large-map-economy.md`) and agreed to work from
@@ -80,8 +80,30 @@ not only fine texture. While an upgrade runs, the mine shows scaffolding.
 1. Art for the 5 gold mine levels (FLUX, ~25-40 min per image on the CPU, 2 seeds per level = ~4-6 h), city sprites
    as style references, review with the user per level. No code.
 2. Scaffolding art for levels 1-4 (shown while upgrading to the next level).
-3. Level-aware key + fallback + scaffolding overlay + sparse pack + tests (~1 day).
+3. ~~Level-aware key + fallback + scaffolding sprites + sparse pack + tests (~1 day).~~ Done.
 Later: mana source levels.
+
+## Phase 3 — done (2026-12-03, 9d5f20c1, branch `upgrade/mine-level-art`, not merged)
+- Key: `AssetAnimationKey.Crystal(ResourceType, Level = null, IsUpgrading = false)`: `crystal/gold/<level>` (clamped 1-5),
+  `crystal/gold/<level>/upgrading`; without a level the id stays `crystal/<type>`, so the Packer switches and base
+  packs are untouched. `Crystal.Base` = the level-less key.
+- `ResourceNodeArt.GetAssetKey` (used by the composer's resource node part, which already had the metadata provider):
+  gold mine -> upgrading key of the current level while `Upgrade` is set (also paused) -> level key -> `crystal/gold`,
+  each step only if the pack has it (`GetOptionalAnimationMetadata`). Fallback is decided in the composer, so the
+  preload plan and content provider only ever see keys that exist. Mana sources keep `crystal/<type>`.
+- Pack: `assets/packs/mine-levels.galleanpack` (1.0 MB, sparse, 9 animations, 1 frame each, lossless WebP, PixelScale 4,
+  logical 59x53 / 70x80 / 80x100 / 104x120 / 112x130, upgrading = size of its level; anchor -(w/2), -(h-13)), copied to
+  `Assets/` by the existing `assets/packs/*.galleanpack` rule. Reproducible with
+  `python3 -I tools/MineArt/make_mine_levels_pack.py ~/Pictures/gallean/mine-levels-final assets/packs/mine-levels.galleanpack`.
+- Tests: key ids/parse round trip (AssetKeyTests), `ResourceNodeArtTests` (4: level keys 1-5, upgrading incl. paused,
+  fallback with no/partial level art, mana unchanged). Full non-visual suite 5754 passed, 0 failed (7 skipped in
+  Umbra.Tests). No new visual test.
+- Real client (AOT publish, docker 1920x1080, base pack + overlay): 5th Column save edited to put five gold mines in a
+  row near the Undead capital: levels 1-5 show five different sprites; the same mines with upgrades running
+  (level 2 paused) show the scaffolding sprites, level 5 unchanged. Screenshots in
+  `~/Pictures/gallean/mine-levels-phase3/` (`levels-vs-upgrading.png`).
+- Not checked in the client: the fallback with the base pack alone (unit-tested only); a real upgrade started from
+  the mine screen on a large map (the state is the same `Level`/`Upgrade` fields the edited save sets).
 
 ## Questions (answered 2026-12-02, see Decisions)
 - ~~A. Level designs~~ original style, improving like cities (village -> town).
