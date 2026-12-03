@@ -113,13 +113,57 @@ Later: mana source levels.
 - ~~E. Small maps~~ new level 1 art.
 - ~~F. Level 1~~ FLUX redraw.
 
-## Mana sources (later phase, idea agreed 2026-12-03)
-The user's idea for animated mana sources, which FLUX can't keep consistent frame to frame:
-- FLUX paints one still per level, with frame 0 of today's animation as the base (img2img), like the gold mine.
-- The animation is added by code, not by FLUX: measured on the base pack, the shape of every mana source is static;
-  only light/colour changes on the crystal (share of object pixels that change: rune 82 %, death 76 %, life 70 %,
-  infernal 38 % = flame tips, grove 14 % = the green stone; script `~/work/gallean-tools/art/goldmine/mana_motion.py`).
-- Method under test: take the original animation's per-pixel brightness/colour change relative to its mean frame
-  (frame_t / mean), smooth it, map it onto the new still and multiply only inside the crystal area. Same frame count
-  and timing as the original, so the shimmer matches the game and nothing but the light moves.
-- Proof of concept: rune mana level 1 (redrawn) next to the original as a video; decide on the method after it.
+## Mana sources (spec 2026-12-03; proof done, nothing built yet)
+
+### Decisions
+- Method (the user's idea, proof accepted 2026-12-03): FLUX paints one detailed still per level with frame 0 as the
+  base; the animation is added by code by transferring the original's light changes (`frame_t / mean_frame` per pixel,
+  smoothed, mapped onto the new still). Same frame count and timing as the original; only the light moves.
+- Rune mana proof: option B (img2img strength 0.4, seed 202) preferred - keeps more of the original's small shards and
+  rough look. Video: `~/Pictures/gallean/mana-rune-test/rune-option-B.mp4`.
+- Colours should lean a bit more toward the original (the redraw's rock came out warmer brown and evenly lit vs the
+  original's dark olive); a colour match is a tuning step, not a blocker.
+- Same rules as the gold mine: one tile, sprite may hang over neighbours; every level stays recognisable as its
+  source from a distance (keep the crystal colour and silhouette as the main element); grows like the gold mine.
+
+### What the game does today
+- `crystal/<type>` for life, infernal, death, rune, grove mana: 25-35 frames, 2x (`PixelScale` 2), logical sizes
+  53x53 (rune) to 86x89 (grove). Mana sources have levels 1-5 like gold mines (`WorldResourceNode.Level`).
+- `ResourceNodeArt.GetAssetKey` (merged in bcdb2e19) picks `crystal/gold/<level>[/upgrading]` for gold only and
+  falls back to `crystal/<type>`; mana sources always use their base animation.
+- How much of each animation moves (share of object pixels): rune 82 %, death 76 %, life 70 %, infernal 38 % (flame
+  tips), grove 14 % (green stone only). `~/work/gallean-tools/art/goldmine/mana_motion.py`.
+
+### Pipeline per source and level (tools in `~/work/gallean-tools/art/mana/`)
+1. `prep_rune.py <pack> <id> <work>`: extract all original frames + metadata, Real-ESRGAN frame 0, init on green.
+2. Level 1: img2img of that init (strength ~0.4) = redraw. Levels 2-5: paste-up of the previous level + new parts,
+   img2img ~0.55-0.6 (as for the gold mine levels 3-5), 2 options per level, user picks.
+3. Colour match to the original (brightness/colour statistics of the crystal and the rock separately).
+4. `animate.py`: light transfer from the original animation. For bigger levels the light map has to be stretched over
+   the new crystal area; needs a mask that pairs the new crystals with the original ones (crystal colour key), and for
+   added crystals a copy of the nearest original crystal's light pattern.
+5. Upgrading sprites (levels 1-4): the level still with scaffolding (same paste-up as the gold mine), animated the
+   same way so the crystal keeps shimmering under the scaffolding.
+6. Review: per-level option pictures (Option A/B labels), side-by-side videos with the original, in-game check.
+
+### Code
+- Extend `ResourceNodeArt` / `AssetAnimationKey.Crystal` from gold to every resource type:
+  `crystal/<type>/<level>` and `crystal/<type>/<level>/upgrading`, same fallback chain. Small change + tests.
+- Pack: either extend `assets/packs/mine-levels.galleanpack` or a second sparse pack `mana-levels.galleanpack`
+  (question C). Animated entries: 25-35 frames each at 4x; WebP lossy keeps the pack size reasonable.
+
+### Phases
+1. Pilot: rune mana levels 1-5 + 4 upgrading sprites, colour-matched and animated; in-game check (~1 day incl. reviews).
+2. The other four sources (life, death, infernal, grove), same pipeline (~1 day each incl. reviews; life's shimmer is
+   the most detailed, grove moves least).
+3. Code + pack + tests, merged after the full suite and an in-game check (~half a day).
+
+### Open questions
+- A. Level designs: how should a mana source grow? Recommendation: more and bigger crystals of the same colour around
+  the main one, then a carved stone ring/plinth, then rune stones or a small shrine frame at level 5 - never a
+  building that could read as a town or a gold mine.
+- B. Sizes: same widths as the gold mine (59 / 70 / 80 / 104 / ~112), or per source from its own size today (grove is
+  already 86 wide)? Recommendation: per source, today's size x 1.25 for level 1, then the gold mine's growth steps.
+- C. One pack for all mine art, or a separate mana pack? Recommendation: separate `mana-levels.galleanpack`, so the
+  gold mine pack stays small and each can ship on its own.
+- D. Pilot source: rune first (done as the proof), then which order? Recommendation: death, infernal, life, grove.
