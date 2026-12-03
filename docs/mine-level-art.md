@@ -140,6 +140,10 @@ Later: mana source levels.
   (prototype `~/work/gallean-tools/art/mana/ghost_growth.py`, RING=1).
 - Rune levels picked 2026-12-03 (`~/work/gallean-tools/art/mana/rune/PICKED.md`): L1 redraw option B, L2 crystals B,
   L3 A, L4 A, L5 fuller B (sides filled); colour-matched + animated in `rune/final/`.
+- Death mana (2026-12-03): FLUX redraws rejected - the original's 116x202 centre is a blotchy jumble, and FLUX turned
+  it into jagged plates or clean but wrong-looking bone fences. Chosen instead: no FLUX. Level 1 = the original
+  animation sharpened with Real-ESRGAN; levels 2-5 = whole copies of it arranged around the main one, each copy playing
+  the original animation with a phase offset (`compose_copies.py`, `compose_anim.py`). Keeps the exact game style.
 - Same rules as the gold mine: one tile, sprite may hang over neighbours; every level stays recognisable as its
   source from a distance (keep the crystal colour and silhouette as the main element); grows like the gold mine.
 
