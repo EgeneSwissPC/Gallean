@@ -81,7 +81,10 @@ internal sealed partial class WorldRenderContentProvider
                 MountainCloudLayer.Front => (FrontStrength, FrontPhaseShift)
             };
 
-            return new MountainCloudSprite(cloud.Depth, bounds, maskShader, (float)cloud.Phase + phaseShift, strength);
+            return new MountainCloudSprite(cloud.Depth, bounds, maskShader, (float)cloud.Phase + phaseShift, strength)
+            {
+                FogFootprint = cloud.Footprint
+            };
         }
 
         public static SKImage BuildMask(Sprite sprite)

@@ -10,9 +10,9 @@ namespace Gallean.Client;
 
 internal sealed partial class WorldRenderContentProvider
 {
-    private sealed record MinimapContent(SKImage TerrainImage, ObjectLayer Objects, MinimapState Minimap);
+    private sealed record MinimapContent(SKImage ObjectsImage, MinimapState Minimap);
 
-    private sealed record ObjectLayer(SpriteAtlas Atlas, int[] SpriteDepths, IReadOnlyList<DirectSprite> DirectSprites);
+    private sealed record ObjectLayer(SpriteAtlas Atlas, int[] SpriteDepths, WorldFootprint[] SpriteFootprints, IReadOnlyList<DirectSprite> DirectSprites);
 
     private sealed record FogContent(FogLayer? Layer);
 
@@ -63,8 +63,9 @@ internal sealed partial class WorldRenderContentProvider
     private readonly Part<MapTerrain, SKPath> mapClipPart = new();
     // The image holds the terrain, the objects and the hidden tiles; the markers are drawn on top by MinimapRenderer.
     // Keying on the hidden tiles list instead of the whole MinimapState keeps a moving stack from rebuilding it.
-    private readonly Part<MinimapContent, (SKImage, ObjectLayer, int, int, IReadOnlyList<WorldPosition>), SKImage> minimapImagePart =
-        new(static content => (content.TerrainImage, content.Objects, content.Minimap.MapWidth, content.Minimap.MapHeight, content.Minimap.HiddenPositions));
+    private readonly Part<MinimapContent, (SKImage, int, int, IReadOnlyList<WorldPosition>), SKImage> minimapImagePart =
+        new(static content => (content.ObjectsImage, content.Minimap.MapWidth, content.Minimap.MapHeight, content.Minimap.HiddenPositions));
+    private readonly MinimapObjects minimapObjects = new();
     private readonly Part<MapTerrain, SKImage> minimapTerrainPart = new();
     private readonly OverlayPart<IReadOnlyList<MapObject>, AssetSpriteKey> mountainCloudMaskPart = new();
     private readonly Part<IReadOnlyList<MapObject>, IReadOnlyList<MountainCloudSprite>> mountainCloudsPart = new();
@@ -184,7 +185,8 @@ internal sealed partial class WorldRenderContentProvider
         IReadOnlyList<HighlightLayer> highlights = highlightsPart.Resolve(state, source => Highlights.Build(source.Highlights, assets));
         SKPath mapClip = mapClipPart.Resolve(state.Terrain, terrain => BuildMapClip(terrain.Map));
         SKImage minimapTerrainImage = minimapTerrainPart.Resolve(state.Terrain, terrain => BuildMinimapTerrainImage(terrain, groundLayers, water.Layer, coastAtlas, borderAtlas, roadAtlas));
-        SKImage minimapImage = minimapImagePart.Resolve(new MinimapContent(minimapTerrainImage, objectLayer, state.Minimap), content => BuildMinimapImage(content, assets));
+        SKImage minimapObjectsImage = minimapObjects.Resolve(minimapTerrainImage, objectLayer, state.ObjectFog, state.Minimap.MapWidth, state.Minimap.MapHeight, assets);
+        SKImage minimapImage = minimapImagePart.Resolve(new MinimapContent(minimapObjectsImage, state.Minimap), BuildMinimapImage);
         IReadOnlyList<HitTarget> hitTargets = hitTargetsPart.Resolve(state.Stacks, objects => BuildHitTargets(objects, assets));
 
         return new WorldRenderContent(
@@ -208,7 +210,11 @@ internal sealed partial class WorldRenderContentProvider
             reachShaderProgram,
             highlightShaderProgram,
             mountainCloudShaderProgram,
-            battleTransitionShaderProgram);
+            battleTransitionShaderProgram)
+        {
+            ObjectFog = state.ObjectFog,
+            ObjectSpriteFootprints = objectLayer.SpriteFootprints
+        };
     }
 
     private static Dictionary<WorldMapTerrain, TerrainTexture> BuildTerrainTextures(Terrains terrains, IAssetProvider assets)
@@ -614,6 +620,7 @@ internal sealed partial class WorldRenderContentProvider
 
         List<SpriteAtlasSource.AbstractSprite> sprites = [];
         List<int> depths = [];
+        List<WorldFootprint> footprints = [];
         List<DirectSprite> directSprites = [];
 
         foreach (MapObject item in objects)
@@ -625,6 +632,7 @@ internal sealed partial class WorldRenderContentProvider
                     case ObjectSprite.Packed packed:
                         sprites.Add(packed.Sprite);
                         depths.Add(item.Depth);
+                        footprints.Add(WorldObjectFog.GetFootprint(item));
                         break;
 
                     case ObjectSprite.Direct direct:
@@ -637,7 +645,7 @@ internal sealed partial class WorldRenderContentProvider
         SpriteAtlasSource.Plan plan = SpriteAtlasSource.CreatePlan(sprites);
         AtlasTexture texture = textureTracker.Add(objectAtlasTexturePart.Resolve(plan.Regions, AtlasTexture.Build));
 
-        return new ObjectLayer(SpriteAtlasSource.FromPlan(plan, texture).CreateAtlas(), [.. depths], directSprites);
+        return new ObjectLayer(SpriteAtlasSource.FromPlan(plan, texture).CreateAtlas(), [.. depths], [.. footprints], directSprites);
     }
 
     private static IEnumerable<ObjectSprite> GetObjectSprites(MapObject item, IAssetProvider assets, CleanupList leases)
@@ -719,7 +727,7 @@ internal sealed partial class WorldRenderContentProvider
                 double height = sprite.Image.Height * (sprite.Metadata.Width / (double)sprite.Image.Width);
                 Rect bounds = new(left, top, sprite.Metadata.Width, height);
 
-                return new ObjectSprite.Direct(new DirectSprite.Sprite(key, anchor, item.Depth, bounds, Opacity: 1.0));
+                return new ObjectSprite.Direct(new DirectSprite.Sprite(key, anchor, item.Depth, bounds, Opacity: 1.0) { FogFootprint = WorldObjectFog.GetFootprint(item) });
             }
         }
 
@@ -745,7 +753,7 @@ internal sealed partial class WorldRenderContentProvider
                 double top = anchor.Y - animation.Metadata.Height;
                 Rect bounds = new(left, top, animation.Metadata.Width, animation.Metadata.Height);
 
-                return new ObjectSprite.Direct(new DirectSprite.Animation(key, anchor, item.Depth, bounds, Opacity: 1.0));
+                return new ObjectSprite.Direct(new DirectSprite.Animation(key, anchor, item.Depth, bounds, Opacity: 1.0) { FogFootprint = WorldObjectFog.GetFootprint(item) });
             }
         }
 
@@ -957,13 +965,10 @@ internal sealed partial class WorldRenderContentProvider
         return surface.CreateRasterImage();
     }
 
-    private static SKImage BuildMinimapImage(MinimapContent content, IAssetProvider assets)
+    private static SKImage BuildMinimapImage(MinimapContent content)
     {
         MinimapLayout layout = GetMinimapLayout(content.Minimap.MapWidth, content.Minimap.MapHeight);
-        int width = Math.Max(1, (int)Math.Ceiling(layout.Box.Width));
-        int height = Math.Max(1, (int)Math.Ceiling(layout.Box.Height));
-
-        SKImageInfo info = new(width, height, SKColorType.Bgra8888, SKAlphaType.Premul);
+        SKImageInfo info = new(content.ObjectsImage.Width, content.ObjectsImage.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
         using SKSurface surface = SKSurface.Create(info);
         SKCanvas canvas = surface.Canvas;
         canvas.Clear(SKColors.Transparent);
@@ -972,21 +977,8 @@ internal sealed partial class WorldRenderContentProvider
         using (SKPaint blurPaint = new() { ImageFilter = blurFilter })
         {
             canvas.SaveLayer(blurPaint);
-
-            canvas.DrawImage(content.TerrainImage, 0, 0, RenderSamplingOptions.Nearest);
-
-            canvas.Save();
-            PushMinimapTransform(canvas, layout);
-
-            using (SKPaint paint = new() { IsAntialias = false })
-            {
-                DrawMinimapObjects(canvas, paint, content.Objects, assets, GetMinimapBounds(content.Minimap.MapWidth, content.Minimap.MapHeight));
-            }
-
-            canvas.Restore();
-
+            canvas.DrawImage(content.ObjectsImage, 0, 0, RenderSamplingOptions.Nearest);
             DrawMinimapHiddenTiles(canvas, content.Minimap, layout);
-
             canvas.Restore();
         }
 
@@ -1000,9 +992,18 @@ internal sealed partial class WorldRenderContentProvider
         atlas.Draw(canvas, paint, visible);
     }
 
-    private static void DrawMinimapObjects(SKCanvas canvas, SKPaint paint, ObjectLayer objects, IAssetProvider assets, Rect visible)
+    // Draws the objects the fog shows whose bounds intersect both rects: bounds is the whole minimap, cull the part
+    // being drawn again.
+    private static void DrawMinimapObjects(SKCanvas canvas, SKPaint paint, ObjectLayer objects, WorldObjectFog fog, IAssetProvider assets, Rect cull, Rect bounds)
     {
         SpriteAtlas atlas = objects.Atlas.Source.CreateAtlas();
+        WorldFootprint[] footprints = objects.SpriteFootprints;
+        SKRect boundsRect = bounds.ToSKRect();
+        bool isCulled = cull != bounds;
+        Func<int, bool>? isShown = fog.IsAllVisible && !isCulled
+            ? null
+            : index => (!isCulled || boundsRect.IntersectsWith(atlas.GetSpriteBounds(index))) && fog.IsVisible(footprints[index]);
+        Rect visible = cull;
 
         atlas.UpdateAnimations(frameIndex: 0, visible);
 
@@ -1024,13 +1025,13 @@ internal sealed partial class WorldRenderContentProvider
                     packedCursor++;
                 }
 
-                atlas.DrawRange(canvas, paint, visible, start, packedCursor - start);
+                atlas.DrawRange(canvas, paint, visible, start, packedCursor - start, isShown);
             }
             else
             {
                 DirectSprite sprite = objects.DirectSprites[directCursor];
 
-                if (visible.Intersects(sprite.Bounds))
+                if (visible.Intersects(sprite.Bounds) && bounds.Intersects(sprite.Bounds) && sprite.IsShown(fog))
                 {
                     WorldDirectSpriteRenderer.Draw(canvas, paint, assets, sprite, frameIndex: 0);
                 }

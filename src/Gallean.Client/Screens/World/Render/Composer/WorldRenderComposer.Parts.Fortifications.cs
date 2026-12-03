@@ -10,8 +10,7 @@ internal sealed partial class WorldRenderComposer
     {
         public readonly record struct Input(
             ImmutableSortedDictionary<WorldFortificationId, WorldFortification> Fortifications,
-            PlayerRaces PlayerRaces,
-            WorldVisibility Visibility);
+            PlayerRaces PlayerRaces);
 
         public static IReadOnlyList<MapObject> Build(Input input, IAssetMetadataProvider assets)
         {
@@ -19,37 +18,34 @@ internal sealed partial class WorldRenderComposer
 
             foreach (WorldFortification fortification in input.Fortifications.Values)
             {
-                if (IsObjectVisible(input.Visibility, fortification.Footprint))
+                int depth = GetFootprintDepth(fortification.Footprint, GetFortificationLayer(fortification));
+
+                objects.Add(new Fortification(
+                    fortification.Entrance,
+                    depth,
+                    fortification.Footprint,
+                    GetFortificationSprite(input.PlayerRaces, fortification)));
+
+                if (fortification is WorldCity city)
                 {
-                    int depth = GetFootprintDepth(fortification.Footprint, GetFortificationLayer(fortification));
+                    AssetAnimationKey.CityShadow shadowKey = new(city.DefinitionId.Level);
 
-                    objects.Add(new Fortification(
-                        fortification.Entrance,
-                        depth,
-                        fortification.Footprint,
-                        GetFortificationSprite(input.PlayerRaces, fortification)));
-
-                    if (fortification is WorldCity city)
+                    if (assets.GetOptionalAnimationMetadata(shadowKey) is not null)
                     {
-                        AssetAnimationKey.CityShadow shadowKey = new(city.DefinitionId.Level);
-
-                        if (assets.GetOptionalAnimationMetadata(shadowKey) is not null)
-                        {
-                            objects.Add(new ObjectShadow(
-                                city.Entrance,
-                                GetFootprintDepth(city.Footprint, Layer.StacksShadow),
-                                city.Footprint,
-                                shadowKey));
-                        }
+                        objects.Add(new ObjectShadow(
+                            city.Entrance,
+                            GetFootprintDepth(city.Footprint, Layer.StacksShadow),
+                            city.Footprint,
+                            shadowKey));
                     }
-                    else if (fortification is WorldRuin ruin && ruin.LooterId is null)
-                    {
-                        objects.Add(new RuinBanner(
-                            ruin.Entrance,
-                            GetDepth(ruin.Entrance, Layer.Banners),
-                            ruin.Footprint,
-                            new AssetSpriteKey.RuinBanner(IsLooted: false)));
-                    }
+                }
+                else if (fortification is WorldRuin ruin && ruin.LooterId is null)
+                {
+                    objects.Add(new RuinBanner(
+                        ruin.Entrance,
+                        GetDepth(ruin.Entrance, Layer.Banners),
+                        ruin.Footprint,
+                        new AssetSpriteKey.RuinBanner(IsLooted: false)));
                 }
             }
 

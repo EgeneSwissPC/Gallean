@@ -1156,7 +1156,7 @@ public sealed class WorldObjectRenderTests
 
         IReadOnlyList<DirectSprite> expectedSprites =
         [
-            new DirectSprite.Animation(landmark.AssetKey, new Point(198, 380), landmark.Depth, new Rect(-2, -20, 400, 400), Opacity: 1.0)
+            new DirectSprite.Animation(landmark.AssetKey, new Point(198, 380), landmark.Depth, new Rect(-2, -20, 400, 400), Opacity: 1.0) { FogFootprint = landmark.Footprint }
         ];
 
         Assert.That(content.ObjectAtlas.SpriteCount, Is.Zero);
