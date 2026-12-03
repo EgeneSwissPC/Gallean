@@ -123,6 +123,12 @@ Later: mana source levels.
   rough look. Video: `~/Pictures/gallean/mana-rune-test/rune-option-B.mp4`.
 - Colours should lean a bit more toward the original (the redraw's rock came out warmer brown and evenly lit vs the
   original's dark olive); a colour match is a tuning step, not a blocker.
+- A (answered 2026-12-03): render both growth ideas and compare - (1) more and bigger crystals of the same colour,
+  (2) stone structures: a carved stone ring, rune stones, a small shrine frame. Pilot on rune level 2.
+- B: sizes grow slowly per level like the gold mine, based on each source's own size today.
+- C: one combined pack for all resource art (gold mine + mana sources), e.g. rename `mine-levels.galleanpack` to
+  `resource-levels.galleanpack`.
+- D: order after rune: death, infernal, life, grove.
 - Same rules as the gold mine: one tile, sprite may hang over neighbours; every level stays recognisable as its
   source from a distance (keep the crystal colour and silhouette as the main element); grows like the gold mine.
 
@@ -158,12 +164,8 @@ Later: mana source levels.
    the most detailed, grove moves least).
 3. Code + pack + tests, merged after the full suite and an in-game check (~half a day).
 
-### Open questions
-- A. Level designs: how should a mana source grow? Recommendation: more and bigger crystals of the same colour around
-  the main one, then a carved stone ring/plinth, then rune stones or a small shrine frame at level 5 - never a
-  building that could read as a town or a gold mine.
-- B. Sizes: same widths as the gold mine (59 / 70 / 80 / 104 / ~112), or per source from its own size today (grove is
-  already 86 wide)? Recommendation: per source, today's size x 1.25 for level 1, then the gold mine's growth steps.
-- C. One pack for all mine art, or a separate mana pack? Recommendation: separate `mana-levels.galleanpack`, so the
-  gold mine pack stays small and each can ship on its own.
-- D. Pilot source: rune first (done as the proof), then which order? Recommendation: death, infernal, life, grove.
+### Questions (answered 2026-12-03, see Decisions)
+- ~~A. Level designs~~ try both ideas on rune level 2.
+- ~~B. Sizes~~ per source, slow growth like the gold mine.
+- ~~C. Packaging~~ one all-resource pack with the gold mine art.
+- ~~D. Order~~ rune, death, infernal, life, grove.
