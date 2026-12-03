@@ -27,7 +27,7 @@ internal sealed partial class WorldRenderComposer(
     private readonly Part<Minimap.Input, MinimapState> minimapPart = new(Minimap.Build);
     private readonly Part<Mountains.Input, IReadOnlyList<MapObject>> mountainsPart = new(Mountains.Build);
     private readonly Part<Objectives.Input, IReadOnlyList<ObjectiveMarker>> objectivesPart = new(Objectives.Build);
-    private readonly Part<ResourceNodes.Input, IReadOnlyList<MapObject>> resourceNodesPart = new(ResourceNodes.Build);
+    private readonly Part<ResourceNodes.Input, IReadOnlyList<MapObject>> resourceNodesPart = new(input => ResourceNodes.Build(input, assets));
     private readonly Part<Rods.Input, IReadOnlyList<MapObject>> rodsPart = new(Rods.Build);
     private readonly Part<Sites.Input, IReadOnlyList<MapObject>> sitesPart = new(input => Sites.Build(input, assets));
     private readonly Part<Stacks.Input, IReadOnlyList<MapObject>> stacksPart = new(input => Stacks.Build(input, definitions, assets));

@@ -396,17 +396,38 @@ public closed record AssetAnimationKey : AssetImageKey, IParsable<AssetAnimation
         }
     }
 
-    public sealed record Crystal(WorldResourceType ResourceType) : AssetAnimationKey
+    // Gallean Upgrade (docs/mine-level-art.md): an optional mine level (crystal/gold/<level>, 1-5) and the
+    // "upgrading" sprite shown while the mine is upgraded from that level (crystal/gold/<level>/upgrading).
+    // Without a level the key is the original crystal/<type>, which every pack has.
+    public sealed record Crystal(WorldResourceType ResourceType, int? Level = null, bool IsUpgrading = false) : AssetAnimationKey
     {
         internal const string Category = "crystal";
+        internal const string UpgradingToken = "upgrading";
 
-        public override string CanonicalId => $"{Category}/{Token(ResourceType)}";
+        public const int MinLevel = 1;
+        public const int MaxLevel = 5;
+
+        public int? Level { get; } = Level is null ? null : Math.Clamp(Level.Value, MinLevel, MaxLevel);
+
+        public bool IsUpgrading { get; } = Level is not null && IsUpgrading;
+
+        // The original, level-less key: the fallback when a pack has no level art.
+        public Crystal Base => new(ResourceType);
+
+        public override string CanonicalId => (Level, IsUpgrading) switch
+        {
+            (null, _) => $"{Category}/{Token(ResourceType)}",
+            (int level, false) => $"{Category}/{Token(ResourceType)}/{level}",
+            (int level, true) => $"{Category}/{Token(ResourceType)}/{level}/{UpgradingToken}"
+        };
 
         internal static Crystal? Parse(IReadOnlyList<string> tokens)
         {
             return tokens switch
             {
                 [string resourceType] => new Crystal(ParseEnum<WorldResourceType>(resourceType)),
+                [string resourceType, string level] => new Crystal(ParseEnum<WorldResourceType>(resourceType), ParseInt(level)),
+                [string resourceType, string level, UpgradingToken] => new Crystal(ParseEnum<WorldResourceType>(resourceType), ParseInt(level), IsUpgrading: true),
                 _ => null
             };
         }

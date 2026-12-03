@@ -11,7 +11,7 @@ internal sealed partial class WorldRenderComposer
             ImmutableSortedDictionary<WorldResourceNodeId, WorldResourceNode> ResourceNodes,
             WorldVisibility Visibility);
 
-        public static IReadOnlyList<MapObject> Build(Input input)
+        public static IReadOnlyList<MapObject> Build(Input input, IAssetMetadataProvider assets)
         {
             List<MapObject> objects = [];
 
@@ -22,7 +22,7 @@ internal sealed partial class WorldRenderComposer
                     objects.Add(new ResourceNode(
                         node.Position,
                         GetDepth(node.Position, Layer.Crystals),
-                        new AssetAnimationKey.Crystal(node.ResourceType)));
+                        ResourceNodeArt.GetAssetKey(node, assets)));
                 }
             }
 
