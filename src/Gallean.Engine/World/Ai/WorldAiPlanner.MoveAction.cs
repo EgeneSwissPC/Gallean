@@ -184,11 +184,15 @@ internal sealed partial class WorldAiPlanner
 
             IEnumerable<WorldAiTarget> targets = Enumerate(state, stack, targetType, area: null, Context.Engine.Definitions);
 
-            IReadOnlyList<WorldAiPathfinding.TargetPath> paths = ScoreTargets(context, pathMap, targets, ScoringType.Default);
+            IEnumerable<WorldAiPathfinding.TargetPath> paths = ScoreTargets(context, pathMap, targets, ScoringType.Default);
 
-            if (paths.Count > 0)
+            // Gallean Upgrade (AI speed): the scored targets are checked lazily, so "any target" is known once the
+            // walk over them has started (same as paths.Count > 0 on the full list).
+            WorldAiActionPlan? plan = PlanScoredMove(context, pathMap, paths, ScoringType.Default, out bool hasTargets);
+
+            if (hasTargets)
             {
-                return PlanScoredMove(context, pathMap, paths, ScoringType.Default);
+                return plan;
             }
             else
             {
@@ -247,13 +251,25 @@ internal sealed partial class WorldAiPlanner
         private WorldAiActionPlan? PlanScoredMove(
             ActionContext context,
             WorldPathMap pathMap,
-            IReadOnlyList<WorldAiPathfinding.TargetPath> paths,
+            IEnumerable<WorldAiPathfinding.TargetPath> paths,
             ScoringType scoring)
         {
+            return PlanScoredMove(context, pathMap, paths, scoring, out _);
+        }
+
+        private WorldAiActionPlan? PlanScoredMove(
+            ActionContext context,
+            WorldPathMap pathMap,
+            IEnumerable<WorldAiPathfinding.TargetPath> paths,
+            ScoringType scoring,
+            out bool hasTargets)
+        {
             WorldStack stack = context.Stack;
+            hasTargets = false;
 
             foreach (WorldAiPathfinding.TargetPath path in paths)
             {
+                hasTargets = true;
                 WorldAiMemory memory = RememberTarget(context, path.Target, scoring);
                 WorldAiActionPlan? plan = PlanMoveToward(context, pathMap, path.Position, memory);
 
@@ -452,7 +468,7 @@ internal sealed partial class WorldAiPlanner
             };
         }
 
-        private IReadOnlyList<WorldAiPathfinding.TargetPath> ScoreTargets(
+        private IEnumerable<WorldAiPathfinding.TargetPath> ScoreTargets(
             ActionContext context,
             WorldPathMap pathMap,
             IEnumerable<WorldAiTarget> targets,
@@ -462,6 +478,25 @@ internal sealed partial class WorldAiPlanner
                 Context.Pathfinding.GetTargetPaths(context.State, context.Stack, pathMap, targets);
             WorldAiStackMemory stackMemory = context.Memory.GetStackMemory(context.Stack);
 
+            // Gallean Upgrade (AI speed): same sequence as the eager scoring below, battle estimates only in rank order
+            // (WorldAiPlanner.MoveAction.LazyScoring.cs).
+            if (scoring is not ScoringType.Ordered)
+            {
+                return ScoreTargetsLazily(context, pathMap, targetPaths, scoring, stackMemory);
+            }
+
+            return ScoreTargetsEagerly(context, pathMap, targetPaths, scoring, stackMemory);
+        }
+
+        // Gallean Upgrade (AI speed): upstream's ScoreTargets body, kept for Ordered scoring and as the reference the
+        // lazy scoring is checked against (VerifyLazyTargetScoring).
+        private IReadOnlyList<WorldAiPathfinding.TargetPath> ScoreTargetsEagerly(
+            ActionContext context,
+            WorldPathMap pathMap,
+            IReadOnlyList<WorldAiPathfinding.TargetPath> targetPaths,
+            ScoringType scoring,
+            WorldAiStackMemory stackMemory)
+        {
             return scoring switch
             {
                 ScoringType.Default =>
