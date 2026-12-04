@@ -33,6 +33,10 @@ Gallean Upgrade only. Human players only; the AI is not touched.
 - Upstream v0.17.1 merge (2026-11-23): a tile next to a site's entrance counts as the site (upstream 651e4200). An
   order to a site stops on the first such tile and opens the site screen there (`OrderStop.Site` from the path's site
   encounter); `ReachedSiteOpensTest` follows that.
+- Upstream v0.20.2 merge (user decision 2 = option B): upstream's battle-avoiding paths (`WorldPathDestination(pos,
+  AvoidBattles)`, setting "Allow battles on the path", Ctrl = the other choice) apply to clicks, hover paths and moves
+  within the current turn. Move orders keep their own pathing (`AvoidBattles: false` in the order walk, guarded checks,
+  order display and auto explore), so the guarded stop + Attack / Plan another path / Cancel prompt is unchanged.
 
 ## The problem today
 
