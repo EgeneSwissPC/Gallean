@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Collections.Immutable;
 using System.Text;
-using Gallean.Entities;
 using Gallean.Entities.GameData;
 
 namespace AiTournament;
@@ -101,7 +101,7 @@ internal static class BattleMode
             return 2;
         }
 
-        (AiBattleBench bench, GlobalDatabase globalDb) = CreateBench(hostMap, difficulty);
+        (AiBattleBench bench, IGameDefinitionProvider definitions) = CreateBench(hostMap, difficulty);
 
         BattleBenchSide sideA = new(armyA, aiA) { Race = raceA };
         BattleBenchSide sideB = new(armyB, aiB) { Race = raceB };
@@ -136,7 +136,7 @@ internal static class BattleMode
         }
 
         Console.WriteLine();
-        Console.WriteLine(BattleSummary.Format(result, UnitNames(globalDb)));
+        Console.WriteLine(BattleSummary.Format(result, UnitNames(definitions)));
         Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"Total {time.Elapsed.TotalSeconds:F1} s"));
 
         if (csvPath is not null)
@@ -186,23 +186,20 @@ internal static class BattleMode
     }
 
     // hostMap null = the generated host map with every race.
-    private static (AiBattleBench, GlobalDatabase) CreateBench(string? hostMap, WorldDifficulty difficulty = WorldDifficulty.Average)
+    private static (AiBattleBench, IGameDefinitionProvider) CreateBench(string? hostMap, WorldDifficulty difficulty = WorldDifficulty.Average)
     {
-        GlobalDatabase globalDb = GlobalDatabaseLoader.Load(RiseOfTheElves.GlobalDatabasePath);
-        CampaignDatabase campaignDb = CampaignDatabaseLoader.Load(RiseOfTheElves.CampaignDatabasePath);
+        ScenarioLibrary library = new(new RandomProvider(0), new ScenarioLibraryConfiguration(
+            RiseOfTheElves.GlobalDatabasePath,
+            RiseOfTheElves.ScenarioDatabasePath,
+            RiseOfTheElves.CampaignDatabasePath,
+            ImmutableDictionary<Language, ScenarioLibraryLanguageConfiguration>.Empty));
+        AiBattleBench bench = library.CreateBattleBench(hostMap is null ? null : new ScenarioId(hostMap), difficulty);
 
-        if (hostMap is null)
-        {
-            return (AiBattleBench.CreateWithGeneratedHost(globalDb, campaignDb, difficulty), globalDb);
-        }
-
-        ScenarioDatabase scenarioDb = ScenarioDatabaseLoader.Load(RiseOfTheElves.ScenarioDatabasePath, hostMap);
-
-        return (new AiBattleBench(globalDb, campaignDb, scenarioDb, hostMap, difficulty), globalDb);
+        return (bench, library.CreateDefinitions());
     }
 
     // English unit names (Globals/Tglobal.json) for the summary; the unit ID when a name is missing.
-    private static Func<UnitDefinitionId, string> UnitNames(GlobalDatabase globalDb)
+    private static Func<UnitDefinitionId, string> UnitNames(IGameDefinitionProvider definitions)
     {
         Dictionary<string, string> texts = new(StringComparer.OrdinalIgnoreCase);
         string path = Path.Combine(RiseOfTheElves.GlobalDatabasePath, "Tglobal.json");
@@ -217,7 +214,7 @@ internal static class BattleMode
             }
         }
 
-        return id => globalDb.Units.TryGetValue(new Db.Id(id.Value), out Db.Unit? unit) && texts.TryGetValue(unit.NameText, out string? name) ? name : id.Value;
+        return id => definitions.TryGetUnit(id) is { } unit && texts.TryGetValue(unit.NameTextId.Value, out string? name) ? name : id.Value;
     }
 
     private static WorldRace ParseRace(string text)
