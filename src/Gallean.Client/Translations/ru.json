@@ -1875,6 +1875,11 @@
     "{0} turns": "Ходов: {0}",
     "Click the mine with no army selected to upgrade it": "Щёлкните по шахте, когда не выбрана армия, чтобы улучшить её",
     "{0}, Lord of the {1}, had infiltrated a spy in your army. The spy has been captured and executed!": "Обнаружен шпион, которого к вам заслал {0}, повелитель расы {1}. Враг был казнен на месте!",
-    "{0}, Lord of the {1}, has discovered the spy you infiltrated in their army. The spy has been captured and executed!": "{0}, повелитель расы {1}, шлет вам голову вашего шпиона и желает вам всяческого благополучия!"
+    "{0}, Lord of the {1}, has discovered the spy you infiltrated in their army. The spy has been captured and executed!": "{0}, повелитель расы {1}, шлет вам голову вашего шпиона и желает вам всяческого благополучия!",
+    "Export as .sg": "Экспорт в .sg",
+    "Exported as .sg": "Экспортировано в .sg",
+    "Exported to {0}": "Экспортировано: {0}",
+    "Failed to export map: {0}": "Не удалось экспортировать карту: {0}",
+    "Saved as {0}. Map rules, event extras and translations don't fit the .sg format and stay with the editor map.": "Сохранено как {0}. Правила карты, дополнения событий и переводы не помещаются в формат .sg и остаются только в карте редактора."
   }
 }

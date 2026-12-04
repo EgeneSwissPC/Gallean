@@ -1875,6 +1875,11 @@
     "{0} turns": "{0} turns",
     "Click the mine with no army selected to upgrade it": "Click the mine with no army selected to upgrade it",
     "{0}, Lord of the {1}, had infiltrated a spy in your army. The spy has been captured and executed!": "{0}, vládce národa {1}, vyslal mezi tvá vojska špeha, který byl zajat a popraven!",
-    "{0}, Lord of the {1}, has discovered the spy you infiltrated in their army. The spy has been captured and executed!": "{0}, pán národa {1}, odhalil tvého zvěda, jenž byl zajat a popraven!"
+    "{0}, Lord of the {1}, has discovered the spy you infiltrated in their army. The spy has been captured and executed!": "{0}, pán národa {1}, odhalil tvého zvěda, jenž byl zajat a popraven!",
+    "Export as .sg": "Exportovat jako .sg",
+    "Exported as .sg": "Exportováno jako .sg",
+    "Exported to {0}": "Exportováno do {0}",
+    "Failed to export map: {0}": "Mapu se nepodařilo exportovat: {0}",
+    "Saved as {0}. Map rules, event extras and translations don't fit the .sg format and stay with the editor map.": "Uloženo jako {0}. Pravidla mapy, doplňky událostí a překlady se do formátu .sg nevejdou a zůstávají v mapě editoru."
   }
 }

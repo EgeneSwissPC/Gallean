@@ -744,18 +744,21 @@
     <Border Grid.Column="1" Classes="editor-panel">
       <DockPanel>
         <StackPanel DockPanel.Dock="Bottom" Spacing="10" Margin="0,12,0,0">
-          <Panel Width="170" Height="170" HorizontalAlignment="Center">
-            <local:MinimapVisual x:Name="Minimap" Width="170" Height="170" MapScale="1" />
+          <!-- The minimap draws a 2:1 diamond (170 x 85), so 140 high keeps it the same size (with room for the view frame off the map edge); the height it left empty
+               pays for the Export row. -->
+          <Panel Width="170" Height="140" HorizontalAlignment="Center">
+            <local:MinimapVisual x:Name="Minimap" Width="170" Height="140" MapScale="1" />
           </Panel>
           <TextBlock Text="{local:Text 'Left button: paint · Right button: info · Screen edge, WASD or middle button: move map · Wheel: zoom · Ctrl+Z: undo · Ctrl+S: save · P: placement preview'}"
                      Classes="caption"
                      TextWrapping="Wrap"
                      Foreground="{StaticResource SecondaryTextBrush}" />
-          <Grid Classes="focus-group pill-group" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" >
+          <Grid Classes="focus-group pill-group" ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto" >
             <Button x:Name="UndoButton" Grid.Row="0" Grid.Column="0" Classes="pill" local:PlateChrome.TextureSeed="1" Content="{local:Text 'Undo'}" Command="{Binding UndoCommand}" />
             <Button x:Name="SaveButton" Grid.Row="0" Grid.Column="1" Classes="pill primary" local:PlateChrome.TextureSeed="2" Content="{local:Text 'Save'}" Command="{Binding SaveCommand}" />
             <Button x:Name="BackButton" Grid.Row="1" Grid.Column="0" Classes="pill" local:PlateChrome.TextureSeed="3" Content="{local:Text 'Back'}" Command="{Binding BackCommand}" Margin="0,8,0,0" />
             <Button x:Name="PlayButton" Grid.Row="1" Grid.Column="1" Classes="pill" local:PlateChrome.TextureSeed="4" Content="{local:Text 'Save and play'}" Command="{Binding PlayCommand}" Margin="0,8,0,0" />
+            <Button x:Name="ExportButton" Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Classes="pill" local:PlateChrome.TextureSeed="6" Height="28" Content="{local:Text 'Export as .sg'}" Command="{Binding ExportSgCommand}" Margin="0,8,0,0" />
           </Grid>
         </StackPanel>
 

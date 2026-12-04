@@ -334,6 +334,81 @@ public sealed class CustomMapTests
         Assert.That(reopened.Players, Is.EqualTo(map.Players), "Capital garrisons are not read back as armies.");
     }
 
+    // Gallean Upgrade (map editor "Export as .sg"): an exported editor map loads through upstream's custom scenario
+    // importer (ScenarioLibrary.OpenScenarioFile) into the same world the editor map plays as: terrain, armies, towns,
+    // capitals, mines, ruins, bags and the scenario name.
+    [Test]
+    public void ExportAsSgRoundTripsThroughImporterTest()
+    {
+        CustomMap map = CreateMap();
+        CustomMapStore store = new(mapsDirectory, globalDb, campaignDb);
+
+        Assert.That(map.PlaceStack(new WorldPosition(20, 40), WorldRace.Neutral, Slots((GridPosition.BackCenter, NeutralLeader), (GridPosition.FrontTop, LargeSoldier), (GridPosition.FrontBottom, NeutralSoldier))).Error, Is.Null);
+        Assert.That(map.PlaceStack(new WorldPosition(12, 6), WorldRace.Human, Slots((GridPosition.FrontCenter, HumanLeader))).Error, Is.Null);
+        Assert.That(map.PlaceVillage(new WorldPosition(20, 12), 2, WorldRace.Neutral, "Greyford").Error, Is.Null);
+        Assert.That(map.PlaceResource(new WorldPosition(14, 20), WorldResourceType.Gold), Is.Null);
+        Assert.That(map.PlaceRuin(new WorldPosition(30, 20), 0, "Old tower").Error, Is.Null);
+        Assert.That(map.PlaceBag(new WorldPosition(8, 40), 0).Error, Is.Null);
+        store.Save(map);
+
+        WorldState editor = ScenarioLoader.Load(globalDb, store.LoadDatabase(map.Id), campaignDb, new ScenarioId(map.Id), definitions, new GlobalVariables()).State;
+
+        byte[] data = CustomMapSgExporter.Export(mapsDirectory, map.Id);
+
+        Dictionary<Language, ScenarioLibraryLanguageConfiguration> languages = [];
+        foreach (Language language in Enum.GetValues<Language>())
+        {
+            languages.Add(language, new ScenarioLibraryLanguageConfiguration(
+                RiseOfTheElves.GetLanguageGlobalDatabasePath(language.Code),
+                RiseOfTheElves.GetLanguageScenarioDatabasePath(language.Code)));
+        }
+
+        ScenarioLibrary library = new(new FixedRandomProvider(), new ScenarioLibraryConfiguration(
+            RiseOfTheElves.GlobalDatabasePath,
+            RiseOfTheElves.ScenarioDatabasePath,
+            RiseOfTheElves.CampaignDatabasePath,
+            languages.ToImmutableDictionary()));
+        using MemoryStream stream = new(data, writable: false);
+        ScenarioLibraryFile file = library.OpenScenarioFile(stream);
+        (ScenarioCampaign campaign, IGameTextProvider texts) = library.LoadCampaign(file, Language.English);
+        ScenarioMetadata scenario = campaign.Scenarios.Single();
+        (GameSession session, _) = library.LoadScenario(scenario.Id, file, worldState: null, Language.English);
+        WorldState imported = session.World.State;
+
+        // Two placed armies + the capital armies the writer adds; two capitals, the village and the ruin.
+        Assert.That((editor.Stacks.Count, editor.Fortifications.Count, editor.ResourceNodes.Count, editor.Bags.Count), Is.EqualTo((4, 4, 1, 1)), "What the map holds.");
+        Assert.That(texts.GetScenarioText(scenario.InfoTexts.Name), Is.EqualTo("Test map"));
+        Assert.That(campaign.IsSkirmish, Is.True);
+        Assert.That((imported.Map.Width, imported.Map.Height), Is.EqualTo((editor.Map.Width, editor.Map.Height)));
+        Assert.That(imported.Map.Cells, Is.EqualTo(editor.Map.Cells), "Terrain, forests, water and mountains.");
+
+        Assert.That(Stacks(imported), Is.EquivalentTo(Stacks(editor)));
+        Assert.That(Fortifications(imported), Is.EquivalentTo(Fortifications(editor)));
+        Assert.That(imported.ResourceNodes.Values.Select(node => (node.Position, node.ResourceType)), Is.EquivalentTo(editor.ResourceNodes.Values.Select(node => (node.Position, node.ResourceType))));
+        Assert.That(imported.Sites.Count + imported.Fortifications.Values.OfType<WorldRuin>().Count(), Is.EqualTo(editor.Sites.Count + editor.Fortifications.Values.OfType<WorldRuin>().Count()));
+        Assert.That(imported.Bags.Values.Select(bag => bag.Position), Is.EquivalentTo(editor.Bags.Values.Select(bag => bag.Position)));
+        Assert.That(imported.Mountains.Values.Select(mountain => mountain.Footprint), Is.EquivalentTo(editor.Mountains.Values.Select(mountain => mountain.Footprint)));
+        Assert.That(imported.Players.Values.Select(player => player.Race), Is.EquivalentTo(editor.Players.Values.Select(player => player.Race)));
+
+        static IEnumerable<string> Stacks(WorldState state)
+        {
+            return state.Stacks.Values.Select(stack => $"{stack.Position} {state.Players[stack.OwnerId].Race} " +
+                string.Join(",", stack.Units.GetUnits().Select(entry => $"{entry.Position}:{entry.Unit.DefinitionId}:{entry.Unit.Level}:{entry.Unit.Hitpoints}")));
+        }
+
+        static IEnumerable<string> Fortifications(WorldState state)
+        {
+            return state.Fortifications.Values.Select(fortification => $"{fortification.GetType().Name} {fortification.Footprint} {fortification.Entrance} " +
+                string.Join(",", fortification switch
+                {
+                    WorldCapital capital => capital.Garrison.GetUnits().Select(entry => $"{entry.Position}:{entry.Unit.DefinitionId}"),
+                    WorldCity city => city.Garrison.GetUnits().Select(entry => $"{entry.Position}:{entry.Unit.DefinitionId}"),
+                    WorldRuin ruin => ruin.Garrison.GetUnits().Select(entry => $"{entry.Position}:{entry.Unit.DefinitionId}"),
+                    _ => []
+                }));
+        }
+    }
+
     [Test]
     public void StackPlayTest()
     {

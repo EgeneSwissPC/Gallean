@@ -1875,6 +1875,11 @@
     "{0} turns": "{0} turns",
     "Click the mine with no army selected to upgrade it": "Click the mine with no army selected to upgrade it",
     "{0}, Lord of the {1}, had infiltrated a spy in your army. The spy has been captured and executed!": "Has capturado y ejecutado a un espía que {0}, Señor de los {1}, había infiltrado en tu ejército.",
-    "{0}, Lord of the {1}, has discovered the spy you infiltrated in their army. The spy has been captured and executed!": "{0}, Señor de los {1}, ha descubierto al espía que habías infiltrado entre sus filas. ¡El espía ha sido capturado y ejecutado!"
+    "{0}, Lord of the {1}, has discovered the spy you infiltrated in their army. The spy has been captured and executed!": "{0}, Señor de los {1}, ha descubierto al espía que habías infiltrado entre sus filas. ¡El espía ha sido capturado y ejecutado!",
+    "Export as .sg": "Exportar como .sg",
+    "Exported as .sg": "Exportado como .sg",
+    "Exported to {0}": "Exportado a {0}",
+    "Failed to export map: {0}": "No se pudo exportar el mapa: {0}",
+    "Saved as {0}. Map rules, event extras and translations don't fit the .sg format and stay with the editor map.": "Guardado como {0}. Las reglas del mapa, los extras de eventos y las traducciones no caben en el formato .sg y se quedan en el mapa del editor."
   }
 }
