@@ -3,7 +3,7 @@ using Gallean.Engine.Scenarios;
 
 namespace Gallean.Engine;
 
-public sealed class ScenarioLibrary(IRandomProvider random, ScenarioLibraryConfiguration configuration)
+public sealed partial class ScenarioLibrary(IRandomProvider random, ScenarioLibraryConfiguration configuration)
 {
     private readonly Lazy<CampaignDatabase> campaignDatabase = new(() => CampaignDatabaseLoader.Load(configuration.CampaignDatabasePath));
     private readonly Lazy<GlobalDatabase> globalDatabase = new(() => GlobalDatabaseLoader.Load(configuration.GlobalDatabasePath));
@@ -12,11 +12,13 @@ public sealed class ScenarioLibrary(IRandomProvider random, ScenarioLibraryConfi
 
     public (IReadOnlyList<ScenarioCampaign> Campaigns, IGameTextProvider Texts, IGameDefinitionProvider Definitions) LoadCampaigns(Language language)
     {
+        // The editor's maps join the game's scenarios in the quest list.
+        ScenarioDatabaseIndex scenarioIndex = AddCustomMaps(scenarioDatabaseIndex.Value);
         IReadOnlyList<ScenarioCampaign> campaigns = ScenarioLoader.EnumerateCampaigns(
             globalDatabaseIndex.Value,
-            scenarioDatabaseIndex.Value,
+            scenarioIndex,
             campaignDatabase.Value);
-        IGameTextProvider texts = CreateCatalogTextProvider(scenarioDatabaseIndex.Value, language);
+        IGameTextProvider texts = CreateCatalogTextProvider(scenarioIndex, language);
         IGameDefinitionProvider definitions = new GameDefinitionProvider(globalDatabase.Value);
 
         return (campaigns, texts, definitions);
@@ -131,6 +133,13 @@ public sealed class ScenarioLibrary(IRandomProvider random, ScenarioLibraryConfi
         if (file is not null)
         {
             return (file.ScenarioDatabase, file.CampaignDatabase);
+        }
+        else if (GetCustomMapsDirectory(scenarioId) is { } customMapsDirectory)
+        {
+            // An editor map, read from the editor's folder.
+            ScenarioDatabase scenarioDatabase = ScenarioDatabaseLoader.Load(customMapsDirectory, scenarioId.Value);
+
+            return (scenarioDatabase, campaignDatabase.Value);
         }
         else
         {
