@@ -35,6 +35,38 @@ internal static class SixbitTextEncoder
         return new string(chars);
     }
 
+    // The inverse of Encode. byteCount trims the padding bits (null: as
+    // many whole bytes as the characters hold).
+    public static byte[] Decode(string text, int? byteCount)
+    {
+        int count = byteCount ?? text.Length * BitsPerCharacter / BitsPerByte;
+        byte[] bytes = new byte[count];
+        int index = 0;
+        int bits = 0;
+        int bitsCount = 0;
+
+        foreach (char character in text)
+        {
+            bits = (bits << BitsPerCharacter) | ((character - FirstCharacter) & CharacterMask);
+            bitsCount += BitsPerCharacter;
+
+            if (bitsCount >= BitsPerByte)
+            {
+                bitsCount -= BitsPerByte;
+
+                if (index < count)
+                {
+                    bytes[index] = (byte)(bits >> bitsCount);
+                    index++;
+                }
+
+                bits &= (1 << bitsCount) - 1;
+            }
+        }
+
+        return bytes;
+    }
+
     private static char ToCharacter(int value)
     {
         return (char)(FirstCharacter + (value & CharacterMask));
