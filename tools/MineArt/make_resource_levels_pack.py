@@ -14,9 +14,9 @@ Gold: lossless WebP, logical size = pixels / 4, anchor OffsetX = -(w/2), OffsetY
 47x42 crystal/gold at -24/-29), exactly as tools/MineArt/make_mine_levels_pack.py did.
 Mana (crystal/<type>/<level>, no upgrading sprites: the client draws the growth effect): every level's frames get
 their faint alpha noise (alpha < 10, a haze over the whole canvas in the source frames) cleared, are cropped to the
-union of their opaque pixels, padded to a multiple of 4 and stored as lossy WebP (alpha kept). --mana-scale 2
-(default) halves the 4x frames to PixelScale 2, the same pixel density as today's crystal/<type> frames: 4x quadruples
-the pack (~50 MB vs ~14 MB) for detail that barely shows at the game's zoom levels.
+union of their opaque pixels, padded to a multiple of 4 and stored as lossy WebP (alpha kept) at full resolution:
+--mana-scale 4 (default) keeps the 4x frames as they are (PixelScale 4, pack ~50 MB), so later upscaling work can
+reuse them; --mana-scale 2 halves them to today's crystal/<type> pixel density (~17 MB pack).
 Anchor: the lowest opaque row of the new level sits on the lowest opaque row of today's sprite, and the horizontal
 centre of the opaque area on today's opaque centre. Same frame count as today's animation (same timing).
 """
@@ -182,7 +182,7 @@ def main():
     parser.add_argument("--ffmpeg", default=os.path.expanduser("~/.hermes/tools/ffmpeg-9.0.1-linux-x64/bin/ffmpeg"))
     parser.add_argument("--pil", help="directory that holds the PIL package (when it is not installed)")
     parser.add_argument("--quality", type=int, default=90, help="lossy WebP quality of the mana frames")
-    parser.add_argument("--mana-scale", type=int, default=2, choices=(1, 2, 4), help="PixelScale of the mana frames")
+    parser.add_argument("--mana-scale", type=int, default=4, choices=(1, 2, 4), help="PixelScale of the mana frames")
     args = parser.parse_args()
 
     if args.pil:
