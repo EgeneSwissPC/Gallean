@@ -211,8 +211,19 @@ thieves, summons and illusions are ignored and don't count):
   151 -> 292 ms per race turn (game 23 -> 40 s); S099 45 -> 60 ms; S100 ~22 -> ~32 ms. Profile (8 turns): path search
   only +18 % (our bounded searches carry `interceptingCells`, cache key included); the growth is
   `MoveAction.ScoreTargets` x7, i.e. `Considerations.TargetBattleOutcome` running `WorldAiEstimator.EstimateBattle`
-  (an auto-resolved battle) for every scored move target. Exact speed-up to try: score move targets by the cheap
-  considerations first and estimate battles only in rank order until one passes (the move-search-bound technique).
+  (an auto-resolved battle) for every scored move target. DONE (branch upgrade/ai-target-battle-speedup, exact, every
+  AI incl. Classic, no knob): `WorldAiPlanner.MoveAction.LazyScoring.cs` + `WorldAiLazyRanking`. TargetBattleOutcome,
+  TargetSurvival and VitalStackSurvival are 0/MaxScore flags, and a MaxScore factor leaves `UtilityScore.Combine`'s
+  rounded product unchanged, so targets are ranked (same stable order, Committed's remembered-target key first) by the
+  score with those three as Full, and the three run only as `PlanScoredMove` walks the ranking (filtering a stable sort
+  = sorting the filtered list). The estimator uses a FixedRandomProvider: skipping estimates consumes no randomness.
+  Debug switch `WorldAiPlanner.VerifyLazyTargetScoring` / env `GALLEAN_AI_VERIFY_LAZY_SCORING=1` also scores eagerly
+  and throws on any difference (clean on S601 20 turns and S099 4x50). Same-host numbers (Classic, mean / max ms per race
+  turn; pre-merge bcdb2e19 -> gallean-upgrade d09ea152 -> branch): S601 20 turns 131/650 -> 183/1175 -> 155/730-850;
+  S601 8 turns 123/645 -> 172/1180 -> 151/850; S099 45 -> 55 -> 47; S100 29 -> 42 -> 30. EstimateBattle on S601 20
+  turns 5853 calls / 3.0 s -> 1794 / 0.66 s. The rest of the 1024-map gap (~24 ms) is outside the battle estimates
+  (upstream's two-pass battle-avoiding planning and threat checks): not touched, Classic = upstream. Not done: caching
+  estimates per (attacker, defender) across actions (<= ~6 ms per race turn left to gain).
 
 ---
 
