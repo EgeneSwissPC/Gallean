@@ -715,6 +715,80 @@ public sealed partial class VisualTests
         Assert.That(editor.Map.Rods.Count, Is.EqualTo(2));
     }
 
+    [AvaloniaTest]
+    public async Task MapEditorLocationsTest()
+    {
+        using Sandbox sb = Sandbox.Create();
+
+        (GameViewModel gameViewModel, GameView window, GameLoader loader) = InitializeMapEditor(sb);
+        CustomMapStore store = Assert.NotNull(loader.CreateMapStore());
+
+        await gameViewModel.OpenMapEditorAsync(store, _ => CreateSampleMap("S600SC0000", "Two kingdoms"));
+        MapEditorScreenViewModel editor = Assert.IsOfType<MapEditorScreenViewModel>(gameViewModel.RootScreen);
+        MapEditorScreenView view = await WaitForMapEditorAsync(window);
+        view.Camera.SetZoom(1);
+        // The list covers the left of the map: look left of the zones so they show to the right of it.
+        view.Camera.LookAt(WorldTransform.ToWorldPoint(new WorldPosition(17, 17)));
+
+        async Task ShowAsync(WorldPosition? hover, string step)
+        {
+            editor.UpdateHover(null);
+            editor.UpdateHover(hover);
+            await SkipFramesAsync(10);
+            await CaptureAsync(window, step);
+        }
+
+        // The tool opens the empty list; hovering shows the 3x3 square it would place.
+        editor.SelectTool(MapEditorTool.Location);
+        await ShowAsync(new WorldPosition(20, 14), "1-hover");
+        Assert.That(editor.IsLocationsOpen, Is.True);
+
+        // Placed: its row opens for the name.
+        editor.BeginStroke(new WorldPosition(20, 14));
+        editor.EndStroke();
+        await ShowAsync(null, "2-naming");
+        Assert.That(editor.SelectedLocationRow!.IsEditing, Is.True);
+        editor.SelectedLocationRow!.EditText = "Northern Pass";
+        editor.SelectedLocationRow!.CommitEditCommand.Execute(null);
+
+        // Grown to 7x7, and a small zone inside it: both drawn with their names, the selected one in gold.
+        editor.ChangeLocationRadius(2);
+        editor.SelectedLocationRow = null;
+        editor.BeginStroke(new WorldPosition(22, 16));
+        editor.EndStroke();
+        Assert.That(editor.Map.Locations, Has.Count.EqualTo(1), "A click inside a zone selects it.");
+        editor.SelectedLocationRow = null;
+        editor.LocationRadius = 0;
+        editor.PlaceLocationAt(new WorldPosition(22, 16));
+        editor.SelectedLocationRow!.EditText = "Trap";
+        editor.SelectedLocationRow!.CommitEditCommand.Execute(null);
+        editor.BeginStroke(new WorldPosition(30, 8));
+        editor.EndStroke();
+        editor.SelectedLocationRow!.CommitEditCommand.Execute(null);
+        await ShowAsync(new WorldPosition(22, 16), "3-overlay");
+        Assert.That(editor.LocationRows.Select(row => (row.Name, row.Details)), Is.EqualTo(new[] { ("Location 1", "1x1 · 30, 8"), ("Northern Pass", "7x7 · 20, 14"), ("Trap", "1x1 · 22, 16") }));
+        Assert.That(editor.HoverText, Does.EndWith("Locations here: Northern Pass, Trap"));
+
+        // Dragging Northern Pass: the new place follows the cursor, the old one dashed; dropped, the X/Y boxes follow.
+        editor.BeginStroke(new WorldPosition(19, 13));
+        editor.ContinueStroke(new WorldPosition(23, 12));
+        await ShowAsync(new WorldPosition(23, 12), "3b-dragging");
+        Assert.That(editor.IsDraggingLocation, Is.True);
+        editor.EndStroke();
+        Assert.That(editor.Map.Locations.Single(location => location.Name == "Northern Pass").Center, Is.EqualTo(new WorldPosition(24, 13)));
+        Assert.That((editor.LocationXText, editor.LocationYText), Is.EqualTo(("24", "13")));
+
+        // Hovering a row in the list lights its zone up.
+        editor.SetHoveredLocation(editor.LocationRows.Single(row => row.Name == "Northern Pass").Id);
+        await ShowAsync(null, "4-row-hover");
+        editor.SetHoveredLocation(null);
+
+        // Another tool with the list closed: the zones aren't drawn.
+        editor.SelectTool(MapEditorTool.Army);
+        editor.IsLocationsOpen = false;
+        await ShowAsync(new WorldPosition(22, 16), "5-hidden");
+        Assert.That(editor.PlacementPreview.Locations, Is.Empty);
+    }
 
     [AvaloniaTest]
     public async Task MapEditorEconomyTest()
@@ -860,6 +934,176 @@ public sealed partial class VisualTests
         Assert.That(editor.Map.Stacks.Single(stack => stack.Position == field).Slots.Max(unit => unit?.Level ?? 0), Is.EqualTo(30));
     }
 
+    // Events: the list (V) with a saved and a broken event, the block editor with "or" groups, a message with a
+    // translation and settings, and the message preview in the game's own popup.
+    [AvaloniaTest]
+    public async Task MapEditorEventsTest()
+    {
+        using Sandbox sb = Sandbox.Create();
+
+        (GameViewModel gameViewModel, GameView window, GameLoader loader) = InitializeMapEditor(sb);
+        CustomMapStore store = Assert.NotNull(loader.CreateMapStore());
+
+        await gameViewModel.OpenMapEditorAsync(store, _ =>
+        {
+            CustomMap map = CreateSampleMap("S600SC0000", "Two kingdoms");
+            map.PlaceLocation(new WorldPosition(20, 14), 1, "Northern Pass");
+            map.PlaceLocation(new WorldPosition(30, 20), 2, "Silk Wood");
+            Assert.That(map.PlaceRuin(new WorldPosition(14, 22), 0, "Old tower").Error, Is.Null);
+            map.AddEvent(CustomMapEvent.Create("Welcome", WorldRace.Human) with
+            {
+                Groups = [[new CustomMapTurnCondition(1, Repeat: false)]],
+                Effects = [new CustomMapMessageEffect(CustomMapText.Of("Welcome, my lord."), CustomMapMessageAudience.Triggerer, null, true)]
+            });
+            map.AddEvent(CustomMapEvent.Create("Lost scout", WorldRace.Undead) with { Groups = [[new CustomMapEnterZoneCondition(99)]] });
+
+            return map;
+        });
+        MapEditorScreenViewModel editor = Assert.IsOfType<MapEditorScreenViewModel>(gameViewModel.RootScreen);
+        await WaitForMapEditorAsync(window);
+
+        editor.IsEventsOpen = true;
+        await SkipFramesAsync(10);
+        await CaptureAsync(window, "1-list");
+        Assert.That(editor.EventRows.Select(row => (row.Name, row.HasProblem)), Is.EqualTo(new[] { ("Lost scout", true), ("Welcome", false) }));
+
+        editor.NewEventCommand.Execute(null);
+        MapEditorEventScreenViewModel screen = Assert.IsOfType<MapEditorEventScreenViewModel>(gameViewModel.TopScreen);
+        await SkipFramesAsync(10);
+        await CaptureAsync(window, "2-new-event");
+
+        MapEditorPaletteBlock Palette(MapEditorBlockKind kind) => screen.ConditionPalette.Concat(screen.EffectPalette).SelectMany(group => group.Blocks).Single(block => block.Kind == kind);
+
+        screen.AddBlockCommand.Execute(Palette(MapEditorBlockKind.EnterZone));
+        screen.AddBlockCommand.Execute(Palette(MapEditorBlockKind.EveryTurns));
+        screen.AddGroupCommand.Execute(null);
+        screen.AddBlockCommand.Execute(Palette(MapEditorBlockKind.LootRuin));
+        MapEditorEventBlockViewModel message = screen.InsertBlock(Palette(MapEditorBlockKind.Message), screen.Effects, 0)!;
+        MapEditorBlockTextField text = message.Parts.OfType<MapEditorBlockTextField>().Single();
+        text.Default = "Scout\n\"Riders in the pass! The Undead are coming.\"";
+        text.LanguageToAdd = "ru";
+        text.AddTranslationCommand.Execute(null);
+        text.Translations.Single().Text = "Разведчик\n\"Всадники на перевале! Идёт Нежить.\"";
+        screen.AddBlockCommand.Execute(Palette(MapEditorBlockKind.RevealZone));
+        screen.AddBlockCommand.Execute(Palette(MapEditorBlockKind.SwitchEvent));
+        screen.AddBlockCommand.Execute(Palette(MapEditorBlockKind.Win));
+        screen.IsAdvancedOpen = true;
+        await SkipFramesAsync(10);
+        await CaptureAsync(window, "3-blocks");
+        Assert.That(screen.HasProblems, Is.False);
+
+        // An empty objective block is red and the settings say why the event isn't saved.
+        screen.AddBlockCommand.Execute(Palette(MapEditorBlockKind.Objective));
+        await SkipFramesAsync(10);
+        await CaptureAsync(window, "4-red-block");
+        Assert.That(screen.Effects[^1].HasProblem, Is.True);
+        screen.RemoveBlockCommand.Execute(screen.Effects[^1]);
+
+        message.Parts.OfType<MapEditorBlockPreview>().Single().PreviewCommand.Execute(null);
+        await SkipFramesAsync(150);
+        await CaptureAsync(window, "5-preview");
+        Assert.IsOfType<ScenarioEventPopupViewModel>(gameViewModel.TopScreen).Close();
+
+        screen.ConfirmCommand.Execute(null);
+        await SkipFramesAsync(10);
+        await CaptureAsync(window, "6-list-after");
+        Assert.That(editor.EventRows.Select(row => row.Name), Is.EqualTo(new[] { "Event 3", "Lost scout", "Welcome" }));
+
+        // Phase 3: pick the zone on the map (the zones glow gold, the screen steps aside), then the hover line names
+        // the events using a zone, and deleting it asks first.
+        MapEditorScreenView view = window.GetVisualDescendants().OfType<MapEditorScreenView>().First();
+        view.Camera.SetZoom(1);
+        view.Camera.LookAt(WorldTransform.ToWorldPoint(new WorldPosition(24, 16)));
+        editor.IsEventsOpen = false;
+        editor.OpenEvent(3);
+        MapEditorBlockChoice zone = Assert.IsOfType<MapEditorEventScreenViewModel>(gameViewModel.TopScreen).Groups[0].Blocks[0].Parts.OfType<MapEditorBlockChoice>().First();
+        zone.PickOnMapCommand.Execute(null);
+        editor.UpdateHover(new WorldPosition(30, 20));
+        await SkipFramesAsync(10);
+        await CaptureAsync(window, "7-pick-zone");
+        Assert.That(editor.IsPickingEventTarget, Is.True);
+        editor.BeginStroke(new WorldPosition(30, 20));
+        editor.EndStroke();
+        Assert.That(zone.Value, Is.EqualTo(2));
+        Assert.IsOfType<MapEditorEventScreenViewModel>(gameViewModel.TopScreen).ConfirmCommand.Execute(null);
+
+        editor.UpdateHover(null);
+        editor.UpdateHover(new WorldPosition(30, 20));
+        Assert.That(editor.HoverText, Does.EndWith("Used by events: Event 3"));
+        editor.DeleteLocation(2);
+        await SkipFramesAsync(10);
+        await CaptureAsync(window, "8-delete-warning");
+        Assert.IsOfType<ConfirmPromptViewModel>(gameViewModel.TopScreen).Close();
+
+        // Phase 4: a recipe adds ready-made events (here one per race plus the conquest events) and opens the main one.
+        editor.IsEventsOpen = true;
+        editor.SelectedRecipe = editor.Recipes.Single(option => option.Value == MapEditorRecipe.HoldOut);
+        editor.AddRecipeCommand.Execute(null);
+        await SkipFramesAsync(10);
+        await CaptureAsync(window, "9-recipe-event");
+        Assert.IsOfType<MapEditorEventScreenViewModel>(gameViewModel.TopScreen).Close();
+        await SkipFramesAsync(10);
+        await CaptureAsync(window, "10-recipe-list");
+        Assert.That(editor.EventRows.Select(row => row.Name), Is.SupersetOf(new[] { "Empire holds out", "Undead takes the Empire capital", "Empire conquers all capitals", "Undead conquers all capitals" }));
+
+        // Phase 5: the ambush recipe makes a template; the templates screen lists it; the event shows the army blocks.
+        editor.SelectedRecipe = editor.Recipes.Single(option => option.Value == MapEditorRecipe.Ambush);
+        editor.AddRecipeCommand.Execute(null);
+        MapEditorEventScreenViewModel ambush = Assert.IsOfType<MapEditorEventScreenViewModel>(gameViewModel.TopScreen);
+        MapEditorPaletteBlock order = ambush.EffectPalette.SelectMany(group => group.Blocks).Single(block => block.Kind == MapEditorBlockKind.OrderDefendZone);
+        ambush.InsertBlock(order, ambush.Effects, 2);
+        await SkipFramesAsync(10);
+        await CaptureAsync(window, "11-ambush-event");
+        Assert.That(ambush.HasProblems, Is.False);
+        ambush.ConfirmCommand.Execute(null);
+        editor.OpenTemplatesCommand.Execute(null);
+        await SkipFramesAsync(10);
+        await CaptureAsync(window, "12-templates");
+        Assert.That(Assert.IsOfType<MapEditorTemplatesScreenViewModel>(gameViewModel.TopScreen).Rows.Single().Name, Is.EqualTo("Ambushers"));
+        Assert.IsOfType<MapEditorTemplatesScreenViewModel>(gameViewModel.TopScreen).Close();
+
+        // Phase 6: a variable, and an event with the new kinds (variable test, alliance, land share; change a variable,
+        // land change, spells, a landmark change).
+        editor.OpenVariablesCommand.Execute(null);
+        MapEditorVariablesScreenViewModel variables = Assert.IsOfType<MapEditorVariablesScreenViewModel>(gameViewModel.TopScreen);
+        variables.NewVariableCommand.Execute(null);
+        variables.Rows.Single().Name = "Villages taken";
+        variables.NewVariableCommand.Execute(null);
+        await SkipFramesAsync(10);
+        await CaptureAsync(window, "13-variables");
+        variables.Close();
+        editor.NewEventCommand.Execute(null);
+        MapEditorEventScreenViewModel kinds = Assert.IsOfType<MapEditorEventScreenViewModel>(gameViewModel.TopScreen);
+        MapEditorPaletteBlock Kind(MapEditorBlockKind kind) => kinds.ConditionPalette.Concat(kinds.EffectPalette).SelectMany(group => group.Blocks).Single(block => block.Kind == kind);
+        foreach (MapEditorBlockKind kind in new[] { MapEditorBlockKind.Variable, MapEditorBlockKind.Alliance, MapEditorBlockKind.Land })
+        {
+            kinds.AddBlockCommand.Execute(Kind(kind));
+        }
+
+        foreach (MapEditorBlockKind kind in new[] { MapEditorBlockKind.SetVariable, MapEditorBlockKind.ChangeTerrain, MapEditorBlockKind.CastSpellZone, MapEditorBlockKind.SetRelation, MapEditorBlockKind.RevealZone })
+        {
+            kinds.AddBlockCommand.Execute(Kind(kind));
+        }
+
+        await SkipFramesAsync(10);
+        await CaptureAsync(window, "14-more-kinds");
+        kinds.Close();
+
+        // Phase 7: a small quest (elder -> ruin -> reward, the ruin also switches the elder off), a forgotten event
+        // that can never fire, then the chain screen of everything.
+        CustomMapEvent Quest(string name, bool enabled, params CustomMapEffect[] effects) =>
+            CustomMapEvent.Create(name, WorldRace.Human) with { Enabled = enabled, Groups = [[new CustomMapTurnCondition(1, true)]], Effects = [.. effects] };
+        int elder = editor.Map.AddEvent(Quest("The elder asks for help", true)).Id;
+        int ruin = editor.Map.AddEvent(Quest("The tower is looted", false)).Id;
+        int reward = editor.Map.AddEvent(Quest("The elder rewards you", false)).Id;
+        editor.Map.UpdateEvent(editor.Map.GetEvent(elder)! with { Effects = [new CustomMapSwitchEventEffect(ruin, true)] });
+        editor.Map.UpdateEvent(editor.Map.GetEvent(ruin)! with { Effects = [new CustomMapSwitchEventEffect(reward, true), new CustomMapSwitchEventEffect(elder, false)] });
+        editor.Map.AddEvent(Quest("Forgotten clue", false));
+        editor.OpenChainsCommand.Execute(null);
+        await SkipFramesAsync(10);
+        await CaptureAsync(window, "15-chains");
+        Assert.That(Assert.IsOfType<MapEditorChainScreenViewModel>(gameViewModel.TopScreen).Nodes.Single(node => node.Name == "Forgotten clue").NeverFires, Is.True);
+    }
 
     [AvaloniaTest]
     public async Task MapEditorWaterArmiesTest()

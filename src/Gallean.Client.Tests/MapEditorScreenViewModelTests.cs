@@ -790,7 +790,184 @@ public sealed class MapEditorScreenViewModelTests
         Assert.That((editor.PlacementPreview.IsEmpty, editor.HoverText), Is.EqualTo((true, string.Empty)));
     }
 
+    // The locations tool and list: hover preview (snapping near the edge), place + name in the row, select on the
+    // map or in the list (the list moves the camera), resize with +/-, search, sorting, Shift+click, undo.
+    [Test]
+    public async Task LocationToolTest()
+    {
+        using Sandbox sb = Sandbox.Create();
+        (GameViewModel game, GameLoader loader) = Build(sb);
+        using GameViewModel disposeGame = game;
 
+        MapEditorScreenViewModel editor = PlaceCapitals(await CreateMapAsync(game, WorldRace.Human, WorldRace.Dwarf));
+        editor.SelectTool(MapEditorTool.Landmark);
+        Assert.That(editor.ShowLandmarkPalette, Is.True);
+        editor.SelectTool(MapEditorTool.Location);
+        Assert.That((editor.IsLocationTool, editor.HasBrush, editor.IsLocationsOpen, editor.HasNoLocationRows), Is.EqualTo((true, false, true, true)), "Picking the tool opens the list.");
+        Assert.That(editor.LocationsTitle, Is.EqualTo("Locations (0)"));
+
+        // Hover: a green 3x3 square and the name it will get; at the edge it moves inside the map (amber).
+        WorldPosition first = new(20, 20);
+        editor.UpdateHover(first);
+        Assert.That(editor.PlacementPreview.GetState(new WorldPosition(21, 21)), Is.EqualTo(MapEditorTileState.Fits));
+        Assert.That(editor.PlacementPreview.Count(MapEditorTileState.Fits), Is.EqualTo(9));
+        Assert.That(editor.HoverText, Does.StartWith("Location (3x3): click places \"Location 1\"\n"));
+        editor.UpdateHover(new WorldPosition(0, 0));
+        Assert.That(editor.PlacementPreview.GetState(new WorldPosition(2, 2)), Is.EqualTo(MapEditorTileState.Changes));
+        Assert.That(editor.HoverText, Does.StartWith("Location (3x3): click places \"Location 1\" at 1, 1 (moved inside the map)"));
+
+        // Click: placed, selected, and its row opens for the name; Enter keeps the typed one.
+        editor.BeginStroke(first);
+        editor.EndStroke();
+        Assert.That(editor.Map.Locations.Select(location => (location.Id, location.Name, location.Center, location.Radius)), Is.EqualTo(new[] { (1, "Location 1", first, 1) }));
+        MapEditorLocationRowViewModel row = editor.SelectedLocationRow!;
+        Assert.That((row.Id, row.IsEditing, row.EditText, editor.CanUndo), Is.EqualTo((1, true, "Location 1", true)));
+        row.EditText = "  Northern Pass ";
+        row.CommitEditCommand.Execute(null);
+        Assert.That(editor.Map.Locations.Single().Name, Is.EqualTo("Northern Pass"));
+        Assert.That(editor.SelectedLocationRow!.Details, Is.EqualTo("3x3 · 20, 20"));
+        Assert.That(editor.PlacementPreview.Locations.Single(), Is.EqualTo(new MapEditorLocationMark(new WorldFootprint(new WorldPosition(19, 19), 3, 3), first, "Northern Pass", Marked: true)));
+
+        // + resizes the selected location; the radius stays 0-3.
+        editor.ChangeLocationRadius(1);
+        Assert.That((editor.Map.Locations.Single().Radius, editor.LocationSizeText), Is.EqualTo((2, "5x5")));
+        editor.ChangeLocationRadius(1);
+        editor.ChangeLocationRadius(1);
+        Assert.That((editor.Map.Locations.Single().Radius, editor.LocationRadiusUpCommand.CanExecute(null)), Is.EqualTo((3, false)));
+        editor.ChangeLocationRadius(-2);
+
+        // A second location, overlapping: the list is sorted by name, a blank name keeps the default.
+        editor.BeginStroke(new WorldPosition(30, 30));
+        editor.EndStroke();
+        editor.SelectedLocationRow!.EditText = " ";
+        editor.SelectedLocationRow!.CommitEditCommand.Execute(null);
+        editor.BeginStroke(new WorldPosition(21, 21));
+        editor.EndStroke();
+        Assert.That(editor.SelectedLocationRow!.Name, Is.EqualTo("Northern Pass"), "A click inside a location selects it.");
+        editor.SelectedLocationRow!.CancelEditCommand.Execute(null);
+        editor.SelectTool(MapEditorTool.Army);
+        editor.SelectTool(MapEditorTool.Location);
+        editor.LocationRadius = 0;
+        editor.SelectedLocationRow = null;
+        editor.BeginStroke(new WorldPosition(21, 20));
+        editor.EndStroke();
+        Assert.That(editor.Map.Locations, Has.Count.EqualTo(2), "A click inside a location never places another.");
+        Assert.That(editor.LocationRows.Select(item => item.Name), Is.EqualTo(new[] { "Location 1", "Northern Pass" }));
+        Assert.That(editor.LocationsTitle, Is.EqualTo("Locations (2)"));
+        Assert.That(editor.TakeCameraTarget(), Is.Null, "Selecting on the map doesn't move the camera.");
+
+        // Selecting a row moves the camera to the location.
+        editor.SelectedLocationRow = editor.LocationRows[0];
+        Assert.That(editor.TakeCameraTarget(), Is.EqualTo(new WorldPosition(30, 30)));
+        Assert.That(editor.TakeCameraTarget(), Is.Null);
+
+        // Search filters by name, ignoring case.
+        editor.LocationSearch = "NORTH";
+        Assert.That(editor.LocationRows.Select(item => item.Name), Is.EqualTo(new[] { "Northern Pass" }));
+        editor.LocationSearch = string.Empty;
+
+        // Hovering a row lights its square up; the hover line lists every location on a tile, with any tool.
+        editor.SetHoveredLocation(1);
+        Assert.That(editor.PlacementPreview.Locations.Count(mark => mark.Marked), Is.EqualTo(2));
+        editor.SetHoveredLocation(null);
+        editor.SelectTool(MapEditorTool.Army);
+        editor.UpdateHover(new WorldPosition(21, 21));
+        Assert.That(editor.HoverText, Does.EndWith("\nLocations here: Northern Pass"));
+
+        // Shift+click removes the smallest location under the cursor (here the selected one wins); Undo brings it back.
+        editor.SelectTool(MapEditorTool.Location);
+        editor.SelectedLocationRow = editor.LocationRows.Single(item => item.Name == "Northern Pass");
+        editor.BeginStroke(new WorldPosition(21, 21), alternate: true);
+        Assert.That(editor.Map.Locations.Select(location => location.Name), Is.EqualTo(new[] { "Location 1" }));
+        editor.UndoCommand.Execute(null);
+        Assert.That(editor.LocationRows.Select(item => item.Name), Is.EqualTo(new[] { "Location 1", "Northern Pass" }));
+
+        // The row's delete button; the economy panel and the list share the left side.
+        editor.LocationRows[0].DeleteCommand.Execute(null);
+        Assert.That(editor.Map.Locations, Has.Count.EqualTo(1));
+        editor.IsEconomyOpen = true;
+        Assert.That(editor.IsLocationsOpen, Is.False);
+        editor.IsLocationsOpen = true;
+        Assert.That(editor.IsEconomyOpen, Is.False);
+
+        // With another tool and the list closed, nothing is drawn.
+        editor.SelectTool(MapEditorTool.Land);
+        editor.IsLocationsOpen = false;
+        Assert.That(editor.PlacementPreview.Locations, Is.Empty);
+    }
+
+    // Dragging a location: the grabbed tile stays under the cursor, the drop snaps onto the map, Esc and losing the
+    // drag put it back, a drag from empty ground does nothing, and the X/Y boxes move it exactly.
+    [Test]
+    public async Task LocationDragTest()
+    {
+        using Sandbox sb = Sandbox.Create();
+        (GameViewModel game, GameLoader loader) = Build(sb);
+        using GameViewModel disposeGame = game;
+
+        MapEditorScreenViewModel editor = PlaceCapitals(await CreateMapAsync(game, WorldRace.Human, WorldRace.Dwarf));
+        editor.SelectTool(MapEditorTool.Location);
+        editor.LocationRadius = 2;
+        editor.BeginStroke(new WorldPosition(20, 20));
+        editor.EndStroke();
+        editor.SelectedLocationRow!.CommitEditCommand.Execute(null);
+        editor.SelectedLocationRow = null;
+
+        // Grab the zone off-centre and carry it 5 right, 3 down: the preview follows, the old place is dashed.
+        editor.BeginStroke(new WorldPosition(21, 19));
+        Assert.That(editor.IsDraggingLocation, Is.False, "A press alone doesn't drag.");
+        editor.ContinueStroke(new WorldPosition(26, 22));
+        editor.UpdateHover(new WorldPosition(26, 22));
+        Assert.That(editor.IsDraggingLocation, Is.True);
+        Assert.That(editor.PlacementPreview.Footprint, Is.EqualTo(new WorldFootprint(new WorldPosition(23, 21), 5, 5)));
+        Assert.That(editor.PlacementPreview.MovesFrom, Is.EqualTo(new WorldFootprint(new WorldPosition(18, 18), 5, 5)));
+        Assert.That(editor.HoverText, Does.StartWith("Location 1: 20, 20 -> 25, 23 · Esc puts it back"));
+        Assert.That(editor.Map.Locations.Single().Center, Is.EqualTo(new WorldPosition(20, 20)), "Nothing moves before the drop.");
+        editor.EndStroke();
+        Assert.That(editor.Map.Locations.Single(), Is.EqualTo(new CustomMapLocation(1, "Location 1", new WorldPosition(25, 23), 2)));
+        Assert.That((editor.SelectedLocationRow!.Id, editor.LocationXText, editor.LocationYText), Is.EqualTo((1, "25", "23")));
+        Assert.That(editor.SelectedLocationRow!.IsEditing, Is.False, "A drop doesn't open the name.");
+
+        // Past the edge: amber at the snapped place, dropped there.
+        editor.BeginStroke(new WorldPosition(25, 23));
+        editor.ContinueStroke(new WorldPosition(60, 23));
+        editor.UpdateHover(new WorldPosition(47, 23));
+        Assert.That(editor.PlacementPreview.GetState(new WorldPosition(47, 23)), Is.EqualTo(MapEditorTileState.Changes));
+        Assert.That(editor.HoverText, Does.Contain("-> 45, 23 (snapped to the map edge)"));
+        editor.EndStroke();
+        Assert.That(editor.Map.Locations.Single().Center, Is.EqualTo(new WorldPosition(45, 23)));
+
+        // Esc puts it back; so does losing the drag.
+        editor.BeginStroke(new WorldPosition(45, 23));
+        editor.ContinueStroke(new WorldPosition(30, 30));
+        Assert.That(editor.CancelLocationDrag(), Is.True);
+        editor.EndStroke();
+        Assert.That(editor.Map.Locations.Single().Center, Is.EqualTo(new WorldPosition(45, 23)));
+        Assert.That(editor.CancelLocationDrag(), Is.False);
+
+        // A drag from empty ground places nothing; a press and release on empty ground places.
+        editor.BeginStroke(new WorldPosition(10, 30));
+        editor.ContinueStroke(new WorldPosition(12, 30));
+        editor.EndStroke();
+        Assert.That(editor.Map.Locations, Has.Count.EqualTo(1));
+
+        // One undo step per drop: Undo takes the zone back to its previous place.
+        editor.UndoCommand.Execute(null);
+        Assert.That(editor.Map.Locations.Single().Center, Is.EqualTo(new WorldPosition(25, 23)));
+
+        // X/Y boxes: exact move, snapped; junk text is put back.
+        editor.SelectedLocationRow = editor.LocationRows.Single();
+        editor.LocationXText = "3";
+        editor.LocationYText = "40";
+        editor.ApplyLocationPosition();
+        Assert.That(editor.Map.Locations.Single().Center, Is.EqualTo(new WorldPosition(3, 40)));
+        editor.LocationXText = "0";
+        editor.ApplyLocationPosition();
+        Assert.That((editor.Map.Locations.Single().Center, editor.LocationXText), Is.EqualTo((new WorldPosition(2, 40), "2")));
+        editor.LocationYText = "abc";
+        editor.ApplyLocationPosition();
+        Assert.That((editor.Map.Locations.Single().Center, editor.LocationYText), Is.EqualTo((new WorldPosition(2, 40), "40")));
+    }
 
     private static MapEditorScreenViewModel PlaceCapitals(MapEditorScreenViewModel editor)
     {
@@ -1398,9 +1575,454 @@ public sealed class MapEditorScreenViewModelTests
         Assert.That(loader.CreateMapStore()!.Open("S600SC0000", loader.CreateDefinitions()).Sites, Is.EqualTo(editor.Map.Sites));
     }
 
+    // Events list (V) and the block editor: palette clicks and drops, "or" groups, red blocks, translations, the
+    // game's popup as preview, then rename, on/off, duplicate, search, delete and undo in the list.
+    [Test]
+    public async Task EventScreenTest()
+    {
+        using Sandbox sb = Sandbox.Create();
+        (GameViewModel game, GameLoader loader) = Build(sb);
+        using GameViewModel disposeGame = game;
 
+        MapEditorScreenViewModel editor = PlaceCapitals(await CreateMapAsync(game, WorldRace.Human, WorldRace.Dwarf));
+        editor.Map.PlaceLocation(new WorldPosition(20, 20), 1, "North Gate");
+        editor.IsEconomyOpen = true;
+        editor.IsEventsOpen = true;
+        Assert.That((editor.IsEconomyOpen, editor.HasNoEventRows, editor.EventsTitle), Is.EqualTo((false, true, "Events (0)")), "The lists on the left take turns.");
 
+        editor.NewEventCommand.Execute(null);
+        MapEditorEventScreenViewModel screen = Assert.IsOfType<MapEditorEventScreenViewModel>(game.TopScreen);
+        Assert.That((editor.Map.Events.Single().Name, editor.CanUndo), Is.EqualTo(("Event 1", true)));
+        Assert.That(screen.ProblemText, Does.Contain("add a condition"));
+        Assert.That(screen.RaceToggles.Select(toggle => (toggle.Race, toggle.IsChecked)), Is.EqualTo(new[] { (WorldRace.Human, true), (WorldRace.Dwarf, false), (WorldRace.Neutral, false) }));
 
+        MapEditorPaletteBlock Palette(MapEditorBlockKind kind) => screen.ConditionPalette.Concat(screen.EffectPalette).SelectMany(group => group.Blocks).Single(block => block.Kind == kind);
 
+        // Click: conditions go to the last group. "or" opens a second group; a drop puts a block where it lands.
+        screen.AddBlockCommand.Execute(Palette(MapEditorBlockKind.EnterZone));
+        screen.AddGroupCommand.Execute(null);
+        Assert.That(screen.InsertBlock(Palette(MapEditorBlockKind.OnTurn), screen.Groups[1].Blocks, 0), Is.Not.Null);
+        Assert.That(screen.InsertBlock(Palette(MapEditorBlockKind.OnTurn), screen.Effects, 0), Is.Null, "A condition can't go under Then.");
+        MapEditorEventBlockViewModel message = screen.InsertBlock(Palette(MapEditorBlockKind.Message), screen.Effects, 0)!;
+        screen.AddBlockCommand.Execute(Palette(MapEditorBlockKind.Win));
+        Assert.That(screen.Groups.Select(group => group.Blocks.Count), Is.EqualTo(new[] { 1, 1 }));
+        Assert.That(screen.Effects.Select(block => block.Kind), Is.EqualTo(new[] { MapEditorBlockKind.Message, MapEditorBlockKind.Win }));
 
+        // An empty message is red until it has text; a translation adds a box.
+        Assert.That((message.HasProblem, screen.HasProblems), Is.EqualTo((true, true)));
+        MapEditorBlockTextField text = message.Parts.OfType<MapEditorBlockTextField>().Single();
+        text.Default = "The gates!";
+        Assert.That((message.HasProblem, screen.HasProblems), Is.EqualTo((false, false)));
+        text.LanguageToAdd = "ru";
+        text.AddTranslationCommand.Execute(null);
+        text.Translations.Single().Text = "Ворота!";
+        Assert.That(text.FreeLanguages, Does.Not.Contain("ru"));
+
+        // Drag Win above the message; settings in plain words.
+        Assert.That(screen.MoveBlock(screen.Effects[1], screen.Effects, 0), Is.True);
+        Assert.That(screen.MoveBlock(screen.Effects[0], screen.Groups[0].Blocks, 0), Is.False, "An effect can't go under When.");
+        screen.Once = false;
+        screen.ChanceText = "50";
+
+        // Preview: the game's own story popup, in the chosen language.
+        message.Parts.OfType<MapEditorBlockPreview>().Single().PreviewCommand.Execute(null);
+        ScenarioEventPopupViewModel popup = Assert.IsOfType<ScenarioEventPopupViewModel>(game.TopScreen);
+        Assert.That(string.Concat(popup.Messages.Single().Message.Spans.Select(span => span.Text)), Is.EqualTo("The gates!"));
+        popup.Close();
+        text.Translations.Single().PreviewCommand.Execute(null);
+        popup = Assert.IsOfType<ScenarioEventPopupViewModel>(game.TopScreen);
+        Assert.That(string.Concat(popup.Messages.Single().Message.Spans.Select(span => span.Text)), Is.EqualTo("Ворота!"));
+        popup.Close();
+        Assert.That(game.TopScreen, Is.SameAs(screen));
+
+        screen.ConfirmCommand.Execute(null);
+        Assert.That(editor.Map.Events.Single(), Is.EqualTo(new CustomMapEvent(
+            1,
+            "Event 1",
+            [WorldRace.Human],
+            null,
+            Once: false,
+            Enabled: true,
+            Chance: 50,
+            Order: 0,
+            [[new CustomMapEnterZoneCondition(1)], [new CustomMapTurnCondition(5, Repeat: false)]],
+            [new CustomMapWinEffect(WorldRace.Human), new CustomMapMessageEffect(CustomMapText.Of("The gates!").WithTranslation("ru", "Ворота!"), CustomMapMessageAudience.Triggerer, null, true)])));
+
+        // The list row: details, rename, on/off, duplicate, search, delete, undo.
+        MapEditorEventRowViewModel row = editor.EventRows.Single();
+        Assert.That((row.Name, row.Details, row.HasProblem, row.IsEnabled), Is.EqualTo(("Event 1", "Empire · 2 conditions · 2 effects", false, true)));
+        row.BeginEditCommand.Execute(null);
+        row.EditText = " Gates ";
+        row.CommitEditCommand.Execute(null);
+        Assert.That(editor.Map.Events.Single().Name, Is.EqualTo("Gates"));
+        editor.EventRows.Single().IsEnabled = false;
+        Assert.That(editor.Map.Events.Single().Enabled, Is.False);
+        editor.EventRows.Single().DuplicateCommand.Execute(null);
+        Assert.That(editor.EventRows.Select(r => r.Name), Is.EqualTo(new[] { "Gates", "Gates (copy)" }));
+        editor.EventSearch = "copy";
+        Assert.That(editor.EventRows.Select(r => r.Name), Is.EqualTo(new[] { "Gates (copy)" }));
+        editor.EventSearch = string.Empty;
+        editor.UndoCommand.Execute(null);
+        Assert.That(editor.EventRows.Select(r => r.Name), Is.EqualTo(new[] { "Gates" }), "Undo removes the copy.");
+        editor.EventRows.Single().DeleteCommand.Execute(null);
+        Assert.That((editor.Map.Events.Count, editor.HasNoEventRows), Is.EqualTo((0, true)));
+        editor.UndoCommand.Execute(null);
+        Assert.That(editor.EventRows.Single().Name, Is.EqualTo("Gates"));
+
+        // A removed zone turns the event red in the list; the map is saved without it but keeps it for later.
+        editor.Map.RemoveLocation(1);
+        editor.EventSearch = " ";
+        Assert.That(editor.EventRows.Single().HasProblem, Is.True);
+        editor.SaveCommand.Execute(null);
+        CustomMap reopened = loader.CreateMapStore()!.Open(editor.Map.Id, loader.CreateDefinitions());
+        Assert.That(reopened.Events.Single().Name, Is.EqualTo("Gates"));
+        Assert.That(reopened.GetSaveableEvents(), Is.Empty);
+    }
+
+    // Phase 3: "used by" in the hover line, picking a block's target on the map, a warning before deleting what
+    // events use (once; then the event turns red and is left out of the save), and the save note.
+    [Test]
+    public async Task EventSafetyTest()
+    {
+        using Sandbox sb = Sandbox.Create();
+        (GameViewModel game, GameLoader loader) = Build(sb);
+        using GameViewModel disposeGame = game;
+
+        MapEditorScreenViewModel editor = PlaceCapitals(await CreateMapAsync(game, WorldRace.Human, WorldRace.Dwarf));
+        editor.SelectTool(MapEditorTool.Village);
+        editor.BeginStroke(new WorldPosition(24, 24));
+        CustomMapVillage village = editor.Map.Villages.Single();
+        editor.Map.PlaceLocation(new WorldPosition(20, 14), 1, "North Gate");
+        editor.Map.PlaceLocation(new WorldPosition(30, 14), 0, "Trap");
+        editor.Map.AddEvent(CustomMapEvent.Create("Take the village", WorldRace.Human) with
+        {
+            Groups = [[new CustomMapOwnCityCondition(new CustomMapCity.Village(village.Id))]],
+            Effects = [new CustomMapWinEffect(WorldRace.Human)]
+        });
+        editor.Map.AddEvent(CustomMapEvent.Create("Gate", WorldRace.Human) with
+        {
+            Groups = [[new CustomMapEnterZoneCondition(1)]],
+            Effects = [new CustomMapSwitchEventEffect(1, On: true)]
+        });
+        editor.SelectTool(MapEditorTool.Land);
+
+        // Hover: what the objects under the cursor are used by.
+        editor.UpdateHover(new WorldPosition(20, 14));
+        Assert.That(editor.HoverText, Does.EndWith("Locations here: North Gate\nUsed by events: Gate"));
+        editor.UpdateHover(new WorldPosition(village.TopLeft.X + 1, village.TopLeft.Y + 1));
+        Assert.That(editor.HoverText, Does.EndWith("Used by events: Take the village"));
+
+        // Pick on the map: the screen steps aside, the zones glow, a miss keeps picking, a hit comes back.
+        editor.IsEventsOpen = true;
+        editor.OpenEvent(2);
+        MapEditorEventScreenViewModel screen = Assert.IsOfType<MapEditorEventScreenViewModel>(game.TopScreen);
+        MapEditorBlockChoice zone = screen.Groups[0].Blocks[0].Parts.OfType<MapEditorBlockChoice>().Single();
+        Assert.That((zone.CanPick, zone.Value), Is.EqualTo((true, (object)1)));
+        zone.PickOnMapCommand.Execute(null);
+        Assert.That((game.TopScreen, editor.IsPickingEventTarget, editor.ShowLocations, editor.ShowEventsList), Is.EqualTo(((object)editor, true, true, false)));
+        editor.UpdateHover(new WorldPosition(5, 40));
+        Assert.That(editor.PlacementPreview.Highlight, Is.EquivalentTo(editor.Map.Locations.SelectMany(location => location.Footprint.EnumerateTiles())));
+        Assert.That(editor.HoverText, Does.StartWith("Pick a zone: click one of the gold squares"));
+        editor.BeginStroke(new WorldPosition(5, 40));
+        editor.EndStroke();
+        Assert.That((editor.IsPickingEventTarget, editor.Map.Locations.Count), Is.EqualTo((true, 2)), "A miss places nothing and keeps picking.");
+        editor.BeginStroke(new WorldPosition(30, 14));
+        editor.EndStroke();
+        Assert.That((game.TopScreen, editor.IsPickingEventTarget, zone.Value), Is.EqualTo(((object)screen, false, (object)2)));
+
+        // Esc cancels: the screen comes back unchanged.
+        zone.PickOnMapCommand.Execute(null);
+        Assert.That(editor.CancelEventPick(), Is.True);
+        Assert.That((game.TopScreen, zone.Value), Is.EqualTo(((object)screen, (object)2)));
+        screen.ConfirmCommand.Execute(null);
+        Assert.That(editor.Map.GetEvent(2)!.Groups[0][0], Is.EqualTo(new CustomMapEnterZoneCondition(2)));
+
+        // Deleting an unused zone asks nothing; a used one asks once, and No keeps it.
+        editor.DeleteLocation(1);
+        Assert.That((editor.Map.Locations.Single().Name, game.TopScreen), Is.EqualTo(("Trap", (object)editor)));
+        editor.DeleteLocation(2);
+        ConfirmPromptViewModel prompt = Assert.IsOfType<ConfirmPromptViewModel>(game.TopScreen);
+        Assert.That(prompt.Message.Text, Does.Contain("\"Trap\" is used by the event Gate"));
+        prompt.Close();
+        Assert.That(editor.Map.Locations, Has.Count.EqualTo(1));
+
+        // The village from its screen: Delete anyway removes it and the event turns red.
+        editor.SelectTool(MapEditorTool.Village);
+        editor.BeginStroke(new WorldPosition(village.TopLeft.X + 1, village.TopLeft.Y + 1));
+        Assert.IsOfType<MapEditorVillageScreenViewModel>(game.TopScreen).DeleteCommand.Execute(null);
+        prompt = Assert.IsOfType<ConfirmPromptViewModel>(game.TopScreen);
+        await prompt.ConfirmCommand.ExecuteAsync(null);
+        Assert.That(editor.Map.Villages, Is.Empty);
+        Assert.That(editor.EventRows.Select(row => (row.Name, row.HasProblem)), Is.EquivalentTo(new[] { ("Take the village", true), ("Gate", true) }), "Gate switches it, so Gate is left out too.");
+        editor.OpenEvent(2);
+        Assert.That(Assert.IsOfType<MapEditorEventScreenViewModel>(game.TopScreen).ProblemText, Is.EqualTo("Not saved with the map yet: it switches an event that is left out."));
+        Assert.IsOfType<MapEditorEventScreenViewModel>(game.TopScreen).Close();
+
+        // Deleting an event that another event switches asks too.
+        editor.DeleteEvent(1);
+        Assert.That(Assert.IsOfType<ConfirmPromptViewModel>(game.TopScreen).Message.Text, Does.Contain("is used by the event Gate"));
+        Assert.IsOfType<ConfirmPromptViewModel>(game.TopScreen).Close();
+
+        // Saving says which events were left out; Undo brings the village back and the event is fine again.
+        editor.SaveCommand.Execute(null);
+        Assert.That(editor.Status, Is.EqualTo("Saved. Play it from New quest. 2 events were left out of the game until they are fixed: Take the village, Gate."));
+        Assert.That(game.Alert.Current!.Details, Is.EqualTo("2 events were left out of the game until they are fixed: Take the village, Gate."));
+        editor.UndoCommand.Execute(null);
+        Assert.That((editor.Map.Villages.Count, editor.EventRows.Single(row => row.Name == "Take the village").HasProblem), Is.EqualTo((1, false)));
+    }
+
+    // Recipes add ready-made events from ordinary blocks, pointed at the map's first village, zone and ruin; every
+    // race that a recipe can end the game for gets a conquest event once; all of them load in the game.
+    [Test]
+    public async Task EventRecipesTest()
+    {
+        using Sandbox sb = Sandbox.Create();
+        (GameViewModel game, GameLoader loader) = Build(sb);
+        using GameViewModel disposeGame = game;
+
+        MapEditorScreenViewModel editor = PlaceCapitals(await CreateMapAsync(game, WorldRace.Human, WorldRace.Dwarf));
+        editor.SelectTool(MapEditorTool.Village);
+        editor.BeginStroke(new WorldPosition(24, 24));
+        string village = editor.Map.Villages.Single().Name;
+        editor.Map.PlaceLocation(new WorldPosition(20, 14), 1, "North Gate");
+        Assert.That(editor.Map.PlaceRuin(new WorldPosition(12, 30), 0, "Old tower").Error, Is.Null);
+        editor.IsEventsOpen = true;
+
+        void Add(MapEditorRecipe recipe)
+        {
+            editor.SelectedRecipe = editor.Recipes.Single(option => option.Value == recipe);
+            editor.AddRecipeCommand.Execute(null);
+            Assert.IsOfType<MapEditorEventScreenViewModel>(game.TopScreen).Close();
+        }
+
+        Assert.That((editor.SelectedRecipe!.Value, editor.RecipeDescription), Is.EqualTo((MapEditorRecipe.CaptureCity, "The first race wins when it owns the chosen city.")));
+        Add(MapEditorRecipe.CaptureCity);
+        Assert.That(editor.Map.Events.Select(ev => ev.Name), Is.EqualTo(new[] { $"Empire captures {village}", "Empire conquers all capitals" }));
+        Assert.That(editor.Map.Events[0].Groups.Single().Single(), Is.EqualTo(new CustomMapOwnCityCondition(new CustomMapCity.Village(1))));
+        Assert.That(editor.Map.Events[0].Effects[^1], Is.EqualTo(new CustomMapWinEffect(WorldRace.Human)));
+        Assert.That(editor.Map.Events[1].Groups.Single().Single(), Is.EqualTo(new CustomMapOwnCityCondition(new CustomMapCity.Capital(WorldRace.Dwarf))));
+
+        Add(MapEditorRecipe.ReachZone);
+        Add(MapEditorRecipe.SurviveTurns);
+        Assert.That(editor.Map.Events.Count(ev => ev.Name.EndsWith("conquers all capitals", StringComparison.Ordinal)), Is.EqualTo(1), "One conquest event per race.");
+
+        Add(MapEditorRecipe.HoldOut);
+        Assert.That(editor.Map.Events.Select(ev => ev.Name).TakeLast(3), Is.EqualTo(new[] { "Empire holds out", "Clans takes the Empire capital", "Clans conquers all capitals" }));
+        Assert.That(editor.Map.Events.Single(ev => ev.Name == "Clans takes the Empire capital").Races, Is.EqualTo(new[] { WorldRace.Dwarf }));
+
+        Add(MapEditorRecipe.LoseCity);
+        Add(MapEditorRecipe.ZoneWarning);
+        Add(MapEditorRecipe.RuinTreasure);
+        Assert.That(editor.Map.Events.Single(ev => ev.Name == "Warning at North Gate").Effects[1], Is.EqualTo(new CustomMapRevealZoneEffect(1, [])));
+        Assert.That(editor.Map.Events.Single(ev => ev.Name == "Looting Old tower").Races, Is.EqualTo(new[] { WorldRace.Human, WorldRace.Dwarf }));
+        Assert.That(editor.Map.GetRacesNeedingConquestWin(), Is.Empty);
+        Assert.That(editor.Map.GetSaveableEvents().Count, Is.EqualTo(editor.Map.Events.Count), "Every recipe event can be saved.");
+        Assert.That(editor.EventRows.Count(row => row.HasProblem), Is.Zero);
+
+        // One undo step per recipe.
+        int before = editor.Map.Events.Count;
+        editor.UndoCommand.Execute(null);
+        Assert.That(editor.Map.Events.Count, Is.EqualTo(before - 1));
+        Add(MapEditorRecipe.RuinTreasure);
+
+        // The game loads them all (no "or" sets, so one game event each).
+        Scenario scenario = loader.CreateMapStore()!.BuildPreview(editor.Map, loader.CreateDefinitions());
+        Assert.That(scenario.Provider.Events.Count, Is.EqualTo(editor.Map.Events.Count));
+    }
+
+    // Phase 5: army templates (screen, rows, units, order, delete warning), the army blocks, and the ambush recipe.
+    [Test]
+    public async Task EventArmiesTest()
+    {
+        using Sandbox sb = Sandbox.Create();
+        (GameViewModel game, GameLoader loader) = Build(sb);
+        using GameViewModel disposeGame = game;
+
+        MapEditorScreenViewModel editor = PlaceCapitals(await CreateMapAsync(game, WorldRace.Human, WorldRace.Dwarf));
+        editor.Map.PlaceLocation(new WorldPosition(20, 14), 1, "North Gate");
+        editor.Map.PlaceLocation(new WorldPosition(30, 14), 1, "South Gate");
+        editor.IsEventsOpen = true;
+
+        // Ambush recipe on a map without templates: it makes "Ambushers" and the event; both can be saved.
+        editor.SelectedRecipe = editor.Recipes.Single(option => option.Value == MapEditorRecipe.Ambush);
+        editor.AddRecipeCommand.Execute(null);
+        Assert.IsOfType<MapEditorEventScreenViewModel>(game.TopScreen).Close();
+        CustomMapArmyTemplate ambushers = editor.Map.Templates.Single();
+        Assert.That((ambushers.Name, ambushers.Owner, editor.Map.IsTemplateSaveable(ambushers)), Is.EqualTo(("Ambushers", WorldRace.Neutral, true)));
+        Assert.That(editor.Map.Events.Single().Effects, Is.EqualTo(new CustomMapEffect[]
+        {
+            editor.Map.Events.Single().Effects[0],
+            new CustomMapCreateArmyEffect(ambushers.Id, 1),
+            new CustomMapBattleEffect(new CustomMapArmyRef.Template(ambushers.Id))
+        }));
+        Assert.That(editor.Map.GetSaveableEvents(), Has.Count.EqualTo(1));
+
+        // Templates screen: a new template opens its army screen; without a leader it is red.
+        editor.OpenTemplatesCommand.Execute(null);
+        MapEditorTemplatesScreenViewModel templates = Assert.IsOfType<MapEditorTemplatesScreenViewModel>(game.TopScreen);
+        Assert.That(templates.Rows.Select(row => (row.Name, row.Details)), Is.EqualTo(new[] { ("Ambushers", templates.Rows[0].Details) }));
+        Assert.That(templates.Rows[0].Details, Does.EndWith("3 units"));
+        templates.NewTemplateCommand.Execute(null);
+        Assert.IsOfType<MapEditorArmyScreenViewModel>(game.TopScreen).Close();
+        MapEditorTemplateRowViewModel row = templates.Rows.Single(r => r.Name == "Army template 2");
+        Assert.That((row.HasProblem, row.SelectedOwner.Value), Is.EqualTo((true, WorldRace.Neutral)));
+
+        // Units (as the army screen would save them), then name, owner and order in the row.
+        editor.UpdateTemplate(editor.Map.GetTemplate(2)! with { Slots = ambushers.Slots });
+        row = templates.Rows.Single(r => r.Id == 2);
+        Assert.That(row.HasProblem, Is.False);
+        row.Name = "Riders";
+        row = templates.Rows.Single(r => r.Id == 2);
+        row.SelectedOrder = row.OrderOptions.Single(option => option.Value == CustomMapOrderKind.DefendZone);
+        row = templates.Rows.Single(r => r.Id == 2);
+        Assert.That((row.HasTarget, row.SelectedTarget?.Label), Is.EqualTo((true, "North Gate")));
+        row.SelectedTarget = row.TargetOptions.Single(option => option.Label == "South Gate");
+        Assert.That(editor.Map.GetTemplate(2), Is.EqualTo(new CustomMapArmyTemplate(2, "Riders", WorldRace.Neutral, ambushers.Slots, new CustomMapArmyOrder(CustomMapOrderKind.DefendZone, LocationId: 2))));
+
+        // The leader's name, through the game's hero name prompt; an empty name gives the random name back.
+        row = templates.Rows.Single(r => r.Id == 2);
+        Assert.That(row.LeaderNameLabel, Is.EqualTo("Hero name"));
+        row.EditLeaderNameCommand.Execute(null);
+        TextPromptViewModel namePrompt = Assert.IsOfType<TextPromptViewModel>(game.TopScreen);
+        Assert.That((namePrompt.Text, namePrompt.MaxLength), Is.EqualTo((string.Empty, 20)));
+        namePrompt.Text = "  Gorbag ";
+        await namePrompt.ConfirmCommand.ExecuteAsync(null);
+        Assert.That(editor.Map.GetTemplate(2)!.LeaderName, Is.EqualTo("Gorbag"));
+        Assert.That(templates.Rows.Single(r => r.Id == 2).LeaderNameLabel, Is.EqualTo("Gorbag"));
+        templates.Rows.Single(r => r.Id == 2).EditLeaderNameCommand.Execute(null);
+        namePrompt = Assert.IsOfType<TextPromptViewModel>(game.TopScreen);
+        Assert.That(namePrompt.Text, Is.EqualTo("Gorbag"));
+        namePrompt.Text = " ";
+        await namePrompt.ConfirmCommand.ExecuteAsync(null);
+        Assert.That(editor.Map.GetTemplate(2)!.LeaderName, Is.Null);
+        templates.Close();
+
+        // Army blocks: create Riders at South Gate, order every Riders army to go to North Gate, move the army that
+        // fired it, remove the Ambushers.
+        editor.NewEventCommand.Execute(null);
+        MapEditorEventScreenViewModel screen = Assert.IsOfType<MapEditorEventScreenViewModel>(game.TopScreen);
+        MapEditorPaletteBlock Palette(MapEditorBlockKind kind) => screen.EffectPalette.SelectMany(group => group.Blocks).Single(block => block.Kind == kind);
+        screen.AddBlockCommand.Execute(screen.ConditionPalette.SelectMany(group => group.Blocks).Single(block => block.Kind == MapEditorBlockKind.EnterZone));
+        MapEditorEventBlockViewModel create = screen.InsertBlock(Palette(MapEditorBlockKind.CreateArmy), screen.Effects, 0)!;
+        create.Parts.OfType<MapEditorBlockChoice>().First().Selected = create.Parts.OfType<MapEditorBlockChoice>().First().Options.Single(option => option.Label == "Riders");
+        create.Parts.OfType<MapEditorBlockChoice>().Last().Selected = create.Parts.OfType<MapEditorBlockChoice>().Last().Options.Single(option => option.Label == "South Gate");
+        MapEditorEventBlockViewModel order = screen.InsertBlock(Palette(MapEditorBlockKind.OrderGoTo), screen.Effects, 1)!;
+        MapEditorBlockChoice orderArmy = order.Parts.OfType<MapEditorBlockChoice>().First();
+        Assert.That(orderArmy.Options.Select(option => option.Label), Does.Contain("every Riders army").And.Not.Contain("the army that fired it"));
+        orderArmy.Selected = orderArmy.Options.Single(option => option.Label == "every Riders army");
+        MapEditorEventBlockViewModel move = screen.InsertBlock(Palette(MapEditorBlockKind.MoveArmy), screen.Effects, 2)!;
+        Assert.That(move.Parts.OfType<MapEditorBlockChoice>().First().Selected!.Label, Is.EqualTo("the army that fired it"));
+        MapEditorEventBlockViewModel remove = screen.InsertBlock(Palette(MapEditorBlockKind.RemoveArmy), screen.Effects, 3)!;
+        remove.Parts.OfType<MapEditorBlockChoice>().First().Selected = remove.Parts.OfType<MapEditorBlockChoice>().First().Options.Single(option => option.Label == "every Ambushers army");
+        Assert.That(screen.HasProblems, Is.False);
+        screen.ConfirmCommand.Execute(null);
+        Assert.That(editor.Map.Events[^1].Effects, Is.EqualTo(new CustomMapEffect[]
+        {
+            new CustomMapCreateArmyEffect(2, 2),
+            new CustomMapChangeOrderEffect(new CustomMapArmyRef.Template(2), new CustomMapArmyOrder(CustomMapOrderKind.MoveToZone, LocationId: 1)),
+            new CustomMapMoveArmyEffect(new CustomMapArmyRef.Triggerer(), 1),
+            new CustomMapRemoveArmyEffect(new CustomMapArmyRef.Template(1))
+        }));
+
+        // Deleting a template used by events asks first; Delete anyway turns those events red.
+        editor.DeleteTemplate(1);
+        ConfirmPromptViewModel prompt = Assert.IsOfType<ConfirmPromptViewModel>(game.TopScreen);
+        Assert.That(prompt.Message.Text, Does.Contain("is used by 2 events"));
+        await prompt.ConfirmCommand.ExecuteAsync(null);
+        Assert.That(editor.Map.Templates.Select(template => template.Name), Is.EqualTo(new[] { "Riders" }));
+        Assert.That(editor.EventRows.Count(r => r.HasProblem), Is.EqualTo(2));
+        editor.UndoCommand.Execute(null);
+        Assert.That((editor.Map.Templates.Count, editor.EventRows.Count(r => r.HasProblem)), Is.EqualTo((2, 0)));
+
+        // The game loads the templates and the army effects.
+        editor.SaveCommand.Execute(null);
+        Scenario scenario = loader.CreateMapStore()!.BuildPreview(loader.CreateMapStore()!.Open(editor.Map.Id, loader.CreateDefinitions()), loader.CreateDefinitions());
+        Assert.That(scenario.Provider.StackTemplates, Has.Count.EqualTo(2));
+        Assert.That(scenario.Provider.Events.SelectMany(ev => ev.Effects).OfType<ScenarioEventCreateStackEffect>().Count(), Is.EqualTo(2));
+    }
+
+    // Phase 6: every block kind is in a palette exactly once and survives block -> engine -> block -> engine; the
+    // variables screen; a variable used by an event asks before it goes.
+    [Test]
+    public async Task EventKindsTest()
+    {
+        using Sandbox sb = Sandbox.Create();
+        (GameViewModel game, GameLoader loader) = Build(sb);
+        using GameViewModel disposeGame = game;
+
+        MapEditorScreenViewModel editor = PlaceCapitals(await CreateMapAsync(game, WorldRace.Human, WorldRace.Dwarf));
+        editor.Map.PlaceLocation(new WorldPosition(20, 14), 1, "North Gate");
+        editor.IsEventsOpen = true;
+
+        // Variables screen: new, rename, starting value (junk puts the old value back).
+        editor.OpenVariablesCommand.Execute(null);
+        MapEditorVariablesScreenViewModel variables = Assert.IsOfType<MapEditorVariablesScreenViewModel>(game.TopScreen);
+        Assert.That(variables.HasNoRows, Is.True);
+        variables.NewVariableCommand.Execute(null);
+        variables.Rows.Single().Name = "Villages taken";
+        variables.Rows.Single().InitialText = "3";
+        variables.Rows.Single().InitialText = "lots";
+        Assert.That(editor.Map.Variables.Single(), Is.EqualTo(new CustomMapVariable(1, "Villages taken", 3)));
+        Assert.That((variables.Rows.Single().InitialText, variables.Rows.Single().UsedBy), Is.EqualTo(("3", "not used yet")));
+        variables.Close();
+
+        editor.NewEventCommand.Execute(null);
+        MapEditorEventScreenViewModel screen = Assert.IsOfType<MapEditorEventScreenViewModel>(game.TopScreen);
+        MapEditorPaletteBlock[] palette = [.. screen.ConditionPalette.Concat(screen.EffectPalette).SelectMany(group => group.Blocks)];
+        Assert.That(palette.Select(block => block.Kind), Is.EquivalentTo(Enum.GetValues<MapEditorBlockKind>()), "Every kind once.");
+
+        foreach (MapEditorPaletteBlock block in palette)
+        {
+            MapEditorEventBlockViewModel made = screen.InsertBlock(block, block.IsCondition ? screen.Groups[0].Blocks : screen.Effects, 0)!;
+            Assert.That(made.Kind, Is.EqualTo(block.Kind), $"{block.Kind} round trips to the same block kind");
+        }
+
+        CustomMapEvent built = screen.BuildEvent();
+        screen.ConfirmCommand.Execute(null);
+        editor.OpenEvent(built.Id);
+        MapEditorEventScreenViewModel reopened = Assert.IsOfType<MapEditorEventScreenViewModel>(game.TopScreen);
+        Assert.That(reopened.BuildEvent(), Is.EqualTo(built), "Blocks rebuilt from the saved event give the same event.");
+        Assert.That(reopened.Groups[0].Blocks.Select(block => block.Kind).Concat(reopened.Effects.Select(block => block.Kind)), Is.EquivalentTo(Enum.GetValues<MapEditorBlockKind>()));
+        reopened.Close();
+
+        Assert.That(editor.Map.GetEventsUsing(new CustomMapEventTarget.Variable(1)), Has.Count.EqualTo(1));
+        editor.DeleteVariable(1);
+        Assert.That(Assert.IsOfType<ConfirmPromptViewModel>(game.TopScreen).Message.Text, Does.Contain("Villages taken"));
+        Assert.IsOfType<ConfirmPromptViewModel>(game.TopScreen).Close();
+        Assert.That(editor.Map.Variables, Has.Count.EqualTo(1));
+
+        editor.SaveCommand.Execute(null);
+        Assert.That(loader.CreateMapStore()!.Open(editor.Map.Id, loader.CreateDefinitions()).Events.Single(), Is.EqualTo(built));
+    }
+
+    // Phase 7: the chain screen follows the events, marks the ones that can never fire, and a box opens its event.
+    [Test]
+    public async Task EventChainScreenTest()
+    {
+        using Sandbox sb = Sandbox.Create();
+        (GameViewModel game, _) = Build(sb);
+        using GameViewModel disposeGame = game;
+
+        MapEditorScreenViewModel editor = PlaceCapitals(await CreateMapAsync(game, WorldRace.Human, WorldRace.Dwarf));
+        editor.Map.AddEvent(CustomMapEvent.Create("Start", WorldRace.Human) with { Groups = [[new CustomMapTurnCondition(1, false)]], Effects = [new CustomMapSwitchEventEffect(2, true)] });
+        editor.Map.AddEvent(CustomMapEvent.Create("Next", WorldRace.Human) with { Enabled = false, Groups = [[new CustomMapTurnCondition(2, false)]] });
+        editor.Map.AddEvent(CustomMapEvent.Create("Lost", WorldRace.Human) with { Enabled = false, Groups = [[new CustomMapTurnCondition(3, false)]] });
+        editor.IsEventsOpen = true;
+
+        editor.OpenChainsCommand.Execute(null);
+        MapEditorChainScreenViewModel chains = Assert.IsOfType<MapEditorChainScreenViewModel>(game.TopScreen);
+        Assert.That(chains.Nodes.Select(node => (node.Name, node.State, node.NeverFires)), Is.EquivalentTo(new[] { ("Start", "on at the start", false), ("Next", "switched on later", false), ("Lost", "never fires", true) }));
+        Assert.That(chains.Links.Single().On, Is.True);
+        Assert.That(chains.Nodes.Single(node => node.Name == "Next").Margin.Left, Is.GreaterThan(chains.Nodes.Single(node => node.Name == "Start").Margin.Left));
+        Assert.That(chains.Summary, Does.Contain("1 can never fire"));
+
+        // A box opens the event; switching "Lost" on there updates the chains at once.
+        chains.Nodes.Single(node => node.Name == "Lost").OpenCommand.Execute(null);
+        MapEditorEventScreenViewModel screen = Assert.IsOfType<MapEditorEventScreenViewModel>(game.TopScreen);
+        screen.Enabled = true;
+        screen.ConfirmCommand.Execute(null);
+        Assert.That(game.TopScreen, Is.SameAs(chains));
+        Assert.That(chains.Nodes.Any(node => node.NeverFires), Is.False);
+        Assert.That(chains.Summary, Does.Contain("Every event can fire"));
+    }
 }
