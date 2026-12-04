@@ -121,7 +121,7 @@ internal sealed record WorldTileInfoViewModel(
         IGameTextProvider texts)
     {
         string title = FormatResourceNodeTitle(resourceNode.ResourceType);
-        ResourceSetViewModel income = new(resourceNodeInfo.Income, ResourceSetProjection.All);
+        ResourceSetViewModel income = new(resourceNodeInfo.Income, ResourceSetProjection.For(resourceNode.ResourceType));
         WorldPlayerId? ownerId = plan.GetLandOwner(resourceNode.Position);
         List<TextSpans> lines = [];
 

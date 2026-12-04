@@ -284,7 +284,7 @@ public sealed class WorldTileInfoViewModelTests
             engine.UnitStats));
 
         Assert.That(FormatTileInfo(info), Is.EqualTo(["Gold mine", "Owner: Undead Hordes"]));
-        Assert.That(info.Income, Is.EqualTo(new ResourceSetViewModel(new WorldResourceSet(50, 0, 0, 0, 0, 0), ResourceSetProjection.All)));
+        Assert.That(info.Income, Is.EqualTo(new ResourceSetViewModel(new WorldResourceSet(50, 0, 0, 0, 0, 0), ResourceSetProjection.For(WorldResourceType.Gold))));
 
         info = Assert.NotNull(WorldTileInfoViewModel.TryCreate(
             session.World.State,
@@ -297,7 +297,20 @@ public sealed class WorldTileInfoViewModelTests
             engine.UnitStats));
 
         Assert.That(FormatTileInfo(info), Is.EqualTo(["Life mana crystal", "Owner: Elven Alliance"]));
-        Assert.That(info.Income, Is.EqualTo(new ResourceSetViewModel(new WorldResourceSet(0, 0, 0, 50, 0, 0), ResourceSetProjection.All)));
+        Assert.That(info.Income, Is.EqualTo(new ResourceSetViewModel(new WorldResourceSet(0, 0, 0, 50, 0, 0), ResourceSetProjection.For(WorldResourceType.LifeMana))));
+
+        // A mana source that produces nothing (e.g. while it is upgraded) shows 0 with its own mana icon, not gold.
+        info = Assert.NotNull(WorldTileInfoViewModel.TryCreate(
+            session.World.State,
+            session.World.State.TurnInfo.CurrentPlayerId,
+            new WorldPosition(2, 0),
+            visibility,
+            new WorldGetResourceNodeInfoCommand.Result(new WorldResourceSet(0, 0, 0, 0, 0, 0)),
+            engine.Definitions,
+            TestGameTextProvider.Instance,
+            engine.UnitStats));
+
+        Assert.That(Assert.NotNull(info.Income).Items, Is.EqualTo([new ResourceSetItemViewModel(WorldResourceType.LifeMana, 0, 0)]));
 
         info = Assert.NotNull(WorldTileInfoViewModel.TryCreate(
             session.World.State,
@@ -310,7 +323,7 @@ public sealed class WorldTileInfoViewModelTests
             engine.UnitStats));
 
         Assert.That(FormatTileInfo(info), Is.EqualTo(["Death mana crystal"]));
-        Assert.That(info.Income, Is.EqualTo(new ResourceSetViewModel(new WorldResourceSet(0, 50, 0, 0, 0, 0), ResourceSetProjection.All)));
+        Assert.That(info.Income, Is.EqualTo(new ResourceSetViewModel(new WorldResourceSet(0, 50, 0, 0, 0, 0), ResourceSetProjection.For(WorldResourceType.DeathMana))));
     }
 
     [Test]
