@@ -4,12 +4,24 @@ namespace Gallean.Engine;
 
 // Custom maps live in their own folder (the user's data directory), laid out like the game's Scens folder:
 // <maps>/Sinfo.json lists them and <maps>/<id>/ holds each map's tables. IDs use the S600-S899 range.
-public sealed class CustomMapStore(string mapsDirectory, GlobalDatabase globalDb, CampaignDatabase campaignDb)
+// Made by ScenarioLibrary.CreateMapStore, which shares its game tables (they are internal to the engine).
+public sealed class CustomMapStore
 {
     public const int FirstIdNumber = 600;
     public const int LastIdNumber = 899;
 
     private const string PreviewDirectoryName = ".preview";
+
+    private readonly string mapsDirectory;
+    private readonly GlobalDatabase globalDb;
+    private readonly CampaignDatabase campaignDb;
+
+    internal CustomMapStore(string mapsDirectory, GlobalDatabase globalDb, CampaignDatabase campaignDb)
+    {
+        this.mapsDirectory = mapsDirectory;
+        this.globalDb = globalDb;
+        this.campaignDb = campaignDb;
+    }
 
     public string MapsDirectory => mapsDirectory;
 
@@ -21,14 +33,23 @@ public sealed class CustomMapStore(string mapsDirectory, GlobalDatabase globalDb
                number is >= FirstIdNumber and <= LastIdNumber;
     }
 
-    public IReadOnlyList<Db.ScenarioInfo> List()
+    public IReadOnlyList<CustomMapInfo> List()
+    {
+        return [.. ListInfos().Select(info => new CustomMapInfo(
+            info.ScenarioId.Value,
+            info.Name,
+            info.MapSize,
+            new[] { info.Player1, info.Player2, info.Player3, info.Player4, info.Player5, info.Player6, info.Player7 }.Count(race => race is >= 0 and < 99) - 1))];
+    }
+
+    internal IReadOnlyList<Db.ScenarioInfo> ListInfos()
     {
         return [.. CustomMapWriter.ReadIndex(mapsDirectory).Where(info => Directory.Exists(Path.Combine(mapsDirectory, info.ScenarioId.Value)))];
     }
 
     public bool Contains(string mapId)
     {
-        return List().Any(info => string.Equals(info.ScenarioId.Value, mapId, StringComparison.OrdinalIgnoreCase));
+        return ListInfos().Any(info => string.Equals(info.ScenarioId.Value, mapId, StringComparison.OrdinalIgnoreCase));
     }
 
     public string NextId()
@@ -79,14 +100,14 @@ public sealed class CustomMapStore(string mapsDirectory, GlobalDatabase globalDb
         CustomMapWriter.Delete(mapsDirectory, mapId);
     }
 
-    public ScenarioDatabase LoadDatabase(string mapId)
+    internal ScenarioDatabase LoadDatabase(string mapId)
     {
         return ScenarioDatabaseLoader.Load(mapsDirectory, new Db.ScenarioId(mapId));
     }
 
     public CustomMap Open(string mapId, IGameDefinitionProvider definitions)
     {
-        Db.ScenarioInfo info = List().Single(candidate => string.Equals(candidate.ScenarioId.Value, mapId, StringComparison.OrdinalIgnoreCase));
+        Db.ScenarioInfo info = ListInfos().Single(candidate => string.Equals(candidate.ScenarioId.Value, mapId, StringComparison.OrdinalIgnoreCase));
         ScenarioDatabase database = LoadDatabase(mapId);
         Scenario scenario = ScenarioLoader.Load(globalDb, database, campaignDb, new ScenarioId(info.ScenarioId.Value), definitions, new GlobalVariables());
         Dictionary<string, string> texts = database.TextScenariosByScenario[info.ScenarioId]
@@ -122,7 +143,7 @@ public sealed class CustomMapStore(string mapsDirectory, GlobalDatabase globalDb
     }
 
     // Also returns the loaded tables, which hold the scenario texts (player and capital names).
-    public (Scenario Scenario, ScenarioDatabase Database) BuildPreviewWithDatabase(CustomMap map, IGameDefinitionProvider definitions)
+    internal (Scenario Scenario, ScenarioDatabase Database) BuildPreviewWithDatabase(CustomMap map, IGameDefinitionProvider definitions)
     {
         string previewDirectory = Path.Combine(mapsDirectory, PreviewDirectoryName, Guid.NewGuid().ToString("N"));
 
@@ -146,7 +167,12 @@ public sealed class CustomMapStore(string mapsDirectory, GlobalDatabase globalDb
 
     // Adds the custom maps to the bundled scenario index, so they appear in the quest list next to the
     // original scenarios.
-    public ScenarioDatabaseIndex MergeInto(ScenarioDatabaseIndex bundled)
+    internal ScenarioDatabaseIndex MergeInto(ScenarioDatabaseIndex bundled)
+    {
+        return MergeInto(mapsDirectory, bundled);
+    }
+
+    internal static ScenarioDatabaseIndex MergeInto(string mapsDirectory, ScenarioDatabaseIndex bundled)
     {
         if (!File.Exists(Path.Combine(mapsDirectory, CustomMapWriter.IndexFileName)))
         {

@@ -30,11 +30,29 @@ public sealed record AiPlayerResult(
 
 public sealed record AiGameResult(int Seed, int Turns, string Outcome, IReadOnlyList<AiPlayerResult> Players, double Seconds);
 
-public sealed class AiTournamentRunner(GlobalDatabase globalDb, CampaignDatabase campaignDb, ScenarioDatabase scenarioDb, string mapId, int maxTurns, Action<string>? log = null)
+// Made by ScenarioLibrary.CreateAiTournament (the game tables are internal to the engine).
+public sealed class AiTournamentRunner
 {
     private const int MaxActionsPerGame = 500_000;
 
-    private readonly IGameDefinitionProvider definitions = new GameDefinitionProvider(globalDb);
+    private readonly GlobalDatabase globalDb;
+    private readonly CampaignDatabase campaignDb;
+    private readonly ScenarioDatabase scenarioDb;
+    private readonly string mapId;
+    private readonly int maxTurns;
+    private readonly Action<string>? log;
+    private readonly IGameDefinitionProvider definitions;
+
+    internal AiTournamentRunner(GlobalDatabase globalDb, CampaignDatabase campaignDb, ScenarioDatabase scenarioDb, string mapId, int maxTurns, Action<string>? log = null)
+    {
+        this.globalDb = globalDb;
+        this.campaignDb = campaignDb;
+        this.scenarioDb = scenarioDb;
+        this.mapId = mapId;
+        this.maxTurns = maxTurns;
+        this.log = log;
+        definitions = new GameDefinitionProvider(globalDb);
+    }
 
     public int CountPlayableSeats()
     {

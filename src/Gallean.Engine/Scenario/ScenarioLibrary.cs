@@ -3,7 +3,7 @@ using Gallean.Engine.Scenarios;
 
 namespace Gallean.Engine;
 
-public sealed class ScenarioLibrary(IRandomProvider random, ScenarioLibraryConfiguration configuration)
+public sealed partial class ScenarioLibrary(IRandomProvider random, ScenarioLibraryConfiguration configuration)
 {
     private readonly Lazy<CampaignDatabase> campaignDatabase = new(() => CampaignDatabaseLoader.Load(configuration.CampaignDatabasePath));
     private readonly Lazy<GlobalDatabase> globalDatabase = new(() => GlobalDatabaseLoader.Load(configuration.GlobalDatabasePath));
@@ -12,11 +12,13 @@ public sealed class ScenarioLibrary(IRandomProvider random, ScenarioLibraryConfi
 
     public (IReadOnlyList<ScenarioCampaign> Campaigns, IGameTextProvider Texts, IGameDefinitionProvider Definitions) LoadCampaigns(Language language)
     {
+        // Gallean Upgrade (map editor): the editor's maps join the game's scenarios in the quest list.
+        ScenarioDatabaseIndex scenarioIndex = AddCustomMaps(scenarioDatabaseIndex.Value);
         IReadOnlyList<ScenarioCampaign> campaigns = ScenarioLoader.EnumerateCampaigns(
             globalDatabaseIndex.Value,
-            scenarioDatabaseIndex.Value,
+            scenarioIndex,
             campaignDatabase.Value);
-        IGameTextProvider texts = CreateCatalogTextProvider(scenarioDatabaseIndex.Value, language);
+        IGameTextProvider texts = CreateCatalogTextProvider(scenarioIndex, language);
         IGameDefinitionProvider definitions = new GameDefinitionProvider(globalDatabase.Value);
 
         return (campaigns, texts, definitions);
@@ -132,6 +134,13 @@ public sealed class ScenarioLibrary(IRandomProvider random, ScenarioLibraryConfi
         {
             return (file.ScenarioDatabase, file.CampaignDatabase);
         }
+        else if (GetCustomMapsDirectory(scenarioId) is { } customMapsDirectory)
+        {
+            // Gallean Upgrade (map editor): an editor map, read from the editor's folder.
+            ScenarioDatabase scenarioDatabase = ScenarioDatabaseLoader.Load(customMapsDirectory, scenarioId.Value);
+
+            return (scenarioDatabase, campaignDatabase.Value);
+        }
         else
         {
             ScenarioDatabase scenarioDatabase = ScenarioDatabaseLoader.Load(configuration.ScenarioDatabasePath, scenarioId.Value);
@@ -155,7 +164,7 @@ public sealed class ScenarioLibrary(IRandomProvider random, ScenarioLibraryConfi
         ScenarioLibraryLanguageConfiguration languageConfiguration = configuration.Languages[language];
         LanguageDatabase languageDatabase = LanguageDatabaseLoader.Load(
             languageConfiguration.GlobalDatabasePath,
-            languageConfiguration.ScenarioDatabasePath,
+            GetLanguageScenarioDatabasePath(languageConfiguration, scenarioId, language),
             scenarioId.Value);
 
         return new GameTextProvider(globalDatabase.Value, scenarioDatabase, scenarioDatabase.TextScenarios, languageDatabase);

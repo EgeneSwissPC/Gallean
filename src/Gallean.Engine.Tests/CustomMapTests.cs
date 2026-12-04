@@ -111,7 +111,7 @@ public sealed class CustomMapTests
 
         store.Save(map);
 
-        Assert.That(store.List().Select(info => (info.ScenarioId.Value, info.Name, info.MapSize)), Is.EqualTo(new[] { ("S600SC0000", "Test map", 48) }));
+        Assert.That(store.List(), Is.EqualTo(new[] { new CustomMapInfo("S600SC0000", "Test map", 48, PlayerCount: 2) }));
 
         Scenario scenario = ScenarioLoader.Load(globalDb, store.LoadDatabase(map.Id), campaignDb, new ScenarioId(map.Id), definitions, new GlobalVariables());
         WorldState state = scenario.State;

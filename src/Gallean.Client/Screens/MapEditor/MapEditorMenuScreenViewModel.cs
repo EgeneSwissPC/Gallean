@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Gallean.Engine;
-using Gallean.Entities;
 
 namespace Gallean.Client;
 
@@ -99,10 +98,9 @@ internal sealed partial class MapEditorMenuScreenViewModel : AbstractScreenViewM
     {
         Maps.Clear();
 
-        foreach (Db.ScenarioInfo info in store.List())
+        foreach (CustomMapInfo info in store.List())
         {
-            int players = new[] { info.Player1, info.Player2, info.Player3, info.Player4, info.Player5, info.Player6, info.Player7 }.Count(race => race is >= 0 and < 99) - 1;
-            Maps.Add(new MapEditorMapItem(info.ScenarioId.Value, info.Name, Tr("{0} × {0}, players: {1}", info.MapSize, players)));
+            Maps.Add(new MapEditorMapItem(info.Id, info.Name, Tr("{0} × {0}, players: {1}", info.MapSize, info.PlayerCount)));
         }
 
         SelectedMap = Maps.FirstOrDefault();

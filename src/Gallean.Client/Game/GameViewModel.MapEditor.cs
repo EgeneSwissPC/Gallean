@@ -1,6 +1,5 @@
 using CommunityToolkit.Mvvm.Input;
 using Gallean.Engine;
-using Gallean.Entities;
 
 namespace Gallean.Client;
 
@@ -54,8 +53,7 @@ internal sealed partial class GameViewModel
     // player human so game screens and info panels can be built from it.
     private GameModel CreateEditorGame(CustomMapStore store, CustomMap map, IGameDefinitionProvider definitions)
     {
-        (Scenario preview, ScenarioDatabase database) = store.BuildPreviewWithDatabase(map, definitions);
-        IGameTextProvider texts = gameLoader.CreateTexts(database, map.Id, Settings.EffectiveInterfaceLanguage);
+        (Scenario preview, IGameTextProvider texts) = gameLoader.BuildEditorPreview(store, map, definitions, Settings.EffectiveInterfaceLanguage);
         GlobalVariables globals = new();
         UnitStatsProvider unitStats = new(definitions, globals, preview.Provider.Definition);
         EngineContext context = new(random, definitions, unitStats, preview.Provider, globals);

@@ -31,7 +31,8 @@ public sealed class AiBattleBench
 
     // difficulty: the game difficulty both sides fight at. It sets the computer players' accuracy and experience
     // bonuses, so it is fixed here instead of taken from the host map (S099 is Very hard, generated maps Average).
-    public AiBattleBench(GlobalDatabase globalDb, CampaignDatabase campaignDb, ScenarioDatabase scenarioDb, string hostMapId, WorldDifficulty difficulty = WorldDifficulty.Average)
+    // Made by ScenarioLibrary.CreateBattleBench (the game tables are internal to the engine).
+    internal AiBattleBench(GlobalDatabase globalDb, CampaignDatabase campaignDb, ScenarioDatabase scenarioDb, string hostMapId, WorldDifficulty difficulty = WorldDifficulty.Average)
     {
         definitions = new GameDefinitionProvider(globalDb);
         globals = new GlobalVariables();
@@ -85,7 +86,7 @@ public sealed class AiBattleBench
     // A bench on a small generated map with every playable race (each with its capital), the neutrals, a city and
     // an army to copy, so any race or the neutrals can own an army and every capital works. No built-in map has
     // all five races. Made with the map editor's code (CustomMap + CustomMapStore), like a player's own map.
-    public static AiBattleBench CreateWithGeneratedHost(GlobalDatabase globalDb, CampaignDatabase campaignDb, WorldDifficulty difficulty = WorldDifficulty.Average)
+    internal static AiBattleBench CreateWithGeneratedHost(GlobalDatabase globalDb, CampaignDatabase campaignDb, WorldDifficulty difficulty = WorldDifficulty.Average)
     {
         CustomMap map = CreateHostMap(new GameDefinitionProvider(globalDb));
         string directory = Path.Combine(Path.GetTempPath(), "gallean-battle-host-" + Guid.NewGuid().ToString("N"));
