@@ -134,7 +134,7 @@ internal sealed partial class SpellGroupsTabViewModel : ManagementTabViewModel
         {
             return GameModel.Definitions.GetSpell(spellId);
         }
-        catch (KeyNotFoundException)
+        catch (Exception ex) when (ex is KeyNotFoundException or GameDefinitionNotFoundException)
         {
             return null;
         }

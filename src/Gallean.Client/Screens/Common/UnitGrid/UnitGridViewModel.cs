@@ -91,6 +91,7 @@ internal sealed class UnitGridViewModel(GameModel gameModel, UnitGridSelectionVi
                 maxHitpoints: 0,
                 isAlive: true,
                 isPendingUpgrade: false,
+                highLevelRank: 0,
                 isVisible: !isLargeSlot,
                 isSelected: false,
                 isHighlighted: !isLargeSlot && (highlight?.Contains(position) ?? false),
@@ -104,6 +105,8 @@ internal sealed class UnitGridViewModel(GameModel gameModel, UnitGridSelectionVi
         AssetSpriteKey.UnitFace faceKey = new(unit.DefinitionId);
         GameSnapshot snapshot = gameModel.Snapshot;
         WorldPlayer owner = snapshot.WorldState.Players[snapshot.ViewPlayerId];
+        UnitDefinition definition = gameModel.Definitions.GetUnit(unit.DefinitionId);
+        int highLevelRank = UnitHighLevelRankResolver.Resolve(definition, unit.Level);
 
         UnitDetailsViewModel details = UnitDetailsViewModel.CreateFromWorld(
             unit,
@@ -124,6 +127,7 @@ internal sealed class UnitGridViewModel(GameModel gameModel, UnitGridSelectionVi
             stats.MaxHitpoints,
             unit.IsAlive,
             experience.IsPendingUpgrade,
+            highLevelRank,
             isVisible: true,
             isSelected: selection.IsSelected(this, position),
             isHighlighted: highlight?.Contains(position) ?? false,

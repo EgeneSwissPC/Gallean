@@ -115,6 +115,15 @@
       <Setter Property="Margin" Value="1,2,2,0" />
       <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
+    <Style Selector="StackPanel.attack-line > TextBlock.attack-source.drain">
+      <Setter Property="Margin" Value="4,0,0,0" />
+    </Style>
+    <Style Selector="StackPanel.attack-line > TextBlock.attack-source.drain.increase">
+      <Setter Property="Foreground" Value="{StaticResource StatRowIncreaseBrush}" />
+    </Style>
+    <Style Selector="StackPanel.attack-line > TextBlock.attack-source.drain.decrease">
+      <Setter Property="Foreground" Value="{StaticResource StatRowDecreaseBrush}" />
+    </Style>
     <Style Selector="StackPanel.attack-line > TextBlock.attack-source.close">
       <Setter Property="Margin" Value="3,0,0,0" />
     </Style>
@@ -153,7 +162,7 @@
     <Style Selector="local|BarVisual.details-bar">
       <Setter Property="Height" Value="20" />
     </Style>
-    <Style Selector="local|BarVisual.details-bar.maximum">
+    <Style Selector="local|BarVisual.details-bar.max">
       <Setter Property="Text" Value="{local:Text 'Max'}" />
     </Style>
 
@@ -165,6 +174,15 @@
       <Setter Property="Stroke" Value="{StaticResource DividerBrush}" />
       <Setter Property="StrokeThickness" Value="1" />
       <Setter Property="StrokeDashArray" Value="4,3" />
+    </Style>
+
+    <Style Selector="Grid.battle-item > Panel.inventory-slot">
+      <Setter Property="Margin" Value="0" />
+    </Style>
+    <Style Selector="Grid.battle-item > StackPanel">
+      <Setter Property="Margin" Value="16,0,0,0" />
+      <Setter Property="Spacing" Value="2" />
+      <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
   </UserControl.Styles>
 
@@ -185,7 +203,7 @@
             <StackPanel>
               <local:OutlinedTextBlock Classes="label bar-label" Text="{local:Text 'Experience'}" />
               <local:BarVisual Classes="details-bar experience"
-                               Classes.maximum="{Binding IsMaximumLevel}"
+                               Classes.max="{Binding IsMaxLevel}"
                                Classes.pending="{Binding IsPendingUpgrade}"
                                Current="{Binding Experience}"
                                Maximum="{Binding NextLevelExperience}" />
@@ -263,6 +281,12 @@
                 <TextBlock Text="{Binding Attack.Source.Text}"
                            Classes="caption attack-source"
                            Foreground="{Binding Attack.Source.Color, Converter={x:Static local:ColorToBrushConverter.Instance}}" />
+                <TextBlock Text="," Classes="caption attack-source" IsVisible="{Binding Attack.Drain, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <TextBlock Text="{Binding Attack.Drain.Text.Text}"
+                           Classes="caption attack-source drain"
+                           Classes.increase="{Binding Attack.Drain.Change, Converter={x:Static local:GreaterThanConverter.Instance}, ConverterParameter=0}"
+                           Classes.decrease="{Binding Attack.Drain.Change, Converter={x:Static local:LessThanConverter.Instance}, ConverterParameter=0}"
+                           IsVisible="{Binding Attack.Drain, Converter={x:Static ObjectConverters.IsNotNull}}" />
                 <TextBlock Text=")" Classes="caption attack-source close" />
               </StackPanel>
               <StackPanel Classes="attack-line secondary" IsVisible="{Binding SecondaryAttack, Converter={x:Static ObjectConverters.IsNotNull}}">
@@ -274,6 +298,12 @@
                 <TextBlock Text="{Binding SecondaryAttack.Source.Text}"
                            Classes="caption attack-source"
                            Foreground="{Binding SecondaryAttack.Source.Color, Converter={x:Static local:ColorToBrushConverter.Instance}}" />
+                <TextBlock Text="," Classes="caption attack-source" IsVisible="{Binding SecondaryAttack.Drain, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                <TextBlock Text="{Binding SecondaryAttack.Drain.Text.Text}"
+                           Classes="caption attack-source drain"
+                           Classes.increase="{Binding SecondaryAttack.Drain.Change, Converter={x:Static local:GreaterThanConverter.Instance}, ConverterParameter=0}"
+                           Classes.decrease="{Binding SecondaryAttack.Drain.Change, Converter={x:Static local:LessThanConverter.Instance}, ConverterParameter=0}"
+                           IsVisible="{Binding SecondaryAttack.Drain, Converter={x:Static ObjectConverters.IsNotNull}}" />
                 <TextBlock Text=")" Classes="caption attack-source close" />
               </StackPanel>
             </StackPanel>
@@ -391,6 +421,35 @@
               <UniformGrid Columns="5" />
             </ItemsPanelTemplate>
           </ItemsControl.ItemsPanel>
+        </ItemsControl>
+      </StackPanel>
+    </local:ModalFrameDecorator>
+
+    <local:ModalFrameDecorator Width="400"
+                               VerticalAlignment="Top"
+                               IsVisible="{Binding BattleItems.Count, Converter={x:Static local:GreaterThanConverter.Instance}, ConverterParameter=0}">
+      <StackPanel Margin="22,20,22,22" Spacing="14">
+        <local:OutlinedTextBlock Text="{local:Text 'Battle items'}" Classes="label details-category" />
+        <ItemsControl ItemsSource="{Binding BattleItems}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Spacing="10" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="local:UnitBattleItemViewModel">
+              <Grid Classes="battle-item" ColumnDefinitions="Auto,*">
+                <Panel Grid.Column="0" Classes="inventory-slot">
+                  <local:PlateChrome Classes="socket" />
+                  <local:SpriteVisual SpriteKey="{Binding IconKey}" Stretch="Uniform" />
+                </Panel>
+                <StackPanel Grid.Column="1">
+                  <TextBlock Classes="body" Text="{Binding Name}" Foreground="{StaticResource PrimaryTextBrush}" TextWrapping="Wrap" />
+                  <TextBlock Classes="caption" Text="{Binding CategoryText}" Foreground="{StaticResource SecondaryTextBrush}" />
+                </StackPanel>
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
         </ItemsControl>
       </StackPanel>
     </local:ModalFrameDecorator>

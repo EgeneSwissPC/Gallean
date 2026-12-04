@@ -7,7 +7,7 @@ namespace Gallean.Engine.Tests;
 public sealed class PathMapCalculatorTests
 {
     private static readonly WorldMovementCalculator.MovementProfile DefaultProfile =
-        new(MoveAbility: UnitMoveAbility.None, IsWaterOnly: false, IsLeaderDead: false, IsThief: false, IsIllusion: false);
+        new(MoveAbility: UnitMoveAbility.None, IsWaterOnly: false, IsLeaderDead: false, IsThief: false, IsIllusion: false, IsRodPlanter: false);
 
     private static WorldState CreateEmptyState(WorldMap map)
     {
@@ -106,7 +106,7 @@ public sealed class PathMapCalculatorTests
         WorldMap map = TestHelpers.SimpleMap(5, 1);
 
         WorldPlan plan = WorldPlan.For(CreateEmptyState(map));
-        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(0, 0), new WorldPosition(4, 0), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited));
+        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(0, 0), new WorldPosition(4, 0), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited, interceptingCells: null));
 
         Assert.That(SerializePathMap(map, path), Is.EqualTo([
             "S***E"
@@ -120,7 +120,7 @@ public sealed class PathMapCalculatorTests
         WorldMap map = TestHelpers.SimpleMap(1, 5);
 
         WorldPlan plan = WorldPlan.For(CreateEmptyState(map));
-        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(0, 0), new WorldPosition(0, 4), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited));
+        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(0, 0), new WorldPosition(0, 4), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited, interceptingCells: null));
 
         Assert.That(SerializePathMap(map, path), Is.EqualTo([
             "S",
@@ -138,7 +138,7 @@ public sealed class PathMapCalculatorTests
         WorldMap map = TestHelpers.SimpleMap(3, 3);
 
         WorldPlan plan = WorldPlan.For(CreateEmptyState(map));
-        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(0, 0), new WorldPosition(2, 2), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited));
+        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(0, 0), new WorldPosition(2, 2), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited, interceptingCells: null));
 
         Assert.That(SerializePathMap(map, path), Is.EqualTo([
             "S..",
@@ -158,7 +158,7 @@ public sealed class PathMapCalculatorTests
         ]);
 
         WorldPlan plan = WorldPlan.For(CreateEmptyState(map));
-        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(0, 0), new WorldPosition(2, 0), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited));
+        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(0, 0), new WorldPosition(2, 0), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited, interceptingCells: null));
 
         Assert.That(SerializePathMap(map, path), Is.EqualTo([
             "S^E",
@@ -178,7 +178,7 @@ public sealed class PathMapCalculatorTests
         ]);
 
         WorldPlan plan = WorldPlan.For(CreateEmptyState(map));
-        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(0, 0), new WorldPosition(2, 0), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited));
+        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(0, 0), new WorldPosition(2, 0), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited, interceptingCells: null));
 
         Assert.That(SerializePathMap(map, path), Is.EqualTo([
             "S~E",
@@ -196,7 +196,7 @@ public sealed class PathMapCalculatorTests
         ]);
 
         WorldPlan plan = WorldPlan.For(CreateEmptyState(map));
-        WorldPath? path = plan.GetPath(new WorldPosition(0, 0), new WorldPosition(3, 0), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited);
+        WorldPath? path = plan.GetPath(new WorldPosition(0, 0), new WorldPosition(3, 0), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited, interceptingCells: null);
 
         Assert.That(path, Is.Null);
     }
@@ -207,7 +207,7 @@ public sealed class PathMapCalculatorTests
         WorldMap map = TestHelpers.SimpleMap(3, 1);
 
         WorldPlan plan = WorldPlan.For(CreateEmptyState(map));
-        WorldPath? path = plan.GetPath(new WorldPosition(1, 0), new WorldPosition(1, 0), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited);
+        WorldPath? path = plan.GetPath(new WorldPosition(1, 0), new WorldPosition(1, 0), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited, interceptingCells: null);
 
         Assert.That(path, Is.EqualTo(new WorldPath([])));
     }
@@ -220,7 +220,7 @@ public sealed class PathMapCalculatorTests
         ]);
 
         WorldPlan plan = WorldPlan.For(CreateEmptyState(map));
-        WorldPath? path = plan.GetPath(new WorldPosition(0, 0), new WorldPosition(1, 0), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited);
+        WorldPath? path = plan.GetPath(new WorldPosition(0, 0), new WorldPosition(1, 0), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited, interceptingCells: null);
 
         Assert.That(path, Is.Null);
     }
@@ -233,7 +233,7 @@ public sealed class PathMapCalculatorTests
         ]);
 
         WorldPlan plan = WorldPlan.For(CreateEmptyState(map));
-        WorldPath? path = plan.GetPath(new WorldPosition(0, 0), new WorldPosition(1, 0), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited);
+        WorldPath? path = plan.GetPath(new WorldPosition(0, 0), new WorldPosition(1, 0), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited, interceptingCells: null);
 
         Assert.That(path, Is.Null);
     }
@@ -247,7 +247,7 @@ public sealed class PathMapCalculatorTests
         ]);
 
         WorldPlan plan = WorldPlan.For(CreateEmptyState(map));
-        WorldPath? path = plan.GetPath(new WorldPosition(0, 0), new WorldPosition(1, 0), fogOfWar, DefaultProfile, WorldMovementLimit.Unlimited);
+        WorldPath? path = plan.GetPath(new WorldPosition(0, 0), new WorldPosition(1, 0), fogOfWar, DefaultProfile, WorldMovementLimit.Unlimited, interceptingCells: null);
 
         Assert.That(path, Is.Null);
     }
@@ -262,7 +262,7 @@ public sealed class PathMapCalculatorTests
         ]);
 
         WorldPlan plan = WorldPlan.For(CreateEmptyState(map));
-        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(0, 1), new WorldPosition(2, 1), fogOfWar, DefaultProfile, WorldMovementLimit.Unlimited));
+        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(0, 1), new WorldPosition(2, 1), fogOfWar, DefaultProfile, WorldMovementLimit.Unlimited, interceptingCells: null));
 
         Assert.That(SerializePathMap(map, path), Is.EqualTo([
             ".*.",
@@ -277,7 +277,7 @@ public sealed class PathMapCalculatorTests
         WorldMap map = TestHelpers.SimpleMap(3, 1);
 
         WorldPlan plan = WorldPlan.For(CreateEmptyState(map));
-        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(0, 0), new WorldPosition(2, 0), fogOfWar: null, DefaultProfile, WorldMovementLimit.Unlimited));
+        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(0, 0), new WorldPosition(2, 0), fogOfWar: null, DefaultProfile, WorldMovementLimit.Unlimited, interceptingCells: null));
 
         Assert.That(SerializePathMap(map, path), Is.EqualTo([
             "S*E"
@@ -293,7 +293,7 @@ public sealed class PathMapCalculatorTests
         ]);
 
         WorldPlan plan = WorldPlan.For(CreateEmptyState(map));
-        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(0, 0), new WorldPosition(2, 0), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited));
+        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(0, 0), new WorldPosition(2, 0), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited, interceptingCells: null));
 
         Assert.That(SerializePathMap(map, path), Is.EqualTo([
             "S*E"
@@ -311,7 +311,7 @@ public sealed class PathMapCalculatorTests
         ]);
 
         WorldPlan plan = WorldPlan.For(CreateEmptyState(map));
-        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(0, 1), new WorldPosition(4, 1), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited));
+        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(0, 1), new WorldPosition(4, 1), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited, interceptingCells: null));
 
         Assert.That(SerializePathMap(map, path), Is.EqualTo([
             ".***.",
@@ -331,7 +331,7 @@ public sealed class PathMapCalculatorTests
         ]);
 
         WorldPlan plan = WorldPlan.For(CreateEmptyState(map));
-        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(0, 0), new WorldPosition(2, 2), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited));
+        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(0, 0), new WorldPosition(2, 2), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited, interceptingCells: null));
 
         Assert.That(SerializePathMap(map, path), Is.EqualTo([
             "S^.",
@@ -356,7 +356,7 @@ public sealed class PathMapCalculatorTests
         };
 
         WorldPlan plan = WorldPlan.For(state);
-        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(0, 0), new WorldPosition(2, 0), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited));
+        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(0, 0), new WorldPosition(2, 0), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited, interceptingCells: null));
 
         Assert.That(SerializePathMap(map, path), Is.EqualTo([
             "S.E",
@@ -379,7 +379,7 @@ public sealed class PathMapCalculatorTests
         };
 
         WorldPlan plan = WorldPlan.For(state);
-        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(0, 0), new WorldPosition(2, 0), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited));
+        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(0, 0), new WorldPosition(2, 0), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited, interceptingCells: null));
 
         Assert.That(SerializePathMap(map, path), Is.EqualTo([
             "S.E",
@@ -402,7 +402,7 @@ public sealed class PathMapCalculatorTests
         };
 
         WorldPlan plan = WorldPlan.For(state);
-        WorldPath? path = plan.GetPath(new WorldPosition(0, 0), new WorldPosition(1, 0), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited);
+        WorldPath? path = plan.GetPath(new WorldPosition(0, 0), new WorldPosition(1, 0), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited, interceptingCells: null);
 
         Assert.That(path, Is.Null);
     }
@@ -420,7 +420,7 @@ public sealed class PathMapCalculatorTests
         };
 
         WorldPlan plan = WorldPlan.For(state);
-        WorldPath? path = plan.GetPath(new WorldPosition(0, 0), new WorldPosition(2, 0), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited);
+        WorldPath? path = plan.GetPath(new WorldPosition(0, 0), new WorldPosition(2, 0), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited, interceptingCells: null);
 
         Assert.That(path, Is.Null);
     }
@@ -431,7 +431,7 @@ public sealed class PathMapCalculatorTests
         WorldMap map = TestHelpers.SimpleMap(4, 2);
 
         WorldPlan plan = WorldPlan.For(CreateEmptyState(map));
-        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(0, 1), new WorldPosition(3, 1), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited));
+        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(0, 1), new WorldPosition(3, 1), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited, interceptingCells: null));
 
         Assert.That(SerializePathMap(map, path), Is.EqualTo([
             "....",
@@ -446,7 +446,7 @@ public sealed class PathMapCalculatorTests
         WorldMap map = TestHelpers.SimpleMap(2, 4);
 
         WorldPlan plan = WorldPlan.For(CreateEmptyState(map));
-        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(0, 0), new WorldPosition(0, 3), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited));
+        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(0, 0), new WorldPosition(0, 3), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited, interceptingCells: null));
 
         Assert.That(SerializePathMap(map, path), Is.EqualTo([
             "S.",
@@ -467,7 +467,7 @@ public sealed class PathMapCalculatorTests
         ]);
 
         WorldPlan plan = WorldPlan.For(CreateEmptyState(map));
-        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(1, 1), new WorldPosition(0, 0), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited));
+        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(1, 1), new WorldPosition(0, 0), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited, interceptingCells: null));
 
         Assert.That(SerializePathMap(map, path), Is.EqualTo([
             "E^.",
@@ -486,7 +486,7 @@ public sealed class PathMapCalculatorTests
         ]);
 
         WorldPlan plan = WorldPlan.For(CreateEmptyState(map));
-        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(0, 0), new WorldPosition(1, 1), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited));
+        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(0, 0), new WorldPosition(1, 1), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited, interceptingCells: null));
 
         Assert.That(SerializePathMap(map, path), Is.EqualTo([
             "S.",
@@ -502,9 +502,9 @@ public sealed class PathMapCalculatorTests
             ".~."
         ]);
 
-        WorldMovementCalculator.MovementProfile profile = new(MoveAbility: UnitMoveAbility.Water, IsWaterOnly: false, IsLeaderDead: false, IsThief: false, IsIllusion: false);
+        WorldMovementCalculator.MovementProfile profile = new(MoveAbility: UnitMoveAbility.Water, IsWaterOnly: false, IsLeaderDead: false, IsThief: false, IsIllusion: false, IsRodPlanter: false);
         WorldPlan plan = WorldPlan.For(CreateEmptyState(map));
-        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(0, 0), new WorldPosition(2, 0), CreateFullFog(map), profile, WorldMovementLimit.Unlimited));
+        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(0, 0), new WorldPosition(2, 0), CreateFullFog(map), profile, WorldMovementLimit.Unlimited, interceptingCells: null));
 
         Assert.That(SerializePathMap(map, path), Is.EqualTo([
             "S*E"
@@ -519,9 +519,9 @@ public sealed class PathMapCalculatorTests
             ".+."
         ]);
 
-        WorldMovementCalculator.MovementProfile profile = new(MoveAbility: UnitMoveAbility.Forest, IsWaterOnly: false, IsLeaderDead: false, IsThief: false, IsIllusion: false);
+        WorldMovementCalculator.MovementProfile profile = new(MoveAbility: UnitMoveAbility.Forest, IsWaterOnly: false, IsLeaderDead: false, IsThief: false, IsIllusion: false, IsRodPlanter: false);
         WorldPlan plan = WorldPlan.For(CreateEmptyState(map));
-        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(0, 0), new WorldPosition(2, 0), CreateFullFog(map), profile, WorldMovementLimit.Unlimited));
+        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(0, 0), new WorldPosition(2, 0), CreateFullFog(map), profile, WorldMovementLimit.Unlimited, interceptingCells: null));
 
         Assert.That(SerializePathMap(map, path), Is.EqualTo([
             "S*E"
@@ -538,9 +538,9 @@ public sealed class PathMapCalculatorTests
             "~~~."
         ]);
 
-        WorldMovementCalculator.MovementProfile profile = new(MoveAbility: UnitMoveAbility.None, IsWaterOnly: true, IsLeaderDead: false, IsThief: false, IsIllusion: false);
+        WorldMovementCalculator.MovementProfile profile = new(MoveAbility: UnitMoveAbility.None, IsWaterOnly: true, IsLeaderDead: false, IsThief: false, IsIllusion: false, IsRodPlanter: false);
         WorldPlan plan = WorldPlan.For(CreateEmptyState(map));
-        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(0, 0), new WorldPosition(3, 0), CreateFullFog(map), profile, WorldMovementLimit.Unlimited));
+        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(0, 0), new WorldPosition(3, 0), CreateFullFog(map), profile, WorldMovementLimit.Unlimited, interceptingCells: null));
 
         Assert.That(SerializePathMap(map, path), Is.EqualTo([
             "S**E",
@@ -557,9 +557,9 @@ public sealed class PathMapCalculatorTests
             "~~."
         ]);
 
-        WorldMovementCalculator.MovementProfile profile = new(MoveAbility: UnitMoveAbility.None, IsWaterOnly: true, IsLeaderDead: false, IsThief: false, IsIllusion: false);
+        WorldMovementCalculator.MovementProfile profile = new(MoveAbility: UnitMoveAbility.None, IsWaterOnly: true, IsLeaderDead: false, IsThief: false, IsIllusion: false, IsRodPlanter: false);
         WorldPlan plan = WorldPlan.For(CreateEmptyState(map));
-        WorldPath? path = plan.GetPath(new WorldPosition(0, 0), new WorldPosition(1, 0), CreateFullFog(map), profile, WorldMovementLimit.Unlimited);
+        WorldPath? path = plan.GetPath(new WorldPosition(0, 0), new WorldPosition(1, 0), CreateFullFog(map), profile, WorldMovementLimit.Unlimited, interceptingCells: null);
 
         Assert.That(path, Is.Null);
     }
@@ -571,9 +571,9 @@ public sealed class PathMapCalculatorTests
             "~~."
         ]);
 
-        WorldMovementCalculator.MovementProfile profile = new(MoveAbility: UnitMoveAbility.None, IsWaterOnly: true, IsLeaderDead: false, IsThief: false, IsIllusion: false);
+        WorldMovementCalculator.MovementProfile profile = new(MoveAbility: UnitMoveAbility.None, IsWaterOnly: true, IsLeaderDead: false, IsThief: false, IsIllusion: false, IsRodPlanter: false);
         WorldPlan plan = WorldPlan.For(CreateEmptyState(map));
-        WorldPath? path = plan.GetPath(new WorldPosition(0, 0), new WorldPosition(2, 0), CreateFullFog(map), profile, WorldMovementLimit.Unlimited);
+        WorldPath? path = plan.GetPath(new WorldPosition(0, 0), new WorldPosition(2, 0), CreateFullFog(map), profile, WorldMovementLimit.Unlimited, interceptingCells: null);
 
         Assert.That(path, Is.Null);
     }
@@ -605,7 +605,7 @@ public sealed class PathMapCalculatorTests
         };
 
         WorldPlan plan = WorldPlan.For(state);
-        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(0, 2), new WorldPosition(2, 2), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited));
+        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(0, 2), new WorldPosition(2, 2), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited, interceptingCells: null));
 
         Assert.That(SerializePathMap(map, path), Is.EqualTo([
             "....",
@@ -635,11 +635,11 @@ public sealed class PathMapCalculatorTests
 
         foreach (WorldMovementCalculator.MovementProfile profile in (WorldMovementCalculator.MovementProfile[])[DefaultProfile, deadLeader])
         {
-            WorldPathMap full = Assert.NotNull(WorldPlan.For(CreateEmptyState(map)).GetPathMap(start, CreateFullFog(map), profile));
+            WorldPathMap full = Assert.NotNull(WorldPlan.For(CreateEmptyState(map)).GetPathMap(start, CreateFullFog(map), profile, interceptingCells: null));
 
             foreach (int maxCost in (int[])[0, 5, 9, 14, 20])
             {
-                WorldPathMap bounded = Assert.NotNull(WorldPlan.For(CreateEmptyState(map)).GetPathMap(start, CreateFullFog(map), profile, maxCost));
+                WorldPathMap bounded = Assert.NotNull(WorldPlan.For(CreateEmptyState(map)).GetPathMap(start, CreateFullFog(map), profile, interceptingCells: null, maxCost));
 
                 for (int y = 0; y < map.Height; y++)
                 {
@@ -685,7 +685,7 @@ public sealed class PathMapCalculatorTests
         ]);
         WorldPosition start = new(0, 0);
         WorldPosition island = new(11, 7);
-        WorldPathMap full = Assert.NotNull(WorldPlan.For(CreateEmptyState(map)).GetPathMap(start, CreateFullFog(map), DefaultProfile));
+        WorldPathMap full = Assert.NotNull(WorldPlan.For(CreateEmptyState(map)).GetPathMap(start, CreateFullFog(map), DefaultProfile, interceptingCells: null));
         WorldPosition[][] targetSets =
         [
             [new(1, 0)],
@@ -696,7 +696,7 @@ public sealed class PathMapCalculatorTests
 
         foreach (WorldPosition[] targets in targetSets)
         {
-            WorldPathMap partial = Assert.NotNull(WorldPlan.For(CreateEmptyState(map)).GetPathMapToTargets(start, CreateFullFog(map), DefaultProfile, targets));
+            WorldPathMap partial = Assert.NotNull(WorldPlan.For(CreateEmptyState(map)).GetPathMapToTargets(start, CreateFullFog(map), DefaultProfile, interceptingCells: null, targets));
 
             foreach (WorldPosition target in targets)
             {
@@ -731,16 +731,16 @@ public sealed class PathMapCalculatorTests
         WorldPosition start = new(0, 0);
         ImmutableBitmap fog = CreateFullFog(map);
 
-        WorldPathMap full = Assert.NotNull(plan.GetPathMap(start, fog, DefaultProfile));
-        Assert.That(plan.GetPathMapToTargets(start, fog, DefaultProfile, [new WorldPosition(1, 1)]), Is.SameAs(full));
+        WorldPathMap full = Assert.NotNull(plan.GetPathMap(start, fog, DefaultProfile, interceptingCells: null));
+        Assert.That(plan.GetPathMapToTargets(start, fog, DefaultProfile, interceptingCells: null, [new WorldPosition(1, 1)]), Is.SameAs(full));
 
         WorldPlan other = WorldPlan.For(CreateEmptyState(map));
-        WorldPathMap near = Assert.NotNull(other.GetPathMapToTargets(start, fog, DefaultProfile, [new WorldPosition(1, 1)]));
+        WorldPathMap near = Assert.NotNull(other.GetPathMapToTargets(start, fog, DefaultProfile, interceptingCells: null, [new WorldPosition(1, 1)]));
         Assert.That(near.IsSettled(new WorldPosition(19, 19)), Is.False);
-        WorldPathMap far = Assert.NotNull(other.GetPathMapToTargets(start, fog, DefaultProfile, [new WorldPosition(19, 19)]));
+        WorldPathMap far = Assert.NotNull(other.GetPathMapToTargets(start, fog, DefaultProfile, interceptingCells: null, [new WorldPosition(19, 19)]));
         Assert.That(far.IsSettled(new WorldPosition(19, 19)), Is.True);
-        Assert.That(other.GetPathMapToTargets(start, fog, DefaultProfile, [new WorldPosition(1, 1)]), Is.SameAs(far));
-        Assert.That(other.GetPathMap(start, fog, DefaultProfile)!.IsSettled(new WorldPosition(19, 19)), Is.True);
+        Assert.That(other.GetPathMapToTargets(start, fog, DefaultProfile, interceptingCells: null, [new WorldPosition(1, 1)]), Is.SameAs(far));
+        Assert.That(other.GetPathMap(start, fog, DefaultProfile, interceptingCells: null)!.IsSettled(new WorldPosition(19, 19)), Is.True);
     }
 
     [Test]
@@ -760,7 +760,7 @@ public sealed class PathMapCalculatorTests
         ]);
         WorldPosition start = new(0, 0);
         WorldPosition island = new(11, 7);
-        WorldPathMap full = Assert.NotNull(WorldPlan.For(CreateEmptyState(map)).GetPathMap(start, CreateFullFog(map), DefaultProfile));
+        WorldPathMap full = Assert.NotNull(WorldPlan.For(CreateEmptyState(map)).GetPathMap(start, CreateFullFog(map), DefaultProfile, interceptingCells: null));
         WorldPosition[][] targetSets =
         [
             [new(6, 6), new(1, 0)],
@@ -771,7 +771,7 @@ public sealed class PathMapCalculatorTests
 
         foreach (WorldPosition[] targets in targetSets)
         {
-            WorldPathMap nearest = Assert.NotNull(WorldPlan.For(CreateEmptyState(map)).GetPathMapToNearestTarget(start, CreateFullFog(map), DefaultProfile, targets));
+            WorldPathMap nearest = Assert.NotNull(WorldPlan.For(CreateEmptyState(map)).GetPathMapToNearestTarget(start, CreateFullFog(map), DefaultProfile, interceptingCells: null, targets));
             int cheapest = targets.Min(full.GetCost);
 
             foreach (WorldPosition target in targets)
@@ -801,11 +801,11 @@ public sealed class PathMapCalculatorTests
         WorldMap map = TestHelpers.SimpleMap(20, 20);
         ImmutableBitmap fog = CreateFullFog(map);
         WorldPosition start = new(0, 0);
-        WorldPathMap full = Assert.NotNull(WorldPlan.For(CreateEmptyState(map)).GetPathMap(start, fog, DefaultProfile));
+        WorldPathMap full = Assert.NotNull(WorldPlan.For(CreateEmptyState(map)).GetPathMap(start, fog, DefaultProfile, interceptingCells: null));
         Assert.That(full.GetCost(new WorldPosition(6, 0)), Is.GreaterThan(full.GetCost(new WorldPosition(5, 0))));
         Assert.That(full.GetCost(new WorldPosition(0, 5)), Is.EqualTo(full.GetCost(new WorldPosition(5, 0))));
 
-        WorldPathMap nearest = Assert.NotNull(WorldPlan.For(CreateEmptyState(map)).GetPathMapToNearestTarget(start, fog, DefaultProfile, [new WorldPosition(6, 0), new WorldPosition(5, 0)]));
+        WorldPathMap nearest = Assert.NotNull(WorldPlan.For(CreateEmptyState(map)).GetPathMapToNearestTarget(start, fog, DefaultProfile, interceptingCells: null, [new WorldPosition(6, 0), new WorldPosition(5, 0)]));
         Assert.That(nearest.IsSettled(new WorldPosition(5, 0)), Is.True);
         Assert.That(nearest.IsSettled(new WorldPosition(0, 5)), Is.True);
         Assert.That(nearest.IsSettled(new WorldPosition(6, 0)), Is.False);
@@ -813,22 +813,22 @@ public sealed class PathMapCalculatorTests
         ImmutableBitmap.Builder partialFogBuilder = CreateFullFog(map).ToBuilder();
         partialFogBuilder.Clear(19, 19);
         ImmutableBitmap partialFog = partialFogBuilder.ToImmutable();
-        WorldPathMap unreachable = Assert.NotNull(WorldPlan.For(CreateEmptyState(map)).GetPathMapToNearestTarget(start, partialFog, DefaultProfile, [new WorldPosition(19, 19)]));
+        WorldPathMap unreachable = Assert.NotNull(WorldPlan.For(CreateEmptyState(map)).GetPathMapToNearestTarget(start, partialFog, DefaultProfile, interceptingCells: null, [new WorldPosition(19, 19)]));
         Assert.That(unreachable.IsSettled(new WorldPosition(18, 18)), Is.True);
 
-        WorldPathMap none = Assert.NotNull(WorldPlan.For(CreateEmptyState(map)).GetPathMapToNearestTarget(start, fog, DefaultProfile, []));
+        WorldPathMap none = Assert.NotNull(WorldPlan.For(CreateEmptyState(map)).GetPathMapToNearestTarget(start, fog, DefaultProfile, interceptingCells: null, []));
         Assert.That(none.IsSettled(start), Is.True);
         Assert.That(none.IsSettled(new WorldPosition(1, 0)), Is.False);
 
         // A wider cached map answers the search and a narrower one never replaces it.
         WorldPlan plan = WorldPlan.For(CreateEmptyState(map));
-        WorldPathMap wide = Assert.NotNull(plan.GetPathMap(start, fog, DefaultProfile));
-        Assert.That(plan.GetPathMapToNearestTarget(start, fog, DefaultProfile, [new WorldPosition(1, 0)]), Is.SameAs(wide));
+        WorldPathMap wide = Assert.NotNull(plan.GetPathMap(start, fog, DefaultProfile, interceptingCells: null));
+        Assert.That(plan.GetPathMapToNearestTarget(start, fog, DefaultProfile, interceptingCells: null, [new WorldPosition(1, 0)]), Is.SameAs(wide));
 
         // A cached narrower map that holds none of the targets doesn't answer the search.
         WorldPlan narrow = WorldPlan.For(CreateEmptyState(map));
-        Assert.That(narrow.GetPathMapToTargets(start, fog, DefaultProfile, [new WorldPosition(1, 1)])!.IsSettled(new WorldPosition(19, 19)), Is.False);
-        Assert.That(narrow.GetPathMapToNearestTarget(start, fog, DefaultProfile, [new WorldPosition(19, 19)])!.IsSettled(new WorldPosition(19, 19)), Is.True);
+        Assert.That(narrow.GetPathMapToTargets(start, fog, DefaultProfile, interceptingCells: null, [new WorldPosition(1, 1)])!.IsSettled(new WorldPosition(19, 19)), Is.False);
+        Assert.That(narrow.GetPathMapToNearestTarget(start, fog, DefaultProfile, interceptingCells: null, [new WorldPosition(19, 19)])!.IsSettled(new WorldPosition(19, 19)), Is.True);
     }
 
     [Test]
@@ -848,11 +848,13 @@ public sealed class PathMapCalculatorTests
         WorldState withRod = empty with { Rods = empty.Rods.Add(rod.Id, rod) };
 
         WorldPath? PathTo(WorldState state, int x) =>
-            WorldPlan.For(state with { }).GetPath(new WorldPosition(0, 0), new WorldPosition(x, 0), fog, seaCreature, WorldMovementLimit.Unlimited);
+            WorldPlan.For(state with { }).GetPath(new WorldPosition(0, 0), new WorldPosition(x, 0), fog, seaCreature, WorldMovementLimit.Unlimited, interceptingCells: null);
 
         // (3, 0) is next to land, so not deep water: impassable for a sea creature unless an army stands there.
         Assert.That(PathTo(empty, 3), Is.Null, "shallow water");
-        Assert.That(PathTo(withStack, 3), Is.Not.Null, "an army on shallow water can be reached");
+        // Upstream 0.20 (6fb75a73): a water-only army can no longer attack onto the coast, so the army doesn't open the
+        // tile either; the cached blocked cells still have to follow the state (checked again below).
+        Assert.That(PathTo(withStack, 3), Is.Null, "an army on shallow water is not a way onto the coast");
         Assert.That(PathTo(empty, 3), Is.Null, "shallow water again once the army left");
         Assert.That(PathTo(withRod, 1), Is.Null, "rod");
         Assert.That(PathTo(empty, 1), Is.Not.Null, "rod gone");
@@ -891,15 +893,15 @@ public sealed class PathMapCalculatorTests
         WorldPlan plan = WorldPlan.For(CreateEmptyState(map));
         ImmutableBitmap fog = CreateFullFog(map);
 
-        WorldPathMap bounded = Assert.NotNull(plan.GetPathMap(new WorldPosition(0, 0), fog, DefaultProfile, maxCost: 6));
+        WorldPathMap bounded = Assert.NotNull(plan.GetPathMap(new WorldPosition(0, 0), fog, DefaultProfile, interceptingCells: null, maxCost: 6));
         Assert.That(bounded.IsSettled(new WorldPosition(3, 0)), Is.True);
         Assert.That(bounded.IsSettled(new WorldPosition(4, 0)), Is.False);
 
         // A near target is answered from the bounded map, a far one runs the full search and replaces it.
-        Assert.That(plan.GetPath(new WorldPosition(0, 0), new WorldPosition(3, 0), fog, DefaultProfile, WorldMovementLimit.Unlimited)?.Cost, Is.EqualTo(6));
-        Assert.That(plan.GetPathMap(new WorldPosition(0, 0), fog, DefaultProfile), Is.Not.SameAs(bounded));
-        Assert.That(plan.GetPath(new WorldPosition(0, 0), new WorldPosition(19, 0), fog, DefaultProfile, WorldMovementLimit.Unlimited)?.Cost, Is.EqualTo(38));
-        Assert.That(plan.GetPathMap(new WorldPosition(0, 0), fog, DefaultProfile, maxCost: 6)!.MaxCost, Is.EqualTo(int.MaxValue));
+        Assert.That(plan.GetPath(new WorldPosition(0, 0), new WorldPosition(3, 0), fog, DefaultProfile, WorldMovementLimit.Unlimited, interceptingCells: null)?.Cost, Is.EqualTo(6));
+        Assert.That(plan.GetPathMap(new WorldPosition(0, 0), fog, DefaultProfile, interceptingCells: null), Is.Not.SameAs(bounded));
+        Assert.That(plan.GetPath(new WorldPosition(0, 0), new WorldPosition(19, 0), fog, DefaultProfile, WorldMovementLimit.Unlimited, interceptingCells: null)?.Cost, Is.EqualTo(38));
+        Assert.That(plan.GetPathMap(new WorldPosition(0, 0), fog, DefaultProfile, interceptingCells: null, maxCost: 6)!.MaxCost, Is.EqualTo(int.MaxValue));
     }
 
     [Test]
@@ -957,11 +959,209 @@ public sealed class PathMapCalculatorTests
         };
 
         WorldPlan plan = WorldPlan.For(state);
-        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(1, 0), new WorldPosition(2, 0), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited));
+        WorldPath path = Assert.NotNull(plan.GetPath(new WorldPosition(1, 0), new WorldPosition(2, 0), CreateFullFog(map), DefaultProfile, WorldMovementLimit.Unlimited, interceptingCells: null));
 
         Assert.That(SerializePathMap(map, path), Is.EqualTo([
             ".SE"
         ]));
         Assert.That(path.Cost, Is.Zero);
+    }
+
+    [Test]
+    public void InterceptingCellsTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(5, 4);
+        ImmutableBitmap.Builder interceptingCells = ImmutableBitmap.Create(map.Width, map.Height).ToBuilder();
+        interceptingCells.Set(2, 0);
+
+        WorldPlan plan = WorldPlan.For(CreateEmptyState(map));
+        WorldPathMap pathMap = Assert.NotNull(plan.GetPathMap(new WorldPosition(0, 0), CreateFullFog(map), DefaultProfile, interceptingCells: null));
+        WorldPathMap interceptingPathMap = Assert.NotNull(plan.GetPathMap(new WorldPosition(0, 0), CreateFullFog(map), DefaultProfile, interceptingCells.ToImmutable()));
+
+        Assert.That(pathMap.TryGetPath(new WorldPosition(4, 0), WorldMovementLimit.Unlimited, out WorldPath? path), Is.True);
+        Assert.That(SerializePathMap(map, Assert.NotNull(path)), Is.EqualTo([
+            "S***E",
+            ".....",
+            ".....",
+            "....."
+        ]));
+        Assert.That(interceptingPathMap.TryGetPath(new WorldPosition(4, 0), WorldMovementLimit.Unlimited, out WorldPath? interceptingPath), Is.True);
+        Assert.That(SerializePathMap(map, Assert.NotNull(interceptingPath)), Is.EqualTo([
+            "S...E",
+            "*...*",
+            ".***.",
+            "....."
+        ]));
+    }
+
+    [Test]
+    public void InterceptingCellsNoPathTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(5, 2);
+        ImmutableBitmap.Builder interceptingCells = ImmutableBitmap.Create(map.Width, map.Height).ToBuilder();
+        interceptingCells.Set(2, 0);
+
+        WorldPlan plan = WorldPlan.For(CreateEmptyState(map));
+        WorldPathMap pathMap = Assert.NotNull(plan.GetPathMap(new WorldPosition(0, 0), CreateFullFog(map), DefaultProfile, interceptingCells.ToImmutable()));
+
+        Assert.That(pathMap.TryGetPath(new WorldPosition(4, 0), WorldMovementLimit.Unlimited, out WorldPath? path), Is.False);
+        Assert.That(path, Is.Null);
+    }
+
+    [Test]
+    public void InterceptingCellBesideEndTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(5, 2);
+        ImmutableBitmap.Builder interceptingCells = ImmutableBitmap.Create(map.Width, map.Height).ToBuilder();
+        interceptingCells.Set(3, 0);
+
+        WorldPlan plan = WorldPlan.For(CreateEmptyState(map));
+        WorldPathMap pathMap = Assert.NotNull(plan.GetPathMap(new WorldPosition(0, 0), CreateFullFog(map), DefaultProfile, interceptingCells.ToImmutable()));
+
+        Assert.That(pathMap.TryGetPath(new WorldPosition(2, 0), WorldMovementLimit.Unlimited, out WorldPath? path), Is.True);
+        Assert.That(SerializePathMap(map, Assert.NotNull(path)), Is.EqualTo([
+            "S*E..",
+            "....."
+        ]));
+    }
+
+    [Test]
+    public void InterceptingCellEndTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(5, 2);
+        ImmutableBitmap.Builder interceptingCells = ImmutableBitmap.Create(map.Width, map.Height).ToBuilder();
+        interceptingCells.Set(3, 0);
+
+        WorldPlan plan = WorldPlan.For(CreateEmptyState(map));
+        WorldPathMap pathMap = Assert.NotNull(plan.GetPathMap(new WorldPosition(0, 0), CreateFullFog(map), DefaultProfile, interceptingCells.ToImmutable()));
+
+        Assert.That(pathMap.TryGetPath(new WorldPosition(3, 0), WorldMovementLimit.Unlimited, out WorldPath? path), Is.True);
+        Assert.That(SerializePathMap(map, Assert.NotNull(path)), Is.EqualTo([
+            "S**E.",
+            "....."
+        ]));
+    }
+
+    [Test]
+    public void InterceptingCellBesideStartTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(4, 1);
+        ImmutableBitmap.Builder interceptingCells = ImmutableBitmap.Create(map.Width, map.Height).ToBuilder();
+        interceptingCells.Set(0, 0);
+
+        WorldPlan plan = WorldPlan.For(CreateEmptyState(map));
+        WorldPathMap pathMap = Assert.NotNull(plan.GetPathMap(new WorldPosition(1, 0), CreateFullFog(map), DefaultProfile, interceptingCells.ToImmutable()));
+
+        Assert.That(pathMap.TryGetPath(new WorldPosition(3, 0), WorldMovementLimit.Unlimited, out WorldPath? path), Is.True);
+        Assert.That(SerializePathMap(map, Assert.NotNull(path)), Is.EqualTo([
+            ".S*E"
+        ]));
+    }
+
+    [Test]
+    public void InterceptingCellStackTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(5, 2);
+        ImmutableBitmap.Builder interceptingCells = ImmutableBitmap.Create(map.Width, map.Height).ToBuilder();
+        interceptingCells.Set(3, 0);
+
+        UnitDefinition leader = TestHelpers.SimpleLeaderDefinition(
+            TestHelpers.SimpleUnitDefinition("leader", maxHitpoints: 100, initiative: 50, damage: 10),
+            movementPoints: 20, leadership: 6);
+        WorldStack stack = TestHelpers.SimpleStack(
+            new WorldStackId("stack"),
+            new WorldPlayerId(0),
+            new WorldPosition(3, 0),
+            TestHelpers.SingleUnitGrid(new WorldUnitId("leader"), leader),
+            movementPoints: 20);
+        WorldState state = CreateEmptyState(map) with
+        {
+            Stacks = ImmutableSortedDictionary<WorldStackId, WorldStack>.Empty.Add(stack.Id, stack)
+        };
+
+        WorldPlan plan = WorldPlan.For(state);
+        WorldPathMap pathMap = Assert.NotNull(plan.GetPathMap(new WorldPosition(0, 0), CreateFullFog(map), DefaultProfile, interceptingCells.ToImmutable()));
+
+        Assert.That(pathMap.TryGetPath(new WorldPosition(3, 0), WorldMovementLimit.Unlimited, out WorldPath? path), Is.True);
+        Assert.That(SerializePathMap(map, Assert.NotNull(path)), Is.EqualTo([
+            "S**E.",
+            "....."
+        ]));
+        Assert.That(pathMap.TryGetPath(new WorldPosition(4, 0), WorldMovementLimit.Unlimited, out WorldPath? pastPath), Is.False);
+        Assert.That(pastPath, Is.Null);
+    }
+
+    [Test]
+    public void InterceptingCellTwoStacksTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(5, 2);
+        ImmutableBitmap.Builder interceptingCells = ImmutableBitmap.Create(map.Width, map.Height).ToBuilder();
+        interceptingCells.Set(3, 0);
+        interceptingCells.Set(3, 1);
+
+        UnitDefinition leader = TestHelpers.SimpleLeaderDefinition(
+            TestHelpers.SimpleUnitDefinition("leader", maxHitpoints: 100, initiative: 50, damage: 10),
+            movementPoints: 20, leadership: 6);
+        WorldStack stack = TestHelpers.SimpleStack(
+            new WorldStackId("stack"),
+            new WorldPlayerId(0),
+            new WorldPosition(3, 0),
+            TestHelpers.SingleUnitGrid(new WorldUnitId("leader"), leader),
+            movementPoints: 20);
+        WorldStack otherStack = TestHelpers.SimpleStack(
+            new WorldStackId("other-stack"),
+            new WorldPlayerId(0),
+            new WorldPosition(3, 1),
+            TestHelpers.SingleUnitGrid(new WorldUnitId("other-leader"), leader),
+            movementPoints: 20);
+        WorldState state = CreateEmptyState(map) with
+        {
+            Stacks = ImmutableSortedDictionary<WorldStackId, WorldStack>.Empty
+                .Add(stack.Id, stack)
+                .Add(otherStack.Id, otherStack)
+        };
+
+        WorldPlan plan = WorldPlan.For(state);
+        WorldPathMap pathMap = Assert.NotNull(plan.GetPathMap(new WorldPosition(0, 0), CreateFullFog(map), DefaultProfile, interceptingCells.ToImmutable()));
+
+        Assert.That(pathMap.TryGetPath(new WorldPosition(3, 0), WorldMovementLimit.Unlimited, out WorldPath? path), Is.True);
+        Assert.That(SerializePathMap(map, Assert.NotNull(path)), Is.EqualTo([
+            "S**E.",
+            "....."
+        ]));
+        Assert.That(pathMap.TryGetPath(new WorldPosition(3, 1), WorldMovementLimit.Unlimited, out WorldPath? otherPath), Is.False);
+        Assert.That(otherPath, Is.Null);
+    }
+
+    // Gallean Upgrade (AI speed, 0.20 merge): the target-stopped and bounded path maps take the intercepting cells too,
+    // and a map searched with them is never served for a search without them (or the other way round).
+    [Test]
+    public void InterceptingCellsKeepTheirOwnCachedMapsTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(8, 5);
+        ImmutableBitmap.Builder builder = ImmutableBitmap.Create(map.Width, map.Height).ToBuilder();
+        builder.Set(4, 2);
+        ImmutableBitmap interceptingCells = builder.ToImmutable();
+        ImmutableBitmap fog = CreateFullFog(map);
+        WorldPosition start = new(0, 2);
+        WorldPosition target = new(7, 2);
+
+        WorldPlan plan = WorldPlan.For(CreateEmptyState(map));
+        WorldPathMap free = Assert.NotNull(plan.GetPathMapToTargets(start, fog, DefaultProfile, interceptingCells: null, [target]));
+        WorldPathMap avoiding = Assert.NotNull(plan.GetPathMapToTargets(start, fog, DefaultProfile, interceptingCells, [target]));
+        WorldPathMap nearest = Assert.NotNull(plan.GetPathMapToNearestTarget(start, fog, DefaultProfile, interceptingCells, [target]));
+        WorldPathMap bounded = Assert.NotNull(plan.GetPathMap(start, fog, DefaultProfile, interceptingCells, maxCost: 100));
+        WorldPathMap full = Assert.NotNull(WorldPlan.For(CreateEmptyState(map)).GetPathMap(start, fog, DefaultProfile, interceptingCells));
+
+        Assert.That(avoiding, Is.Not.SameAs(free));
+        Assert.That(plan.GetPathMapToTargets(start, fog, DefaultProfile, interceptingCells: null, [target]), Is.SameAs(free));
+        Assert.That(free.TryGetPath(target, WorldMovementLimit.Unlimited, out WorldPath? freePath), Is.True);
+
+        foreach (WorldPathMap pathMap in new[] { avoiding, nearest, bounded })
+        {
+            Assert.That(pathMap.TryGetPath(target, WorldMovementLimit.Unlimited, out WorldPath? path), Is.EqualTo(full.TryGetPath(target, WorldMovementLimit.Unlimited, out WorldPath? fullPath)));
+            Assert.That(path?.Positions, Is.EqualTo(fullPath?.Positions));
+            Assert.That(path?.Positions, Is.Not.EqualTo(freePath!.Positions), "the path goes around the intercepting army");
+        }
     }
 }

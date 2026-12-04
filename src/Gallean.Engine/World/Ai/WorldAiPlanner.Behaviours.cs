@@ -68,15 +68,15 @@ internal sealed partial class WorldAiPlanner
 
     private WorldAiActionPlan? PlanMarch(WorldState state, WorldStack stack, WorldPosition target, WorldAiMemory memory)
     {
-        WorldPathMap? pathMap = context.Pathfinding.GetPathMap(state, stack);
-        WorldPosition? step = pathMap is null ? null : context.Pathfinding.FindMoveTowardCell(state, stack, pathMap, target);
+        WorldPathMap? pathMap = context.Pathfinding.GetPathMap(state, stack, avoidBattles: false);
+        WorldPosition? step = pathMap is null ? null : context.Pathfinding.FindMoveTowardCell(state, stack, pathMap, target, avoidBattles: false);
 
         if (step is null || step.Value == stack.Position)
         {
             return null;
         }
 
-        WorldAiActionPlan march = new(BehaviourScore, new WorldAiMoveStackCommand(stack.Id, step.Value), memory);
+        WorldAiActionPlan march = new(BehaviourScore, new WorldAiMoveStackCommand(stack.Id, step.Value, AvoidBattles: false), memory);
 
         return CanExecutePlan(state, march) ? march : null;
     }

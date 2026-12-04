@@ -6,6 +6,10 @@ namespace Gallean.Engine;
 
 public sealed class WorldPlan
 {
+    private readonly record struct InterceptingCellsKey(
+        WorldStackId StackId,
+        WorldMovementCalculator.MovementProfile Profile);
+
     private readonly record struct ObjectiveKey(
         IGameScenarioProvider Scenario,
         WorldPlayerId PlayerId);
@@ -13,7 +17,8 @@ public sealed class WorldPlan
     private readonly record struct PathMapKey(
         WorldPosition Start,
         ImmutableBitmap? FogOfWar,
-        WorldMovementCalculator.MovementProfile Profile);
+        WorldMovementCalculator.MovementProfile Profile,
+        ImmutableBitmap? InterceptingCells);
 
     private static readonly ConditionalWeakTable<WorldState, WorldPlan> Cache = [];
 
@@ -27,6 +32,7 @@ public sealed class WorldPlan
     private readonly Lazy<Dictionary<WorldPlayerId, WorldCapital>> capitals;
     private readonly Lazy<HashSet<WorldPlayerId>> defeatedPlayers;
     private readonly Lazy<Dictionary<WorldPosition, WorldFortificationId>> fortifications;
+    private readonly Dictionary<InterceptingCellsKey, ImmutableBitmap> interceptingCells;
     private readonly Lazy<Dictionary<WorldPosition, WorldLandmark>> landmarks;
     private readonly Lazy<ImmutableBitmap> obstacleCells;
     private readonly Dictionary<ObjectiveKey, ImmutableArray<WorldObjective>> objectives;
@@ -50,6 +56,7 @@ public sealed class WorldPlan
         capitals = new Lazy<Dictionary<WorldPlayerId, WorldCapital>>(BuildCapitals);
         defeatedPlayers = new Lazy<HashSet<WorldPlayerId>>(BuildDefeatedPlayers);
         fortifications = new Lazy<Dictionary<WorldPosition, WorldFortificationId>>(GetFortificationLayout);
+        interceptingCells = [];
         landmarks = new Lazy<Dictionary<WorldPosition, WorldLandmark>>(BuildLandmarks);
         objectives = [];
         obstacleCells = new Lazy<ImmutableBitmap>(GetObstacleCells);
@@ -229,8 +236,9 @@ public sealed class WorldPlan
             return true;
         }
 
-        // Everything the cached bitmaps read: node and rod positions, fortification footprints and kinds (cities and
-        // capitals have free entrances), site and landmark footprints.
+        // Everything the cached bitmaps read: node and rod positions, fortification footprints and entrances, whether a
+        // fortification can be entered (upstream 0.20: a captured or undefended one that can't be entered is a solid
+        // obstacle), site and landmark footprints.
         private static int[] GetLayout(WorldState state)
         {
             List<int> layout = [];
@@ -253,7 +261,9 @@ public sealed class WorldPlan
 
             foreach (WorldFortification fortification in state.Fortifications.Values)
             {
-                layout.Add(fortification is WorldCapital or WorldCity ? 1 : 0);
+                layout.Add(FortificationCalculator.CanEnter(fortification) || FortificationCalculator.IsDefended(fortification) ? 1 : 0);
+                layout.Add(fortification.Entrance.X);
+                layout.Add(fortification.Entrance.Y);
                 AddFootprint(fortification.Footprint);
             }
 
@@ -332,16 +342,6 @@ public sealed class WorldPlan
 
         if (cost >= int.MaxValue)
         {
-            WorldStack? targetStack = GetStackAt(to);
-
-            if (targetStack is not null)
-            {
-                cost = WorldMovementCalculator.GetMovementCost(state.Map, from, profile);
-            }
-        }
-
-        if (cost >= int.MaxValue)
-        {
             return int.MaxValue;
         }
 
@@ -357,7 +357,7 @@ public sealed class WorldPlan
 
     private Dictionary<WorldPosition, WorldStack> BuildStacks()
     {
-        Dictionary<WorldPosition, WorldStack> result = new(state.Stacks.Count);
+        Dictionary<WorldPosition, WorldStack> result = [with(state.Stacks.Count)];
 
         foreach (WorldStack stack in state.Stacks.Values)
         {
@@ -437,7 +437,7 @@ public sealed class WorldPlan
 
     private Dictionary<WorldPosition, WorldResourceNode> BuildResourceNodes()
     {
-        Dictionary<WorldPosition, WorldResourceNode> result = new(state.ResourceNodes.Count);
+        Dictionary<WorldPosition, WorldResourceNode> result = [with(state.ResourceNodes.Count)];
 
         foreach (WorldResourceNode resourceNode in state.ResourceNodes.Values)
         {
@@ -449,7 +449,7 @@ public sealed class WorldPlan
 
     private Dictionary<WorldPosition, WorldRod> BuildRods()
     {
-        Dictionary<WorldPosition, WorldRod> result = new(state.Rods.Count);
+        Dictionary<WorldPosition, WorldRod> result = [with(state.Rods.Count)];
 
         foreach (WorldRod rod in state.Rods.Values)
         {
@@ -547,10 +547,7 @@ public sealed class WorldPlan
 
         foreach (WorldFortification fortification in state.Fortifications.Values)
         {
-            if (fortification is WorldCapital or WorldCity)
-            {
-                entrances.Set(fortification.Entrance.X, fortification.Entrance.Y);
-            }
+            entrances.Set(fortification.Entrance.X, fortification.Entrance.Y);
         }
 
         foreach (WorldSite site in state.Sites.Values)
@@ -585,12 +582,17 @@ public sealed class WorldPlan
             terminals.Set(bag.Position.X, bag.Position.Y);
         }
 
+        foreach (WorldRod rod in state.Rods.Values)
+        {
+            terminals.Set(rod.Position.X, rod.Position.Y);
+        }
+
         return terminals.ToImmutable();
     }
 
     private Dictionary<WorldPosition, WorldBag> BuildBags()
     {
-        Dictionary<WorldPosition, WorldBag> result = new(state.Bags.Count);
+        Dictionary<WorldPosition, WorldBag> result = [with(state.Bags.Count)];
 
         foreach (WorldBag bag in state.Bags.Values)
         {
@@ -615,7 +617,7 @@ public sealed class WorldPlan
             builder.Add(tomb);
         }
 
-        Dictionary<WorldPosition, ImmutableArray<WorldTomb>> result = new(builders.Count);
+        Dictionary<WorldPosition, ImmutableArray<WorldTomb>> result = [with(builders.Count)];
 
         foreach ((WorldPosition position, ImmutableArray<WorldTomb>.Builder builder) in builders)
         {
@@ -662,13 +664,14 @@ public sealed class WorldPlan
         WorldPosition end,
         ImmutableBitmap? fogOfWar,
         WorldMovementCalculator.MovementProfile profile,
-        WorldMovementLimit limit)
+        WorldMovementLimit limit,
+        ImmutableBitmap? interceptingCells)
     {
         // A bounded map from an earlier GetPathMap call answers targets within its bound without a full search.
-        if (!pathMaps.TryGetValue(new PathMapKey(start, fogOfWar, profile), out WorldPathMap? pathMap) ||
+        if (!pathMaps.TryGetValue(new PathMapKey(start, fogOfWar, profile, interceptingCells), out WorldPathMap? pathMap) ||
             (pathMap is not null && !pathMap.IsSettled(end)))
         {
-            pathMap = GetPathMap(start, fogOfWar, profile);
+            pathMap = GetPathMap(start, fogOfWar, profile, interceptingCells);
         }
 
         if (pathMap is null)
@@ -685,9 +688,10 @@ public sealed class WorldPlan
         WorldPosition start,
         ImmutableBitmap? fogOfWar,
         WorldMovementCalculator.MovementProfile profile,
+        ImmutableBitmap? interceptingCells,
         int maxCost = int.MaxValue)
     {
-        PathMapKey key = new(start, fogOfWar, profile);
+        PathMapKey key = new(start, fogOfWar, profile, interceptingCells);
 
         if (!pathMaps.TryGetValue(key, out WorldPathMap? pathMap) || (pathMap is not null && pathMap.MaxCost < maxCost))
         {
@@ -697,6 +701,7 @@ public sealed class WorldPlan
                 fogOfWar,
                 GetBlockedCells(profile),
                 terminalCells.Value,
+                interceptingCells,
                 (from, to) => GetStepCost(from, to, profile),
                 maxCost);
 
@@ -708,14 +713,15 @@ public sealed class WorldPlan
 
     // Gallean Upgrade (AI speed): like GetPathMap, but the search stops once every target is settled, which gives the
     // same paths to them as a full search. A cached map that already settles all targets is reused; the new map only
-    // replaces a cached one that covers less.
+    // replaces a cached one that covers less. interceptingCells is part of the cache key, as in GetPathMap.
     internal WorldPathMap? GetPathMapToTargets(
         WorldPosition start,
         ImmutableBitmap? fogOfWar,
         WorldMovementCalculator.MovementProfile profile,
+        ImmutableBitmap? interceptingCells,
         IReadOnlyCollection<WorldPosition> targets)
     {
-        PathMapKey key = new(start, fogOfWar, profile);
+        PathMapKey key = new(start, fogOfWar, profile, interceptingCells);
 
         if (pathMaps.TryGetValue(key, out WorldPathMap? cached) && (cached is null || targets.All(cached.IsSettled)))
         {
@@ -734,6 +740,7 @@ public sealed class WorldPlan
             fogOfWar,
             GetBlockedCells(profile),
             terminalCells.Value,
+            interceptingCells,
             (from, to) => GetStepCost(from, to, profile),
             int.MaxValue,
             stopTargets);
@@ -754,9 +761,10 @@ public sealed class WorldPlan
         WorldPosition start,
         ImmutableBitmap? fogOfWar,
         WorldMovementCalculator.MovementProfile profile,
+        ImmutableBitmap? interceptingCells,
         IReadOnlyCollection<WorldPosition> targets)
     {
-        PathMapKey key = new(start, fogOfWar, profile);
+        PathMapKey key = new(start, fogOfWar, profile, interceptingCells);
 
         if (pathMaps.TryGetValue(key, out WorldPathMap? cached) && (cached is null || targets.Any(cached.IsSettled)))
         {
@@ -765,7 +773,7 @@ public sealed class WorldPlan
 
         if (targets.Count == 0)
         {
-            return GetPathMap(start, fogOfWar, profile, maxCost: 0);
+            return GetPathMap(start, fogOfWar, profile, interceptingCells, maxCost: 0);
         }
 
         HashSet<int> stopTargets = [];
@@ -780,6 +788,7 @@ public sealed class WorldPlan
             fogOfWar,
             GetBlockedCells(profile),
             terminalCells.Value,
+            interceptingCells,
             (from, to) => GetStepCost(from, to, profile),
             int.MaxValue,
             stopTargets,
@@ -793,6 +802,22 @@ public sealed class WorldPlan
         return pathMap;
     }
 
+    internal ImmutableBitmap GetInterceptingCells(
+        WorldStack stack,
+        WorldMovementCalculator.MovementProfile profile,
+        IGameDefinitionProvider definitions)
+    {
+        InterceptingCellsKey key = new(stack.Id, profile);
+
+        if (!interceptingCells.TryGetValue(key, out ImmutableBitmap? cells))
+        {
+            cells = BuildInterceptingCells(stack, profile, definitions);
+            interceptingCells.Add(key, cells);
+        }
+
+        return cells;
+    }
+
     private ImmutableBitmap GetBlockedCells(WorldMovementCalculator.MovementProfile profile)
     {
         if (!blockedCells.TryGetValue(profile, out ImmutableBitmap? cells))
@@ -802,6 +827,24 @@ public sealed class WorldPlan
         }
 
         return cells;
+    }
+
+    private ImmutableBitmap BuildInterceptingCells(
+        WorldStack stack,
+        WorldMovementCalculator.MovementProfile profile,
+        IGameDefinitionProvider definitions)
+    {
+        ImmutableBitmap.Builder cells = ImmutableBitmap.Create(state.Map.Width, state.Map.Height).ToBuilder();
+
+        foreach (WorldStack other in state.Stacks.Values)
+        {
+            if (PathTraversalCalculator.IsIntercepting(state, this, stack, profile, other, definitions))
+            {
+                cells.Set(other.Position.X, other.Position.Y);
+            }
+        }
+
+        return cells.ToImmutable();
     }
 
     private ImmutableBitmap BuildObstacleCells()
@@ -820,7 +863,14 @@ public sealed class WorldPlan
 
         foreach (WorldFortification fortification in state.Fortifications.Values)
         {
-            BlockFootprint(cells, fortification.Footprint, fortification.Entrance);
+            if (FortificationCalculator.CanEnter(fortification) || FortificationCalculator.IsDefended(fortification))
+            {
+                BlockFootprint(cells, fortification.Footprint, fortification.Entrance);
+            }
+            else
+            {
+                SetFootprint(cells, fortification.Footprint);
+            }
         }
 
         foreach (WorldSite site in state.Sites.Values)
@@ -864,7 +914,9 @@ public sealed class WorldPlan
         }
     }
 
-    // Obstacles, plus impassable cells that no army stands on.
+    // Obstacles plus impassable cells (kept across states), then per state: a passable cell with an army on it is open
+    // even when it is an obstacle (an army in a captured capital), and so is a rod for a rod planter (upstream 0.20). An
+    // impassable cell stays closed even with an army on it (a water-only army can't attack onto the coast).
     private ImmutableBitmap BuildBlockedCells(WorldMovementCalculator.MovementProfile profile)
     {
         ImmutableBitmap obstacles = obstacleCells.Value;
@@ -875,9 +927,22 @@ public sealed class WorldPlan
         {
             WorldPosition position = stack.Position;
 
-            if (!obstacles.Get(position.X, position.Y) && !WorldMovementCalculator.IsPassable(state.Map, position, profile))
+            if (WorldMovementCalculator.IsPassable(state.Map, position, profile))
             {
                 cells.Clear(position.X, position.Y);
+            }
+        }
+
+        if (profile.IsRodPlanter)
+        {
+            foreach (WorldRod rod in state.Rods.Values)
+            {
+                WorldPosition position = rod.Position;
+
+                if (WorldMovementCalculator.IsPassable(state.Map, position, profile))
+                {
+                    cells.Clear(position.X, position.Y);
+                }
             }
         }
 

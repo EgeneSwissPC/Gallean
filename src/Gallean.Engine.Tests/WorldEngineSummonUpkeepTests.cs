@@ -262,17 +262,16 @@ public sealed class WorldEngineSummonUpkeepTests
         WorldEngine engine = builder.Build();
         Assert.That(WorldPlan.For(engine.State).IsPlayerDefeated(player1.Id), Is.True);
 
-        // It still gets its 25 death mana a turn: 100 + 25 pays both (80); then 45 + 25 pays one, the other goes;
-        // then 30 + 25 and 15 + 25 keep the last one.
-        (int Mana, int Summons)[] expected = [(45, 2), (30, 1), (15, 1), (0, 1)];
+        // Upstream 0.20: a defeated player gets no income any more, so only the 100 death mana it has pays the upkeep.
+        (int Mana, int Summons)[] expected = [(20, 2), (20, 0), (20, 0), (20, 0)];
+        List<(int Mana, int Summons)> actual = [];
 
-        foreach ((int mana, int count) in expected)
+        foreach ((int _, int _) in expected)
         {
-            List<WorldEvent> events = PlayRound(engine);
-
-            Assert.That(events.OfType<WorldSummonUpkeepPaidEvent>().Select(ev => ev.PlayerId), Does.Contain(player1.Id));
-            Assert.That(engine.State.Players[player1.Id].Resources.DeathMana, Is.EqualTo(mana));
-            Assert.That(engine.State.Stacks.Values.Count(stack => stack.OwnerId == player1.Id), Is.EqualTo(count));
+            PlayRound(engine);
+            actual.Add((engine.State.Players[player1.Id].Resources.DeathMana, engine.State.Stacks.Values.Count(stack => stack.OwnerId == player1.Id)));
         }
+
+        Assert.That(actual, Is.EqualTo(expected));
     }
 }

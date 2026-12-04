@@ -20,6 +20,61 @@ public sealed class TrainerTabViewModelTests
         throw new InvalidOperationException($"Slot ({position.Line}, {position.Flank}) was not found.");
     }
 
+    private static IReadOnlyList<string> FormatUnitGrid(UnitGridViewModel grid)
+    {
+        List<string> rows = [];
+
+        for (int row = 0; row < GridPosition.FlankCount; row++)
+        {
+            List<string> slots = [];
+
+            for (int column = 0; column < GridPosition.LineCount; column++)
+            {
+                foreach (UnitGridSlotViewModel slot in grid.Slots)
+                {
+                    if (slot.IsVisible && slot.Row == row && slot.Column == column)
+                    {
+                        slots.Add(FormatSlot(slot));
+                    }
+                }
+            }
+
+            rows.Add(string.Join(" | ", slots));
+        }
+
+        return rows;
+    }
+
+    private static string FormatSlot(UnitGridSlotViewModel slot)
+    {
+        string content;
+
+        if (slot.UnitId is { } unitId)
+        {
+            content = unitId.Value;
+        }
+        else if (slot.ShowsPurchaseHint)
+        {
+            content = "purchase hint";
+        }
+        else
+        {
+            content = "empty";
+        }
+
+        if (slot.IsSelected)
+        {
+            content = $"{content} (selected)";
+        }
+
+        if (slot.IsHighlighted)
+        {
+            content = $"{content} (highlighted)";
+        }
+
+        return content;
+    }
+
     private static string FormatPrice(OfferPriceViewModel price)
     {
         List<string> items = [];
@@ -46,7 +101,7 @@ public sealed class TrainerTabViewModelTests
 
     private static string FormatInspectedUnit(TrainerInspectedUnitViewModel unit)
     {
-        return $"{unit.PortraitKey.CanonicalId} | {unit.Name} | {unit.GainText} | {unit.Experience} / {unit.NextLevelExperience} + {unit.TrainableExperience} | {unit.ExperienceText} | maximum {unit.IsMaximumLevel} | pending {unit.IsPendingUpgrade}";
+        return $"{unit.PortraitKey.CanonicalId} | {unit.Name} | {unit.GainText} | {unit.Experience} / {unit.NextLevelExperience} + {unit.TrainableExperience} | {unit.ExperienceText} | max {unit.IsMaxLevel} | pending {unit.IsPendingUpgrade}";
     }
 
     private static string FormatEnabled(bool isEnabled)
@@ -138,11 +193,15 @@ public sealed class TrainerTabViewModelTests
         TrainerTabViewModel screen = Assert.IsOfType<TrainerTabViewModel>(management.Tabs[0]);
 
         Assert.That(screen.Offer, Is.Null);
-        Assert.That(screen.Stack.UnitGrid.Slots.Select(slot => slot.IsHighlighted), Is.EqualTo([false, true, false, false, false, false]));
+        Assert.That(FormatUnitGrid(screen.Stack.UnitGrid), Is.EqualTo([
+            "empty | empty",
+            "empty | soldier (highlighted)",
+            "empty | leader"
+        ]));
 
         await FindSlot(screen.Stack.UnitGrid, GridPosition.FrontCenter).SelectCommand.ExecuteAsync(null);
 
-        Assert.That(FormatInspectedUnit(Assert.NotNull(screen.InspectedUnit)), Is.EqualTo("unit-event-portrait/soldier | name | Gains 99 XP, enough to reach the next level. | 900 / 1000 + 99 | 900/1000 +99 | maximum False | pending False"));
+        Assert.That(FormatInspectedUnit(Assert.NotNull(screen.InspectedUnit)), Is.EqualTo("unit-event-portrait/soldier | name | Gains 99 XP, enough to reach the next level. | 900 / 1000 + 99 | 900/1000 +99 | max False | pending False"));
         Assert.That(management.PlayerResources, Is.EqualTo(new ResourceSetViewModel(new WorldResourceSet(1100, 0, 0, 25, 0, 0), ResourceSetProjection.Gold)));
         Assert.That(FormatOffer(Assert.NotNull(screen.Offer)), Is.EqualTo("name | Level 1 |  | 495 gold | Train | available | enabled"));
 
@@ -160,10 +219,14 @@ public sealed class TrainerTabViewModelTests
                 ])
         }));
         Assert.That(session.World.State.Players[player.Id].Resources, Is.EqualTo(new WorldResourceSet(605, 0, 0, 25, 0, 0)));
-        Assert.That(FormatInspectedUnit(Assert.NotNull(screen.InspectedUnit)), Is.EqualTo("unit-event-portrait/soldier | name |  | 999 / 1000 + 0 | 999/1000 | maximum False | pending True"));
+        Assert.That(FormatInspectedUnit(Assert.NotNull(screen.InspectedUnit)), Is.EqualTo("unit-event-portrait/soldier | name |  | 999 / 1000 + 0 | 999/1000 | max False | pending True"));
         Assert.That(management.PlayerResources, Is.EqualTo(new ResourceSetViewModel(new WorldResourceSet(605, 0, 0, 25, 0, 0), new WorldResourceSet(1100, 0, 0, 25, 0, 0), ResourceSetProjection.Gold)));
         Assert.That(FormatOffer(Assert.NotNull(screen.Offer)), Is.EqualTo("name | Level 1 |  | 0 gold | Train | unavailable: This unit is already trained and will upgrade at the end of its next battle. | disabled"));
-        Assert.That(screen.Stack.UnitGrid.Slots.Select(slot => slot.IsHighlighted), Is.EqualTo([false, false, false, false, false, false]));
+        Assert.That(FormatUnitGrid(screen.Stack.UnitGrid), Is.EqualTo([
+            "empty | empty",
+            "empty | soldier (selected)",
+            "empty | leader"
+        ]));
         Assert.That(screen.Game.Alert.Current, Is.EqualTo(new Alert(AlertType.Info, IconMoniker.Experience, "Unit trained", "name")));
     }
 
@@ -226,7 +289,7 @@ public sealed class TrainerTabViewModelTests
 
         Assert.That(management.PlayerResources, Is.EqualTo(new ResourceSetViewModel(new WorldResourceSet(103, 0, 0, 25, 0, 0), ResourceSetProjection.Gold)));
         Assert.That(FormatOffer(Assert.NotNull(screen.Offer)), Is.EqualTo("name | Level 1 |  | 100 gold | Train | available | enabled"));
-        Assert.That(FormatInspectedUnit(Assert.NotNull(screen.InspectedUnit)), Is.EqualTo("unit-event-portrait/leader | name | Gains 20 XP, the most you can afford. | 900 / 1000 + 20 | 900/1000 +20 | maximum False | pending False"));
+        Assert.That(FormatInspectedUnit(Assert.NotNull(screen.InspectedUnit)), Is.EqualTo("unit-event-portrait/leader | name | Gains 20 XP, the most you can afford. | 900 / 1000 + 20 | 900/1000 +20 | max False | pending False"));
 
         await Assert.NotNull(screen.Offer).ActCommand.ExecuteAsync(null);
 
@@ -238,7 +301,7 @@ public sealed class TrainerTabViewModelTests
         }));
         Assert.That(session.World.State.Players[player.Id].Resources, Is.EqualTo(new WorldResourceSet(3, 0, 0, 25, 0, 0)));
         Assert.That(FormatOffer(Assert.NotNull(screen.Offer)), Is.EqualTo("name | Level 1 |  | 0 gold | Train | unavailable: Training costs 5 gold per experience point. You need more gold. | disabled"));
-        Assert.That(FormatInspectedUnit(Assert.NotNull(screen.InspectedUnit)), Is.EqualTo("unit-event-portrait/leader | name |  | 920 / 1000 + 0 | 920/1000 | maximum False | pending False"));
+        Assert.That(FormatInspectedUnit(Assert.NotNull(screen.InspectedUnit)), Is.EqualTo("unit-event-portrait/leader | name |  | 920 / 1000 + 0 | 920/1000 | max False | pending False"));
     }
 
     [Test]
@@ -308,12 +371,12 @@ public sealed class TrainerTabViewModelTests
 
         await FindSlot(screen.Stack.UnitGrid, GridPosition.FrontCenter).SelectCommand.ExecuteAsync(null);
 
-        Assert.That(FormatInspectedUnit(Assert.NotNull(screen.InspectedUnit)), Is.EqualTo("unit-event-portrait/summon | name |  | 1000 / 1000 + 0 | Max | maximum True | pending False"));
+        Assert.That(FormatInspectedUnit(Assert.NotNull(screen.InspectedUnit)), Is.EqualTo("unit-event-portrait/summon | name |  | 1000 / 1000 + 0 | Max | max True | pending False"));
         Assert.That(Assert.NotNull(screen.Offer).ActCommand.CanExecute(null), Is.False);
     }
 
     [Test]
-    public async Task MaximumLeaderLevelTest()
+    public async Task MaxLeaderLevelTest()
     {
         WorldMap map = TestHelpers.SimpleMap(8, 8);
 
@@ -378,7 +441,7 @@ public sealed class TrainerTabViewModelTests
 
         await FindSlot(screen.Stack.UnitGrid, GridPosition.FrontBottom).SelectCommand.ExecuteAsync(null);
 
-        Assert.That(FormatInspectedUnit(Assert.NotNull(screen.InspectedUnit)), Is.EqualTo("unit-event-portrait/leader | name |  | 1500 / 1500 + 0 | Max | maximum True | pending False"));
+        Assert.That(FormatInspectedUnit(Assert.NotNull(screen.InspectedUnit)), Is.EqualTo("unit-event-portrait/leader | name |  | 1500 / 1500 + 0 | Max | max True | pending False"));
         Assert.That(Assert.NotNull(screen.Offer).ActCommand.CanExecute(null), Is.False);
     }
 }

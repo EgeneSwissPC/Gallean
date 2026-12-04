@@ -264,7 +264,7 @@ public sealed class WorldEngineInvisibilitySpellTests
             .Build();
 
         engine.CheckCommand(
-            new WorldMoveStackCommand(stack.Id, new WorldPosition(1, 0)),
+            new WorldMoveStackCommand(stack.Id, new WorldPosition(1, 0), AvoidBattles: false),
             [
                 new WorldStackMovingEvent(
                     stack.Id,
@@ -465,6 +465,7 @@ public sealed class WorldEngineInvisibilitySpellTests
             .WithPlayer(player)
             .WithDefinition(TestHelpers.SimpleLord(enemy.LordId, enemy.Race, LordCategory.Warrior))
             .WithPlayer(enemy)
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithStack(stack)
             .WithStack(enemyStack)
             .Build();
@@ -492,7 +493,7 @@ public sealed class WorldEngineInvisibilitySpellTests
             Info: TestHelpers.SimpleBattleInfo());
 
         engine.CheckCommand(
-            new WorldMoveStackCommand(stack.Id, enemyStack.Position),
+            new WorldMoveStackCommand(stack.Id, enemyStack.Position, AvoidBattles: false),
             [
                 new WorldStackMovementConsumedEvent(stack.Id, 3),
                 new WorldStackBattleStartedEvent(stack.Id, enemyStack.Id, enemyStack.Position, expectedBattleState, IsDuel: false),

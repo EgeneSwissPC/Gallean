@@ -6,7 +6,7 @@ namespace Gallean.Client;
 // selected army follows the mouse, and a single click on a tile moves the army there.
 internal sealed partial class WorldScreenViewModel
 {
-    private sealed record HoverPathKey(WorldState State, WorldStackId StackId, WorldPosition Target, bool FogEnabled)
+    private sealed record HoverPathKey(WorldState State, WorldStackId StackId, WorldPathDestination Target, bool FogEnabled)
     {
         // Compare the world state by reference: a new state means a new path, and a deep
         // comparison of the whole world on every mouse move would be far too slow.
@@ -85,7 +85,8 @@ internal sealed partial class WorldScreenViewModel
             return null;
         }
 
-        return new HoverPathKey(WorldState, stack.Id, target.Value, FogEnabled);
+        // Normal clicks use upstream's pathing: the battle-avoiding setting with Ctrl as the alternate.
+        return new HoverPathKey(WorldState, stack.Id, new WorldPathDestination(target.Value, ResolveAvoidBattles()), FogEnabled);
     }
 
     // Mirrors HandleMapClickAsync: no path where a click would do something else
@@ -118,13 +119,13 @@ internal sealed partial class WorldScreenViewModel
         return position;
     }
 
-    private bool TryMoveAlongHoverPath(WorldStack stack, WorldPosition position)
+    private bool TryMoveAlongHoverPath(WorldStack stack, WorldPathDestination destination)
     {
         UpdateHoverPath();
 
         WorldPathSelection? path = hoverPath;
 
-        if (path is null || path.Destination != position || hoverPathKey?.StackId != stack.Id)
+        if (path is null || path.Destination != destination || hoverPathKey?.StackId != stack.Id)
         {
             return false;
         }

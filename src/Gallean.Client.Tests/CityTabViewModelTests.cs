@@ -20,6 +20,61 @@ public sealed class CityTabViewModelTests
         throw new InvalidOperationException($"Slot ({position.Line}, {position.Flank}) was not found.");
     }
 
+    private static IReadOnlyList<string> FormatUnitGrid(UnitGridViewModel grid)
+    {
+        List<string> rows = [];
+
+        for (int row = 0; row < GridPosition.FlankCount; row++)
+        {
+            List<string> slots = [];
+
+            for (int column = 0; column < GridPosition.LineCount; column++)
+            {
+                foreach (UnitGridSlotViewModel slot in grid.Slots)
+                {
+                    if (slot.IsVisible && slot.Row == row && slot.Column == column)
+                    {
+                        slots.Add(FormatSlot(slot));
+                    }
+                }
+            }
+
+            rows.Add(string.Join(" | ", slots));
+        }
+
+        return rows;
+    }
+
+    private static string FormatSlot(UnitGridSlotViewModel slot)
+    {
+        string content;
+
+        if (slot.UnitId is { } unitId)
+        {
+            content = unitId.Value;
+        }
+        else if (slot.ShowsPurchaseHint)
+        {
+            content = "purchase hint";
+        }
+        else
+        {
+            content = "empty";
+        }
+
+        if (slot.IsSelected)
+        {
+            content = $"{content} (selected)";
+        }
+
+        if (slot.IsHighlighted)
+        {
+            content = $"{content} (highlighted)";
+        }
+
+        return content;
+    }
+
     private static IReadOnlyList<string> FormatPurchaseOptions(IReadOnlyList<UnitPurchaseItemViewModel> items)
     {
         List<string> rows = [];
@@ -150,8 +205,16 @@ public sealed class CityTabViewModelTests
 
         screen.DragDrop.BeginDrag(source.Reference);
 
-        Assert.That(screen.StackGrid.Slots.Select(slot => slot.IsHighlighted), Is.EqualTo([true, false, true, true, true, true]));
-        Assert.That(screen.GarrisonGrid.Slots.Select(slot => slot.IsHighlighted), Is.EqualTo([true, true, true, true, true, true]));
+        Assert.That(FormatUnitGrid(screen.StackGrid), Is.EqualTo([
+            "empty (highlighted) | empty (highlighted)",
+            "empty (highlighted) | soldier",
+            "empty (highlighted) | leader (highlighted)"
+        ]));
+        Assert.That(FormatUnitGrid(screen.GarrisonGrid), Is.EqualTo([
+            "purchase hint (highlighted) | purchase hint (highlighted)",
+            "purchase hint (highlighted) | purchase hint (highlighted)",
+            "purchase hint (highlighted) | purchase hint (highlighted)"
+        ]));
 
         await screen.DragDrop.DropAsync(target.Reference);
 
@@ -687,8 +750,8 @@ public sealed class CityTabViewModelTests
             Assert.That(screen.CitySummary, Is.EqualTo(new TextSpans([new TextSpan("City level: ", TextStyle.None), new TextSpan("3", TextStyle.Highlight)])));
             Assert.That(screen.CityStats, Is.EqualTo(new StatRowViewModel[]
             {
-                new(IconMoniker.Armor, "Armor", new StatValueViewModel(TextSpans.FromText("0"), 0), null),
-                new(IconMoniker.Heal, "Regeneration", new StatValueViewModel(TextSpans.FromText("20%"), 0), null)
+                new(IconMoniker.Armor, "Armor", new StatValueViewModel(TextSpans.FromText("0"), 0), null, null),
+                new(IconMoniker.Heal, "Regeneration", new StatValueViewModel(TextSpans.FromText("20%"), 0), null, null)
             }));
             Assert.That(screen.CityImageKey, Is.EqualTo(new AssetSpriteKey.CityImage(3)));
             Assert.That(screen.CapitalScene, Is.Null);
@@ -869,13 +932,15 @@ public sealed class CityTabViewModelTests
         {
             Assert.That(screen.HasStack, Is.True);
             Assert.That(screen.Leader, Is.EqualTo(new StackLeaderViewModel(
+                management,
+                stack.Id,
                 new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leaderDefinition.Id)),
                 "name",
                 [
-                    new StatRowViewModel(IconMoniker.Hitpoint, "Hit points", new StatValueViewModel(TextSpans.FromText("100 / 100"), 0), null),
-                    new StatRowViewModel(IconMoniker.Movement, "Movement", new StatValueViewModel(TextSpans.FromText("20 / 20"), 0), null),
-                    new StatRowViewModel(IconMoniker.Stack, "Units", new StatValueViewModel(TextSpans.FromText("2 / 6"), 0), null),
-                    new StatRowViewModel(IconMoniker.Leadership, "Leadership", new StatValueViewModel(TextSpans.FromText("3"), 0), null)
+                    new StatRowViewModel(IconMoniker.Hitpoint, "Hit points", new StatValueViewModel(TextSpans.FromText("100 / 100"), 0), null, null),
+                    new StatRowViewModel(IconMoniker.Movement, "Movement", new StatValueViewModel(TextSpans.FromText("20 / 20"), 0), null, null),
+                    new StatRowViewModel(IconMoniker.Stack, "Units", new StatValueViewModel(TextSpans.FromText("2 / 3"), 0), null, null),
+                    new StatRowViewModel(IconMoniker.Leadership, "Leadership", new StatValueViewModel(TextSpans.FromText("3"), 0), null, null)
                 ],
                 new UnitDetailsViewModel(
                     new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leaderDefinition.Id)),
@@ -890,23 +955,24 @@ public sealed class CityTabViewModelTests
                     false,
                     false,
                     false,
-                    new UnitAttackViewModel("Damage", new UnitAttackSourceViewModel(IconMoniker.AttackSourceWeapon, "Weapon", Theme.AttackSource.WeaponColor), false),
+                    new UnitAttackViewModel("attack", new UnitAttackSourceViewModel(IconMoniker.AttackSourceWeapon, "Weapon", Theme.AttackSource.WeaponColor), false, null),
                     new StatValueViewModel(TextSpans.FromText("10"), 0),
                     null,
                     null,
                     [
-                        new StatRowViewModel(IconMoniker.Target, "Targets", new StatValueViewModel(new TextSpans([new TextSpan("1", TextStyle.Bold), new TextSpan(" ", TextStyle.None), new TextSpan("(Ranged)", TextStyle.Italic)]), 0), null),
-                        new StatRowViewModel(IconMoniker.Armor, "Armor", new StatValueViewModel(TextSpans.FromText("0"), 20), null),
-                        new StatRowViewModel(IconMoniker.Accuracy, "Accuracy", new StatValueViewModel(TextSpans.FromText("100%"), 0), null),
-                        new StatRowViewModel(IconMoniker.Initiative, "Initiative", new StatValueViewModel(TextSpans.FromText("50"), 0), null)
+                        new StatRowViewModel(IconMoniker.Target, "Targets", new StatValueViewModel(new TextSpans([new TextSpan("1", TextStyle.Bold), new TextSpan(" ", TextStyle.None), new TextSpan("(Ranged)", TextStyle.Italic)]), 0), null, null),
+                        new StatRowViewModel(IconMoniker.Armor, "Armor", new StatValueViewModel(TextSpans.FromText("0"), 20), null, null),
+                        new StatRowViewModel(IconMoniker.Accuracy, "Accuracy", new StatValueViewModel(TextSpans.FromText("100%"), 0), null, null),
+                        new StatRowViewModel(IconMoniker.Initiative, "Initiative", new StatValueViewModel(TextSpans.FromText("50"), 0), null, null)
                     ],
                     null,
                     null,
-                    new StatRowViewModel(IconMoniker.Leadership, "Leadership", new StatValueViewModel(TextSpans.FromText("3"), 0), null),
+                    new StatRowViewModel(IconMoniker.Leadership, "Leadership", new StatValueViewModel(TextSpans.FromText("3"), 0), null, null),
                     [],
                     [new UnitPermanentModifierViewModel(UnitPermanentModifierType.Common, IconMoniker.Armor, "+20 armor", "From city", null, 1, [])],
                     Summons: null,
-                    GrantedWards: null))));
+                    GrantedWards: null,
+                    BattleItems: []))));
             Assert.That(screen.StackGridTitle, Is.EqualTo("name's party"));
             Assert.That(screen.StackLeadership, Is.EqualTo("2 / 3"));
             Assert.That(screen.GarrisonCapacity, Is.EqualTo("0 / 3"));
@@ -928,15 +994,15 @@ public sealed class CityTabViewModelTests
             false,
             false,
             false,
-            new UnitAttackViewModel("Damage", new UnitAttackSourceViewModel(IconMoniker.AttackSourceWeapon, "Weapon", Theme.AttackSource.WeaponColor), false),
+            new UnitAttackViewModel("attack", new UnitAttackSourceViewModel(IconMoniker.AttackSourceWeapon, "Weapon", Theme.AttackSource.WeaponColor), false, null),
             new StatValueViewModel(TextSpans.FromText("10"), 0),
             null,
             null,
             [
-                new StatRowViewModel(IconMoniker.Target, "Targets", new StatValueViewModel(new TextSpans([new TextSpan("1", TextStyle.Bold), new TextSpan(" ", TextStyle.None), new TextSpan("(Ranged)", TextStyle.Italic)]), 0), null),
-                new StatRowViewModel(IconMoniker.Armor, "Armor", new StatValueViewModel(TextSpans.FromText("0"), 20), null),
-                new StatRowViewModel(IconMoniker.Accuracy, "Accuracy", new StatValueViewModel(TextSpans.FromText("100%"), 0), null),
-                new StatRowViewModel(IconMoniker.Initiative, "Initiative", new StatValueViewModel(TextSpans.FromText("50"), 0), null)
+                new StatRowViewModel(IconMoniker.Target, "Targets", new StatValueViewModel(new TextSpans([new TextSpan("1", TextStyle.Bold), new TextSpan(" ", TextStyle.None), new TextSpan("(Ranged)", TextStyle.Italic)]), 0), null, null),
+                new StatRowViewModel(IconMoniker.Armor, "Armor", new StatValueViewModel(TextSpans.FromText("0"), 20), null, null),
+                new StatRowViewModel(IconMoniker.Accuracy, "Accuracy", new StatValueViewModel(TextSpans.FromText("100%"), 0), null, null),
+                new StatRowViewModel(IconMoniker.Initiative, "Initiative", new StatValueViewModel(TextSpans.FromText("50"), 0), null, null)
             ],
             null,
             null,
@@ -944,18 +1010,21 @@ public sealed class CityTabViewModelTests
             [],
             [new UnitPermanentModifierViewModel(UnitPermanentModifierType.Common, IconMoniker.Armor, "+20 armor", "From city", null, 1, [])],
             Summons: null,
-            GrantedWards: null)));
+            GrantedWards: null,
+            BattleItems: [])));
 
         await soldierSlot.SelectCommand.ExecuteAsync(null);
 
         Assert.That(screen.Leader, Is.EqualTo(new StackLeaderViewModel(
+            management,
+            stack.Id,
             new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leaderDefinition.Id)),
             "name",
             [
-                new StatRowViewModel(IconMoniker.Hitpoint, "Hit points", new StatValueViewModel(TextSpans.FromText("100 / 100"), 0), null),
-                new StatRowViewModel(IconMoniker.Movement, "Movement", new StatValueViewModel(TextSpans.FromText("20 / 20"), 0), null),
-                new StatRowViewModel(IconMoniker.Stack, "Units", new StatValueViewModel(TextSpans.FromText("2 / 6"), 0), null),
-                new StatRowViewModel(IconMoniker.Leadership, "Leadership", new StatValueViewModel(TextSpans.FromText("3"), 0), null)
+                new StatRowViewModel(IconMoniker.Hitpoint, "Hit points", new StatValueViewModel(TextSpans.FromText("100 / 100"), 0), null, null),
+                new StatRowViewModel(IconMoniker.Movement, "Movement", new StatValueViewModel(TextSpans.FromText("20 / 20"), 0), null, null),
+                new StatRowViewModel(IconMoniker.Stack, "Units", new StatValueViewModel(TextSpans.FromText("2 / 3"), 0), null, null),
+                new StatRowViewModel(IconMoniker.Leadership, "Leadership", new StatValueViewModel(TextSpans.FromText("3"), 0), null, null)
             ],
             new UnitDetailsViewModel(
                 new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leaderDefinition.Id)),
@@ -970,23 +1039,24 @@ public sealed class CityTabViewModelTests
                 false,
                 false,
                 false,
-                new UnitAttackViewModel("Damage", new UnitAttackSourceViewModel(IconMoniker.AttackSourceWeapon, "Weapon", Theme.AttackSource.WeaponColor), false),
+                new UnitAttackViewModel("attack", new UnitAttackSourceViewModel(IconMoniker.AttackSourceWeapon, "Weapon", Theme.AttackSource.WeaponColor), false, null),
                 new StatValueViewModel(TextSpans.FromText("10"), 0),
                 null,
                 null,
                 [
-                    new StatRowViewModel(IconMoniker.Target, "Targets", new StatValueViewModel(new TextSpans([new TextSpan("1", TextStyle.Bold), new TextSpan(" ", TextStyle.None), new TextSpan("(Ranged)", TextStyle.Italic)]), 0), null),
-                    new StatRowViewModel(IconMoniker.Armor, "Armor", new StatValueViewModel(TextSpans.FromText("0"), 20), null),
-                    new StatRowViewModel(IconMoniker.Accuracy, "Accuracy", new StatValueViewModel(TextSpans.FromText("100%"), 0), null),
-                    new StatRowViewModel(IconMoniker.Initiative, "Initiative", new StatValueViewModel(TextSpans.FromText("50"), 0), null)
+                    new StatRowViewModel(IconMoniker.Target, "Targets", new StatValueViewModel(new TextSpans([new TextSpan("1", TextStyle.Bold), new TextSpan(" ", TextStyle.None), new TextSpan("(Ranged)", TextStyle.Italic)]), 0), null, null),
+                    new StatRowViewModel(IconMoniker.Armor, "Armor", new StatValueViewModel(TextSpans.FromText("0"), 20), null, null),
+                    new StatRowViewModel(IconMoniker.Accuracy, "Accuracy", new StatValueViewModel(TextSpans.FromText("100%"), 0), null, null),
+                    new StatRowViewModel(IconMoniker.Initiative, "Initiative", new StatValueViewModel(TextSpans.FromText("50"), 0), null, null)
                 ],
                 null,
                 null,
-                new StatRowViewModel(IconMoniker.Leadership, "Leadership", new StatValueViewModel(TextSpans.FromText("3"), 0), null),
+                new StatRowViewModel(IconMoniker.Leadership, "Leadership", new StatValueViewModel(TextSpans.FromText("3"), 0), null, null),
                 [],
                 [new UnitPermanentModifierViewModel(UnitPermanentModifierType.Common, IconMoniker.Armor, "+20 armor", "From city", null, 1, [])],
                 Summons: null,
-                GrantedWards: null))));
+                GrantedWards: null,
+                BattleItems: []))));
     }
 
     [Test]
@@ -1193,8 +1263,8 @@ public sealed class CityTabViewModelTests
             Assert.That(screen.CitySummary, Is.EqualTo(TextSpans.FromText("Capital")));
             Assert.That(screen.CityStats, Is.EqualTo(new StatRowViewModel[]
             {
-                new(IconMoniker.Armor, "Armor", new StatValueViewModel(TextSpans.FromText("0"), 0), null),
-                new(IconMoniker.Heal, "Regeneration", new StatValueViewModel(TextSpans.FromText("35%"), 0), null)
+                new(IconMoniker.Armor, "Armor", new StatValueViewModel(TextSpans.FromText("0"), 0), null, null),
+                new(IconMoniker.Heal, "Regeneration", new StatValueViewModel(TextSpans.FromText("35%"), 0), null, null)
             }));
             Assert.That(screen.InventoryTransfer.Inventory.Items, Is.Empty);
             Assert.That(screen.CityImageKey, Is.EqualTo(new AssetSpriteKey.CapitalImage(WorldRace.Human)));
@@ -1496,8 +1566,16 @@ public sealed class CityTabViewModelTests
         {
             Assert.That(screen.TargetedAction, Is.EqualTo(CityTabViewModel.UnitActionType.Heal));
             Assert.That(screen.TargetingPromptText, Is.EqualTo("Select a unit to heal it."));
-            Assert.That(screen.StackGrid.Slots.Select(slot => slot.IsHighlighted), Is.EqualTo([false, true, false, false, false, false]));
-            Assert.That(screen.GarrisonGrid.Slots.Select(slot => slot.IsHighlighted), Is.EqualTo([false, false, false, false, false, false]));
+            Assert.That(FormatUnitGrid(screen.StackGrid), Is.EqualTo([
+                "empty | empty",
+                "empty | woundedSoldier (highlighted)",
+                "empty | leader"
+            ]));
+            Assert.That(FormatUnitGrid(screen.GarrisonGrid), Is.EqualTo([
+                "purchase hint | purchase hint",
+                "deadSoldier | purchase hint",
+                "purchase hint | purchase hint"
+            ]));
             Assert.That(screen.TargetPrices, Is.EqualTo(new Dictionary<WorldUnitId, ResourceSetViewModel>
             {
                 [new WorldUnitId("woundedSoldier")] = new(new WorldResourceSet(30, 0, 0, 0, 0, 0), ResourceSetProjection.All)
@@ -1511,7 +1589,11 @@ public sealed class CityTabViewModelTests
         {
             Assert.That(screen.TargetedAction, Is.EqualTo(CityTabViewModel.UnitActionType.Heal));
             Assert.That(screen.TargetingPromptText, Is.EqualTo("Select a unit to heal it."));
-            Assert.That(screen.StackGrid.Slots.Select(slot => slot.IsHighlighted), Is.EqualTo([false, false, false, false, false, false]));
+            Assert.That(FormatUnitGrid(screen.StackGrid), Is.EqualTo([
+                "empty | empty",
+                "empty | woundedSoldier",
+                "empty | leader"
+            ]));
             Assert.That(screen.TargetPrices, Is.Empty);
         }
 
@@ -1521,8 +1603,16 @@ public sealed class CityTabViewModelTests
         {
             Assert.That(screen.TargetedAction, Is.EqualTo(CityTabViewModel.UnitActionType.Resurrect));
             Assert.That(screen.TargetingPromptText, Is.EqualTo("Select a unit to resurrect it."));
-            Assert.That(screen.StackGrid.Slots.Select(slot => slot.IsHighlighted), Is.EqualTo([false, false, false, false, false, false]));
-            Assert.That(screen.GarrisonGrid.Slots.Select(slot => slot.IsHighlighted), Is.EqualTo([false, true, false, false, false, false]));
+            Assert.That(FormatUnitGrid(screen.StackGrid), Is.EqualTo([
+                "empty | empty",
+                "empty | woundedSoldier",
+                "empty | leader"
+            ]));
+            Assert.That(FormatUnitGrid(screen.GarrisonGrid), Is.EqualTo([
+                "purchase hint | purchase hint",
+                "deadSoldier (highlighted) | purchase hint",
+                "purchase hint | purchase hint"
+            ]));
             Assert.That(screen.TargetPrices, Is.EqualTo(new Dictionary<WorldUnitId, ResourceSetViewModel>
             {
                 [new WorldUnitId("deadSoldier")] = new(new WorldResourceSet(50, 0, 0, 0, 0, 0), ResourceSetProjection.All)
@@ -1538,7 +1628,11 @@ public sealed class CityTabViewModelTests
         {
             Assert.That(screen.TargetedAction, Is.Null);
             Assert.That(screen.TargetingPromptText, Is.Null);
-            Assert.That(screen.GarrisonGrid.Slots.Select(slot => slot.IsHighlighted), Is.EqualTo([false, false, false, false, false, false]));
+            Assert.That(FormatUnitGrid(screen.GarrisonGrid), Is.EqualTo([
+                "purchase hint | purchase hint",
+                "deadSoldier | purchase hint",
+                "purchase hint | purchase hint"
+            ]));
             Assert.That(screen.TargetPrices, Is.Empty);
         }
 
@@ -2316,7 +2410,11 @@ public sealed class CityTabViewModelTests
         {
             Assert.That(screen.TargetedAction, Is.Null);
             Assert.That(screen.TargetingPromptText, Is.Null);
-            Assert.That(screen.GarrisonGrid.Slots.Select(slot => slot.IsHighlighted), Is.EqualTo([false, false, false, false, false, false]));
+            Assert.That(FormatUnitGrid(screen.GarrisonGrid), Is.EqualTo([
+                "purchase hint | purchase hint",
+                "woundedSoldier | purchase hint",
+                "purchase hint | purchase hint"
+            ]));
             Assert.That(screen.Game.Alert.Current, Is.EqualTo(new Alert(AlertType.Error, IconMoniker.Warning, "Temple must be built in your capital", Details: null)));
         }
 
@@ -2379,7 +2477,11 @@ public sealed class CityTabViewModelTests
         {
             Assert.That(screen.TargetedAction, Is.EqualTo(CityTabViewModel.UnitActionType.Dismiss));
             Assert.That(screen.TargetingPromptText, Is.EqualTo("Select a unit to dismiss it."));
-            Assert.That(screen.GarrisonGrid.Slots.Select(slot => slot.IsHighlighted), Is.EqualTo([true, false, false, false, false, false]));
+            Assert.That(FormatUnitGrid(screen.GarrisonGrid), Is.EqualTo([
+                "purchase hint | purchase hint",
+                "guardian | purchase hint",
+                "squire (highlighted) | purchase hint"
+            ]));
         }
 
         await FindSlot(screen.GarrisonGrid, GridPosition.FrontCenter).SelectCommand.ExecuteAsync(null);
@@ -2423,7 +2525,11 @@ public sealed class CityTabViewModelTests
         {
             Assert.That(screen.TargetedAction, Is.EqualTo(CityTabViewModel.UnitActionType.Dismiss));
             Assert.That(screen.TargetingPromptText, Is.EqualTo("Select a unit to dismiss it."));
-            Assert.That(screen.GarrisonGrid.Slots.Select(slot => slot.IsHighlighted), Is.EqualTo([false, false, false, false, false, false]));
+            Assert.That(FormatUnitGrid(screen.GarrisonGrid), Is.EqualTo([
+                "purchase hint | purchase hint",
+                "guardian | purchase hint",
+                "purchase hint | purchase hint"
+            ]));
         }
 
         screen.CancelTargetingCommand.Execute(null);
@@ -2517,8 +2623,12 @@ public sealed class CityTabViewModelTests
         {
             Assert.That(screen.TargetedAction, Is.Null);
             Assert.That(screen.TargetingPromptText, Is.Null);
-            Assert.That(screen.GarrisonGrid.Slots.Select(slot => slot.IsHighlighted), Is.EqualTo([false, false, false, false, false, false]));
-            Assert.That(screen.Game.Alert.Current, Is.EqualTo(new Alert(AlertType.Info, IconMoniker.Heal, "No units can be healed", Details: null)));
+            Assert.That(FormatUnitGrid(screen.GarrisonGrid), Is.EqualTo([
+                "purchase hint | purchase hint",
+                "woundedSoldier | purchase hint",
+                "purchase hint | purchase hint"
+            ]));
+            Assert.That(screen.Game.Alert.Current, Is.EqualTo(new Alert(AlertType.Info, IconMoniker.Heal, "No units can be healed", Details: "Not enough resources")));
         }
 
         UnitGridSlotViewModel slot = FindSlot(screen.GarrisonGrid, GridPosition.FrontCenter);
@@ -2840,8 +2950,16 @@ public sealed class CityTabViewModelTests
 
         screen.DragDrop.BeginDrag(screen.InventoryTransfer.OtherInventory.Items[0].Reference);
 
-        Assert.That(screen.StackGrid.Slots.Select(slot => slot.IsHighlighted), Is.EqualTo([false, true, false, false, false, false]));
-        Assert.That(screen.GarrisonGrid.Slots.Select(slot => slot.IsHighlighted), Is.EqualTo([false, true, false, false, false, false]));
+        Assert.That(FormatUnitGrid(screen.StackGrid), Is.EqualTo([
+            "empty | empty",
+            "empty | soldier (highlighted)",
+            "empty | leader"
+        ]));
+        Assert.That(FormatUnitGrid(screen.GarrisonGrid), Is.EqualTo([
+            "purchase hint | purchase hint",
+            "garrisonSoldier (highlighted) | purchase hint",
+            "purchase hint | purchase hint"
+        ]));
 
         await screen.DragDrop.DropAsync(FindSlot(screen.GarrisonGrid, GridPosition.FrontCenter).Reference);
 
@@ -2954,6 +3072,342 @@ public sealed class CityTabViewModelTests
             }),
             Fortifications = initialState.Fortifications.SetItem(city.Id, initialCity with { Inventory = WorldInventory.Empty })
         }));
+        Assert.That(screen.Game.Alert.Current, Is.Null);
+    }
+
+    [Test]
+    public async Task LockTypeTargetTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(8, 8);
+
+        WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Human, map);
+
+        UnitDefinition squireDefinition = TestHelpers.SimpleUnitDefinition("squire", maxHitpoints: 100, initiative: 40, damage: 10);
+        UnitDefinition knightDefinition = TestHelpers.SimpleUnitDefinition("knight", maxHitpoints: 200, initiative: 50, damage: 20);
+
+        WorldUnit squire = TestHelpers.SimpleUnit(new WorldUnitId("squire"), squireDefinition);
+        WorldUnit knight = TestHelpers.SimpleUnit(new WorldUnitId("knight"), knightDefinition);
+
+        WorldCityDefinition cityDefinition = TestHelpers.SimpleCityDefinition(new WorldCityDefinitionId(WorldRace.Human, 1), WorldResourceSet.Empty);
+
+        WorldCity city = TestHelpers.SimpleCity(
+            new WorldFortificationId("city"),
+            cityDefinition,
+            player.Id,
+            new WorldPosition(4, 4),
+            new UnitGrid<WorldUnit>.Builder()
+                .Place(squire, GridPosition.FrontBottom, false)
+                .Place(knight, GridPosition.FrontCenter, false)
+                .Build());
+
+        (GameSession session, _) = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(TestHelpers.SimpleLord(player.LordId, player.Race, LordCategory.Warrior))
+            .WithPlayer(player)
+            .WithDefinition(squireDefinition)
+            .WithDefinition(knightDefinition)
+            .WithUnitUpgrade(new UnitUpgradeDefinition(squireDefinition.Id, knightDefinition.Id, RequiredBuildingId: null))
+            .WithDefinition(cityDefinition)
+            .WithCity(city)
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .BuildSession();
+
+        session.World.DispatchCommand(new WorldStartGameCommand());
+        WorldState initialState = session.World.State;
+
+        GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
+        GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
+        ManagementScreenViewModel management = new(gameModel, gameViewModel, ScreenMusic.Keep, null, owner => [new CityTabViewModel(gameModel, gameViewModel, owner, city.Id)]);
+        CityTabViewModel screen = Assert.IsOfType<CityTabViewModel>(management.Tabs[0]);
+
+        screen.LockTypeCommand.Execute(null);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(screen.TargetedAction, Is.EqualTo(CityTabViewModel.UnitActionType.LockType));
+            Assert.That(screen.TargetingPromptText, Is.EqualTo("Select a unit to lock its type."));
+            Assert.That(FormatUnitGrid(screen.GarrisonGrid), Is.EqualTo([
+                "purchase hint | purchase hint",
+                "knight | purchase hint",
+                "squire (highlighted) | purchase hint"
+            ]));
+        }
+
+        await FindSlot(screen.GarrisonGrid, GridPosition.FrontCenter).SelectCommand.ExecuteAsync(null);
+
+        Assert.That(session.World.State, Is.EqualTo(initialState));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(gameViewModel.TopScreen, Is.Null);
+            Assert.That(screen.TargetedAction, Is.EqualTo(CityTabViewModel.UnitActionType.LockType));
+            Assert.That(screen.Game.Alert.Current, Is.EqualTo(new Alert(AlertType.Error, IconMoniker.Warning, "The type of this unit cannot be locked", Details: null)));
+        }
+
+        screen.Game.Alert.Dismiss();
+
+        await FindSlot(screen.GarrisonGrid, GridPosition.FrontBottom).SelectCommand.ExecuteAsync(null);
+
+        ConfirmPromptViewModel prompt = Assert.IsOfType<ConfirmPromptViewModel>(gameViewModel.TopScreen);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(prompt.Title, Is.EqualTo(new TextSpans([new TextSpan("Lock unit type", TextStyle.None)])));
+            Assert.That(prompt.Message, Is.EqualTo(new TextSpans([
+                new TextSpan("Lock the type of ", TextStyle.None),
+                new TextSpan("name", TextStyle.Highlight),
+                new TextSpan("? It will never upgrade to another type and will gain levels instead. This cannot be undone.", TextStyle.None)
+            ])));
+            Assert.That(prompt.ConfirmLabel, Is.EqualTo("Lock"));
+        }
+
+        await prompt.ConfirmCommand.ExecuteAsync(null);
+
+        Assert.That(session.World.State, Is.EqualTo(initialState with
+        {
+            Fortifications = initialState.Fortifications.SetItem(city.Id, initialState.Fortifications[city.Id] with
+            {
+                Garrison = new UnitGrid<WorldUnit>.Builder()
+                    .Place(squire with { IsTypeLocked = true }, GridPosition.FrontBottom, false)
+                    .Place(knight, GridPosition.FrontCenter, false)
+                    .Build()
+            })
+        }));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(gameViewModel.TopScreen, Is.Null);
+            Assert.That(screen.TargetedAction, Is.EqualTo(CityTabViewModel.UnitActionType.LockType));
+            Assert.That(screen.TargetingPromptText, Is.EqualTo("Select a unit to lock its type."));
+            Assert.That(FormatUnitGrid(screen.GarrisonGrid), Is.EqualTo([
+                "purchase hint | purchase hint",
+                "knight | purchase hint",
+                "squire | purchase hint"
+            ]));
+        }
+
+        screen.CancelTargetingCommand.Execute(null);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(screen.TargetedAction, Is.Null);
+            Assert.That(screen.TargetingPromptText, Is.Null);
+            Assert.That(screen.Game.Alert.Current, Is.Null);
+        }
+
+        screen.LockTypeCommand.Execute(null);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(screen.TargetedAction, Is.Null);
+            Assert.That(screen.TargetingPromptText, Is.Null);
+            Assert.That(screen.Game.Alert.Current, Is.EqualTo(new Alert(AlertType.Info, IconMoniker.Locked, "No units can have their type locked", Details: null)));
+        }
+    }
+
+    [Test]
+    public async Task RenameLeaderTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(8, 8);
+
+        WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Human, map);
+
+        UnitDefinition leaderDefinition = TestHelpers.SimpleLeaderDefinition(
+            TestHelpers.SimpleUnitDefinition("leader", maxHitpoints: 100, initiative: 50, damage: 10),
+            movementPoints: 20, leadership: 3);
+        UnitDefinition soldierDefinition = TestHelpers.SimpleUnitDefinition("soldier", maxHitpoints: 35, initiative: 50, damage: 10);
+
+        WorldUnit leader = new(new WorldUnitId("leader"), leaderDefinition.Id, 100, 0, leaderDefinition.Level, [], null, false);
+        WorldUnit soldier = new(new WorldUnitId("soldier"), soldierDefinition.Id, 35, 0, soldierDefinition.Level, [], null, false);
+        IGameDefinitionProvider stackDefinitions = new TestGameDefinitionProviderBuilder()
+            .AddUnit(leaderDefinition)
+            .AddUnit(soldierDefinition)
+            .Build();
+
+        WorldCityDefinition cityDefinition = TestHelpers.SimpleCityDefinition(
+            new WorldCityDefinitionId(WorldRace.Human, 3),
+            WorldResourceSet.Empty);
+
+        WorldCity city = TestHelpers.SimpleCity(
+            new WorldFortificationId("Milonia"),
+            cityDefinition,
+            player.Id,
+            new WorldPosition(4, 4),
+            UnitGrid<WorldUnit>.Empty);
+
+        WorldStack stack = TestHelpers.SimpleStack(
+            new WorldStackId("Virgile"),
+            player.Id,
+            city.Entrance,
+            TestHelpers.StackUnitGrid(
+                stackDefinitions,
+                [
+                    (leader, GridPosition.FrontBottom),
+                    (soldier, GridPosition.FrontCenter)
+                ]),
+            movementPoints: 20);
+
+        (GameSession session, _) = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(TestHelpers.SimpleLord(player.LordId, player.Race, LordCategory.Warrior))
+            .WithPlayer(player)
+            .WithDefinition(leaderDefinition)
+            .WithDefinition(soldierDefinition)
+            .WithDefinition(cityDefinition)
+            .WithCity(city)
+            .WithStack(stack)
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .BuildSession();
+
+        session.World.DispatchCommand(new WorldStartGameCommand());
+
+        GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
+        GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
+        ManagementScreenViewModel management = new(gameModel, gameViewModel, ScreenMusic.Keep, null, owner => [new CityTabViewModel(gameModel, gameViewModel, owner, city.Id)]);
+        CityTabViewModel screen = Assert.IsOfType<CityTabViewModel>(management.Tabs[0]);
+
+        management.RenameLeaderCommand.Execute(screen.Leader);
+
+        TextPromptViewModel prompt = Assert.IsOfType<TextPromptViewModel>(gameViewModel.TopScreen);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(prompt.Title, Is.EqualTo(new TextSpans([new TextSpan("Hero name", TextStyle.None)])));
+            Assert.That(prompt.Message, Is.EqualTo("Enter a new name for your hero."));
+            Assert.That(prompt.Text, Is.EqualTo("name"));
+            Assert.That(prompt.MaxLength, Is.EqualTo(20));
+        }
+
+        prompt.Text = " Ardobert ";
+
+        await prompt.ConfirmCommand.ExecuteAsync(null);
+
+        Assert.That(session.World.State.Stacks[stack.Id], Is.EqualTo(stack with
+        {
+            Units = TestHelpers.StackUnitGrid(
+                stackDefinitions,
+                [
+                    (leader with { Name = new LiteralUnitName("Ardobert") }, GridPosition.FrontBottom),
+                    (soldier, GridPosition.FrontCenter)
+                ])
+        }));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(gameViewModel.TopScreen, Is.Null);
+            Assert.That(screen.Game.Alert.Current, Is.Null);
+            Assert.That(screen.StackGridTitle, Is.EqualTo("Ardobert's party"));
+        }
+    }
+
+    [Test]
+    public async Task SwapItemsTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(8, 8);
+
+        WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Human, map);
+
+        UnitDefinition leaderDefinition = TestHelpers.SimpleLeaderDefinition(
+            TestHelpers.SimpleUnitDefinition("leader", maxHitpoints: 100, initiative: 50, damage: 10),
+            movementPoints: 20, leadership: 3);
+        WorldUnit leader = new(new WorldUnitId("leader"), leaderDefinition.Id, 100, 0, leaderDefinition.Level, [], null, false);
+        IGameDefinitionProvider stackDefinitions = new TestGameDefinitionProviderBuilder()
+            .AddUnit(leaderDefinition)
+            .Build();
+
+        ItemDefinition potionDefinition = new(
+            new ItemDefinitionId("potion"),
+            new GlobalTextId("Potion"),
+            new GlobalTextId("Potion description"),
+            ItemCategory.PotionHeal,
+            WorldResourceSet.Empty,
+            EquipmentModifierId: null,
+            EquipmentAttackId: null,
+            Effect: null,
+            AnimationUnitId: null);
+
+        ItemDefinition rubyDefinition = new(
+            new ItemDefinitionId("ruby"),
+            new GlobalTextId("Ruby"),
+            new GlobalTextId("Ruby description"),
+            ItemCategory.Valuable,
+            WorldResourceSet.Empty,
+            EquipmentModifierId: null,
+            EquipmentAttackId: null,
+            Effect: null,
+            AnimationUnitId: null);
+
+        WorldItem potionItem = new(new WorldItemId("Potion"), potionDefinition.Id, Charges: null);
+        WorldItem cityPotionItem = new(new WorldItemId("CityPotion"), potionDefinition.Id, Charges: null);
+        WorldItem rubyItem = new(new WorldItemId("Ruby"), rubyDefinition.Id, Charges: null);
+
+        WorldCityDefinition cityDefinition = TestHelpers.SimpleCityDefinition(
+                new WorldCityDefinitionId(WorldRace.Human, 3),
+                WorldResourceSet.Empty) with
+            {
+                VisionRadius = 5
+            };
+
+        WorldCity city = TestHelpers.SimpleCity(
+                new WorldFortificationId("Milonia"),
+                cityDefinition,
+                player.Id,
+                new WorldPosition(4, 4),
+                UnitGrid<WorldUnit>.Empty) with
+            {
+                Inventory = new WorldInventory([cityPotionItem, rubyItem])
+            };
+
+        WorldStack stack = TestHelpers.SimpleStack(
+                new WorldStackId("Virgile"),
+                player.Id,
+                city.Entrance,
+                TestHelpers.StackUnitGrid(stackDefinitions, [(leader, GridPosition.FrontBottom)]),
+                movementPoints: 20) with
+            {
+                Inventory = new WorldInventory([potionItem])
+            };
+
+        (GameSession session, _) = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(TestHelpers.SimpleLord(player.LordId, player.Race, LordCategory.Warrior))
+            .WithPlayer(player)
+            .WithDefinition(leaderDefinition)
+            .WithDefinition(potionDefinition)
+            .WithDefinition(rubyDefinition)
+            .WithDefinition(cityDefinition)
+            .WithCity(city)
+            .WithStack(stack)
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .BuildSession();
+
+        session.World.DispatchCommand(new WorldStartGameCommand());
+
+        GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
+        GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
+        ManagementScreenViewModel management = new(gameModel, gameViewModel, ScreenMusic.Keep, null, owner => [new CityTabViewModel(gameModel, gameViewModel, owner, city.Id)]);
+        CityTabViewModel screen = Assert.IsOfType<CityTabViewModel>(management.Tabs[0]);
+
+        screen.DragDrop.BeginDrag(screen.InventoryTransfer.OtherInventory.Items[1].Reference);
+        await screen.DragDrop.DropAsync(screen.InventoryTransfer.OtherInventory.Items[0].Reference);
+
+        Assert.That(session.World.State.Fortifications[city.Id], Is.EqualTo(city with
+        {
+            Inventory = new WorldInventory([rubyItem, cityPotionItem])
+        }));
+
+        screen.DragDrop.BeginDrag(screen.InventoryTransfer.Inventory.Items[0].Reference);
+        await screen.DragDrop.DropAsync(screen.InventoryTransfer.OtherInventory.Items[0].Reference);
+
+        Assert.That(session.World.State.Stacks[stack.Id], Is.EqualTo(stack with { Inventory = WorldInventory.Empty }));
+        Assert.That(session.World.State.Fortifications[city.Id], Is.EqualTo(city with
+        {
+            Inventory = new WorldInventory([rubyItem, cityPotionItem, potionItem])
+        }));
+        Assert.That(screen.InventoryTransfer.OtherInventory.Items.Select(item => $"{item.Index}: {item.Name} x{item.Count}"), Is.EqualTo([
+            "0: Ruby x1",
+            "1: Potion x2"
+        ]));
         Assert.That(screen.Game.Alert.Current, Is.Null);
     }
 }

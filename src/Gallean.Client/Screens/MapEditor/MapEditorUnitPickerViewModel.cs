@@ -159,7 +159,7 @@ internal sealed partial class MapEditorUnitPickerViewModel : AbstractScreenViewM
         {
             return editorGame.Texts.GetGlobalText(id).Text;
         }
-        catch (Exception ex) when (ex is KeyNotFoundException or InvalidDataException)
+        catch (Exception ex) when (ex is KeyNotFoundException or GameDefinitionNotFoundException or InvalidDataException)
         {
             return null;
         }

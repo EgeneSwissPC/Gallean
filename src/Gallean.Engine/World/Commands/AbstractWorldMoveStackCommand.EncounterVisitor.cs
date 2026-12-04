@@ -31,7 +31,14 @@ public closed partial record AbstractWorldMoveStackCommand
 
         public WorldCommandResult Visit(PathTraversalCalculator.Encounter.Thief encounter, Context context)
         {
-            return Approach(context, null);
+            if (context.Approach.IsEmpty)
+            {
+                return WorldCommandResult.Success(Empty.Value, []);
+            }
+            else
+            {
+                return Approach(context, null);
+            }
         }
 
         public WorldCommandResult Visit(PathTraversalCalculator.Encounter.Site encounter, Context context)
@@ -45,6 +52,20 @@ public closed partial record AbstractWorldMoveStackCommand
             else
             {
                 return Approach(context, encounter.Position);
+            }
+        }
+
+        public WorldCommandResult Visit(PathTraversalCalculator.Encounter.Rod encounter, Context context)
+        {
+            if (context.Approach.IsEmpty)
+            {
+                WorldRemoveRodCommand removeCommand = new(context.Stack.Id, encounter.Position);
+
+                return removeCommand.Execute(context.State, context.Engine);
+            }
+            else
+            {
+                return Approach(context, null);
             }
         }
 

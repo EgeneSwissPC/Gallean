@@ -1086,7 +1086,7 @@ internal sealed partial class MapEditorScreenViewModel : AbstractScreenViewModel
             [new ScenarioPlayerConfiguration(race, LordCategory.Warrior, new WorldObjectVariant(0), null, LeaderName: "")],
             WorldDifficulty.Average,
             Leader: null);
-        GameConfiguration game = new(map.Id, configuration);
+        GameConfiguration game = new(map.Id, configuration, CustomScenarioId: null);
 
         if (Game.StartGameCommand.CanExecute(game))
         {
@@ -1221,7 +1221,7 @@ internal sealed partial class MapEditorScreenViewModel : AbstractScreenViewModel
         // The spread preview shows a later turn's land instead.
         WorldState shown = spreadState ?? (roadGhostTiles is { } ghost ? state with { Map = map.ToWorldMap(ghost) } : state);
 
-        return new WorldRenderRequest(shown, ViewPlayerId, cursor, FogEnabled: false, Animation: null, IsPlayingEvent: false);
+        return new WorldRenderRequest(shown, ViewPlayerId, cursor, FogEnabled: false, Animation: null, IsPlayingEvent: false, ReachHighlightEnabled: false);
     }
 
     private void SetRenderRequest(WorldRenderRequest request)

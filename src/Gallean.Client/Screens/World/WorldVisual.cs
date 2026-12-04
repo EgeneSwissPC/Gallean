@@ -15,11 +15,9 @@ internal sealed partial class WorldVisual : AbstractAnimatedVisual
 {
     private const double CameraSpeed = 2000.0;
     private const double ZoomStepFactor = 1.15;
+    private const double MapScalingBaseHeight = 540.0;
     private const double FastForwardRate = 2.0;
     private const double InterfaceScrollMargin = 4.0;
-
-    public static readonly StyledProperty<bool> IsHitboxOverlayVisibleProperty =
-        AvaloniaProperty.Register<WorldVisual, bool>(nameof(IsHitboxOverlayVisible));
 
     private static readonly ImmutableSolidColorBrush BackdropBrush = new(Client.Theme.World.BackdropColor);
 
@@ -52,11 +50,8 @@ internal sealed partial class WorldVisual : AbstractAnimatedVisual
         ClipToBounds = true;
     }
 
-    public bool IsHitboxOverlayVisible
-    {
-        get => GetValue(IsHitboxOverlayVisibleProperty);
-        set => SetValue(IsHitboxOverlayVisibleProperty, value);
-    }
+    [GeneratedStyledProperty]
+    public partial bool IsHitboxOverlayVisible { get; set; }
 
     private WorldScreenViewModel ViewModel => (WorldScreenViewModel)DataContext!;
     private IAssetProvider Assets => AssetScope.GetRequiredAssets(this);
@@ -153,7 +148,9 @@ internal sealed partial class WorldVisual : AbstractAnimatedVisual
 
     private void OnTopLevelPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (ViewModel.FastForwardCommand.CanExecute(null))
+        PointerPoint point = e.GetCurrentPoint(this);
+
+        if (point.Properties.IsLeftButtonPressed && ViewModel.FastForwardCommand.CanExecute(null))
         {
             ViewModel.FastForwardCommand.Execute(null);
         }
@@ -178,6 +175,12 @@ internal sealed partial class WorldVisual : AbstractAnimatedVisual
 
                 e.Handled = true;
             }
+            else if (GetHotkeyStackAction(e.Key, e.KeyModifiers) is { } matches)
+            {
+                ActivateStackAction(matches);
+
+                e.Handled = true;
+            }
         }
     }
 
@@ -190,6 +193,22 @@ internal sealed partial class WorldVisual : AbstractAnimatedVisual
             if (ViewModel.SelectStackItemCommand.CanExecute(stackId))
             {
                 ViewModel.SelectStackItemCommand.Execute(stackId);
+            }
+        }
+    }
+
+    private void ActivateStackAction(Func<WorldStackAction, bool> matches)
+    {
+        WorldStackActionsViewModel? actions = ViewModel.StackActions;
+
+        if (actions is not null)
+        {
+            foreach (WorldStackActionItemViewModel item in actions.Items)
+            {
+                if (matches(item.Action) && ViewModel.ActivateStackActionCommand.CanExecute(item.Action))
+                {
+                    ViewModel.ActivateStackActionCommand.Execute(item.Action);
+                }
             }
         }
     }
@@ -223,6 +242,19 @@ internal sealed partial class WorldVisual : AbstractAnimatedVisual
         };
     }
 
+    private static Func<WorldStackAction, bool>? GetHotkeyStackAction(Key key, KeyModifiers modifiers)
+    {
+        return (key, modifiers) switch
+        {
+            (Key.X, KeyModifiers.None) => action => action is WorldStackAction.Exchange,
+            (Key.L, KeyModifiers.None) => action => action is WorldStackAction.LearnAbility,
+            (Key.I, KeyModifiers.None) => action => action is WorldStackAction.SpellItems,
+            (Key.R, KeyModifiers.None) => action => action is WorldStackAction.CreateRod,
+            (Key.R, KeyModifiers.Shift) => action => action is WorldStackAction.DestroyRod,
+            _ => null
+        };
+    }
+
     private static int? GetHotkeyStackIndex(Key key, KeyModifiers modifiers)
     {
         return (key, modifiers) switch
@@ -239,11 +271,18 @@ internal sealed partial class WorldVisual : AbstractAnimatedVisual
     private void OnTopLevelKeyDown(object? sender, KeyEventArgs e)
     {
         pressedKeys.Add(e.Key);
+        UpdateAlternatePathing();
     }
 
     private void OnTopLevelKeyUp(object? sender, KeyEventArgs e)
     {
         pressedKeys.Remove(e.Key);
+        UpdateAlternatePathing();
+    }
+
+    private void UpdateAlternatePathing()
+    {
+        ViewModel.UpdateAlternatePathing(pressedKeys.Contains(Key.LeftCtrl) || pressedKeys.Contains(Key.RightCtrl));
     }
 
     private void OnLostFocus(object? sender, RoutedEventArgs e)
@@ -262,6 +301,7 @@ internal sealed partial class WorldVisual : AbstractAnimatedVisual
         scrollHelper.HandleInputReleased();
         panAnchor = null;
 
+        ViewModel.UpdateAlternatePathing(false);
         ViewModel.HidePositionInfo();
     }
 
@@ -287,19 +327,12 @@ internal sealed partial class WorldVisual : AbstractAnimatedVisual
 
         if (point.Properties.IsRightButtonPressed)
         {
-            if (ViewModel.CancelSelectedActionCommand.CanExecute(null))
-            {
-                ViewModel.CancelSelectedActionCommand.Execute(null);
-            }
-            else
-            {
-                ViewModel.ShowPositionInfo(WorldTransform.FromWorldPoint(worldPoint), hitPosition);
-            }
-
+            ViewModel.HandleMapRightClick(WorldTransform.FromWorldPoint(worldPoint), hitPosition);
             e.Handled = true;
         }
         else if (point.Properties.IsLeftButtonPressed)
         {
+            ViewModel.UpdateAlternatePathing(e.KeyModifiers.HasFlag(KeyModifiers.Control));
             ViewModel.HandleMapClickAsync(WorldTransform.FromWorldPoint(worldPoint), hitPosition, e.ClickCount).FileAndForget();
         }
         else if (point.Properties.IsMiddleButtonPressed)
@@ -534,8 +567,20 @@ internal sealed partial class WorldVisual : AbstractAnimatedVisual
 
         if (topLevel is not null)
         {
-            double viewportScaling = UiScaleDecorator.GetViewportScaling(topLevel.ClientSize.Height * topLevel.RenderScaling);
-            camera.UiScale = UiScaleDecorator.GetRenderScaling(this) / viewportScaling;
+            double mapScaling = GetMapScaling(topLevel.ClientSize.Height * topLevel.RenderScaling);
+            camera.UiScale = UiScaleDecorator.GetRenderScaling(this) / mapScaling;
+        }
+    }
+
+    private static double GetMapScaling(double deviceHeight)
+    {
+        if (double.IsFinite(deviceHeight))
+        {
+            return Math.Max(Math.Sqrt(deviceHeight / MapScalingBaseHeight), 1);
+        }
+        else
+        {
+            return 1.0;
         }
     }
 

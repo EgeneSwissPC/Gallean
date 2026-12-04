@@ -165,31 +165,31 @@ internal sealed partial class TrainerTabViewModel
 
     private WorldGetStackInfoCommand.Result ResolveStackInfo()
     {
-        ICommandResult<WorldCommandError, WorldEvent, WorldGetStackInfoCommand.Result> result =
+        ICommandResult<WorldCommandError, WorldEvent, WorldGetStackInfoCommand.Result> commandResult =
             GameModel.World.DryRunCommand(new WorldGetStackInfoCommand(stackId));
 
-        if (result.Failed)
+        if (commandResult.Failed)
         {
             return new WorldGetStackInfoCommand.Result([], OccupiedLeadership: 0, TotalLeadership: 0);
         }
         else
         {
-            return result.Data;
+            return commandResult.Data;
         }
     }
 
     private WorldGetTrainerInfoCommand.Result ResolveTrainerInfo()
     {
-        ICommandResult<WorldCommandError, WorldEvent, WorldGetTrainerInfoCommand.Result> result =
+        ICommandResult<WorldCommandError, WorldEvent, WorldGetTrainerInfoCommand.Result> commandResult =
             GameModel.World.DryRunCommand(new WorldGetTrainerInfoCommand(stackId));
 
-        if (result.Failed)
+        if (commandResult.Failed)
         {
             return new WorldGetTrainerInfoCommand.Result([]);
         }
         else
         {
-            return result.Data;
+            return commandResult.Data;
         }
     }
 
@@ -218,9 +218,9 @@ internal sealed partial class TrainerTabViewModel
         foreach (GridPosition position in GridPosition.All)
         {
             WorldRepositionUnitCommand command = new(new WorldUnitGroup.Stack(stack.Id), unit.Id, position);
-            WorldCommandResult result = GameModel.World.DryRunCommand(command);
+            WorldCommandResult commandResult = GameModel.World.DryRunCommand(command);
 
-            if (position != source.Position && !result.Failed)
+            if (position != source.Position && !commandResult.Failed)
             {
                 positions.Add(position);
             }
@@ -308,7 +308,7 @@ internal sealed partial class TrainerTabViewModel
             experience.NextLevel,
             trainingUnit.TrainableExperience,
             FormatExperience(experience, trainingUnit.TrainableExperience),
-            experience.IsMaximumLevel,
+            experience.IsMaxLevel,
             experience.IsPendingUpgrade);
     }
 
@@ -362,7 +362,7 @@ internal sealed partial class TrainerTabViewModel
 
     private static int ResolveBarExperience(UnitExperience experience)
     {
-        if (experience.IsMaximumLevel)
+        if (experience.IsMaxLevel)
         {
             return experience.NextLevel;
         }
@@ -374,7 +374,7 @@ internal sealed partial class TrainerTabViewModel
 
     private static string FormatExperience(UnitExperience experience, int trainableExperience)
     {
-        if (experience.IsMaximumLevel)
+        if (experience.IsMaxLevel)
         {
             return Tr("Max");
         }

@@ -110,6 +110,44 @@ internal static partial class FortificationCalculator
         };
     }
 
+    public static bool IsDefended(WorldFortification fortification)
+    {
+        return fortification switch
+        {
+            WorldCapital capital => capital.Garrison.HasAliveUnits(),
+            WorldCity city => city.Garrison.HasAliveUnits(),
+            WorldRuin ruin => ruin.LooterId is null && ruin.Garrison.HasAliveUnits()
+        };
+    }
+
+    public static bool IsHostile(WorldFortification fortification, WorldStack stack, WorldState state)
+    {
+        if (IsDefended(fortification))
+        {
+            return fortification switch
+            {
+                WorldCapital { CapturedById: null } capital => DiplomacyCalculator.IsHostile(state, stack.OwnerId, capital.OwnerId),
+                WorldCapital => true,
+                WorldCity city => DiplomacyCalculator.IsHostile(state, stack.OwnerId, city.OwnerId),
+                WorldRuin => true
+            };
+        }
+        else
+        {
+            return false;
+        }
+    }
+
+    public static bool CanEnter(WorldFortification fortification)
+    {
+        return fortification switch
+        {
+            WorldCapital capital => capital.CapturedById is null,
+            WorldCity => true,
+            WorldRuin => false
+        };
+    }
+
     public static int GetThiefProtection(WorldFortification fortification, GlobalVariables globals)
     {
         return fortification switch

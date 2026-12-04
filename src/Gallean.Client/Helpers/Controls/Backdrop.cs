@@ -5,27 +5,17 @@ using Avalonia.Input;
 
 namespace Gallean.Client;
 
-internal sealed class Backdrop : AvaloniaObject
+internal sealed partial class Backdrop : AvaloniaObject
 {
     private const double HitMargin = 24;
-
-    public static readonly AttachedProperty<ICommand?> CloseCommandProperty =
-        AvaloniaProperty.RegisterAttached<Backdrop, Control, ICommand?>("CloseCommand");
 
     static Backdrop()
     {
         CloseCommandProperty.Changed.AddClassHandler<Control>(OnCloseCommandChanged);
     }
 
-    public static void SetCloseCommand(Control element, ICommand? value)
-    {
-        element.SetValue(CloseCommandProperty, value);
-    }
-
-    public static ICommand? GetCloseCommand(Control element)
-    {
-        return element.GetValue(CloseCommandProperty);
-    }
+    [GeneratedAttachedProperty]
+    public static partial ICommand? GetCloseCommand(Control element);
 
     private static void OnCloseCommandChanged(Control control, AvaloniaPropertyChangedEventArgs e)
     {
@@ -41,6 +31,7 @@ internal sealed class Backdrop : AvaloniaObject
     {
         if (sender is Control control &&
             e.Source == control &&
+            e.ClickCount == 1 &&
             e.GetCurrentPoint(control).Properties.IsLeftButtonPressed &&
             !HasNearContent(control, e.GetPosition(control)))
         {
@@ -61,7 +52,7 @@ internal sealed class Backdrop : AvaloniaObject
             for (int column = -1; column <= 1; column++)
             {
                 Point hitPoint = point + new Vector(column * HitMargin, row * HitMargin);
-                IInputElement? hitElement = control.InputHitTest(hitPoint);
+                IInputElement? hitElement = control.InputHitTest(hitPoint, enabledElementsOnly: false);
 
                 if (hitElement is not null && hitElement != control)
                 {

@@ -282,6 +282,8 @@
     <GradientStop Offset="1" Color="{x:Static local:Theme+Briefing.BackdropFadeColor}" />
   </RadialGradientBrush>
 
+  <SolidColorBrush x:Key="VictoryVideoBackdropBrush" Color="{x:Static local:Theme+VictoryVideo.BackdropColor}" />
+
   <SolidColorBrush x:Key="TabBarBackgroundBrush" Color="{x:Static local:Theme+TabBar.BackgroundColor}" />
   <SolidColorBrush x:Key="TabBarBackgroundDarkBrush" Color="{x:Static local:Theme+TabBar.BackgroundDarkColor}" />
   <SolidColorBrush x:Key="TabBarTextBrush" Color="{x:Static local:Theme+TabBar.TextColor}" />
@@ -423,6 +425,11 @@
   <SolidColorBrush x:Key="UnitPortraitHitpointsCriticalBrush" Color="{x:Static local:Theme+UnitPortrait.HitpointsCriticalColor}" />
   <SolidColorBrush x:Key="UnitPortraitHitpointsOutlineBrush" Color="{x:Static local:Theme+UnitPortrait.HitpointsOutlineColor}" />
   <SolidColorBrush x:Key="UnitPortraitHitpointsShadowBrush" Color="{x:Static local:Theme+UnitPortrait.HitpointsShadowColor}" />
+  <SolidColorBrush x:Key="UnitPortraitHighLevel1Brush" Color="{x:Static local:Theme+UnitPortrait.HighLevel1Color}" />
+  <SolidColorBrush x:Key="UnitPortraitHighLevel2Brush" Color="{x:Static local:Theme+UnitPortrait.HighLevel2Color}" />
+  <SolidColorBrush x:Key="UnitPortraitHighLevel3Brush" Color="{x:Static local:Theme+UnitPortrait.HighLevel3Color}" />
+  <SolidColorBrush x:Key="UnitPortraitHighLevelShadowBrush" Color="{x:Static local:Theme+UnitPortrait.HighLevelShadowColor}" />
+  <SolidColorBrush x:Key="UnitPortraitHighLevelOutlineBrush" Color="{x:Static local:Theme+UnitPortrait.HighLevelOutlineColor}" />
   <SolidColorBrush x:Key="UnitNameShadowBrush" Color="{x:Static local:Theme+UnitName.ShadowColor}" />
   <LinearGradientBrush x:Key="UnitPortraitLostHitpointsGradientBrush" StartPoint="50%,0%" EndPoint="50%,100%">
     <GradientStop Offset="0" Color="{x:Static local:Theme+UnitPortrait.LostHitpointsEdgeColor}" />
@@ -488,8 +495,8 @@
   <SolidColorBrush x:Key="BarExperienceFillBrush" Color="{x:Static local:Theme+Bar.ExperienceFillColor}" />
   <SolidColorBrush x:Key="BarExperienceTrackBrush" Color="{x:Static local:Theme+Bar.ExperienceTrackColor}" />
   <SolidColorBrush x:Key="BarExperienceGainFillBrush" Color="{x:Static local:Theme+Bar.ExperienceGainFillColor}" />
-  <SolidColorBrush x:Key="BarMaximumExperienceFillBrush" Color="{x:Static local:Theme+Bar.MaximumExperienceFillColor}" />
-  <SolidColorBrush x:Key="BarMaximumExperienceTrackBrush" Color="{x:Static local:Theme+Bar.MaximumExperienceTrackColor}" />
+  <SolidColorBrush x:Key="BarMaxExperienceFillBrush" Color="{x:Static local:Theme+Bar.MaxExperienceFillColor}" />
+  <SolidColorBrush x:Key="BarMaxExperienceTrackBrush" Color="{x:Static local:Theme+Bar.MaxExperienceTrackColor}" />
   <SolidColorBrush x:Key="BarPendingExperienceFillBrush" Color="{x:Static local:Theme+Bar.PendingExperienceFillColor}" />
   <SolidColorBrush x:Key="BarPendingExperienceTrackBrush" Color="{x:Static local:Theme+Bar.PendingExperienceTrackColor}" />
   <LinearGradientBrush x:Key="BarRelightGradientBrush" StartPoint="50%,0%" EndPoint="50%,100%">
@@ -997,6 +1004,9 @@
   <SolidColorBrush x:Key="BattleRainStreakBrush" Color="{x:Static local:Theme+Battle+Rain.StreakColor}" />
   <SolidColorBrush x:Key="BattleRainSplashBrush" Color="{x:Static local:Theme+Battle+Rain.SplashColor}" />
   <SolidColorBrush x:Key="BattleRainHazeBrush" Color="{x:Static local:Theme+Battle+Rain.HazeColor}" />
+  <SolidColorBrush x:Key="BattleSnowFlakeBrush" Color="{x:Static local:Theme+Battle+Snow.FlakeColor}" />
+  <SolidColorBrush x:Key="BattleSnowDriftBrush" Color="{x:Static local:Theme+Battle+Snow.DriftColor}" />
+  <SolidColorBrush x:Key="BattleSnowHazeBrush" Color="{x:Static local:Theme+Battle+Snow.HazeColor}" />
   <SolidColorBrush x:Key="BattleLightSunDawnBrush" Color="{x:Static local:Theme+Battle+Light.SunDawnColor}" />
   <SolidColorBrush x:Key="BattleLightSunMiddayBrush" Color="{x:Static local:Theme+Battle+Light.SunMiddayColor}" />
   <SolidColorBrush x:Key="BattleLightSunEveningBrush" Color="{x:Static local:Theme+Battle+Light.SunEveningColor}" />

@@ -297,7 +297,7 @@ internal sealed partial class WorldScreenViewModel
                 return StopAfterNoTarget(stackId, leg);
             }
 
-            if (await StepToDestinationAsync(stackId, stackDestinations[stackId], attention, knownEnemies, walked) is { } stop)
+            if (await StepToDestinationAsync(stackId, stackDestinations[stackId].Position, attention, knownEnemies, walked) is { } stop)
             {
                 return stop;
             }
@@ -321,7 +321,7 @@ internal sealed partial class WorldScreenViewModel
                 return before;
             }
 
-            WorldCommandResult result = await GameModel.World.DispatchCommandAsync(new WorldStepStackCommand(stackId, destination));
+            WorldCommandResult result = await GameModel.World.DispatchCommandAsync(new WorldStepStackCommand(stackId, destination, AvoidBattles: false));
 
             if (result.Failed)
             {
@@ -410,14 +410,14 @@ internal sealed partial class WorldScreenViewModel
 
         try
         {
-            if (stack.Id == cursor.StackId && BuildPathSelection(stack, destination) is { } path)
+            if (stack.Id == cursor.StackId && BuildPathSelection(stack, new WorldPathDestination(destination, AvoidBattles: false)) is { } path)
             {
                 SetSelectedPath(stack, path);
             }
             else
             {
                 ForgetMoveOrder(stack.Id);
-                stackDestinations = stackDestinations.SetItem(stack.Id, destination);
+                stackDestinations = stackDestinations.SetItem(stack.Id, new WorldPathDestination(destination, AvoidBattles: false));
             }
 
             confirmedOrders.Add(stack.Id);

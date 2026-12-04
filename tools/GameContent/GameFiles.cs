@@ -11,5 +11,6 @@ public sealed record GameFiles(string Root)
     public string SoundsRoot => GamePath.Resolve(Root, "Sounds");
     public string MusicRoot => GamePath.Resolve(Root, "Music");
     public string BriefingRoot => GamePath.Resolve(Root, "Briefing");
+    public string VideoRoot => GamePath.Resolve(Root, "Video");
     public string ScenarioDataRoot => GamePath.Resolve(Root, "ScenData");
 }

@@ -20,7 +20,7 @@ internal sealed class WorldCamera
 
     private const double DefaultZoom = 1.0;
     private const double MinimumZoom = 0.75;
-    private const double MaximumZoom = 1.75;
+    private const double MaxZoom = 1.6;
     private const double PanSmoothTime = 0.0625;
     private const double FocusSmoothTime = 0.22;
     private const double ZoomSmoothing = 20.0;
@@ -127,14 +127,14 @@ internal sealed class WorldCamera
     {
         return SetState(currentState with
         {
-            TargetZoom = Math.Clamp(zoom, MinZoom, MaximumZoom),
+            TargetZoom = Math.Clamp(zoom, MinZoom, MaxZoom),
             ZoomAnchor = anchor
         });
     }
 
     public bool SetZoom(double zoom)
     {
-        zoom = Math.Clamp(zoom, MinZoom, MaximumZoom);
+        zoom = Math.Clamp(zoom, MinZoom, MaxZoom);
 
         return SetState(currentState with
         {

@@ -13,6 +13,7 @@ internal static class PathMapCalculator
         ImmutableBitmap? fogOfWar,
         ImmutableBitmap blockedCells,
         ImmutableBitmap terminalCells,
+        ImmutableBitmap? interceptingCells,
         Func<WorldPosition, WorldPosition, int> stepCost,
         int maxCost = int.MaxValue,
         HashSet<int>? stopTargets = null,
@@ -27,7 +28,7 @@ internal static class PathMapCalculator
 
         try
         {
-            return Search(map, start, fogOfWar, blockedCells, terminalCells, stepCost, maxCost, scratch, stopTargets, stopAtFirstTarget);
+            return Search(map, start, fogOfWar, blockedCells, terminalCells, interceptingCells, stepCost, maxCost, scratch, stopTargets, stopAtFirstTarget);
         }
         finally
         {
@@ -41,6 +42,7 @@ internal static class PathMapCalculator
         ImmutableBitmap? fogOfWar,
         ImmutableBitmap blockedCells,
         ImmutableBitmap terminalCells,
+        ImmutableBitmap? interceptingCells,
         Func<WorldPosition, WorldPosition, int> stepCost,
         int maxCost,
         Scratch scratch,
@@ -88,7 +90,18 @@ internal static class PathMapCalculator
                 continue;
             }
 
-            int neighborCount = GetNeighbors(map, current, fogOfWar, blockedCells, neighbors);
+            WorldPosition? interceptingCell = FindInterceptingCell(map, current, start, interceptingCells);
+            int neighborCount;
+
+            if (interceptingCell is null)
+            {
+                neighborCount = GetNeighbors(map, current, fogOfWar, blockedCells, neighbors);
+            }
+            else
+            {
+                neighborCount = AddNeighbor(map, interceptingCell.Value, fogOfWar, blockedCells, neighbors, 0);
+            }
+
             for (int i = 0; i < neighborCount; i++)
             {
                 WorldPosition neighbor = neighbors[i];
@@ -170,6 +183,28 @@ internal static class PathMapCalculator
         }
 
         return new WorldPathMap(map, start, costs, predecessors);
+    }
+
+    private static WorldPosition? FindInterceptingCell(
+        WorldMap map,
+        WorldPosition position,
+        WorldPosition start,
+        ImmutableBitmap? interceptingCells)
+    {
+        if (interceptingCells is null || position == start)
+        {
+            return null;
+        }
+
+        foreach (WorldPosition adjacentPosition in position.GetAdjacentPositions())
+        {
+            if (map.IsValidPosition(adjacentPosition) && interceptingCells.Get(adjacentPosition.X, adjacentPosition.Y))
+            {
+                return adjacentPosition;
+            }
+        }
+
+        return null;
     }
 
     private static int GetNeighbors(

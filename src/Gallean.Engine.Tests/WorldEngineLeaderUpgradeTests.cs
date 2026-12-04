@@ -105,8 +105,9 @@ public sealed class WorldEngineLeaderUpgradeTests
             .Build();
 
         engine.CheckCommand(new WorldResolveStackBattleCommand(stack1.Id, stack2.Id, finalBattleState, IsDuel: false), [
-            new WorldStackBattleEndedEvent(stack1.Id, stack2.Id, BattleSide.Attacker, survivingAttackerGrid, survivingDefenderGrid),
+            new WorldStackBattleEndingEvent(stack1.Id, stack2.Id, new WorldPosition(2, 0), BattleSide.Attacker, survivingAttackerGrid, survivingDefenderGrid),
             new WorldStackDestroyedEvent(stack2.Id, new WorldUnitGroup.Stack(stack1.Id), stack1.OwnerId),
+            new WorldStackBattleEndedEvent(stack1.Id, stack2.Id, new WorldPosition(2, 0), BattleSide.Attacker),
             new WorldLeaderUpgradeGrantedEvent(stack1.Id)
         ]);
 
@@ -145,6 +146,11 @@ public sealed class WorldEngineLeaderUpgradeTests
         WorldEngine engine = new TestWorldEngineBuilder()
             .WithMap(map)
             .WithDefinition(leaderDefinition)
+            .WithUnitDynamicUpgrade(new UnitDynamicUpgradeDefinition(
+                leaderDefinition.Id,
+                UpgradeChangeLevel: 3,
+                UnitDynamicUpgrade.Empty,
+                UnitDynamicUpgrade.Empty))
             .WithDefinition(AbilityModifier("banner", LeaderAbility.BannerUse))
             .WithLeaderUpgrade(Upgrade(player.LordId, "banner", minLevel: 2, priority: 80))
             .WithDefinition(TestHelpers.SimpleLord(player.LordId, player.Race, LordCategory.Warrior))
@@ -332,8 +338,9 @@ public sealed class WorldEngineLeaderUpgradeTests
             .Build();
 
         engine.CheckCommand(new WorldResolveStackBattleCommand(stack1.Id, stack2.Id, finalBattleState, IsDuel: false), [
-            new WorldStackBattleEndedEvent(stack1.Id, stack2.Id, BattleSide.Attacker, survivingAttackerGrid, survivingDefenderGrid),
+            new WorldStackBattleEndingEvent(stack1.Id, stack2.Id, new WorldPosition(2, 0), BattleSide.Attacker, survivingAttackerGrid, survivingDefenderGrid),
             new WorldStackDestroyedEvent(stack2.Id, new WorldUnitGroup.Stack(stack1.Id), stack1.OwnerId),
+            new WorldStackBattleEndedEvent(stack1.Id, stack2.Id, new WorldPosition(2, 0), BattleSide.Attacker),
             new WorldLeaderUpgradeGrantedEvent(stack1.Id)
         ]);
 
@@ -507,8 +514,8 @@ public sealed class WorldEngineLeaderUpgradeTests
         engine.CheckCommand(new WorldEndTurnCommand(), [
             new WorldTurnEndedEvent(player1.Id),
             new WorldTurnStartingEvent(player2.Id),
-            new WorldStackMovementRestoredEvent(stack2.Id, 4),
             new WorldTurnStartedEvent(player2.Id),
+            new WorldStackMovementRestoredEvent(stack2.Id, 4),
             new WorldTurnResourcesGeneratedEvent(player2.Id, new WorldResourceSet(100, 0, 0, 0, 25, 0)),
             new WorldLeaderUpgradeSelectedEvent(stack2.Id, new UnitModifierDefinitionId("orb")),
             new WorldUnitModifierAppliedEvent(
@@ -626,8 +633,9 @@ public sealed class WorldEngineLeaderUpgradeTests
             .Build();
 
         engine.CheckCommand(new WorldResolveStackBattleCommand(stack1.Id, stack2.Id, finalBattleState, IsDuel: false), [
-            new WorldStackBattleEndedEvent(stack1.Id, stack2.Id, BattleSide.Attacker, survivingAttackerGrid, survivingDefenderGrid),
-            new WorldStackDestroyedEvent(stack2.Id, new WorldUnitGroup.Stack(stack1.Id), stack1.OwnerId)
+            new WorldStackBattleEndingEvent(stack1.Id, stack2.Id, new WorldPosition(2, 0), BattleSide.Attacker, survivingAttackerGrid, survivingDefenderGrid),
+            new WorldStackDestroyedEvent(stack2.Id, new WorldUnitGroup.Stack(stack1.Id), stack1.OwnerId),
+            new WorldStackBattleEndedEvent(stack1.Id, stack2.Id, new WorldPosition(2, 0), BattleSide.Attacker)
         ]);
 
         Assert.That(engine.State, Is.EqualTo(engine.State with
@@ -725,8 +733,9 @@ public sealed class WorldEngineLeaderUpgradeTests
             .Build();
 
         engine.CheckCommand(new WorldResolveStackBattleCommand(stack1.Id, stack2.Id, finalBattleState, IsDuel: false), [
-            new WorldStackBattleEndedEvent(stack1.Id, stack2.Id, BattleSide.Attacker, survivingAttackerGrid, survivingDefenderGrid),
-            new WorldStackDestroyedEvent(stack2.Id, new WorldUnitGroup.Stack(stack1.Id), stack1.OwnerId)
+            new WorldStackBattleEndingEvent(stack1.Id, stack2.Id, new WorldPosition(2, 0), BattleSide.Attacker, survivingAttackerGrid, survivingDefenderGrid),
+            new WorldStackDestroyedEvent(stack2.Id, new WorldUnitGroup.Stack(stack1.Id), stack1.OwnerId),
+            new WorldStackBattleEndedEvent(stack1.Id, stack2.Id, new WorldPosition(2, 0), BattleSide.Attacker)
         ]);
 
         Assert.That(engine.State, Is.EqualTo(engine.State with

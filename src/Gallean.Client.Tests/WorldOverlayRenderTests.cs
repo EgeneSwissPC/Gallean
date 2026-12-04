@@ -56,9 +56,9 @@ public sealed class WorldOverlayRenderTests
         Sprite groundSprite = builder.CreateSprite(SKColors.Black, 64, 32);
 
         using TestAssetProvider assets = builder
-            .ResolveSprite(_ => groundSprite)
-            .ResolveAnimation(_ => throw new InvalidOperationException("No animations."))
-            .ResolveSound(_ => null)
+            .ResolveSprite(_ => groundSprite, long.MaxValue)
+            .ResolveAnimation(_ => throw new InvalidOperationException("No animations."), long.MaxValue)
+            .ResolveSound(_ => null, long.MaxValue)
             .Build();
 
         List<WorldPosition> reach = [];
@@ -77,7 +77,7 @@ public sealed class WorldOverlayRenderTests
 
         Assert.That(colors, Is.EqualTo(new SKColor[]
         {
-            new(0, 0, 0, 255), new(119, 154, 189, 255), new(48, 68, 92, 255), new(29, 42, 59, 255), new(18, 28, 40, 255)
+            new(0, 0, 0, 255), new(186, 208, 229, 255), new(42, 61, 82, 255), new(22, 33, 47, 255), new(18, 28, 40, 255)
         }));
     }
 
@@ -92,9 +92,9 @@ public sealed class WorldOverlayRenderTests
             [builder.CreateSprite(SKColors.White, 4, 6, offsetX: -3, offsetY: -5)]);
 
         using TestAssetProvider assets = builder
-            .ResolveSprite(key => key is AssetSpriteKey.Ground ? groundSprite : bannerSprite)
-            .ResolveAnimation(_ => body)
-            .ResolveSound(_ => null)
+            .ResolveSprite(key => key is AssetSpriteKey.Ground ? groundSprite : bannerSprite, long.MaxValue)
+            .ResolveAnimation(_ => body, long.MaxValue)
+            .ResolveSound(_ => null, long.MaxValue)
             .Build();
 
         Stack stack = new(
@@ -112,7 +112,7 @@ public sealed class WorldOverlayRenderTests
 
         Assert.That(colors, Is.EqualTo(new SKColor[]
         {
-            new(255, 255, 255, 255), new(106, 161, 234, 255), new(27, 41, 59, 255), new(2, 3, 4, 255), new(0, 0, 0, 255)
+            new(255, 255, 255, 255), new(124, 180, 254, 255), new(13, 19, 28, 255), new(0, 0, 0, 255), new(0, 0, 0, 255)
         }));
     }
 
@@ -123,9 +123,9 @@ public sealed class WorldOverlayRenderTests
         Sprite groundSprite = builder.CreateSprite(SKColors.Black, 64, 32);
 
         using TestAssetProvider assets = builder
-            .ResolveSprite(_ => groundSprite)
-            .ResolveAnimation(_ => throw new InvalidOperationException("No animations."))
-            .ResolveSound(_ => null)
+            .ResolveSprite(_ => groundSprite, long.MaxValue)
+            .ResolveAnimation(_ => throw new InvalidOperationException("No animations."), long.MaxValue)
+            .ResolveSound(_ => null, long.MaxValue)
             .Build();
 
         WorldRenderState state = new(Terrain: BuildTerrain(), FogTiles: [], ObjectiveMarkers: [], AmbientSounds: [], MapObjects: [], Stacks: [], Minimap: new MinimapState(5, 5, [], []), Cursors: [], Reach: new ReachOverlay([new WorldPosition(2, 2)]), Highlights: new HighlightOverlay([]), SelectedPath: null, Animation: null, TerrainExpansion: null, Clouds: []);
@@ -134,7 +134,7 @@ public sealed class WorldOverlayRenderTests
 
         Assert.That(colors, Is.EqualTo(new SKColor[]
         {
-            new(0, 0, 0, 255), new(119, 154, 189, 255), new(48, 68, 92, 255), new(18, 28, 40, 255)
+            new(0, 0, 0, 255), new(170, 195, 220, 255), new(42, 60, 82, 255), new(18, 28, 40, 255)
         }));
     }
 
@@ -148,9 +148,9 @@ public sealed class WorldOverlayRenderTests
             [builder.CreateSprite(SKColors.White, 4, 6, offsetX: -3, offsetY: -5)]);
 
         using TestAssetProvider assets = builder
-            .ResolveSprite(_ => groundSprite)
-            .ResolveAnimation(_ => body)
-            .ResolveSound(_ => null)
+            .ResolveSprite(_ => groundSprite, long.MaxValue)
+            .ResolveAnimation(_ => body, long.MaxValue)
+            .ResolveSound(_ => null, long.MaxValue)
             .Build();
 
         Fortification city = new(
@@ -165,7 +165,7 @@ public sealed class WorldOverlayRenderTests
 
         Assert.That(colors, Is.EqualTo(new SKColor[]
         {
-            new(255, 255, 255, 255), new(117, 69, 18, 255), new(30, 17, 5, 255), new(2, 1, 0, 255), new(0, 0, 0, 255)
+            new(255, 255, 255, 255), new(127, 78, 27, 255), new(14, 8, 2, 255), new(0, 0, 0, 255), new(0, 0, 0, 255)
         }));
     }
 }

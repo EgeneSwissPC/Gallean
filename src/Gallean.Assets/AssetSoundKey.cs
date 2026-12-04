@@ -78,7 +78,7 @@ public closed record AssetSoundKey : AssetKey, IParsable<AssetSoundKey>
     {
         internal const string Category = "battle-music";
 
-        public const int VariantCount = 4;
+        public const int VariantCount = 6;
 
         public int Variant { get; } = Variant.Mod(VariantCount);
 
@@ -128,6 +128,22 @@ public closed record AssetSoundKey : AssetKey, IParsable<AssetSoundKey>
             return tokens switch
             {
                 [string scenarioId] => new BriefingVoice(new ScenarioId(scenarioId)),
+                _ => null
+            };
+        }
+    }
+
+    public sealed record VictoryVoice(ScenarioId ScenarioId) : AssetSoundKey
+    {
+        internal const string Category = "victory-voice";
+
+        protected override string NeutralId => $"{Category}/{Token(ScenarioId)}";
+
+        internal static VictoryVoice? Parse(IReadOnlyList<string> tokens)
+        {
+            return tokens switch
+            {
+                [string scenarioId] => new VictoryVoice(new ScenarioId(scenarioId)),
                 _ => null
             };
         }
@@ -657,6 +673,7 @@ public closed record AssetSoundKey : AssetKey, IParsable<AssetSoundKey>
             [BriefingMusic.Category] = _ => new BriefingMusic(),
             [VictoryMusic.Category] = VictoryMusic.Parse,
             [BriefingVoice.Category] = BriefingVoice.Parse,
+            [VictoryVoice.Category] = VictoryVoice.Parse,
             [InterfaceOpen.Category] = _ => new InterfaceOpen(),
             [Beep.Category] = _ => new Beep(),
             [BookOpen.Category] = _ => new BookOpen(),

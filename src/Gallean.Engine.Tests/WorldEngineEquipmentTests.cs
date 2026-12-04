@@ -285,7 +285,7 @@ public sealed class WorldEngineEquipmentTests
     }
 
     [Test]
-    public void EquipItemToOccupiedSlotTest()
+    public void SwapItemTest()
     {
         WorldMap map = TestHelpers.SimpleMap(2, 2);
 
@@ -348,9 +348,22 @@ public sealed class WorldEngineEquipmentTests
 
         _ = engine.DispatchCommand(new WorldStartGameCommand());
 
-        engine.CheckCommandError(
+        engine.CheckCommand(
             new WorldEquipItemCommand(stack.Id, spareWeaponItem.Id, LeaderEquipmentSlot.Artifact1),
-            WorldCommandError.EquipmentSlotOccupied);
+            [
+                new WorldItemUnequippedEvent(stack.Id, LeaderEquipmentSlot.Artifact1),
+                new WorldItemEquippedEvent(stack.Id, spareWeaponItem, LeaderEquipmentSlot.Artifact1)
+            ]);
+
+        Assert.That(engine.State, Is.EqualTo(
+            engine.State with
+            {
+                Stacks = engine.State.Stacks.SetItem(stack.Id, stack with
+                {
+                    Inventory = new WorldInventory([equippedWeaponItem]),
+                    Equipment = LeaderEquipment.Empty.With(LeaderEquipmentSlot.Artifact1, spareWeaponItem)
+                })
+            }));
     }
 
     [Test]
@@ -791,5 +804,209 @@ public sealed class WorldEngineEquipmentTests
         engine.CheckCommandError(
             new WorldEquipItemCommand(stack.Id, scrollItem.Id, LeaderEquipmentSlot.Battle1),
             WorldCommandError.ItemSlotMismatch);
+    }
+
+    [Test]
+    public void EquipStaffTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(2, 2);
+
+        WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Undead, map);
+        UnitDefinition leaderDefinition = TestHelpers.SimpleLeaderDefinition(
+                TestHelpers.SimpleUnitDefinition("leader", maxHitpoints: 100, initiative: 50, damage: 10),
+                movementPoints: 10, leadership: 6) with
+            {
+                LeaderAbilities = LeaderAbility.WandScrollUse
+            };
+
+        ItemDefinition staff = new(
+            new ItemDefinitionId("staff1"),
+            new GlobalTextId("name"),
+            new GlobalTextId("desc"),
+            ItemCategory.Wand,
+            WorldResourceSet.Empty,
+            EquipmentModifierId: null,
+            EquipmentAttackId: null,
+            Effect: null,
+            AnimationUnitId: null);
+
+        WorldItem staffItem = new(new WorldItemId("Staff"), staff.Id, Charges: null);
+
+        WorldStack stack = TestHelpers.SimpleStack(
+                new WorldStackId("Stack1"),
+                player.Id,
+                new WorldPosition(0, 0),
+                new UnitGrid<WorldUnit>.Builder()
+                    .Place(TestHelpers.SimpleUnit(new WorldUnitId("leader"), leaderDefinition), GridPosition.FrontBottom, false)
+                    .Build(),
+                movementPoints: 10) with
+            {
+                Inventory = new WorldInventory([staffItem])
+            };
+
+        WorldEngine engine = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(leaderDefinition)
+            .WithDefinition(staff)
+            .WithDefinition(TestHelpers.SimpleLord(player.LordId, player.Race, LordCategory.Warrior))
+            .WithPlayer(player)
+            .WithStack(stack)
+            .Build();
+
+        _ = engine.DispatchCommand(new WorldStartGameCommand());
+
+        engine.CheckCommandError(
+            new WorldEquipItemCommand(stack.Id, staffItem.Id, LeaderEquipmentSlot.Battle1),
+            WorldCommandError.ItemSlotMismatch);
+    }
+
+    [Test]
+    public void EquipBootsTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(2, 2);
+
+        WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Undead, map);
+        UnitDefinition leaderDefinition = TestHelpers.SimpleLeaderDefinition(
+                TestHelpers.SimpleUnitDefinition("leader", maxHitpoints: 100, initiative: 50, damage: 10),
+                movementPoints: 10, leadership: 6) with
+            {
+                LeaderAbilities = LeaderAbility.TravelItemUse
+            };
+
+        UnitModifierDefinition bootsModifier = TestHelpers.SimpleModifier("boots-mod") with
+        {
+            MaxMovement = new UnitStatModifier(0, 40)
+        };
+
+        ItemDefinition boots = new(
+            new ItemDefinitionId("boots1"),
+            new GlobalTextId("name"),
+            new GlobalTextId("desc"),
+            ItemCategory.TravelItem,
+            WorldResourceSet.Empty,
+            EquipmentModifierId: bootsModifier.Id,
+            EquipmentAttackId: null,
+            Effect: null,
+            AnimationUnitId: null);
+
+        WorldItem bootsItem = new(new WorldItemId("Boots"), boots.Id, Charges: null);
+
+        WorldStack stack = TestHelpers.SimpleStack(
+                new WorldStackId("Stack1"),
+                player.Id,
+                new WorldPosition(0, 0),
+                new UnitGrid<WorldUnit>.Builder()
+                    .Place(TestHelpers.SimpleUnit(new WorldUnitId("leader"), leaderDefinition), GridPosition.FrontBottom, false)
+                    .Build(),
+                movementPoints: 10) with
+            {
+                Inventory = new WorldInventory([bootsItem])
+            };
+
+        WorldEngine engine = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(leaderDefinition)
+            .WithDefinition(bootsModifier)
+            .WithDefinition(boots)
+            .WithDefinition(TestHelpers.SimpleLord(player.LordId, player.Race, LordCategory.Warrior))
+            .WithPlayer(player)
+            .WithStack(stack)
+            .Build();
+
+        _ = engine.DispatchCommand(new WorldStartGameCommand());
+
+        engine.CheckCommand(
+            new WorldEquipItemCommand(stack.Id, bootsItem.Id, LeaderEquipmentSlot.Boots),
+            [new WorldItemEquippedEvent(stack.Id, bootsItem, LeaderEquipmentSlot.Boots)]);
+
+        Assert.That(engine.State, Is.EqualTo(
+            engine.State with
+            {
+                Stacks = engine.State.Stacks.SetItem(stack.Id, stack with
+                {
+                    Inventory = WorldInventory.Empty,
+                    Equipment = LeaderEquipment.Empty.With(LeaderEquipmentSlot.Boots, bootsItem),
+                    Units = new UnitGrid<WorldUnit>.Builder()
+                        .Place(TestHelpers.SimpleUnit(new WorldUnitId("leader"), leaderDefinition) with { Modifiers = [UnitModifier.FromEquipment(bootsModifier.Id)] }, GridPosition.FrontBottom, false)
+                        .Build()
+                })
+            }));
+    }
+
+    [Test]
+    public void UnequipBootsTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(2, 2);
+
+        WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Undead, map);
+        UnitDefinition leaderDefinition = TestHelpers.SimpleLeaderDefinition(
+                TestHelpers.SimpleUnitDefinition("leader", maxHitpoints: 100, initiative: 50, damage: 10),
+                movementPoints: 10, leadership: 6) with
+            {
+                LeaderAbilities = LeaderAbility.TravelItemUse
+            };
+
+        UnitModifierDefinition bootsModifier = TestHelpers.SimpleModifier("boots-mod") with
+        {
+            MaxMovement = new UnitStatModifier(0, 40)
+        };
+
+        ItemDefinition boots = new(
+            new ItemDefinitionId("boots1"),
+            new GlobalTextId("name"),
+            new GlobalTextId("desc"),
+            ItemCategory.TravelItem,
+            WorldResourceSet.Empty,
+            EquipmentModifierId: bootsModifier.Id,
+            EquipmentAttackId: null,
+            Effect: null,
+            AnimationUnitId: null);
+
+        WorldItem bootsItem = new(new WorldItemId("Boots"), boots.Id, Charges: null);
+
+        WorldStack stack = TestHelpers.SimpleStack(
+                new WorldStackId("Stack1"),
+                player.Id,
+                new WorldPosition(0, 0),
+                new UnitGrid<WorldUnit>.Builder()
+                    .Place(TestHelpers.SimpleUnit(new WorldUnitId("leader"), leaderDefinition) with { Modifiers = [UnitModifier.FromEquipment(bootsModifier.Id)] }, GridPosition.FrontBottom, false)
+                    .Build(),
+                movementPoints: 14) with
+            {
+                Equipment = LeaderEquipment.Empty.With(LeaderEquipmentSlot.Boots, bootsItem)
+            };
+
+        WorldEngine engine = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(leaderDefinition)
+            .WithDefinition(bootsModifier)
+            .WithDefinition(boots)
+            .WithDefinition(TestHelpers.SimpleLord(player.LordId, player.Race, LordCategory.Warrior))
+            .WithPlayer(player)
+            .WithStack(stack)
+            .Build();
+
+        _ = engine.DispatchCommand(new WorldStartGameCommand());
+
+        engine.CheckCommand(
+            new WorldUnequipItemCommand(stack.Id, LeaderEquipmentSlot.Boots),
+            [
+                new WorldItemUnequippedEvent(stack.Id, LeaderEquipmentSlot.Boots),
+                new WorldStackMovementConsumedEvent(stack.Id, 10)
+            ]);
+
+        Assert.That(engine.State, Is.EqualTo(
+            engine.State with
+            {
+                Stacks = engine.State.Stacks.SetItem(stack.Id, stack with
+                {
+                    MovementPoints = 10,
+                    Inventory = new WorldInventory([bootsItem]),
+                    Equipment = LeaderEquipment.Empty,
+                    Units = new UnitGrid<WorldUnit>.Builder()
+                        .Place(TestHelpers.SimpleUnit(new WorldUnitId("leader"), leaderDefinition), GridPosition.FrontBottom, false)
+                        .Build()
+                })
+            }));
     }
 }

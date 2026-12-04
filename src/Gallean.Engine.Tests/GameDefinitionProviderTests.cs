@@ -71,7 +71,7 @@ public sealed class GameDefinitionProviderTests
 
         UnitDefinition expected = TestHelpers.SimpleUnitDefinition("G000UU0001", maxHitpoints: 100, initiative: 50, damage: 25) with
         {
-            Attack = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("g000aa0001"), initiative: 50, damage: 25, accuracy: 80, reach: UnitAttackReach.Adjacent),
+            Attack = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("g000aa0001"), initiative: 50, damage: 25, accuracy: 80, reach: UnitAttackReach.Adjacent) with { NameTextId = new GlobalTextId("x000tg5001") },
             NameTextId = new GlobalTextId("x000tg2001"),
             DescriptionTextId = new GlobalTextId("x000tg2501"),
             AbilityTextId = new GlobalTextId("x000tgb006"),
@@ -95,7 +95,7 @@ public sealed class GameDefinitionProviderTests
 
         UnitDefinition expected = TestHelpers.SimpleUnitDefinition("g000uu0024", maxHitpoints: 175, initiative: 55, damage: 65) with
         {
-            Attack = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("g000aa0024"), initiative: 55, damage: 65, accuracy: 80, reach: UnitAttackReach.Adjacent),
+            Attack = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("g000aa0024"), initiative: 55, damage: 65, accuracy: 80, reach: UnitAttackReach.Adjacent) with { NameTextId = new GlobalTextId("x000tg5024") },
             NameTextId = new GlobalTextId("x000tg2024"),
             DescriptionTextId = new GlobalTextId("x000tg2524"),
             AbilityTextId = new GlobalTextId("x000tgb006"),
@@ -142,6 +142,7 @@ public sealed class GameDefinitionProviderTests
             Regeneration: 5,
             Attack: new UnitAttackDefinition(
                 Id: new UnitAttackDefinitionId("g000aa0069"),
+                NameTextId: new GlobalTextId("x000tg5069"),
                 Type: UnitAttackType.Damage,
                 Source: UnitAttackSource.Weapon,
                 Initiative: 50,
@@ -159,6 +160,7 @@ public sealed class GameDefinitionProviderTests
                 WardModifierIds: []),
             SecondaryAttack: new UnitAttackDefinition(
                 Id: new UnitAttackDefinitionId("g000aa1069"),
+                NameTextId: new GlobalTextId("x000tg5569"),
                 Type: UnitAttackType.Poison,
                 Source: UnitAttackSource.Death,
                 Initiative: 50,
@@ -211,6 +213,7 @@ public sealed class GameDefinitionProviderTests
 
         Assert.That(actual.Attack, Is.EqualTo(new UnitAttackDefinition(
             Id: new UnitAttackDefinitionId("g000aa0153"),
+            NameTextId: new GlobalTextId("x000tg5153"),
             Type: UnitAttackType.Summon,
             Source: UnitAttackSource.Air,
             Initiative: 40,
@@ -237,6 +240,7 @@ public sealed class GameDefinitionProviderTests
 
         Assert.That(actual, Is.EqualTo(new UnitAttackDefinition(
             Id: new UnitAttackDefinitionId("g000aa6014"),
+            NameTextId: new GlobalTextId("x000tg5314"),
             Type: UnitAttackType.Summon,
             Source: UnitAttackSource.Death,
             Initiative: 90,
@@ -272,6 +276,7 @@ public sealed class GameDefinitionProviderTests
 
         Assert.That(actual, Is.EqualTo(new UnitAttackDefinition(
             Id: new UnitAttackDefinitionId("g000aa8133"),
+            NameTextId: new GlobalTextId("x160tgc258"),
             Type: UnitAttackType.GiveProtection,
             Source: UnitAttackSource.Life,
             Initiative: 10,
@@ -304,6 +309,7 @@ public sealed class GameDefinitionProviderTests
 
         Assert.That(actual, Is.EqualTo(new UnitAttackDefinition(
             Id: new UnitAttackDefinitionId("g000aa8017"),
+            NameTextId: new GlobalTextId("x160tgc229"),
             Type: UnitAttackType.Damage,
             Source: UnitAttackSource.Weapon,
             Initiative: 35,
@@ -330,6 +336,7 @@ public sealed class GameDefinitionProviderTests
 
         Assert.That(actual, Is.EqualTo(new UnitAttackDefinition(
             Id: new UnitAttackDefinitionId("g000aa0067"),
+            NameTextId: new GlobalTextId("x000tg5067"),
             Type: UnitAttackType.TransformEnemy,
             Source: UnitAttackSource.Mind,
             Initiative: 20,
@@ -436,7 +443,7 @@ public sealed class GameDefinitionProviderTests
     {
         GameDefinitionProvider provider = CreateProvider();
 
-        Assert.Throws<KeyNotFoundException>(() => provider.GetUnit(new UnitDefinitionId("INVALID")));
+        Assert.Throws<GameDefinitionNotFoundException>(() => provider.GetUnit(new UnitDefinitionId("INVALID")));
     }
 
     [Test]
@@ -835,7 +842,7 @@ public sealed class GameDefinitionProviderTests
     {
         GameDefinitionProvider provider = CreateProvider();
 
-        Assert.Throws<KeyNotFoundException>(() => provider.GetUnitModifier(new UnitModifierDefinitionId("INVALID")));
+        Assert.Throws<GameDefinitionNotFoundException>(() => provider.GetUnitModifier(new UnitModifierDefinitionId("INVALID")));
     }
 
     [Test]
@@ -879,6 +886,7 @@ public sealed class GameDefinitionProviderTests
 
         Assert.That(attack, Is.EqualTo(new UnitAttackDefinition(
             Id: new UnitAttackDefinitionId("g000aa9116"),
+            NameTextId: new GlobalTextId("x000tg9116"),
             Type: UnitAttackType.Heal,
             Source: UnitAttackSource.Life,
             Initiative: 50,
@@ -918,6 +926,7 @@ public sealed class GameDefinitionProviderTests
 
         Assert.That(attack, Is.EqualTo(new UnitAttackDefinition(
             Id: new UnitAttackDefinitionId("g000aa9101"),
+            NameTextId: new GlobalTextId("x000tg9101"),
             Type: UnitAttackType.Summon,
             Source: UnitAttackSource.Life,
             Initiative: 50,
@@ -1012,6 +1021,7 @@ public sealed class GameDefinitionProviderTests
 
         Assert.That(attack, Is.EqualTo(new UnitAttackDefinition(
             Id: new UnitAttackDefinitionId("g000aa9019"),
+            NameTextId: new GlobalTextId("x000tg8819"),
             Type: UnitAttackType.Poison,
             Source: UnitAttackSource.Death,
             Initiative: 30,
@@ -1053,7 +1063,7 @@ public sealed class GameDefinitionProviderTests
     {
         GameDefinitionProvider provider = CreateProvider();
 
-        Assert.Throws<KeyNotFoundException>(() => provider.GetItem(new ItemDefinitionId("INVALID")));
+        Assert.Throws<GameDefinitionNotFoundException>(() => provider.GetItem(new ItemDefinitionId("INVALID")));
     }
 
     [Test]
@@ -1211,7 +1221,7 @@ public sealed class GameDefinitionProviderTests
     {
         GameDefinitionProvider provider = CreateProvider();
 
-        Assert.Throws<KeyNotFoundException>(() => provider.GetPlayerBuilding(new WorldPlayerBuildingDefinitionId("INVALID")));
+        Assert.Throws<GameDefinitionNotFoundException>(() => provider.GetPlayerBuilding(new WorldPlayerBuildingDefinitionId("INVALID")));
     }
 
     [Test]
@@ -1250,7 +1260,7 @@ public sealed class GameDefinitionProviderTests
     {
         GameDefinitionProvider provider = CreateProvider();
 
-        Assert.Throws<KeyNotFoundException>(() => provider.GetCity(new WorldCityDefinitionId(WorldRace.Human, 99)));
+        Assert.Throws<GameDefinitionNotFoundException>(() => provider.GetCity(new WorldCityDefinitionId(WorldRace.Human, 99)));
     }
 
     [Test]
@@ -1318,7 +1328,7 @@ public sealed class GameDefinitionProviderTests
     {
         GameDefinitionProvider provider = CreateProvider();
 
-        Assert.Throws<KeyNotFoundException>(() => provider.GetRace((WorldRace)99));
+        Assert.Throws<GameDefinitionNotFoundException>(() => provider.GetRace((WorldRace)99));
     }
 
     [Test]

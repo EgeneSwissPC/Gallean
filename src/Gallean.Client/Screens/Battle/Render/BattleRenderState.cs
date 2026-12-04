@@ -6,15 +6,17 @@ namespace Gallean.Client;
 
 internal sealed record BattleRenderState(
     AssetSpriteKey.BattleBackground Background,
+    BattleMarkerConfiguration MarkerConfiguration,
     IReadOnlyList<BattleRenderState.Unit> Units,
     IReadOnlyList<BattleRenderState.Placeholder> Placeholders,
     IReadOnlyList<BattleRenderState.HitTarget> HitTargets,
     BattleLightConfiguration LightConfiguration,
     IReadOnlyList<BattleFluidConfiguration> FluidConfigurations,
     BattleRainConfiguration? RainConfiguration,
+    BattleSnowConfiguration? SnowConfiguration,
     AnimationRate RedrawRate)
 {
-    public sealed record HitTarget(BattleGridTile Tile, Rect Bounds);
+    public sealed record HitTarget(BattleGridTile Tile, Rect BodyBounds, Rect MarkerBounds);
 
     public sealed record Placeholder(BattleGridFootprint Footprint, Color? Marker);
 
@@ -101,12 +103,14 @@ internal sealed record BattleRenderState(
         }
 
         return Background == other.Background &&
+               MarkerConfiguration == other.MarkerConfiguration &&
                Units.SequenceEqual(other.Units) &&
                Placeholders.SequenceEqual(other.Placeholders) &&
                HitTargets.SequenceEqual(other.HitTargets) &&
                LightConfiguration == other.LightConfiguration &&
                FluidConfigurations.SequenceEqual(other.FluidConfigurations) &&
                RainConfiguration == other.RainConfiguration &&
+               SnowConfiguration == other.SnowConfiguration &&
                RedrawRate == other.RedrawRate;
     }
 
@@ -115,12 +119,14 @@ internal sealed record BattleRenderState(
         HashCode hash = new();
 
         hash.Add(Background);
+        hash.Add(MarkerConfiguration);
         hash.AddSequence(Units);
         hash.AddSequence(Placeholders);
         hash.AddSequence(HitTargets);
         hash.Add(LightConfiguration);
         hash.AddSequence(FluidConfigurations);
         hash.Add(RainConfiguration);
+        hash.Add(SnowConfiguration);
         hash.Add(RedrawRate);
 
         return hash.ToHashCode();

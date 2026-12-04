@@ -10,8 +10,10 @@ public sealed class WorldEngineMultipleNeutralPlayersTests
     private static readonly WorldPlayerId HumanId = new(2);
     private static readonly WorldPlayerId NeutralBId = new(3);
 
-    private static readonly WorldSubrace SubraceA = TestHelpers.NeutralSubrace;
-    private static readonly WorldSubrace SubraceB = new(new WorldSubraceId("subraceB"), NeutralBId, WorldSubraceType.Neutral, BannerVariant: new WorldObjectVariant(5));
+    // Extra neutral players get a neutral kind as their subrace (CustomMapWriter): since upstream 0.20 (da8c63ce) only
+    // armies of the plain Neutral subrace fight each other.
+    private static readonly WorldSubrace SubraceA = new(new WorldSubraceId("subraceA"), NeutralAId, WorldSubraceType.NeutralHuman, BannerVariant: new WorldObjectVariant(4));
+    private static readonly WorldSubrace SubraceB = new(new WorldSubraceId("subraceB"), NeutralBId, WorldSubraceType.NeutralElf, BannerVariant: new WorldObjectVariant(5));
 
     private static readonly UnitDefinition Strong = TestHelpers.SimpleLeaderDefinition(
         TestHelpers.SimpleUnitDefinition("strong", maxHitpoints: 100, initiative: 50, damage: 50),
@@ -47,6 +49,7 @@ public sealed class WorldEngineMultipleNeutralPlayersTests
             .WithTurnInfo(new WorldTurnInfo(1, currentPlayerId))
             .WithDefinition(Strong)
             .WithDefinition(Weak)
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithSubrace(SubraceA)
             .WithSubrace(SubraceB);
 
@@ -79,7 +82,7 @@ public sealed class WorldEngineMultipleNeutralPlayersTests
     public void HostilityTest()
     {
         WorldMap map = TestHelpers.SimpleMap(4, 1);
-        (GameSession session, _) = Build(map, HumanId, Stack("Human", HumanId, SubraceA, 0, Weak, WorldStackOrder.Normal.Instance, 0));
+        (GameSession session, _) = Build(map, HumanId, Stack("Human", HumanId, TestHelpers.NeutralSubrace, 0, Weak, WorldStackOrder.Normal.Instance, 0));
         WorldState state = session.World.State;
 
         Assert.That(DiplomacyCalculator.IsHostile(state, NeutralAId, NeutralBId), Is.True);
@@ -95,7 +98,7 @@ public sealed class WorldEngineMultipleNeutralPlayersTests
         (GameSession session, _) = Build(
             map,
             HumanId,
-            Stack("Human", HumanId, SubraceA, 11, Weak, WorldStackOrder.Normal.Instance, 0),
+            Stack("Human", HumanId, TestHelpers.NeutralSubrace, 11, Weak, WorldStackOrder.Normal.Instance, 0),
             Stack("StandA", NeutralAId, SubraceA, 0, Weak, WorldStackOrder.Stand.Instance, 6),
             Stack("StandB", NeutralBId, SubraceB, 5, Weak, WorldStackOrder.Stand.Instance, 6));
 
@@ -121,7 +124,7 @@ public sealed class WorldEngineMultipleNeutralPlayersTests
         (GameSession session, IEngineContext engine) = Build(
             map,
             NeutralAId,
-            Stack("Human", HumanId, SubraceA, 11, Weak, WorldStackOrder.Normal.Instance, 0),
+            Stack("Human", HumanId, TestHelpers.NeutralSubrace, 11, Weak, WorldStackOrder.Normal.Instance, 0),
             ownStack,
             roamer,
             target);
@@ -141,7 +144,7 @@ public sealed class WorldEngineMultipleNeutralPlayersTests
         (GameSession session, _) = Build(
             map,
             HumanId,
-            Stack("Human", HumanId, SubraceA, 11, Weak, WorldStackOrder.Normal.Instance, 0),
+            Stack("Human", HumanId, TestHelpers.NeutralSubrace, 11, Weak, WorldStackOrder.Normal.Instance, 0),
             Stack("StandA", NeutralAId, SubraceA, 0, Weak, WorldStackOrder.Stand.Instance, 6),
             Stack("StandB", NeutralBId, SubraceB, 5, Weak, WorldStackOrder.Stand.Instance, 6));
 

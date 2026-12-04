@@ -25,8 +25,8 @@ internal sealed partial class WorldScreenViewModel
     private bool HasMoveOrder(WorldStack stack)
     {
         return confirmedOrders.Contains(stack.Id) &&
-               stackDestinations.TryGetValue(stack.Id, out WorldPosition destination) &&
-               destination != stack.Position;
+               stackDestinations.TryGetValue(stack.Id, out WorldPathDestination? destination) &&
+               destination.Position != stack.Position;
     }
 
     private bool IsReplanning(WorldStack stack)
@@ -45,7 +45,7 @@ internal sealed partial class WorldScreenViewModel
 
         if (stack.MovementPoints == 0)
         {
-            TryConfirmMoveOrder(stack.Id, path.Destination);
+            TryConfirmMoveOrder(stack.Id, path.Destination.Position);
         }
     }
 
@@ -53,8 +53,8 @@ internal sealed partial class WorldScreenViewModel
     {
         if (WorldState.Stacks.TryGetValue(stackId, out WorldStack? stack) &&
             stack.Position != destination &&
-            stackDestinations.TryGetValue(stackId, out WorldPosition stored) &&
-            stored == destination &&
+            stackDestinations.TryGetValue(stackId, out WorldPathDestination? stored) &&
+            stored.Position == destination &&
             confirmedOrders.Add(stackId))
         {
             orderTurnsState = null;
@@ -165,7 +165,7 @@ internal sealed partial class WorldScreenViewModel
 
         if (orderTurnsComputed.Add(stack.Id) && Snapshot.IsViewPlayerTurn)
         {
-            WorldPathSelection? path = BuildPathSelection(stack, stackDestinations[stack.Id]);
+            WorldPathSelection? path = BuildPathSelection(stack, GetOrderDestination(stack.Id));
             if (path is not null)
             {
                 IEnumerable<WorldPathSegment> segments = path.Path.Segments.Concat(path.Remainder.Segments);

@@ -103,8 +103,9 @@ public sealed class WorldEngineBattleItemTests
 
         engine.CheckCommand(new WorldResolveStackBattleCommand(stack1.Id, stack2.Id, finalBattleState, IsDuel: false), [
             new WorldItemUsedEvent(new WorldUnitGroup.Stack(stack1.Id), usedPotionItem, RemainingCharges: null, Consumed: true),
-            new WorldStackBattleEndedEvent(stack1.Id, stack2.Id, BattleSide.Attacker, expectedAttackerGrid, destroyedDefenderGrid),
-            new WorldStackDestroyedEvent(stack2.Id, new WorldUnitGroup.Stack(stack1.Id), stack1.OwnerId)
+            new WorldStackBattleEndingEvent(stack1.Id, stack2.Id, new WorldPosition(2, 0), BattleSide.Attacker, expectedAttackerGrid, destroyedDefenderGrid),
+            new WorldStackDestroyedEvent(stack2.Id, new WorldUnitGroup.Stack(stack1.Id), stack1.OwnerId),
+            new WorldStackBattleEndedEvent(stack1.Id, stack2.Id, new WorldPosition(2, 0), BattleSide.Attacker)
         ]);
 
         Assert.That(engine.State, Is.EqualTo(
@@ -189,8 +190,9 @@ public sealed class WorldEngineBattleItemTests
             .Build();
 
         engine.CheckCommand(new WorldResolveStackBattleCommand(stack1.Id, stack2.Id, finalBattleState, IsDuel: false), [
-            new WorldStackBattleEndedEvent(stack1.Id, stack2.Id, BattleSide.Attacker, expectedAttackerGrid, destroyedDefenderGrid),
-            new WorldStackDestroyedEvent(stack2.Id, new WorldUnitGroup.Stack(stack1.Id), stack1.OwnerId)
+            new WorldStackBattleEndingEvent(stack1.Id, stack2.Id, new WorldPosition(2, 0), BattleSide.Attacker, expectedAttackerGrid, destroyedDefenderGrid),
+            new WorldStackDestroyedEvent(stack2.Id, new WorldUnitGroup.Stack(stack1.Id), stack1.OwnerId),
+            new WorldStackBattleEndedEvent(stack1.Id, stack2.Id, new WorldPosition(2, 0), BattleSide.Attacker)
         ]);
 
         Assert.That(engine.State, Is.EqualTo(
@@ -301,8 +303,9 @@ public sealed class WorldEngineBattleItemTests
 
         engine.CheckCommand(new WorldResolveStackBattleCommand(stack1.Id, stack2.Id, finalBattleState, IsDuel: false), [
             new WorldItemUsedEvent(new WorldUnitGroup.Stack(stack1.Id), spentTalismanItem, RemainingCharges: 4, Consumed: false),
-            new WorldStackBattleEndedEvent(stack1.Id, stack2.Id, BattleSide.Attacker, expectedAttackerGrid, destroyedDefenderGrid),
-            new WorldStackDestroyedEvent(stack2.Id, new WorldUnitGroup.Stack(stack1.Id), stack1.OwnerId)
+            new WorldStackBattleEndingEvent(stack1.Id, stack2.Id, new WorldPosition(2, 0), BattleSide.Attacker, expectedAttackerGrid, destroyedDefenderGrid),
+            new WorldStackDestroyedEvent(stack2.Id, new WorldUnitGroup.Stack(stack1.Id), stack1.OwnerId),
+            new WorldStackBattleEndedEvent(stack1.Id, stack2.Id, new WorldPosition(2, 0), BattleSide.Attacker)
         ]);
 
         Assert.That(engine.State, Is.EqualTo(
@@ -401,8 +404,9 @@ public sealed class WorldEngineBattleItemTests
 
         engine.CheckCommand(new WorldResolveStackBattleCommand(stack1.Id, stack2.Id, finalBattleState, IsDuel: false), [
             new WorldItemUsedEvent(new WorldUnitGroup.Stack(stack1.Id), talismanItem, RemainingCharges: 0, Consumed: true),
-            new WorldStackBattleEndedEvent(stack1.Id, stack2.Id, BattleSide.Attacker, expectedAttackerGrid, destroyedDefenderGrid),
-            new WorldStackDestroyedEvent(stack2.Id, new WorldUnitGroup.Stack(stack1.Id), stack1.OwnerId)
+            new WorldStackBattleEndingEvent(stack1.Id, stack2.Id, new WorldPosition(2, 0), BattleSide.Attacker, expectedAttackerGrid, destroyedDefenderGrid),
+            new WorldStackDestroyedEvent(stack2.Id, new WorldUnitGroup.Stack(stack1.Id), stack1.OwnerId),
+            new WorldStackBattleEndedEvent(stack1.Id, stack2.Id, new WorldPosition(2, 0), BattleSide.Attacker)
         ]);
 
         Assert.That(engine.State, Is.EqualTo(
@@ -471,7 +475,7 @@ public sealed class WorldEngineBattleItemTests
             Experience: 0,
             ExperienceGained: 0,
             Level: 1,
-            Modifiers: [new UnitModifier(modifierDefinition.Id, RemainingTurns: 1)],
+            Modifiers: [UnitModifier.FromPotion(modifierDefinition.Id, 1)],
             StatusEffects: [],
             SummonerId: null,
             EquipmentAttackIds: [],
@@ -493,7 +497,7 @@ public sealed class WorldEngineBattleItemTests
             Info: TestHelpers.SimpleBattleInfo());
 
         UnitGrid<WorldUnit> modifiedGrid = new UnitGrid<WorldUnit>.Builder()
-            .Place(TestHelpers.SimpleUnit(new WorldUnitId("leader"), leaderDefinition) with { Modifiers = [new UnitModifier(modifierDefinition.Id, RemainingTurns: 1)] }, GridPosition.FrontBottom, false)
+            .Place(TestHelpers.SimpleUnit(new WorldUnitId("leader"), leaderDefinition) with { Modifiers = [UnitModifier.FromPotion(modifierDefinition.Id, 1)] }, GridPosition.FrontBottom, false)
             .Build();
 
         UnitGrid<WorldUnit> destroyedDefenderGrid = new UnitGrid<WorldUnit>.Builder()
@@ -501,8 +505,9 @@ public sealed class WorldEngineBattleItemTests
             .Build();
 
         engine.CheckCommand(new WorldResolveStackBattleCommand(stack1.Id, stack2.Id, finalBattleState, IsDuel: false), [
-            new WorldStackBattleEndedEvent(stack1.Id, stack2.Id, BattleSide.Attacker, modifiedGrid, destroyedDefenderGrid),
-            new WorldStackDestroyedEvent(stack2.Id, new WorldUnitGroup.Stack(stack1.Id), stack1.OwnerId)
+            new WorldStackBattleEndingEvent(stack1.Id, stack2.Id, new WorldPosition(2, 0), BattleSide.Attacker, modifiedGrid, destroyedDefenderGrid),
+            new WorldStackDestroyedEvent(stack2.Id, new WorldUnitGroup.Stack(stack1.Id), stack1.OwnerId),
+            new WorldStackBattleEndedEvent(stack1.Id, stack2.Id, new WorldPosition(2, 0), BattleSide.Attacker)
         ]);
 
         Assert.That(engine.State, Is.EqualTo(
@@ -520,9 +525,9 @@ public sealed class WorldEngineBattleItemTests
             new WorldRoundEndedEvent(),
             new WorldRoundStartedEvent(),
             new WorldTurnStartingEvent(player1.Id),
-            new WorldStackMovementRestoredEvent(stack1.Id, 6),
             new WorldUnitModifierExpiredEvent(new WorldUnitGroup.Stack(stack1.Id), new WorldUnitId("leader"), modifierDefinition.Id),
             new WorldTurnStartedEvent(player1.Id),
+            new WorldStackMovementRestoredEvent(stack1.Id, 6),
             new WorldTurnResourcesGeneratedEvent(player1.Id, new WorldResourceSet(100, 25, 0, 0, 0, 0))
         ]);
 
@@ -624,8 +629,9 @@ public sealed class WorldEngineBattleItemTests
 
         engine.CheckCommand(new WorldResolveStackBattleCommand(stack1.Id, stack2.Id, finalBattleState, IsDuel: false), [
             new WorldItemUsedEvent(new WorldUnitGroup.Stack(stack2.Id), new WorldItem(new WorldItemId("Potion"), potion.Id, Charges: null), RemainingCharges: null, Consumed: true),
-            new WorldStackBattleEndedEvent(stack1.Id, stack2.Id, BattleSide.Attacker, expectedAttackerGrid, destroyedDefenderGrid),
-            new WorldStackDestroyedEvent(stack2.Id, new WorldUnitGroup.Stack(stack1.Id), stack1.OwnerId)
+            new WorldStackBattleEndingEvent(stack1.Id, stack2.Id, new WorldPosition(2, 0), BattleSide.Attacker, expectedAttackerGrid, destroyedDefenderGrid),
+            new WorldStackDestroyedEvent(stack2.Id, new WorldUnitGroup.Stack(stack1.Id), stack1.OwnerId),
+            new WorldStackBattleEndedEvent(stack1.Id, stack2.Id, new WorldPosition(2, 0), BattleSide.Attacker)
         ]);
 
         Assert.That(engine.State, Is.EqualTo(
@@ -724,8 +730,9 @@ public sealed class WorldEngineBattleItemTests
 
         engine.CheckCommand(new WorldResolveFortificationBattleCommand(stack1.Id, city.Id, finalBattleState), [
             new WorldItemUsedEvent(new WorldUnitGroup.Stack(stack1.Id), new WorldItem(new WorldItemId("Potion"), potion.Id, Charges: null), RemainingCharges: null, Consumed: true),
-            new WorldFortificationBattleEndedEvent(stack1.Id, city.Id, BattleSide.Defender, destroyedAttackerGrid, expectedDefenderGrid),
-            new WorldStackDestroyedEvent(stack1.Id, new WorldUnitGroup.Fortification(city.Id), player2.Id)
+            new WorldFortificationBattleEndingEvent(stack1.Id, city.Id, BattleSide.Defender, destroyedAttackerGrid, expectedDefenderGrid),
+            new WorldStackDestroyedEvent(stack1.Id, new WorldUnitGroup.Fortification(city.Id), player2.Id),
+            new WorldFortificationBattleEndedEvent(stack1.Id, city.Id, BattleSide.Defender)
         ]);
 
         Assert.That(engine.State, Is.EqualTo(
@@ -818,8 +825,9 @@ public sealed class WorldEngineBattleItemTests
 
         engine.CheckCommand(new WorldResolveStackBattleCommand(stack1.Id, stack2.Id, finalBattleState, IsDuel: false), [
             new WorldItemUsedEvent(new WorldUnitGroup.Stack(stack1.Id), orbItem, RemainingCharges: null, Consumed: true),
-            new WorldStackBattleEndedEvent(stack1.Id, stack2.Id, BattleSide.Attacker, expectedAttackerGrid, destroyedDefenderGrid),
-            new WorldStackDestroyedEvent(stack2.Id, new WorldUnitGroup.Stack(stack1.Id), stack1.OwnerId)
+            new WorldStackBattleEndingEvent(stack1.Id, stack2.Id, new WorldPosition(2, 0), BattleSide.Attacker, expectedAttackerGrid, destroyedDefenderGrid),
+            new WorldStackDestroyedEvent(stack2.Id, new WorldUnitGroup.Stack(stack1.Id), stack1.OwnerId),
+            new WorldStackBattleEndedEvent(stack1.Id, stack2.Id, new WorldPosition(2, 0), BattleSide.Attacker)
         ]);
 
         Assert.That(engine.State, Is.EqualTo(

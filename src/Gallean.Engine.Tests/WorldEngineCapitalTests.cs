@@ -50,8 +50,8 @@ public sealed class WorldEngineCapitalTests
 
         engine.CheckCommand(new WorldStartGameCommand(), [
             new WorldTurnStartingEvent(player.Id),
-            new WorldStackMovementRestoredEvent(stack.Id, 10),
             new WorldTurnStartedEvent(player.Id),
+            new WorldStackMovementRestoredEvent(stack.Id, 10),
             new WorldTurnResourcesGeneratedEvent(player.Id, new WorldResourceSet(100, 25, 0, 0, 0, 0))
         ]);
 
@@ -86,8 +86,8 @@ public sealed class WorldEngineCapitalTests
             new WorldRoundEndedEvent(),
             new WorldRoundStartedEvent(),
             new WorldTurnStartingEvent(player.Id),
-            new WorldStackMovementRestoredEvent(stack.Id, 10),
             new WorldTurnStartedEvent(player.Id),
+            new WorldStackMovementRestoredEvent(stack.Id, 10),
             new WorldTurnResourcesGeneratedEvent(player.Id, new WorldResourceSet(100, 25, 0, 0, 0, 0))
         ]);
 
@@ -160,7 +160,7 @@ public sealed class WorldEngineCapitalTests
                 TestHelpers.SimpleBattleInfo());
 
         engine.CheckCommand(
-            new WorldMoveStackCommand(stack.Id, capital.Entrance),
+            new WorldMoveStackCommand(stack.Id, capital.Entrance, AvoidBattles: false),
             [
                 new WorldStackMovingEvent(stack.Id, new WorldPosition(6, 6), new WorldPosition(5, 5), WorldStackDirection.North, 8, [], capital.Entrance),
                 new WorldStackMovedEvent(stack.Id, new WorldPosition(6, 6), new WorldPosition(5, 5), WorldStackDirection.North, 8, [], capital.Entrance),
@@ -188,11 +188,11 @@ public sealed class WorldEngineCapitalTests
     public void ResolveCapitalBattleTest()
     {
         WorldMap map = TestHelpers.BuildMap([
-            "^^^^^",
-            "^^^^^",
-            "^^...",
-            "^^...",
-            "^^..U"
+            "^^^^^.",
+            "^^^^^.",
+            "^^....",
+            "^^....",
+            "^^..U."
         ]);
 
         WorldPlayer attacker = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Undead, map);
@@ -203,7 +203,7 @@ public sealed class WorldEngineCapitalTests
         WorldStack stack = TestHelpers.SimpleStack(
             new WorldStackId("stack"),
             attacker.Id,
-            new WorldPosition(2, 2),
+            new WorldPosition(5, 4),
             TestHelpers.SingleUnitGrid(new WorldUnitId("leader"), leader),
             movementPoints: 2);
         WorldCapital capital = TestHelpers.SimpleCapital(
@@ -242,20 +242,17 @@ public sealed class WorldEngineCapitalTests
         engine.CheckCommand(
             new WorldResolveFortificationBattleCommand(stack.Id, capital.Id, finalBattleState),
             [
-                new WorldFortificationBattleEndedEvent(
+                new WorldFortificationBattleEndingEvent(
                     stack.Id,
                     capital.Id,
                     BattleSide.Attacker,
                     expectedAttackerUnits,
                     UnitGrid<WorldUnit>.Empty),
-                new WorldStackMovingEvent(stack.Id, new WorldPosition(2, 2), capital.Entrance, WorldStackDirection.South, 2, [], null),
-                new WorldFortificationExitedEvent(new WorldStackId("stack"), new WorldFortificationId("capital")),
-                new WorldFortificationEnteredEvent(new WorldStackId("stack"), new WorldFortificationId("capital")),
+                new WorldFortificationBattleEndedEvent(stack.Id, capital.Id, BattleSide.Attacker),
                 new WorldFortificationCapturingEvent(capital.Id, defender.Id, attacker.Id, stack.Id),
                 new WorldPlayerDefeatedEvent(defender.Id),
                 new WorldScenarioEndedEvent(attacker.Id),
-                new WorldFortificationCapturedEvent(capital.Id, defender.Id, attacker.Id, stack.Id),
-                new WorldStackMovedEvent(stack.Id, new WorldPosition(2, 2), capital.Entrance, WorldStackDirection.South, 2, [], null)
+                new WorldFortificationCapturedEvent(capital.Id, defender.Id, attacker.Id, stack.Id)
             ]
         );
 
@@ -265,8 +262,6 @@ public sealed class WorldEngineCapitalTests
                 Stacks = engine.State.Stacks.SetItem(stack.Id, stack with
                 {
                     Units = expectedAttackerUnits,
-                    Position = capital.Entrance,
-                    Direction = WorldStackDirection.South,
                     BattlesWon = 1
                 }),
                 Fortifications = engine.State.Fortifications.SetItem(capital.Id, capital with
@@ -280,11 +275,11 @@ public sealed class WorldEngineCapitalTests
                 }
             }));
         Assert.That(TestHelpers.SerializeMap(engine.State.Map), Is.EqualTo([
-            "^^^^^",
-            "^^^^^",
-            "^^...",
-            "^^...",
-            "^^..U"
+            "^^^^^.",
+            "^^^^^.",
+            "^^....",
+            "^^....",
+            "^^..U."
         ]));
     }
 
@@ -349,13 +344,14 @@ public sealed class WorldEngineCapitalTests
         engine.CheckCommand(
             new WorldResolveFortificationBattleCommand(stack.Id, capital.Id, finalBattleState),
             [
-                new WorldFortificationBattleEndedEvent(
+                new WorldFortificationBattleEndingEvent(
                     stack.Id,
                     capital.Id,
                     BattleSide.Defender,
                     UnitGrid<WorldUnit>.Empty,
                     expectedDefenderUnits),
-                new WorldStackDestroyedEvent(stack.Id, new WorldUnitGroup.Fortification(capital.Id), defender.Id)
+                new WorldStackDestroyedEvent(stack.Id, new WorldUnitGroup.Fortification(capital.Id), defender.Id),
+                new WorldFortificationBattleEndedEvent(stack.Id, capital.Id, BattleSide.Defender)
             ]
         );
 
@@ -405,7 +401,7 @@ public sealed class WorldEngineCapitalTests
 
         _ = engine.DispatchCommand(new WorldStartGameCommand());
 
-        engine.CheckCommand(new WorldMoveStackCommand(stack.Id, capital.Entrance), [
+        engine.CheckCommand(new WorldMoveStackCommand(stack.Id, capital.Entrance, AvoidBattles: false), [
             new WorldStackMovingEvent(stack.Id, new WorldPosition(5, 4), capital.Entrance, WorldStackDirection.NorthWest, 2, [], null),
             new WorldFortificationEnteredEvent(new WorldStackId("stack"), new WorldFortificationId("capital")),
             new WorldFortificationCapturingEvent(capital.Id, defender.Id, attacker.Id, stack.Id),
@@ -493,7 +489,7 @@ public sealed class WorldEngineCapitalTests
                     Defender: new BattleSideModifiers(ExperiencePercent: 0, AccuracyBonus: 0, RandomDamageBonus: 0, CanRetreat: false)),
                 TestHelpers.SimpleBattleInfo());
 
-        engine.CheckCommand(new WorldMoveStackCommand(stack.Id, capital.Entrance), [
+        engine.CheckCommand(new WorldMoveStackCommand(stack.Id, capital.Entrance, AvoidBattles: false), [
             new WorldStackMovementConsumedEvent(stack.Id, 1),
             new WorldFortificationBattleStartedEvent(stack.Id, capital.Id, capital.Entrance, expectedBattleState)
         ]);
@@ -549,7 +545,7 @@ public sealed class WorldEngineCapitalTests
 
         _ = engine.DispatchCommand(new WorldStartGameCommand());
 
-        engine.CheckCommand(new WorldMoveStackCommand(stack.Id, capital.Entrance), [
+        engine.CheckCommand(new WorldMoveStackCommand(stack.Id, capital.Entrance, AvoidBattles: false), [
             new WorldStackMovingEvent(stack.Id, new WorldPosition(5, 4), capital.Entrance, WorldStackDirection.NorthWest, 2, [], null),
             new WorldFortificationEnteredEvent(new WorldStackId("stack"), new WorldFortificationId("capital")),
             new WorldFortificationCapturingEvent(capital.Id, defender.Id, attacker.Id, stack.Id),
@@ -622,7 +618,7 @@ public sealed class WorldEngineCapitalTests
 
         _ = engine.DispatchCommand(new WorldStartGameCommand());
 
-        engine.CheckCommand(new WorldMoveStackCommand(stack.Id, capital.Entrance), [
+        engine.CheckCommand(new WorldMoveStackCommand(stack.Id, capital.Entrance, AvoidBattles: false), [
             new WorldStackMovingEvent(stack.Id, new WorldPosition(5, 4), capital.Entrance, WorldStackDirection.NorthWest, 2, [], null),
             new WorldFortificationEnteredEvent(new WorldStackId("stack"), new WorldFortificationId("capital")),
             new WorldFortificationCapturingEvent(capital.Id, defender.Id, attacker.Id, stack.Id),
@@ -693,26 +689,24 @@ public sealed class WorldEngineCapitalTests
             .Build();
 
         _ = engine.DispatchCommand(new WorldStartGameCommand());
-        _ = engine.DispatchCommand(new WorldMoveStackCommand(stack.Id, capturedCapital.Entrance));
+        _ = engine.DispatchCommand(new WorldMoveStackCommand(stack.Id, capturedCapital.Entrance, AvoidBattles: false));
 
-        engine.CheckCommand(new WorldMoveStackCommand(stack.Id, new WorldPosition(5, 4)), [
+        engine.CheckCommand(new WorldMoveStackCommand(stack.Id, new WorldPosition(5, 4), AvoidBattles: false), [
             new WorldStackMovingEvent(stack.Id, capturedCapital.Entrance, new WorldPosition(5, 4), WorldStackDirection.SouthEast, 2, [], null),
             new WorldFortificationExitedEvent(new WorldStackId("stack"), new WorldFortificationId("capital1")),
             new WorldStackMovedEvent(stack.Id, capturedCapital.Entrance, new WorldPosition(5, 4), WorldStackDirection.SouthEast, 2, [], null)
         ]);
 
-        engine.CheckCommand(new WorldMoveStackCommand(stack.Id, capturedCapital.Entrance), [
-            new WorldStackMovingEvent(stack.Id, new WorldPosition(5, 4), capturedCapital.Entrance, WorldStackDirection.NorthWest, 2, [], null),
-            new WorldFortificationEnteredEvent(new WorldStackId("stack"), new WorldFortificationId("capital1")),
-            new WorldStackMovedEvent(stack.Id, new WorldPosition(5, 4), capturedCapital.Entrance, WorldStackDirection.NorthWest, 2, [], null)
-        ]);
+        engine.CheckCommandError(
+            new WorldMoveStackCommand(stack.Id, capturedCapital.Entrance, AvoidBattles: false),
+            WorldCommandError.PathNotFound);
 
         Assert.That(engine.State, Is.EqualTo(engine.State with
         {
             Stacks = engine.State.Stacks.SetItem(stack.Id, stack with
             {
-                Position = capturedCapital.Entrance,
-                Direction = WorldStackDirection.NorthWest,
+                Position = new WorldPosition(5, 4),
+                Direction = WorldStackDirection.SouthEast,
                 MovementPoints = 2
             }),
             Fortifications = engine.State.Fortifications.SetItem(capturedCapital.Id, capturedCapital with { CapturedById = attacker.Id }),
@@ -764,7 +758,7 @@ public sealed class WorldEngineCapitalTests
 
         _ = engine.DispatchCommand(new WorldStartGameCommand());
 
-        engine.CheckCommand(new WorldMoveStackCommand(stack.Id, capital.Entrance), [
+        engine.CheckCommand(new WorldMoveStackCommand(stack.Id, capital.Entrance, AvoidBattles: false), [
             new WorldStackMovingEvent(stack.Id, new WorldPosition(5, 4), capital.Entrance, WorldStackDirection.NorthWest, 2, [], null),
             new WorldFortificationEnteredEvent(new WorldStackId("stack"), new WorldFortificationId("capital")),
             new WorldFortificationCapturingEvent(capital.Id, defender.Id, attacker.Id, stack.Id),
@@ -839,7 +833,7 @@ public sealed class WorldEngineCapitalTests
 
         _ = engine.DispatchCommand(new WorldStartGameCommand());
 
-        engine.CheckCommand(new WorldMoveStackCommand(stack.Id, capital.Entrance), [
+        engine.CheckCommand(new WorldMoveStackCommand(stack.Id, capital.Entrance, AvoidBattles: false), [
             new WorldStackMovingEvent(stack.Id, new WorldPosition(5, 4), capital.Entrance, WorldStackDirection.NorthWest, 2, [], null),
             new WorldFortificationEnteredEvent(new WorldStackId("stack"), new WorldFortificationId("capital")),
             new WorldFortificationCapturingEvent(capital.Id, defender.Id, attacker.Id, stack.Id),

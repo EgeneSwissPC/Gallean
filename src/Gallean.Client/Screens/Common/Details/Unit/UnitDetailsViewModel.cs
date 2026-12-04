@@ -13,7 +13,7 @@ internal sealed record UnitDetailsViewModel(
     int MaxHitpoints,
     int Experience,
     int NextLevelExperience,
-    bool IsMaximumLevel,
+    bool IsMaxLevel,
     bool IsPendingUpgrade,
     bool IsUpgradeBlocked,
     bool IsTypeLocked,
@@ -28,7 +28,8 @@ internal sealed record UnitDetailsViewModel(
     IReadOnlyList<UnitStatusViewModel> Statuses,
     IReadOnlyList<UnitPermanentModifierViewModel> PermanentModifiers,
     UnitSummonsViewModel? Summons,
-    UnitWardGridViewModel? GrantedWards)
+    UnitWardGridViewModel? GrantedWards,
+    IReadOnlyList<UnitBattleItemViewModel> BattleItems)
 {
     private sealed record AttackDetails(UnitAttackDefinition Attack, UnitAttackStats BaseStats, UnitAttackStats Stats);
 
@@ -70,7 +71,7 @@ internal sealed record UnitDetailsViewModel(
                MaxHitpoints == other.MaxHitpoints &&
                Experience == other.Experience &&
                NextLevelExperience == other.NextLevelExperience &&
-               IsMaximumLevel == other.IsMaximumLevel &&
+               IsMaxLevel == other.IsMaxLevel &&
                IsPendingUpgrade == other.IsPendingUpgrade &&
                IsUpgradeBlocked == other.IsUpgradeBlocked &&
                IsTypeLocked == other.IsTypeLocked &&
@@ -85,7 +86,8 @@ internal sealed record UnitDetailsViewModel(
                Statuses.SequenceEqual(other.Statuses) &&
                PermanentModifiers.SequenceEqual(other.PermanentModifiers) &&
                Summons == other.Summons &&
-               GrantedWards == other.GrantedWards;
+               GrantedWards == other.GrantedWards &&
+               BattleItems.SequenceEqual(other.BattleItems);
     }
 
     public static UnitDetailsViewModel CreateFromBattle(
@@ -167,7 +169,8 @@ internal sealed record UnitDetailsViewModel(
             unit.Wards,
             stats.GetBattleUnitLeadership(state, unitId),
             statuses,
-            permanentModifiers);
+            permanentModifiers,
+            CreateBattleItems(state, unit, definition, definitions, texts));
     }
 
     public static UnitDetailsViewModel CreateFromWorld(
@@ -230,7 +233,8 @@ internal sealed record UnitDetailsViewModel(
             stats.GetWorldUnitWards(unit),
             stats.GetWorldUnitLeadership(unit),
             statuses,
-            permanentModifiers);
+            permanentModifiers,
+            []);
     }
 
     private static ImmutableArray<LeaderUpgradeDefinition> GetLeaderUpgrades(WorldPlayer? owner, IGameDefinitionProvider definitions)
@@ -268,7 +272,8 @@ internal sealed record UnitDetailsViewModel(
         ImmutableArray<UnitWard> wards,
         int leadership,
         IReadOnlyList<UnitStatusViewModel> statuses,
-        IReadOnlyList<UnitPermanentModifierViewModel> permanentModifiers)
+        IReadOnlyList<UnitPermanentModifierViewModel> permanentModifiers,
+        IReadOnlyList<UnitBattleItemViewModel> battleItems)
     {
         StatValueViewModel damage;
         if (attackDetails.BaseStats.Heal > 0)
@@ -297,7 +302,7 @@ internal sealed record UnitDetailsViewModel(
         UnitDamageOverTimeViewModel? damageOverTime;
         if (secondaryAttackDetails is not null)
         {
-            secondaryAttack = UnitAttackViewModel.Create(secondaryAttackDetails.Attack, attacksTwice: false);
+            secondaryAttack = UnitAttackViewModel.Create(secondaryAttackDetails.Attack, attacksTwice: false, CreateDrain(secondaryAttackDetails));
             secondaryAccuracy = CreateAccuracy(secondaryAttackDetails);
             damageOverTime = UnitDamageOverTimeViewModel.Create(secondaryAttackDetails.Attack, secondaryAttackDetails.Stats.Damage);
         }
@@ -309,7 +314,7 @@ internal sealed record UnitDetailsViewModel(
         }
 
         int currentExperience;
-        if (experience.IsMaximumLevel)
+        if (experience.IsMaxLevel)
         {
             currentExperience = experience.NextLevel;
         }
@@ -318,18 +323,28 @@ internal sealed record UnitDetailsViewModel(
             currentExperience = experience.Current;
         }
 
+        string? accuracyNote;
+        if (attackDetails.Stats.AccuracyReductionPerTarget > 0)
+        {
+            accuracyNote = Tr("Reduced by {0}% with each target", attackDetails.Stats.AccuracyReductionPerTarget);
+        }
+        else
+        {
+            accuracyNote = null;
+        }
+
         List<StatRowViewModel> rows =
         [
-            new(IconMoniker.Target, Tr("Targets"), CreateTargets(attackDetails.Attack.Reach), null),
-            new(IconMoniker.Armor, Tr("Armor"), new StatValueViewModel(TextSpans.FromText(baseStats.Armor.ToString()), unitStats.Armor - baseStats.Armor), null),
-            new(IconMoniker.Accuracy, Tr("Accuracy"), CreateAccuracy(attackDetails), secondaryAccuracy),
-            new(IconMoniker.Initiative, Tr("Initiative"), new StatValueViewModel(TextSpans.FromText(baseStats.Initiative.ToString()), unitStats.Initiative - baseStats.Initiative), null)
+            new(IconMoniker.Target, Tr("Targets"), CreateTargets(attackDetails.Attack.Reach), null, null),
+            new(IconMoniker.Armor, Tr("Armor"), new StatValueViewModel(TextSpans.FromText(baseStats.Armor.ToString()), unitStats.Armor - baseStats.Armor), null, null),
+            new(IconMoniker.Accuracy, Tr("Accuracy"), CreateAccuracy(attackDetails), secondaryAccuracy, accuracyNote),
+            new(IconMoniker.Initiative, Tr("Initiative"), new StatValueViewModel(TextSpans.FromText(baseStats.Initiative.ToString()), unitStats.Initiative - baseStats.Initiative), null, null)
         ];
 
         StatRowViewModel? leadershipRow;
         if (definition.LeaderCategory is not null)
         {
-            leadershipRow = new StatRowViewModel(IconMoniker.Leadership, Tr("Leadership"), new StatValueViewModel(TextSpans.FromText(leadership.ToString()), 0), null);
+            leadershipRow = new StatRowViewModel(IconMoniker.Leadership, Tr("Leadership"), new StatValueViewModel(TextSpans.FromText(leadership.ToString()), 0), null, null);
         }
         else
         {
@@ -337,6 +352,9 @@ internal sealed record UnitDetailsViewModel(
         }
 
         GlobalText description = texts.GetGlobalText(definition.DescriptionTextId);
+        GlobalText attackName = texts.GetGlobalText(attackDetails.Attack.NameTextId);
+        UnitAttackSourceViewModel attackSourceViewModel = UnitAttackSourceViewModel.Create(attackDetails.Attack.Source);
+        UnitAttackViewModel attackViewModel = new(attackName.Text, attackSourceViewModel, definition.AttacksTwice, CreateDrain(attackDetails));
 
         return new UnitDetailsViewModel(
             new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(definitionId)),
@@ -347,11 +365,11 @@ internal sealed record UnitDetailsViewModel(
             unitStats.MaxHitpoints,
             currentExperience,
             experience.NextLevel,
-            experience.IsMaximumLevel,
+            experience.IsMaxLevel,
             experience.IsPendingUpgrade && !isUpgradeBlocked,
             isUpgradeBlocked,
             isTypeLocked,
-            UnitAttackViewModel.Create(attackDetails.Attack, definition.AttacksTwice),
+            attackViewModel,
             damage,
             damageOverTime,
             secondaryAttack,
@@ -362,7 +380,36 @@ internal sealed record UnitDetailsViewModel(
             statuses,
             permanentModifiers,
             UnitSummonsViewModel.Create(attackDetails.Attack, definitions, texts),
-            CreateWardGrid(GetGrantedWards(attackDetails.Attack, definitions), UnitWardCategory.Once));
+            CreateWardGrid(GetGrantedWards(attackDetails.Attack, definitions), UnitWardCategory.Once),
+            battleItems);
+    }
+
+    private static IReadOnlyList<UnitBattleItemViewModel> CreateBattleItems(
+        BattleState state,
+        BattleUnit unit,
+        UnitDefinition definition,
+        IGameDefinitionProvider definitions,
+        IGameTextProvider texts)
+    {
+        List<UnitBattleItemViewModel> items = [];
+
+        if (unit.SummonerId is null && definition.LeaderCategory is not null)
+        {
+            foreach (BattleItem item in state.Items)
+            {
+                if (item.Side == unit.Side && !item.Used)
+                {
+                    ItemDefinition itemDefinition = definitions.GetItem(item.ItemId);
+
+                    items.Add(new UnitBattleItemViewModel(
+                        ItemIconResolver.Resolve(definitions, item.ItemId),
+                        ItemFormatter.FormatName(definitions, texts, item.ItemId, item.Charges),
+                        ItemFormatter.FormatCategory(itemDefinition.Category)));
+                }
+            }
+        }
+
+        return items;
     }
 
     private static ImmutableArray<UnitWard> GetGrantedWards(UnitAttackDefinition attack, IGameDefinitionProvider definitions)
@@ -416,7 +463,7 @@ internal sealed record UnitDetailsViewModel(
     {
         if (owner is not null)
         {
-            if (experience.IsMaximumLevel)
+            if (experience.IsMaxLevel)
             {
                 return false;
             }
@@ -435,7 +482,23 @@ internal sealed record UnitDetailsViewModel(
 
     private static StatValueViewModel CreateAccuracy(AttackDetails attackDetails)
     {
-        return new StatValueViewModel(TextSpans.FromText($"{attackDetails.BaseStats.Accuracy}%"), attackDetails.Stats.Accuracy - attackDetails.BaseStats.Accuracy);
+        return new StatValueViewModel(
+            TextSpans.FromText($"{attackDetails.BaseStats.Accuracy}%"),
+            attackDetails.Stats.Accuracy - attackDetails.BaseStats.Accuracy);
+    }
+
+    private static StatValueViewModel? CreateDrain(AttackDetails attackDetails)
+    {
+        if (attackDetails.Stats.DrainPercent > 0)
+        {
+            return new StatValueViewModel(
+                TextSpans.FromText(Tr("{0}% Drain", attackDetails.Stats.DrainPercent)),
+                attackDetails.Stats.DrainPercent - attackDetails.BaseStats.DrainPercent);
+        }
+        else
+        {
+            return null;
+        }
     }
 
     private static StatValueViewModel CreateTargets(UnitAttackReach reach)
@@ -460,7 +523,7 @@ internal sealed record UnitDetailsViewModel(
         hash.Add(MaxHitpoints);
         hash.Add(Experience);
         hash.Add(NextLevelExperience);
-        hash.Add(IsMaximumLevel);
+        hash.Add(IsMaxLevel);
         hash.Add(IsPendingUpgrade);
         hash.Add(IsUpgradeBlocked);
         hash.Add(IsTypeLocked);
@@ -476,6 +539,7 @@ internal sealed record UnitDetailsViewModel(
         hash.AddSequence(PermanentModifiers);
         hash.Add(Summons);
         hash.Add(GrantedWards);
+        hash.AddSequence(BattleItems);
 
         return hash.ToHashCode();
     }

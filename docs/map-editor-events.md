@@ -187,8 +187,8 @@ What was built:
 - Writer: `SEvent`/`SEvCond`/`SEvEffec`/`SEvUnfog` + Tscen `NAME_TXT`/`POPUP_TXT`/`OBJECT_TXT`. One game event per
   "or" group (`EV` + running number); with "only once" each copy first switches the others off; a "turn N" group's
   copy occurs once; win/lose saved last; races become player IDs at save time. Translations go to
-  `<maps>/Languages/<code>/<map id>/Tscen.json` (removed when a language has none); `GameLoader` reads them for
-  custom maps (small client change; the game laid language texts over scenario texts already).
+  `<maps>/Languages/<code>/<map id>/Tscen.json` (removed when a language has none); `ScenarioLibrary` reads them for
+  editor maps (its custom maps source; the game laid language texts over scenario texts already).
 - `CustomMapEventsFile` (editor copy, JsonNode by hand, AOT-safe); `Open` reads it.
 
 Tests (`CustomMapEventTests`, 4): `EventRulesTest`; `EventSaveAndLoadTest` (every kind through the game's

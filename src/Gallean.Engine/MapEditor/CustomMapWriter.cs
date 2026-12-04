@@ -4,7 +4,7 @@ namespace Gallean.Engine;
 
 // Writes a CustomMap as a regular scenario: <maps>/<id>/*.json tables plus a row in <maps>/Sinfo.json, so the
 // generated ScenarioDatabaseLoader and ScenarioLoader read it like a bundled scenario.
-public sealed class CustomMapWriter(GlobalDatabase globalDb)
+public sealed class CustomMapWriter
 {
     public const string IndexFileName = "Sinfo.json";
     public const string SkirmishCampaignId = "C000CC0001";
@@ -29,6 +29,14 @@ public sealed class CustomMapWriter(GlobalDatabase globalDb)
 
     // The slot the guardian takes in a new capital (database position 2).
     internal static readonly GridPosition GuardianSlot = new(GuardianGridPosition % GridPosition.LineCount, GuardianGridPosition / GridPosition.LineCount);
+
+    private readonly GlobalDatabase globalDb;
+
+    // The game tables stay internal to the engine: CustomMapStore.Save writes maps.
+    internal CustomMapWriter(GlobalDatabase globalDb)
+    {
+        this.globalDb = globalDb;
+    }
 
     public void Write(CustomMap map, string mapsDirectory)
     {
@@ -175,7 +183,7 @@ public sealed class CustomMapWriter(GlobalDatabase globalDb)
         return Path.Combine(mapsDirectory, "Languages", languageCode);
     }
 
-    public static IReadOnlyList<Db.ScenarioInfo> ReadIndex(string mapsDirectory)
+    internal static IReadOnlyList<Db.ScenarioInfo> ReadIndex(string mapsDirectory)
     {
         string indexPath = Path.Combine(mapsDirectory, IndexFileName);
 

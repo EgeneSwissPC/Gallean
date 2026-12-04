@@ -36,12 +36,15 @@ public sealed class WorldAutoExploreTests
         WorldPlayer enemyPlayer = TestHelpers.SimplePlayer(new WorldPlayerId(2), WorldRace.Heretic, map) with { IsAi = true };
         IGameDefinitionProvider stackDefinitions = new TestGameDefinitionProviderBuilder().AddUnit(leader).Build();
 
+        // Since upstream 0.20 (da8c63ce) armies of one neutral subrace fight each other: own armies get the race's subrace.
+        WorldSubrace ownSubrace = new(new WorldSubraceId("own"), player.Id, WorldSubraceType.Undead, new WorldObjectVariant(1));
+
         WorldStack MakeStack(WorldStackId id, WorldPlayerId owner, WorldPosition position, string unitId, int points) => TestHelpers.SimpleStack(
             id,
             owner,
             position,
             TestHelpers.StackUnitGrid(stackDefinitions, [(new WorldUnit(new WorldUnitId(unitId), leader.Id, 100, 0, 1, [], null, false), GridPosition.FrontBottom)]),
-            movementPoints: points);
+            movementPoints: points) with { SubraceId = owner == player.Id ? ownSubrace.Id : TestHelpers.NeutralSubrace.Id };
 
         TestWorldEngineBuilder builder = new TestWorldEngineBuilder()
             .WithMap(map)
@@ -50,7 +53,8 @@ public sealed class WorldAutoExploreTests
             .WithPlayer(player)
             .WithStack(MakeStack(Explorer, player.Id, new WorldPosition(0, 0), "leader1", movementPoints))
             .WithStack(MakeStack(Other, player.Id, new WorldPosition(0, 1), "leader2", movementPoints))
-            .WithSubrace(TestHelpers.NeutralSubrace);
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .WithSubrace(ownSubrace);
 
         if (enemyPosition is { } enemy)
         {

@@ -38,6 +38,7 @@ public sealed class WorldAiOverflowSpendingTests
         WorldPlayer neutral = TestHelpers.SimplePlayer(new WorldPlayerId(3), WorldRace.Neutral, map) with { IsAi = true };
 
         TestWorldEngineBuilder builder = new TestWorldEngineBuilder()
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithMap(map)
             .WithDefinition(leader)
             .WithDefinition(TestHelpers.SimpleLord(ai.LordId, ai.Race, LordCategory.Warrior))
@@ -64,6 +65,7 @@ public sealed class WorldAiOverflowSpendingTests
         WorldMap map = TestHelpers.SimpleMap(12, 12);
         UnitDefinition leader = Leader();
         TestWorldEngineBuilder builder = new TestWorldEngineBuilder()
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithMap(map)
             .WithTurnInfo(new WorldTurnInfo(turn, ai.Id))
             .WithDefinition(leader)
@@ -198,6 +200,7 @@ public sealed class WorldAiOverflowSpendingTests
             movementPoints: 6);
 
         TestWorldEngineBuilder builder = new TestWorldEngineBuilder()
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithMap(map)
             .WithDefinition(planterDefinition)
             .WithDefinition(levelThree)
@@ -354,6 +357,7 @@ public sealed class WorldAiOverflowSpendingTests
         WorldPlayer neutral = TestHelpers.SimplePlayer(new WorldPlayerId(3), WorldRace.Neutral, map) with { IsAi = true };
 
         TestWorldEngineBuilder builder = new TestWorldEngineBuilder()
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithMap(map)
             .WithDefinition(leader)
             .WithDefinition(spell)

@@ -81,10 +81,10 @@ public sealed class WorldEngineBoostPotionTests
                 new WorldUnitModifierAppliedEvent(
                     new WorldUnitGroup.Stack(stack.Id),
                     new WorldUnitId("soldier"),
-                    new UnitModifier(modifier.Id, 1))
+                    UnitModifier.FromPotion(modifier.Id, 1))
             ]);
 
-        WorldUnit boosted = new(new WorldUnitId("soldier"), soldierDefinition.Id, 100, 0, 1, [new UnitModifier(modifier.Id, 1)], null, false);
+        WorldUnit boosted = new(new WorldUnitId("soldier"), soldierDefinition.Id, 100, 0, 1, [UnitModifier.FromPotion(modifier.Id, 1)], null, false);
 
         Assert.That(engine.State, Is.EqualTo(
             engine.State with
@@ -109,6 +109,7 @@ public sealed class WorldEngineBoostPotionTests
 
         Assert.That(context.UnitStats.GetWorldAttackStats(boosted, soldierDefinition.Attack), Is.EqualTo(new UnitAttackStats(
             Accuracy: 100,
+            AccuracyReductionPerTarget: 0,
             Damage: 13,
             Heal: 0,
             DrainPercent: 0,
@@ -218,9 +219,9 @@ public sealed class WorldEngineBoostPotionTests
             new WorldRoundEndedEvent(),
             new WorldRoundStartedEvent(),
             new WorldTurnStartingEvent(player.Id),
-            new WorldStackMovementRestoredEvent(stack.Id, 6),
             new WorldUnitModifierExpiredEvent(new WorldUnitGroup.Stack(stack.Id), new WorldUnitId("soldier"), boost.Id),
             new WorldTurnStartedEvent(player.Id),
+            new WorldStackMovementRestoredEvent(stack.Id, 6),
             new WorldTurnResourcesGeneratedEvent(player.Id, new WorldResourceSet(100, 25, 0, 0, 0, 0))
         ]);
 
@@ -253,6 +254,7 @@ public sealed class WorldEngineBoostPotionTests
 
         Assert.That(context.UnitStats.GetWorldAttackStats(soldier, soldierDefinition.Attack), Is.EqualTo(new UnitAttackStats(
             Accuracy: 100,
+            AccuracyReductionPerTarget: 0,
             Damage: 11,
             Heal: 0,
             DrainPercent: 0,
@@ -306,7 +308,7 @@ public sealed class WorldEngineBoostPotionTests
                 new WorldUnitModifierAppliedEvent(
                     new WorldUnitGroup.Stack(stack.Id),
                     new WorldUnitId("leader"),
-                    new UnitModifier(modifier.Id, 1))
+                    UnitModifier.FromPotion(modifier.Id, 1))
             ]);
     }
 
@@ -401,7 +403,7 @@ public sealed class WorldEngineBoostPotionTests
                 new WorldUnitModifierAppliedEvent(
                     new WorldUnitGroup.Stack(stack.Id),
                     new WorldUnitId("soldier"),
-                    new UnitModifier(modifier.Id, 1))
+                    UnitModifier.FromPotion(modifier.Id, 1))
             ]);
 
         Assert.That(engine.State, Is.EqualTo(
@@ -425,7 +427,7 @@ public sealed class WorldEngineBoostPotionTests
                                     UnitModifier.Permanent(new UnitModifierDefinitionId("carried6")),
                                     UnitModifier.Permanent(new UnitModifierDefinitionId("carried7")),
                                     UnitModifier.Permanent(new UnitModifierDefinitionId("carried8")),
-                                    new UnitModifier(modifier.Id, 1)
+                                    UnitModifier.FromPotion(modifier.Id, 1)
                                 ]
                             },
                             GridPosition.FrontBottom,

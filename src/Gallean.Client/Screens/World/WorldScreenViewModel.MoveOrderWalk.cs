@@ -163,7 +163,7 @@ internal sealed partial class WorldScreenViewModel
             return OrderStop.Skipped;
         }
 
-        WorldPosition destination = stackDestinations[stackId];
+        WorldPosition destination = stackDestinations[stackId].Position;
         bool guarded = !acceptedAttacks.Contains(stackId);
 
         if (guarded && FindAutoWalkStop(stackId, destination) is { } before)
@@ -172,7 +172,7 @@ internal sealed partial class WorldScreenViewModel
         }
 
         ICommandResult<WorldCommandError, WorldEvent, Common.Empty> check =
-            GameModel.World.DryRunCommand(new WorldStepStackCommand(stackId, destination));
+            GameModel.World.DryRunCommand(new WorldStepStackCommand(stackId, destination, AvoidBattles: false));
 
         if (check.Failed)
         {
@@ -202,7 +202,7 @@ internal sealed partial class WorldScreenViewModel
 
             if (arrived || after.MovementPoints <= 0 || WorldState.Bags.Count >= bags ||
                 FindAutoWalkStop(stackId, destination) is not null ||
-                GameModel.World.DryRunCommand(new WorldStepStackCommand(stackId, destination)).Failed)
+                GameModel.World.DryRunCommand(new WorldStepStackCommand(stackId, destination, AvoidBattles: false)).Failed)
             {
                 break;
             }
@@ -234,7 +234,7 @@ internal sealed partial class WorldScreenViewModel
         }
 
         ICommandResult<WorldCommandError, WorldEvent, Common.Empty> next =
-            GameModel.World.DryRunCommand(new WorldStepStackCommand(stackId, destination));
+            GameModel.World.DryRunCommand(new WorldStepStackCommand(stackId, destination, AvoidBattles: false));
 
         // Stopped by something else (a scenario event, a blocked tile) with move points left.
         return !next.Failed || next.Error.Value != WorldCommandError.InsufficientMovement ? OrderStop.Other : OrderStop.None;
@@ -281,7 +281,7 @@ internal sealed partial class WorldScreenViewModel
             {
                 reportedOrders.Add(stackId);
 
-                if (BuildPathSelection(stack, stackDestinations[stackId])?.Encounter is WorldPathEncounter.Thief thief)
+                if (BuildPathSelection(stack, GetOrderDestination(stackId))?.Encounter is WorldPathEncounter.Thief thief)
                 {
                     FocusStack(stack);
                     EnqueueEntry(new WorldEventQueue.Entry.ThiefAction(WorldState, stackId, thief.TargetPosition));
@@ -381,7 +381,7 @@ internal sealed partial class WorldScreenViewModel
         if (WorldState.Stacks.TryGetValue(stackId, out WorldStack? stack) && HasMoveOrder(stack) && stack.MovementPoints > 0)
         {
             SelectStack(stackId);
-            await AutoWalkStackAsync(stackId, stackDestinations[stackId], guarded: false);
+            await AutoWalkStackAsync(stackId, stackDestinations[stackId].Position, guarded: false);
             await WaitForIdleAsync();
         }
     }
@@ -390,7 +390,7 @@ internal sealed partial class WorldScreenViewModel
     // the army can reach with the move points it has).
     private WorldPosition? FindOrderBattle(WorldStack stack)
     {
-        return BuildPathSelection(stack, stackDestinations[stack.Id])?.Encounter is WorldPathEncounter.Battle battle
+        return BuildPathSelection(stack, GetOrderDestination(stack.Id))?.Encounter is WorldPathEncounter.Battle battle
             ? battle.TargetPosition
             : null;
     }
@@ -422,14 +422,14 @@ internal sealed partial class WorldScreenViewModel
     // Like MoveStackAsync, but quiet on errors and, when guarded, checked before every step (see StepMoveAsync).
     private async Task<bool> AutoWalkStackAsync(WorldStackId stackId, WorldPosition destination, bool guarded)
     {
-        WorldCommandResult commandResult = await GameModel.World.DispatchCommandAsync(new WorldStepStackCommand(stackId, destination));
+        WorldCommandResult commandResult = await GameModel.World.DispatchCommandAsync(new WorldStepStackCommand(stackId, destination, AvoidBattles: false));
 
         if (commandResult.Failed)
         {
             return false;
         }
 
-        ActiveMove move = new(stackId, destination, new TaskCompletionSource<bool>(), Guarded: guarded);
+        ActiveMove move = new(stackId, new WorldPathDestination(destination, AvoidBattles: false), new TaskCompletionSource<bool>(), Guarded: guarded);
         activeMove = move;
         FinishMoveStep(move, commandResult);
 
@@ -442,7 +442,7 @@ internal sealed partial class WorldScreenViewModel
     private OrderStop? FindAutoWalkStop(WorldStackId stackId, WorldPosition destination)
     {
         WorldStack stack = WorldState.Stacks[stackId];
-        WorldPathSelection? path = BuildPathSelection(stack, destination);
+        WorldPathSelection? path = BuildPathSelection(stack, new WorldPathDestination(destination, AvoidBattles: false));
 
         return path?.Encounter switch
         {
@@ -452,6 +452,13 @@ internal sealed partial class WorldScreenViewModel
             WorldPathEncounter.Site when path.Path.Segments.IsEmpty => OrderStop.Site,
             _ => null
         };
+    }
+
+    // Decision 2 of the 0.20 merge: move orders (walked on End turn, guarded) keep their own pathing, which never
+    // avoids battles; only clicks and short moves within the turn use upstream's battle-avoiding paths.
+    private WorldPathDestination GetOrderDestination(WorldStackId stackId)
+    {
+        return new WorldPathDestination(stackDestinations[stackId].Position, AvoidBattles: false);
     }
 
     private bool IsAutoWalkBlocked(WorldStackId stackId, WorldPosition destination)

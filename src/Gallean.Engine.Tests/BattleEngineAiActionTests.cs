@@ -274,7 +274,7 @@ public sealed class BattleEngineAiActionTests
     {
         UnitDefinition healerDefinition = SupportDefinition("healer", UnitAttackType.Heal, heal: 10, summonUnitId: null);
         UnitDefinition allyDefinition = TestHelpers.SimpleUnitDefinition("ally", maxHitpoints: 50, initiative: 40, damage: 5);
-        UnitDefinition defenderDefinition = TestHelpers.SimpleUnitDefinition("defender", maxHitpoints: 30, initiative: 10, damage: 5);
+        UnitDefinition defenderDefinition = TestHelpers.SimpleUnitDefinition("defender", maxHitpoints: 30, initiative: 10, damage: 0);
 
         BattleUnit healer = Unit(0, healerDefinition.Id, BattleSide.Attacker, hitpoints: 30);
         BattleUnit ally = Unit(1, allyDefinition.Id, BattleSide.Attacker, hitpoints: 50);
@@ -1293,6 +1293,36 @@ public sealed class BattleEngineAiActionTests
     }
 
     [Test]
+    public void RetreatNoPowerTest()
+    {
+        UnitDefinition leaderDefinition = LeaderDefinition("leader", damage: 0);
+        UnitDefinition allyDefinition = TestHelpers.SimpleUnitDefinition("ally", maxHitpoints: 50, initiative: 40, damage: 0);
+        UnitDefinition enemyDefinition = TestHelpers.SimpleUnitDefinition("enemy", maxHitpoints: 100, initiative: 30, damage: 0);
+
+        BattleUnit leader = Unit(0, leaderDefinition.Id, BattleSide.Attacker, hitpoints: 100);
+        BattleUnit ally = Unit(1, allyDefinition.Id, BattleSide.Attacker, hitpoints: 50);
+        BattleUnit enemy = Unit(2, enemyDefinition.Id, BattleSide.Defender, hitpoints: 100);
+
+        BattleEngine engine = new TestBattleEngineBuilder()
+            .WithDefinition(leaderDefinition)
+            .WithDefinition(allyDefinition)
+            .WithDefinition(enemyDefinition)
+            .WithAttacker(leader, new GridPosition(0, 0))
+            .WithAttacker(ally, new GridPosition(0, 1))
+            .WithDefender(enemy, new GridPosition(0, 0))
+            .Build();
+
+        engine.CheckCommand(new BattleAiActionCommand(CanUseItems: true), [
+            new BattleUnitAttackEvent(leader.Id, new BattleAttackUnitTarget(enemy.Id), [leaderDefinition.Attack.Id]),
+            new BattleUnitAttackedEvent(leader.Id, enemy.Id, leaderDefinition.Attack.Id),
+            new BattleUnitAttackHitEvent(leader.Id, enemy.Id, leaderDefinition.Attack.Id, 1),
+            new BattleUnitTurnEndingEvent(leader.Id),
+            new BattleUnitTurnEndedEvent(leader.Id),
+            new BattleUnitTurnStartedEvent(new BattleUnitTurn(ally.Id, BattleUnitTurnType.Normal))
+        ]);
+    }
+
+    [Test]
     public void WardHealAttackTest()
     {
         UnitWard ward = new UnitAttackSourceWard(UnitAttackSource.Fire, UnitWardCategory.Once);
@@ -1368,9 +1398,7 @@ public sealed class BattleEngineAiActionTests
         ]);
 
         engine.CheckCommand(new BattleAiActionCommand(CanUseItems: true), [
-            new BattleUnitDefendedEvent(healer.Id),
-            new BattleUnitTurnEndingEvent(healer.Id),
-            new BattleUnitTurnEndedEvent(healer.Id),
+            new BattleUnitWaitedEvent(healer.Id),
             new BattleUnitTurnStartedEvent(new BattleUnitTurn(defender.Id, BattleUnitTurnType.Normal))
         ]);
 
@@ -1389,18 +1417,23 @@ public sealed class BattleEngineAiActionTests
             new BattleUnitAttackHitEvent(attacker.Id, defender.Id, attackerDefinition.Attack.Id, 15),
             new BattleUnitTurnEndingEvent(attacker.Id),
             new BattleUnitTurnEndedEvent(attacker.Id),
+            new BattleUnitTurnStartedEvent(new BattleUnitTurn(healer.Id, BattleUnitTurnType.Resumed))
+        ]);
+
+        engine.CheckCommand(new BattleAiActionCommand(CanUseItems: true), [
+            new BattleUnitAttackEvent(healer.Id, new BattleAttackUnitTarget(defender.Id), [healerDefinition.Attack.Id]),
+            new BattleUnitAttackedEvent(healer.Id, defender.Id, healerDefinition.Attack.Id),
+            new BattleUnitAttackHitEvent(healer.Id, defender.Id, healerDefinition.Attack.Id, 0),
+            new BattleUnitHealedEvent(defender.Id, 20),
+            new BattleUnitTurnEndingEvent(healer.Id),
+            new BattleUnitTurnEndedEvent(healer.Id),
             new BattleRoundEndedEvent(),
             new BattleRoundStartedEvent(BattleRound.Normal(2), [new BattleUnitTurn(attacker.Id, BattleUnitTurnType.Normal), new BattleUnitTurn(healer.Id, BattleUnitTurnType.Normal), new BattleUnitTurn(defender.Id, BattleUnitTurnType.Normal)]),
             new BattleUnitTurnStartedEvent(new BattleUnitTurn(attacker.Id, BattleUnitTurnType.Normal))
         ]);
 
         engine.CheckCommand(new BattleAiActionCommand(CanUseItems: true), [
-            new BattleUnitAttackEvent(attacker.Id, new BattleAttackUnitTarget(defender.Id), [attackerDefinition.Attack.Id]),
-            new BattleUnitAttackedEvent(attacker.Id, defender.Id, attackerDefinition.Attack.Id),
-            new BattleUnitAttackHitEvent(attacker.Id, defender.Id, attackerDefinition.Attack.Id, 15),
-            new BattleUnitDiedEvent(defender.Id),
-            new BattleUnitTurnEndingEvent(attacker.Id),
-            new BattleUnitTurnEndedEvent(attacker.Id),
+            new BattleUnitWaitedEvent(attacker.Id),
             new BattleUnitTurnStartedEvent(new BattleUnitTurn(healer.Id, BattleUnitTurnType.Normal))
         ]);
     }
@@ -1626,6 +1659,153 @@ public sealed class BattleEngineAiActionTests
         engine.CheckCommand(new BattleAiActionCommand(CanUseItems: true), [
             new BattleUnitWaitedEvent(attacker.Id),
             new BattleUnitTurnStartedEvent(new BattleUnitTurn(healer.Id, BattleUnitTurnType.Normal))
+        ]);
+    }
+
+    [Test]
+    public void WaitHealTest()
+    {
+        UnitDefinition healerDefinition = SupportDefinition("healer", UnitAttackType.Heal, heal: 10, summonUnitId: null);
+        UnitDefinition allyDefinition = TestHelpers.SimpleUnitDefinition("ally", maxHitpoints: 25, initiative: 40, damage: 5);
+        UnitDefinition defenderDefinition = TestHelpers.SimpleUnitDefinition("defender", maxHitpoints: 100, initiative: 30, damage: 10);
+
+        BattleUnit healer = Unit(0, healerDefinition.Id, BattleSide.Attacker, hitpoints: 30);
+        BattleUnit ally = Unit(1, allyDefinition.Id, BattleSide.Attacker, hitpoints: 25);
+        BattleUnit defender = Unit(2, defenderDefinition.Id, BattleSide.Defender, hitpoints: 100);
+
+        BattleEngine engine = new TestBattleEngineBuilder()
+            .WithDefinition(healerDefinition)
+            .WithDefinition(allyDefinition)
+            .WithDefinition(defenderDefinition)
+            .WithAttacker(healer, new GridPosition(1, 0))
+            .WithAttacker(ally, new GridPosition(0, 0))
+            .WithDefender(defender, new GridPosition(0, 0))
+            .Build();
+
+        engine.CheckCommand(new BattleAiActionCommand(CanUseItems: true), [
+            new BattleUnitWaitedEvent(healer.Id),
+            new BattleUnitTurnStartedEvent(new BattleUnitTurn(ally.Id, BattleUnitTurnType.Normal))
+        ]);
+
+        engine.CheckCommand(new BattleAiActionCommand(CanUseItems: true), [
+            new BattleUnitAttackEvent(ally.Id, new BattleAttackUnitTarget(defender.Id), [allyDefinition.Attack.Id]),
+            new BattleUnitAttackedEvent(ally.Id, defender.Id, allyDefinition.Attack.Id),
+            new BattleUnitAttackHitEvent(ally.Id, defender.Id, allyDefinition.Attack.Id, 5),
+            new BattleUnitTurnEndingEvent(ally.Id),
+            new BattleUnitTurnEndedEvent(ally.Id),
+            new BattleUnitTurnStartedEvent(new BattleUnitTurn(defender.Id, BattleUnitTurnType.Normal))
+        ]);
+
+        engine.CheckCommand(new BattleAiActionCommand(CanUseItems: true), [
+            new BattleUnitAttackEvent(defender.Id, new BattleAttackUnitTarget(ally.Id), [defenderDefinition.Attack.Id]),
+            new BattleUnitAttackedEvent(defender.Id, ally.Id, defenderDefinition.Attack.Id),
+            new BattleUnitAttackHitEvent(defender.Id, ally.Id, defenderDefinition.Attack.Id, 10),
+            new BattleUnitTurnEndingEvent(defender.Id),
+            new BattleUnitTurnEndedEvent(defender.Id),
+            new BattleUnitTurnStartedEvent(new BattleUnitTurn(healer.Id, BattleUnitTurnType.Resumed))
+        ]);
+
+        engine.CheckCommand(new BattleAiActionCommand(CanUseItems: true), [
+            new BattleUnitAttackEvent(healer.Id, new BattleAttackUnitTarget(ally.Id), [healerDefinition.Attack.Id]),
+            new BattleUnitAttackedEvent(healer.Id, ally.Id, healerDefinition.Attack.Id),
+            new BattleUnitAttackHitEvent(healer.Id, ally.Id, healerDefinition.Attack.Id, 0),
+            new BattleUnitHealedEvent(ally.Id, 25),
+            new BattleUnitTurnEndingEvent(healer.Id),
+            new BattleUnitTurnEndedEvent(healer.Id),
+            new BattleRoundEndedEvent(),
+            new BattleRoundStartedEvent(BattleRound.Normal(2), [new BattleUnitTurn(healer.Id, BattleUnitTurnType.Normal), new BattleUnitTurn(ally.Id, BattleUnitTurnType.Normal), new BattleUnitTurn(defender.Id, BattleUnitTurnType.Normal)]),
+            new BattleUnitTurnStartedEvent(new BattleUnitTurn(healer.Id, BattleUnitTurnType.Normal))
+        ]);
+    }
+
+    [Test]
+    public void WaitHealThreatenedTest()
+    {
+        UnitDefinition healerDefinition = SupportDefinition("healer", UnitAttackType.Heal, heal: 10, summonUnitId: null);
+        UnitDefinition allyDefinition = TestHelpers.SimpleUnitDefinition("ally", maxHitpoints: 20, initiative: 40, damage: 5);
+        UnitDefinition defenderDefinition = TestHelpers.SimpleUnitDefinition("defender", maxHitpoints: 100, initiative: 30, damage: 30);
+
+        BattleUnit healer = Unit(0, healerDefinition.Id, BattleSide.Attacker, hitpoints: 30);
+        BattleUnit ally = Unit(1, allyDefinition.Id, BattleSide.Attacker, hitpoints: 20);
+        BattleUnit defender = Unit(2, defenderDefinition.Id, BattleSide.Defender, hitpoints: 100);
+
+        BattleEngine engine = new TestBattleEngineBuilder()
+            .WithDefinition(healerDefinition)
+            .WithDefinition(allyDefinition)
+            .WithDefinition(defenderDefinition)
+            .WithAttacker(healer, new GridPosition(1, 0))
+            .WithAttacker(ally, new GridPosition(0, 0))
+            .WithDefender(defender, new GridPosition(0, 0))
+            .Build();
+
+        engine.CheckCommand(new BattleAiActionCommand(CanUseItems: true), [
+            new BattleUnitDefendedEvent(healer.Id),
+            new BattleUnitTurnEndingEvent(healer.Id),
+            new BattleUnitTurnEndedEvent(healer.Id),
+            new BattleUnitTurnStartedEvent(new BattleUnitTurn(ally.Id, BattleUnitTurnType.Normal))
+        ]);
+    }
+
+    [Test]
+    public void SummonTargetTest()
+    {
+        UnitDefinition attackerDefinition = TestHelpers.SimpleUnitDefinition("attacker", maxHitpoints: 100, initiative: 50, damage: 5);
+        UnitDefinition summonerDefinition = TestHelpers.SimpleUnitDefinition("summoner", maxHitpoints: 50, initiative: 40, damage: 1);
+        UnitDefinition summonedDefinition = TestHelpers.SimpleUnitDefinition("summoned", maxHitpoints: 10, initiative: 30, damage: 1);
+
+        BattleUnit attacker = Unit(0, attackerDefinition.Id, BattleSide.Attacker, hitpoints: 100);
+        BattleUnit summoner = Unit(1, summonerDefinition.Id, BattleSide.Defender, hitpoints: 50);
+        BattleUnit summoned = Unit(2, summonedDefinition.Id, BattleSide.Defender, hitpoints: 10) with { SummonerId = summoner.Id };
+
+        BattleEngine engine = new TestBattleEngineBuilder()
+            .WithDefinition(attackerDefinition)
+            .WithDefinition(summonerDefinition)
+            .WithDefinition(summonedDefinition)
+            .WithAttacker(attacker, new GridPosition(0, 0))
+            .WithDefender(summoner, new GridPosition(0, 0))
+            .WithDefender(summoned, new GridPosition(0, 1))
+            .Build();
+
+        engine.CheckCommand(new BattleAiActionCommand(CanUseItems: true), [
+            new BattleUnitAttackEvent(attacker.Id, new BattleAttackUnitTarget(summoner.Id), [attackerDefinition.Attack.Id]),
+            new BattleUnitAttackedEvent(attacker.Id, summoner.Id, attackerDefinition.Attack.Id),
+            new BattleUnitAttackHitEvent(attacker.Id, summoner.Id, attackerDefinition.Attack.Id, 5),
+            new BattleUnitTurnEndingEvent(attacker.Id),
+            new BattleUnitTurnEndedEvent(attacker.Id),
+            new BattleUnitTurnStartedEvent(new BattleUnitTurn(summoner.Id, BattleUnitTurnType.Normal))
+        ]);
+    }
+
+    [Test]
+    public void StrongAttackBeforePotionTest()
+    {
+        UnitDefinition leaderDefinition = LeaderDefinition("leader", damage: 120);
+        UnitDefinition allyDefinition = TestHelpers.SimpleUnitDefinition("ally", maxHitpoints: 100, initiative: 30, damage: 10);
+        UnitDefinition defenderDefinition = TestHelpers.SimpleUnitDefinition("defender", maxHitpoints: 500, initiative: 40, damage: 5);
+        ItemDefinition potion = PotionDefinition("potion", ItemCategory.PotionHeal, new HealItemEffect(50));
+
+        BattleUnit leader = Unit(0, leaderDefinition.Id, BattleSide.Attacker, hitpoints: 100);
+        BattleUnit wounded = Unit(1, allyDefinition.Id, BattleSide.Attacker, hitpoints: 20);
+        BattleUnit defender = Unit(2, defenderDefinition.Id, BattleSide.Defender, hitpoints: 500);
+
+        BattleEngine engine = new TestBattleEngineBuilder()
+            .WithDefinition(leaderDefinition)
+            .WithDefinition(allyDefinition)
+            .WithDefinition(defenderDefinition)
+            .WithDefinition(potion)
+            .WithAttacker(leader, GridPosition.FrontBottom)
+            .WithAttacker(wounded, GridPosition.BackBottom)
+            .WithDefender(defender, GridPosition.FrontBottom)
+            .WithItem(new BattleItem(BattleSide.Attacker, LeaderEquipmentSlot.Battle1, potion.Id, Charges: null, Used: false))
+            .Build();
+
+        engine.CheckCommand(new BattleAiActionCommand(CanUseItems: true), [
+            new BattleUnitAttackEvent(leader.Id, new BattleAttackUnitTarget(defender.Id), [leaderDefinition.Attack.Id]),
+            new BattleUnitAttackedEvent(leader.Id, defender.Id, leaderDefinition.Attack.Id),
+            new BattleUnitAttackHitEvent(leader.Id, defender.Id, leaderDefinition.Attack.Id, 120),
+            new BattleUnitTurnEndingEvent(leader.Id),
+            new BattleUnitTurnEndedEvent(leader.Id),
+            new BattleUnitTurnStartedEvent(new BattleUnitTurn(defender.Id, BattleUnitTurnType.Normal))
         ]);
     }
 }

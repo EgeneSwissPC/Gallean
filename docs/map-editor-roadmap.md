@@ -59,6 +59,21 @@ water and sea creatures (2026-11-20, see "Task: water armies"). Each section is 
   (Mermaid, Sea Serpent, Kraken; water-only in the data) stand only on open water: the tile and the 8 around it are
   water, tiles outside the map count as water, exactly the game's rule for where they can move (all 569 sea armies of
   the original maps stand there). Elsewhere the leader list greys them out instead of refusing on save.
+- **Upstream custom scenarios (v0.20.2 merge, user decision 1 = option B)**: upstream's game can import original
+  `.sg`/`.csg` scenario files (`ScenarioLibrary`, `AppDirectories.Scenarios`). Editor maps (S600-S899 folder) stay a
+  separate second source plugged into that library and play exactly as before. **Export as .sg** (button under Save and
+  play; saves first) writes `<data folder>/Exports/<map name>.sg` (characters Windows refuses become `_`) that upstream's
+  importer loads, and shows the path. The .sg format has no place for the map rules (town income, neutral kinds, mine
+  levels...), the editor's event extras or translations: the result says so, and those stay with the editor map. Texts
+  use code page 1252, 1251 or 1250, whichever loses the fewest characters (the importer detects it). Tests:
+  `ScenarioFileWriterTests` (GreywaterCrossing.sg round trip, Cyrillic), `CustomMapTests.ExportAsSgRoundTripsThroughImporterTest`,
+  `MapEditorScreenViewModelTests.ExportSgTest`. The minimap box is 140 px high instead of 170 to make room (its 2:1
+  diamond keeps its size; the view frame clips at the top when the camera looks far past the map's top corner).
+  Layering (decision 6): the editor folder is the library's optional `ScenarioLibraryConfiguration.CustomMapsDirectory`
+  (`ScenarioLibrary.CustomMaps.cs`: editor maps listed, loaded and translated from it); the map store, AI tournament,
+  battle bench and editor preview are made by `ScenarioLibrary` (`CreateMapStore`, `CreateAiTournament`,
+  `CreateBattleBench`, `BuildEditorPreview`) on its one copy of the game tables, so `Gallean.Client` doesn't reference
+  `Gallean.Entities` (as upstream) and `CustomMapStore.List` returns `CustomMapInfo`.
 - **Sea creatures keep their water**: the Land brush leaves a sea creature's 3x3 alone and villages, capitals, ruins and
   sites can't cover it (they turn water into land); landmarks may stand next to it (they keep the water). The Water
   brush now paints under any army (it sails).

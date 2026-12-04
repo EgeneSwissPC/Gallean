@@ -65,11 +65,11 @@ public sealed partial class VisualTests
         }
 
         SettingsScreenViewModel settings = new(gameViewModel);
-        settings.Language = Language.Russian;
+        settings.InterfaceLanguage = Language.Russian;
         viewModel.SelectStackItemCommand.Execute(hero);
         await SkipFramesAsync(30);
         await CaptureAsync(window, "4-russian");
-        settings.Language = Language.English;
+        settings.InterfaceLanguage = Language.English;
     }
 
     // Every tile seen: the Explore button is greyed for the hero.

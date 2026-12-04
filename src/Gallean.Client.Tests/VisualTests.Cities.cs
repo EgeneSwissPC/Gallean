@@ -69,7 +69,7 @@ public sealed partial class VisualTests
         await CaptureAsync(window, "3-danger");
 
         gameViewModel.CloseScreen(screen);
-        SettingsScreenViewModel settings = new(gameViewModel) { Language = Language.Russian };
+        SettingsScreenViewModel settings = new(gameViewModel) { InterfaceLanguage = Language.Russian };
         await SkipFramesAsync(20);
         await CaptureAsync(window, "4-world-ru");
 
@@ -77,7 +77,7 @@ public sealed partial class VisualTests
         await SkipFramesAsync(20);
         await CaptureAsync(window, "5-list-ru");
 
-        settings.Language = Language.English;
+        settings.InterfaceLanguage = Language.English;
         CitiesTabViewModel.LastSortOrder = CitySortOrder.Name;
     }
 
@@ -102,11 +102,11 @@ public sealed partial class VisualTests
         await WaitForWorldAsync(window);
         await CaptureAsync(window, "1-en");
 
-        SettingsScreenViewModel settings = new(gameViewModel) { Language = Language.Russian };
+        SettingsScreenViewModel settings = new(gameViewModel) { InterfaceLanguage = Language.Russian };
         await SkipFramesAsync(20);
         await CaptureAsync(window, "2-ru");
 
-        settings.Language = Language.English;
+        settings.InterfaceLanguage = Language.English;
     }
 
     // Phase 2: the A / D keycaps with the city name and the "2 / 6" counter at the left of the tab bar; the capital, then the next town, then
@@ -157,7 +157,7 @@ public sealed partial class VisualTests
         await CaptureAsync(window, "2b-next-party");
 
         gameViewModel.CloseScreen(town);
-        SettingsScreenViewModel settings = new(gameViewModel) { Language = Language.Russian };
+        SettingsScreenViewModel settings = new(gameViewModel) { InterfaceLanguage = Language.Russian };
         viewModel.OpenCapitalCommand.Execute(null);
         await SkipFramesAsync(30);
         await CaptureAsync(window, "3a-capital-ru");
@@ -165,7 +165,7 @@ public sealed partial class VisualTests
         await SkipFramesAsync(30);
         await CaptureAsync(window, "3-next-ru");
 
-        settings.Language = Language.English;
+        settings.InterfaceLanguage = Language.English;
     }
 }
 

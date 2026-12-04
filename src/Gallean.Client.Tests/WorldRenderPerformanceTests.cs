@@ -13,7 +13,7 @@ public sealed class WorldRenderPerformanceTests
 {
     private const int ViewportWidth = 3840;
     private const int ViewportHeight = 2160;
-    private const double MinimumZoom = 0.55;
+    private const double MinZoom = 0.55;
 
     private static TestAssetProvider CreateAssets()
     {
@@ -26,9 +26,9 @@ public sealed class WorldRenderPerformanceTests
             [builder.CreateSprite(color, 64, 32), builder.CreateSprite(color, 64, 32), builder.CreateSprite(color, 64, 32), builder.CreateSprite(color, 64, 32)]);
 
         return builder
-            .ResolveSprite(key => key is AssetSpriteKey.Ground ? smallSprite : bigSprite)
-            .ResolveAnimation(_ => animation)
-            .ResolveSound(_ => null)
+            .ResolveSprite(key => key is AssetSpriteKey.Ground ? smallSprite : bigSprite, long.MaxValue)
+            .ResolveAnimation(_ => animation, long.MaxValue)
+            .ResolveSound(_ => null, long.MaxValue)
             .Build();
     }
 
@@ -152,8 +152,8 @@ public sealed class WorldRenderPerformanceTests
 
     private static WorldRenderState BuildRenderState(int mapSide, double waterFraction)
     {
-        List<MapTile> tiles = new(mapSide * mapSide);
-        List<FogTile> fogTiles = new(mapSide * mapSide);
+        List<MapTile> tiles = [with(mapSide * mapSide)];
+        List<FogTile> fogTiles = [with(mapSide * mapSide)];
         ImmutableArray<WorldMapCell>.Builder cells = ImmutableArray.CreateBuilder<WorldMapCell>(mapSide * mapSide);
 
         int waterStride;
@@ -214,7 +214,7 @@ public sealed class WorldRenderPerformanceTests
         return state with { MapObjects = [.. objects.OrderBy(item => item.Depth)] };
     }
 
-    [TestCase(120, 0.25, MinimumZoom)]
+    [TestCase(120, 0.25, MinZoom)]
     [TestCase(120, 0.25, 1.0)]
     [TestCase(120, 0.25, 2.0)]
     [TestCase(120, 0.0, 1.0)]
@@ -233,7 +233,7 @@ public sealed class WorldRenderPerformanceTests
         TestContext.Out.WriteLine($"Record: Time = {measurement.ElapsedTime.TotalMilliseconds:F3} ms, CPU = {measurement.CpuTime.TotalMilliseconds:F3} ms");
     }
 
-    [TestCase(120, MinimumZoom)]
+    [TestCase(120, MinZoom)]
     [TestCase(120, 2.0)]
     public void RecordObjectsTest(int mapSide, double zoom)
     {
@@ -268,7 +268,7 @@ public sealed class WorldRenderPerformanceTests
 
         Rect worldBounds = ComputeWorldBounds(state);
         Point center = worldBounds.Center;
-        SKMatrix view = BuildViewMatrix(center, MinimumZoom);
+        SKMatrix view = BuildViewMatrix(center, MinZoom);
 
         TimeSpan animationTime = TimeSpan.FromSeconds(1.3);
 
@@ -299,7 +299,7 @@ public sealed class WorldRenderPerformanceTests
 
         Rect worldBounds = ComputeWorldBounds(state);
         Point center = worldBounds.Center;
-        SKMatrix view = BuildViewMatrix(center, MinimumZoom);
+        SKMatrix view = BuildViewMatrix(center, MinZoom);
         TimeSpan animationTime = TimeSpan.FromSeconds(1.3);
 
         SKCanvas canvas = surface.Canvas;

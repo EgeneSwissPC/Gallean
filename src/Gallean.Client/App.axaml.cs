@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
@@ -55,7 +56,7 @@ internal sealed class App(ILog log, GCMemoryInfo memoryInfo) : Application
         // Gallean Upgrade (AI editor): designed map AIs, so settings and saves that name one find it.
         DesignedAiLibrary.Reload();
         DesignedBattleAiLibrary.Reload();
-        TextCatalog textCatalog = TextCatalogLoader.Load(gameSettings.EffectiveLanguage);
+        TextCatalog textCatalog = TextCatalogLoader.Load(gameSettings.EffectiveInterfaceLanguage);
         textCatalog.MakeCurrent();
 
         string? processPath = Environment.ProcessPath;
@@ -88,6 +89,7 @@ internal sealed class App(ILog log, GCMemoryInfo memoryInfo) : Application
         GameLoader gameLoader = new(random, AppDirectories.Maps);
         GameSaveStore gameSaveStore = new(AppDirectories.Saves, gameSettings.AutoSaveLimit);
         LeaderStore leaderStore = new(AppDirectories.Leaders);
+        CustomScenarioStore customScenarioStore = new(AppDirectories.Scenarios);
         AssetPreloader assetPreloader = new(assetProvider);
         AudioPlayer audioPlayer = new(assetProvider, audioOutput, log, gameSettings.SoundVolumeRatio, gameSettings.MusicVolumeRatio);
         GameViewModel gameViewModel = cleanupList.Add(new GameViewModel(
@@ -98,6 +100,7 @@ internal sealed class App(ILog log, GCMemoryInfo memoryInfo) : Application
             gameLoader,
             gameSaveStore,
             leaderStore,
+            customScenarioStore,
             gameSettingsStore,
             gameSettingsSource,
             clientVersion,
@@ -120,10 +123,11 @@ internal sealed class App(ILog log, GCMemoryInfo memoryInfo) : Application
         await gameViewModel.ShowMainMenuCommand.ExecuteAsync(null);
 
         UpdateInfo? latestUpdate = await updateGetLatestTask;
+        ImmutableArray<AssetPackFeatureType> missingAssetPackFeatures = AssetPackFeatures.GetMissing(assetProvider);
 
-        if (latestUpdate is not null && latestUpdate.Version > clientVersion)
+        if (gameViewModel.TopScreen is MainMenuScreenViewModel)
         {
-            if (gameViewModel.TopScreen is MainMenuScreenViewModel)
+            if (latestUpdate is not null && latestUpdate.Version > clientVersion)
             {
                 gameViewModel.OpenScreen(new UpdatePromptViewModel(
                     latestUpdate,
@@ -133,6 +137,10 @@ internal sealed class App(ILog log, GCMemoryInfo memoryInfo) : Application
                     () => Restart(desktop, processPath),
                     log));
             }
+            else if (!missingAssetPackFeatures.IsEmpty)
+            {
+                gameViewModel.OpenScreen(new AssetPackFeaturesPromptViewModel(missingAssetPackFeatures));
+            }
         }
     }
 
@@ -140,7 +148,7 @@ internal sealed class App(ILog log, GCMemoryInfo memoryInfo) : Application
     {
         if (processPath is not null)
         {
-            using Process process = Process.Start(processPath, desktop.Args ?? []);
+            Process.StartAndForget(processPath, desktop.Args ?? []);
         }
 
         desktop.Shutdown();

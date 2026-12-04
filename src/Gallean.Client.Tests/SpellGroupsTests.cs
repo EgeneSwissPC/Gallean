@@ -93,7 +93,7 @@ public sealed class SpellGroupsTests
             .BuildSession();
 
         session.World.DispatchCommand(new WorldStartGameCommand());
-        session.World.DispatchCommand(new WorldMoveStackCommand(StackId, new WorldPosition(30, 0)));
+        session.World.DispatchCommand(new WorldMoveStackCommand(StackId, new WorldPosition(30, 0), AvoidBattles: false));
         Assert.That(session.World.State.Stacks[StackId].MovementPoints, Is.LessThan(170));
 
         GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);

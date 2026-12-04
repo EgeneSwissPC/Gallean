@@ -1,37 +1,22 @@
+using System.Collections.Immutable;
 using Gallean.Common;
+using Gallean.Configuration;
 using Gallean.Engine;
-using Gallean.Entities;
 using Gallean.Entities.GameData;
 
 namespace Gallean.Client;
 
-// customMapsDirectory holds the map editor's maps; null disables custom maps (tests).
+// Gallean Upgrade: customMapsDirectory holds the map editor's maps, a second source of the scenario library;
+// null disables custom maps (tests).
 internal sealed class GameLoader(IRandomProvider random, string? customMapsDirectory = null)
 {
-    private delegate Scenario ScenarioLoadFunc(
-        ScenarioDatabase scenarioDatabase,
-        IGameDefinitionProvider definitions,
-        GlobalVariables globals);
-
     public const string TutorialScenarioId = "S253SC0000";
 
-    private readonly Lazy<CampaignDatabase> campaignDatabase = new(() => CampaignDatabaseLoader.Load(RiseOfTheElves.CampaignDatabasePath));
-    private readonly Lazy<GlobalDatabase> globalDatabase = new(() => GlobalDatabaseLoader.Load(RiseOfTheElves.GlobalDatabasePath));
-    private readonly Lazy<GlobalDatabaseIndex> globalDatabaseIndex = new(() => GlobalDatabaseLoader.LoadIndex(RiseOfTheElves.GlobalDatabasePath));
-    private readonly Lazy<ScenarioDatabaseIndex> scenarioDatabaseIndex = new(() => ScenarioDatabaseLoader.LoadIndex(RiseOfTheElves.ScenarioDatabasePath));
+    private readonly ScenarioLibrary library = new(random, CreateLibraryConfiguration(customMapsDirectory));
 
     public (IReadOnlyList<GameCampaign> Campaigns, IGameTextProvider Texts, IGameDefinitionProvider Definitions) LoadCampaigns(Language language)
     {
-        ScenarioDatabaseIndex scenarioIndex = CreateMapStore()?.MergeInto(scenarioDatabaseIndex.Value) ?? scenarioDatabaseIndex.Value;
-        IReadOnlyList<ScenarioCampaign> campaigns = ScenarioLoader.EnumerateCampaigns(
-            globalDatabaseIndex.Value,
-            scenarioIndex,
-            campaignDatabase.Value);
-        LanguageDatabase languageDatabase = LanguageDatabaseLoader.LoadIndex(
-            RiseOfTheElves.GetLanguageGlobalDatabasePath(language.Code),
-            RiseOfTheElves.GetLanguageScenarioDatabasePath(language.Code));
-        IGameTextProvider texts = new GameTextProvider(globalDatabaseIndex.Value, scenarioIndex, [], languageDatabase);
-        IGameDefinitionProvider definitions = new GameDefinitionProvider(globalDatabase.Value);
+        (IReadOnlyList<ScenarioCampaign> campaigns, IGameTextProvider texts, IGameDefinitionProvider definitions) = library.LoadCampaigns(language);
 
         List<GameCampaign> result = [];
 
@@ -41,21 +26,11 @@ internal sealed class GameLoader(IRandomProvider random, string? customMapsDirec
 
             foreach (ScenarioMetadata scenario in campaign.Scenarios)
             {
-                scenarios.Add(new GameScenario(
-                    scenario.Id.Value,
-                    texts.GetScenarioText(scenario.InfoTexts.Name),
-                    GetOptionalText(texts, scenario.InfoTexts.Description),
-                    texts.GetScenarioText(scenario.InfoTexts.Objective),
-                    scenario.SuggestedLevel,
-                    scenario.MapSize,
-                    scenario.CityCount,
-                    GetOptionalText(texts, scenario.InfoTexts.Creator),
-                    campaign.IsSkirmish,
-                    campaign.CanImportLeader,
-                    scenario.PlayableRaces));
+                scenarios.Add(CreateScenario(customScenarioId: null, campaign, scenario, texts));
             }
 
             result.Add(new GameCampaign(
+                CustomScenarioId: null,
                 campaign.Id.Value,
                 texts.GetGlobalText(campaign.NameTextId).Text,
                 campaign.PlayRace,
@@ -64,6 +39,74 @@ internal sealed class GameLoader(IRandomProvider random, string? customMapsDirec
         }
 
         return (result, texts, definitions);
+    }
+
+    public GameScenario LoadCustomScenario(CustomScenarioFile customScenario, Language language)
+    {
+        using MemoryStream stream = new(customScenario.Data, writable: false);
+
+        ScenarioLibraryFile file = library.OpenScenarioFile(stream);
+        (ScenarioCampaign campaign, IGameTextProvider texts) = library.LoadCampaign(file, language);
+        ScenarioMetadata scenario = campaign.Scenarios.Single();
+
+        return CreateScenario(customScenario.Id, campaign, scenario, texts);
+    }
+
+    public GameCampaign LoadCustomCampaign(CustomScenarioFile customScenario, Language language)
+    {
+        using MemoryStream stream = new(customScenario.Data, writable: false);
+
+        ScenarioLibraryFile file = library.OpenCampaignFile(stream);
+        (ScenarioCampaign campaign, IGameTextProvider texts) = library.LoadCampaign(file, language);
+
+        List<GameScenario> scenarios = [];
+
+        foreach (ScenarioMetadata scenario in campaign.Scenarios)
+        {
+            scenarios.Add(CreateScenario(customScenario.Id, campaign, scenario, texts));
+        }
+
+        return new GameCampaign(customScenario.Id, campaign.Id.Value, file.Name, campaign.PlayRace, campaign.IsSkirmish, scenarios);
+    }
+
+    private static ScenarioLibraryConfiguration CreateLibraryConfiguration(string? customMapsDirectory)
+    {
+        Dictionary<Language, ScenarioLibraryLanguageConfiguration> languages = [];
+
+        foreach (Language language in Enum.GetValues<Language>())
+        {
+            languages.Add(language, new ScenarioLibraryLanguageConfiguration(
+                RiseOfTheElves.GetLanguageGlobalDatabasePath(language.Code),
+                RiseOfTheElves.GetLanguageScenarioDatabasePath(language.Code)));
+        }
+
+        return new ScenarioLibraryConfiguration(
+            RiseOfTheElves.GlobalDatabasePath,
+            RiseOfTheElves.ScenarioDatabasePath,
+            RiseOfTheElves.CampaignDatabasePath,
+            languages.ToImmutableDictionary(),
+            customMapsDirectory);
+    }
+
+    private static GameScenario CreateScenario(
+        CustomScenarioId? customScenarioId,
+        ScenarioCampaign campaign,
+        ScenarioMetadata scenario,
+        IGameTextProvider texts)
+    {
+        return new GameScenario(
+            customScenarioId,
+            scenario.Id.Value,
+            texts.GetScenarioText(scenario.InfoTexts.Name),
+            GetOptionalText(texts, scenario.InfoTexts.Description),
+            texts.GetScenarioText(scenario.InfoTexts.Objective),
+            scenario.SuggestedLevel,
+            scenario.MapSize,
+            scenario.CityCount,
+            GetOptionalText(texts, scenario.InfoTexts.Creator),
+            campaign.IsSkirmish,
+            campaign.CanImportLeader,
+            scenario.PlayableRaces);
     }
 
     private static string? GetOptionalText(IGameTextProvider texts, ScenarioTextId? id)
@@ -76,37 +119,6 @@ internal sealed class GameLoader(IRandomProvider random, string? customMapsDirec
         {
             return null;
         }
-    }
-
-    public (GameSession Session, IGameTextProvider Texts) LoadScenario(string scenarioId, WorldState? worldState, Language language)
-    {
-        return LoadInternal(
-            scenarioId,
-            (scenarioDatabase, definitions, globals) => ScenarioLoader.Load(
-                globalDatabase.Value,
-                scenarioDatabase,
-                campaignDatabase.Value,
-                new ScenarioId(scenarioId),
-                definitions,
-                globals),
-            worldState,
-            language);
-    }
-
-    public (GameSession Session, IGameTextProvider Texts) CreateScenario(string scenarioId, ScenarioConfiguration configuration, Language language)
-    {
-        return LoadInternal(
-            scenarioId,
-            (scenarioDatabase, definitions, globals) => ScenarioLoader.Create(
-                globalDatabase.Value,
-                scenarioDatabase,
-                campaignDatabase.Value,
-                new ScenarioId(scenarioId),
-                definitions,
-                globals,
-                configuration),
-            worldState: null,
-            language);
     }
 
     // Gallean Upgrade (AI designer, Test panel): maps with at least two playable races, skirmishes and custom maps.
@@ -123,93 +135,80 @@ internal sealed class GameLoader(IRandomProvider random, string? customMapsDirec
             .Select(scenario => (scenario.Id, scenario.Name, scenario.MapSize))];
     }
 
+    // Gallean Upgrade: the map editor, AI tournament and battle bench, built on the library's game data.
     public AiTournamentRunner CreateAiTournament(string scenarioId, int maxTurns)
     {
-        ScenarioDatabase scenarioDatabase = ScenarioDatabaseLoader.Load(GetScenarioDirectory(scenarioId), scenarioId);
-
-        return new AiTournamentRunner(globalDatabase.Value, campaignDatabase.Value, scenarioDatabase, scenarioId, maxTurns);
+        return library.CreateAiTournament(new ScenarioId(scenarioId), maxTurns);
     }
 
-    // Gallean Upgrade (battle sandbox): the headless battle bench on its generated host map with every race.
     public AiBattleBench CreateBattleBench()
     {
-        return AiBattleBench.CreateWithGeneratedHost(globalDatabase.Value, campaignDatabase.Value);
+        return library.CreateBattleBench();
     }
 
     public CustomMapStore? CreateMapStore()
     {
-        return customMapsDirectory is null ? null : new CustomMapStore(customMapsDirectory, globalDatabase.Value, campaignDatabase.Value);
+        return library.CreateMapStore();
     }
 
-    public IGameTextProvider CreateTexts(ScenarioDatabase scenarioDatabase, string scenarioId, Language language)
+    public (Scenario Scenario, IGameTextProvider Texts) BuildEditorPreview(
+        CustomMapStore store,
+        CustomMap map,
+        IGameDefinitionProvider definitions,
+        Language language)
     {
-        return CreateTextProvider(scenarioDatabase, scenarioId, language);
-    }
-
-    public IGameTextProvider LoadGlobalTexts(Language language)
-    {
-        LanguageDatabase languageDatabase = LanguageDatabaseLoader.LoadIndex(
-            RiseOfTheElves.GetLanguageGlobalDatabasePath(language.Code),
-            RiseOfTheElves.GetLanguageScenarioDatabasePath(language.Code));
-
-        return new GameTextProvider(globalDatabaseIndex.Value, scenarioDatabaseIndex.Value, [], languageDatabase);
+        return library.BuildEditorPreview(store, map, definitions, language);
     }
 
     public IGameDefinitionProvider CreateDefinitions()
     {
-        return new GameDefinitionProvider(globalDatabase.Value);
+        return library.CreateDefinitions();
     }
 
-    // Custom maps (S600-S899) are read from the map editor's folder, everything else from the game data.
-    private string GetScenarioDirectory(string scenarioId)
-    {
-        if (customMapsDirectory is not null &&
-            CustomMapStore.IsCustomMapId(scenarioId) &&
-            Directory.Exists(Path.Combine(customMapsDirectory, scenarioId)))
-        {
-            return customMapsDirectory;
-        }
-
-        return RiseOfTheElves.ScenarioDatabasePath;
-    }
-
-    public IGameTextProvider LoadTexts(string scenarioId, Language language)
-    {
-        ScenarioDatabase scenarioDatabase = ScenarioDatabaseLoader.Load(GetScenarioDirectory(scenarioId), scenarioId);
-
-        return CreateTextProvider(scenarioDatabase, scenarioId, language);
-    }
-
-    private (GameSession Session, IGameTextProvider Texts) LoadInternal(
+    public (GameSession Session, IGameTextProvider Texts) LoadScenario(
         string scenarioId,
-        ScenarioLoadFunc loadFunc,
+        CustomScenarioFile? customScenario,
         WorldState? worldState,
         Language language)
     {
-        IGameDefinitionProvider definitions = new GameDefinitionProvider(globalDatabase.Value);
-        ScenarioDatabase scenarioDatabase = ScenarioDatabaseLoader.Load(GetScenarioDirectory(scenarioId), scenarioId);
-        IGameTextProvider texts = CreateTextProvider(scenarioDatabase, scenarioId, language);
-        GlobalVariables globals = new();
-        Scenario scenario = loadFunc(scenarioDatabase, definitions, globals);
+        ScenarioLibraryFile? file = OpenFile(customScenario);
 
-        UnitStatsProvider unitStats = new(definitions, globals, scenario.Provider.Definition);
-        EngineContext engineContext = new(random, definitions, unitStats, scenario.Provider, globals);
-        GameSession session = new(engineContext, worldState ?? scenario.State);
-
-        return (session, texts);
+        return library.LoadScenario(new ScenarioId(scenarioId), file, worldState, language);
     }
 
-    private IGameTextProvider CreateTextProvider(ScenarioDatabase scenarioDatabase, string scenarioId, Language language)
+    public (GameSession Session, IGameTextProvider Texts) CreateScenario(
+        string scenarioId,
+        CustomScenarioFile? customScenario,
+        ScenarioConfiguration configuration,
+        Language language)
     {
-        // Custom maps keep their translations (map editor events) under <maps>/Languages/<code>/<map id>.
-        string languageScenarios = GetScenarioDirectory(scenarioId) == customMapsDirectory && customMapsDirectory is not null
-            ? CustomMapWriter.GetLanguageDirectory(customMapsDirectory, language.Code)
-            : RiseOfTheElves.GetLanguageScenarioDatabasePath(language.Code);
-        LanguageDatabase languageDatabase = LanguageDatabaseLoader.Load(
-            RiseOfTheElves.GetLanguageGlobalDatabasePath(language.Code),
-            languageScenarios,
-            scenarioId);
+        ScenarioLibraryFile? file = OpenFile(customScenario);
 
-        return new GameTextProvider(globalDatabase.Value, scenarioDatabase, scenarioDatabase.TextScenarios, languageDatabase);
+        return library.CreateScenario(new ScenarioId(scenarioId), file, configuration, language);
+    }
+
+    public IGameTextProvider LoadTexts(string scenarioId, CustomScenarioFile? customScenario, Language language)
+    {
+        ScenarioLibraryFile? file = OpenFile(customScenario);
+
+        return library.LoadTexts(new ScenarioId(scenarioId), file, language);
+    }
+
+    private ScenarioLibraryFile? OpenFile(CustomScenarioFile? customScenario)
+    {
+        if (customScenario is not null)
+        {
+            using MemoryStream stream = new(customScenario.Data, writable: false);
+
+            return customScenario.Type switch
+            {
+                CustomScenarioType.Scenario => library.OpenScenarioFile(stream),
+                CustomScenarioType.Campaign => library.OpenCampaignFile(stream)
+            };
+        }
+        else
+        {
+            return null;
+        }
     }
 }

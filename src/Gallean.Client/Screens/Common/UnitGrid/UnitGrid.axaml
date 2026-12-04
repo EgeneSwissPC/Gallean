@@ -21,6 +21,7 @@
                             IsDead="{Binding !IsAlive}"
                             IsPendingUpgrade="{Binding IsPendingUpgrade}"
                             IsUpgradeBlocked="{Binding IsUpgradeBlocked}"
+                            HighLevelRank="{Binding HighLevelRank}"
                             IsSelected="{Binding IsSelected}"
                             IsHighlighted="{Binding IsHighlighted}"
                             Statuses="{Binding Details.Statuses}"

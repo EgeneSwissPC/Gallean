@@ -90,9 +90,9 @@ public sealed class BattleHealModeTests
         Sprite sprite = assetBuilder.CreateSprite(SKColors.Transparent, 80, 120);
         Animation animation = assetBuilder.CreateAnimation(new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null), [sprite]);
         TestAssetProvider assets = assetBuilder
-            .ResolveSprite(_ => sprite)
-            .ResolveAnimation(_ => animation)
-            .ResolveSound(_ => null)
+            .ResolveSprite(_ => sprite, long.MaxValue)
+            .ResolveAnimation(_ => animation, long.MaxValue)
+            .ResolveSound(_ => null, long.MaxValue)
             .Build();
 
         TestMetadataProviderBuilder metadataBuilder = new();
@@ -115,7 +115,7 @@ public sealed class BattleHealModeTests
         metadataBuilder.WithAnimation(new AssetAnimationKey.BattleEffect.Death(UnitDeathAnimation.Human, IsLarge: false), new AssetAnimationMetadata(FrameCount: 26, Width: 4, Height: 4, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null));
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, metadataBuilder.Build(), NullAssetPreloader.Instance, new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, metadataBuilder.Build(), NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
         gameViewModel.OpenScreen(viewModel);
         await viewModel.CompleteTransitionAsync();
 

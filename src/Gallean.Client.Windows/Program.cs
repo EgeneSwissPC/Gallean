@@ -18,15 +18,15 @@ internal static class Program
                 ],
                 CompositionMode =
                 [
-                    Win32CompositionMode.LowLatencyDxgiSwapChain
+                    Win32CompositionMode.DirectComposition
                 ],
+                UseCompositionSwapChain = true,
                 OverlayPopups = true
             })
             .AfterSetup(_ =>
             {
                 PlatformCursorLock.Install();
                 PlatformDpiHandler.Install();
-                PlatformBackgroundErase.Install();
             })
             .StartWithClassicDesktopLifetime(args);
     }

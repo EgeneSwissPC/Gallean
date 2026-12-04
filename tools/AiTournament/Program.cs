@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using System.Globalization;
 using System.Text;
+using System.Collections.Immutable;
 using AiTournament;
-using Gallean.Entities;
 using Gallean.Entities.GameData;
 
 // Gallean Upgrade: AI tournament (docs/ai-switching.md, phase 4).
@@ -106,13 +106,15 @@ foreach (AiContender contender in contenders)
     }
 }
 
-GlobalDatabase globalDb = GlobalDatabaseLoader.Load(RiseOfTheElves.GlobalDatabasePath);
-CampaignDatabase campaignDb = CampaignDatabaseLoader.Load(RiseOfTheElves.CampaignDatabasePath);
-ScenarioDatabase scenarioDb = mapsDirectory is null
-    ? ScenarioDatabaseLoader.Load(RiseOfTheElves.ScenarioDatabasePath, mapId)
-    : new CustomMapStore(mapsDirectory, globalDb, campaignDb).LoadDatabase(mapId);
-
-AiTournamentRunner runner = new(globalDb, campaignDb, scenarioDb, mapId, maxTurns, verbose ? Console.WriteLine : null);
+// The game data through the engine's scenario library; --maps is its editor maps folder (S600-S899). No texts here,
+// so no languages.
+ScenarioLibrary library = new(new RandomProvider(0), new ScenarioLibraryConfiguration(
+    RiseOfTheElves.GlobalDatabasePath,
+    RiseOfTheElves.ScenarioDatabasePath,
+    RiseOfTheElves.CampaignDatabasePath,
+    ImmutableDictionary<Language, ScenarioLibraryLanguageConfiguration>.Empty,
+    mapsDirectory));
+AiTournamentRunner runner = library.CreateAiTournament(new ScenarioId(mapId), maxTurns, verbose ? Console.WriteLine : null);
 List<AiGameResult> results = [];
 int seats = runner.CountPlayableSeats();
 int rotations = contenders.Count == 1 ? 1 : contenders.Count;

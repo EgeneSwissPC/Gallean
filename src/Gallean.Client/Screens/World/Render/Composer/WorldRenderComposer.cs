@@ -502,7 +502,12 @@ internal sealed partial class WorldRenderComposer(
         {
             return new ReachOverlay(cursor.Action.TargetPositions);
         }
-        else if (!request.IsPlayingEvent &&
+        else if (cursor.HoverArea.Count > 0)
+        {
+            return new ReachOverlay(cursor.HoverArea);
+        }
+        else if (request.ReachHighlightEnabled &&
+                 !request.IsPlayingEvent &&
                  cursor.StackId is not null &&
                  cursor.StackId != animatedStackId &&
                  cursor.Action is null &&
@@ -585,11 +590,15 @@ internal sealed partial class WorldRenderComposer(
         {
             totalCost += segment.Cost;
 
-            if (segment.End == hostileTarget)
+            if (segment.Turn > 0)
+            {
+                steps.Add(new PathStep(segment.End, Theme.World.Path.UnreachedInnerColor, Theme.World.Path.UnreachedOuterColor, FormatCost(totalCost)));
+            }
+            else if (segment.End == hostileTarget)
             {
                 steps.Add(new PathStep(segment.End, Theme.World.Path.AttackInnerColor, Theme.World.Path.AttackOuterColor, FormatCost(totalCost)));
             }
-            else if (selection.Encounter is WorldPathEncounter.Site && segment.End == selection.Destination)
+            else if (selection.Encounter is WorldPathEncounter.Site or WorldPathEncounter.Rod && segment.End == selection.Destination.Position)
             {
                 steps.Add(new PathStep(segment.End, Theme.World.Path.ValidInnerColor, Theme.World.Path.ValidOuterColor, FormatCost(totalCost)));
             }

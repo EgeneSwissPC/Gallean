@@ -3,13 +3,16 @@ using Gallean.Engine;
 
 namespace Gallean.Client;
 
-internal sealed class WorldScreenSnapshotWorker(
+internal sealed partial class WorldScreenSnapshotWorker(
     IAssetProvider assets,
     IGameDefinitionProvider definitions,
     IGameScenarioProvider scenario,
     DiagnosticsRecorder diagnostics) : IDisposable
 {
-    private readonly AssetPreloader assetPreloader = new(assets);
+    private readonly AssetLeases<IReadOnlyList<WorldRenderState.MapObject>> mapObjectLeases = new(new AssetPreloader(assets));
+    private readonly AssetLeases<IReadOnlyList<WorldRenderState.MapObject>> stackLeases = new(new AssetPreloader(assets));
+    private readonly AssetLeases<IReadOnlyList<WorldRenderState.Cloud>> cloudLeases = new(new AssetPreloader(assets));
+    private readonly AssetLeases<WorldRenderState.WorldAnimation> animationLeases = new(new AssetPreloader(assets));
     private readonly WorldRenderComposer composer = new(definitions, scenario, assets);
     private readonly Lock locker = new();
     private readonly WorldRenderContentProvider worldContentProvider = new();
@@ -40,6 +43,11 @@ internal sealed class WorldScreenSnapshotWorker(
         }
 
         activeTask.Wait();
+
+        mapObjectLeases.Dispose();
+        stackLeases.Dispose();
+        cloudLeases.Dispose();
+        animationLeases.Dispose();
         ReleaseUnusedTextures();
     }
 
@@ -206,7 +214,10 @@ internal sealed class WorldScreenSnapshotWorker(
             diagnostics.AddHoverChange();
         }
 
-        await PreloadAssetsAsync(state);
+        await mapObjectLeases.UpdateAsync(state.MapObjects, WorldAssetPreloadPlan.BuildObjects);
+        await stackLeases.UpdateAsync(state.Stacks, WorldAssetPreloadPlan.BuildObjects);
+        await cloudLeases.UpdateAsync(state.Clouds, WorldAssetPreloadPlan.BuildClouds);
+        await animationLeases.UpdateAsync(state.Animation, WorldAssetPreloadPlan.BuildAnimation);
 
         WorldRenderContent worldContent = worldContentProvider.Get(state, assets);
 
@@ -228,16 +239,6 @@ internal sealed class WorldScreenSnapshotWorker(
             {
                 worker.Release(content);
             }
-        }
-    }
-
-    private async Task PreloadAssetsAsync(WorldRenderState state)
-    {
-        if (state.Animation is not null)
-        {
-            AssetPreloadPlan plan = WorldAssetPreloadPlan.BuildAnimation(state.Animation);
-
-            using IDisposable leases = await assetPreloader.PreloadAsync([.. plan.InitialRequired, .. plan.InitialOptional]);
         }
     }
 }

@@ -73,11 +73,13 @@ public sealed partial class GameSession
         public Empty Visit(WorldCityRiotTurnsDecreasedEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldCityRiotEndedEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldCityUpgradedEvent ev, Empty context) => Empty.Value;
+        public Empty Visit(WorldFortificationBattleEndingEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldFortificationBattleEndedEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldFortificationCapturingEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldFortificationCapturedEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldFortificationPoisonedEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldTurnResourcesGeneratedEvent ev, Empty context) => Empty.Value;
+        public Empty Visit(WorldStackBattleEndingEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldStackBattleEndedEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldStackCreatedEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldStackDestroyedEvent ev, Empty context) => Empty.Value;
@@ -104,6 +106,7 @@ public sealed partial class GameSession
         public Empty Visit(WorldUnitExperienceGainedEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldUnitHealedEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldUnitTypeLockedEvent ev, Empty context) => Empty.Value;
+        public Empty Visit(WorldUnitUpgradedEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldUnitResurrectedEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldLeaderRenamedEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldLeaderUpgradeGrantedEvent ev, Empty context) => Empty.Value;
@@ -122,6 +125,8 @@ public sealed partial class GameSession
         public Empty Visit(WorldItemUnequippedEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldItemUsedEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldInventoryItemTransferredEvent ev, Empty context) => Empty.Value;
+        public Empty Visit(WorldInventoryTransferredEvent ev, Empty context) => Empty.Value;
+        public Empty Visit(WorldInventoryReorderedEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldMercenaryPurchasedEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldMountainsRemovedEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldMapFeatureChangedEvent ev, Empty context) => Empty.Value;
@@ -146,6 +151,7 @@ public sealed partial class GameSession
         public Empty Visit(WorldSpellsReceivedEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldSpellStolenEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldSpyAddedEvent ev, Empty context) => Empty.Value;
+        public Empty Visit(WorldSpyDiscoveredEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldSpyRemovedEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldResourcesCapturedEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldResourcesGivenEvent ev, Empty context) => Empty.Value;

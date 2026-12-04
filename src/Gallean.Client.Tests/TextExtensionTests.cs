@@ -42,7 +42,7 @@ public sealed class TextExtensionTests
         Window window = new() { Content = new SettingsScreenView() };
         window.Show();
 
-        Assert.That(GetTexts(window), Does.Contain("Windowed mode (F11)"));
+        Assert.That(GetTexts(window), Does.Contain("Windowed mode"));
 
         window.Close();
     }
@@ -50,12 +50,12 @@ public sealed class TextExtensionTests
     [AvaloniaTest]
     public void TranslatedTextTest()
     {
-        new TextCatalog([new KeyValuePair<string, string>("Windowed mode (F11)", "Fenstermodus (F11)")]).MakeCurrent();
+        new TextCatalog([new KeyValuePair<string, string>("Windowed mode", "Fenstermodus")]).MakeCurrent();
 
         Window window = new() { Content = new SettingsScreenView() };
         window.Show();
 
-        Assert.That(GetTexts(window), Does.Contain("Fenstermodus (F11)"));
+        Assert.That(GetTexts(window), Does.Contain("Fenstermodus"));
 
         window.Close();
     }
@@ -77,20 +77,20 @@ public sealed class TextExtensionTests
         gameViewModel.ShowScreen(settings);
         window.Show();
 
-        Assert.That(GetTexts(window), Does.Contain("Windowed mode (F11)"));
+        Assert.That(GetTexts(window), Does.Contain("Windowed mode"));
         Assert.That(GetTexts(window), Does.Contain("Normal"));
 
-        settings.Language = Language.Russian;
+        settings.InterfaceLanguage = Language.Russian;
         window.UpdateLayout();
 
-        Assert.That(GetTexts(window), Does.Contain("Оконный режим (F11)"));
+        Assert.That(GetTexts(window), Does.Contain("Оконный режим"));
         Assert.That(GetTexts(window), Does.Contain("Стандарт"));
-        Assert.That(GetTexts(window), Does.Not.Contain("Windowed mode (F11)"));
+        Assert.That(GetTexts(window), Does.Not.Contain("Windowed mode"));
         Assert.That(GetTexts(window), Does.Not.Contain("Normal"));
         Assert.That(settings.UiSize, Is.EqualTo(UiSize.Normal));
         Assert.That(
             gameViewModel.Settings,
-            Is.EqualTo(GameSettings.Create(70, 70, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, Language.Russian, BattlePosition.Left) with { ShowPathOnHover = false }));
+            Is.EqualTo(GameSettings.Create(70, 70, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, Language.Russian, null, BattlePosition.Left, true, true) with { ShowPathOnHover = false }));
         Assert.That(await settingsStore.TryLoadAsync(), Is.EqualTo(gameViewModel.Settings));
 
         window.Close();

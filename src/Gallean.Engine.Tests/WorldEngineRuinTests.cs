@@ -66,7 +66,7 @@ public sealed class WorldEngineRuinTests
                 new BattleInfo(new BattleSideInfo(IsNeutral: false), new BattleSideInfo(IsNeutral: true)));
 
         engine.CheckCommand(
-            new WorldMoveStackCommand(new WorldStackId("stack1"), new WorldPosition(2, 2)),
+            new WorldMoveStackCommand(new WorldStackId("stack1"), new WorldPosition(2, 2), AvoidBattles: false),
             [
                 new WorldStackMovingEvent(new WorldStackId("stack1"), new WorldPosition(4, 4), new WorldPosition(3, 3), WorldStackDirection.North, 8, [], ruin.Entrance),
                 new WorldStackMovedEvent(new WorldStackId("stack1"), new WorldPosition(4, 4), new WorldPosition(3, 3), WorldStackDirection.North, 8, [], ruin.Entrance),
@@ -149,14 +149,15 @@ public sealed class WorldEngineRuinTests
         engine.CheckCommand(
             new WorldResolveFortificationBattleCommand(new WorldStackId("Stack1"), new WorldFortificationId("Ruin1"), finalBattleState),
             [
-                new WorldFortificationBattleEndedEvent(
+                new WorldFortificationBattleEndingEvent(
                     new WorldStackId("Stack1"),
                     new WorldFortificationId("Ruin1"),
                     BattleSide.Attacker,
                     expectedAttackerUnits,
                     UnitGrid<WorldUnit>.Empty),
                 new WorldRuinLootedEvent(new WorldFortificationId("Ruin1"), new WorldStackId("Stack1"), new WorldResourceSet(200, 0, 0, 0, 0, 0), null),
-                new WorldRuinSpiedEvent(new WorldPlayerId(1), new WorldFortificationId("Ruin1"))
+                new WorldRuinSpiedEvent(new WorldPlayerId(1), new WorldFortificationId("Ruin1")),
+                new WorldFortificationBattleEndedEvent(new WorldStackId("Stack1"), new WorldFortificationId("Ruin1"), BattleSide.Attacker)
             ]
         );
 
@@ -246,14 +247,15 @@ public sealed class WorldEngineRuinTests
         engine.CheckCommand(
             new WorldResolveFortificationBattleCommand(new WorldStackId("Stack1"), new WorldFortificationId("Ruin1"), finalBattleState),
             [
-                new WorldFortificationBattleEndedEvent(
+                new WorldFortificationBattleEndingEvent(
                     new WorldStackId("Stack1"),
                     new WorldFortificationId("Ruin1"),
                     BattleSide.Defender,
                     UnitGrid<WorldUnit>.Empty,
                     expectedDefenderUnits),
                 new WorldRuinSpiedEvent(new WorldPlayerId(1), new WorldFortificationId("Ruin1")),
-                new WorldStackDestroyedEvent(new WorldStackId("Stack1"), Destroyer: null, DestroyerPlayerId: null)
+                new WorldStackDestroyedEvent(new WorldStackId("Stack1"), Destroyer: null, DestroyerPlayerId: null),
+                new WorldFortificationBattleEndedEvent(new WorldStackId("Stack1"), new WorldFortificationId("Ruin1"), BattleSide.Defender)
             ]
         );
 
@@ -349,14 +351,15 @@ public sealed class WorldEngineRuinTests
         engine.CheckCommand(
             new WorldResolveFortificationBattleCommand(new WorldStackId("Stack1"), new WorldFortificationId("Ruin1"), finalBattleState),
             [
-                new WorldFortificationBattleEndedEvent(
+                new WorldFortificationBattleEndingEvent(
                     new WorldStackId("Stack1"),
                     new WorldFortificationId("Ruin1"),
                     BattleSide.Attacker,
                     expectedAttackerUnits,
                     UnitGrid<WorldUnit>.Empty),
                 new WorldRuinLootedEvent(new WorldFortificationId("Ruin1"), new WorldStackId("Stack1"), new WorldResourceSet(200, 0, 0, 0, 0, 0), new WorldItem(new WorldItemId("Item0001"), new ItemDefinitionId("Item1"), Charges: null)),
-                new WorldRuinSpiedEvent(new WorldPlayerId(1), new WorldFortificationId("Ruin1"))
+                new WorldRuinSpiedEvent(new WorldPlayerId(1), new WorldFortificationId("Ruin1")),
+                new WorldFortificationBattleEndedEvent(new WorldStackId("Stack1"), new WorldFortificationId("Ruin1"), BattleSide.Attacker)
             ]
         );
 
@@ -452,14 +455,15 @@ public sealed class WorldEngineRuinTests
         engine.CheckCommand(
             new WorldResolveFortificationBattleCommand(new WorldStackId("Stack1"), new WorldFortificationId("Ruin1"), finalBattleState),
             [
-                new WorldFortificationBattleEndedEvent(
+                new WorldFortificationBattleEndingEvent(
                     new WorldStackId("Stack1"),
                     new WorldFortificationId("Ruin1"),
                     BattleSide.Attacker,
                     expectedAttackerUnits,
                     deadDefenderUnits),
                 new WorldRuinLootedEvent(new WorldFortificationId("Ruin1"), new WorldStackId("Stack1"), new WorldResourceSet(200, 0, 0, 0, 0, 0), null),
-                new WorldRuinSpiedEvent(new WorldPlayerId(1), new WorldFortificationId("Ruin1"))
+                new WorldRuinSpiedEvent(new WorldPlayerId(1), new WorldFortificationId("Ruin1")),
+                new WorldFortificationBattleEndedEvent(new WorldStackId("Stack1"), new WorldFortificationId("Ruin1"), BattleSide.Attacker)
             ]
         );
 
@@ -551,14 +555,15 @@ public sealed class WorldEngineRuinTests
         engine.CheckCommand(
             new WorldResolveFortificationBattleCommand(new WorldStackId("Stack1"), new WorldFortificationId("Ruin1"), finalBattleState),
             [
-                new WorldFortificationBattleEndedEvent(
+                new WorldFortificationBattleEndingEvent(
                     new WorldStackId("Stack1"),
                     new WorldFortificationId("Ruin1"),
                     BattleSide.Defender,
                     UnitGrid<WorldUnit>.Empty,
                     expectedDefenderUnits),
                 new WorldRuinSpiedEvent(new WorldPlayerId(1), new WorldFortificationId("Ruin1")),
-                new WorldStackDestroyedEvent(new WorldStackId("Stack1"), Destroyer: null, DestroyerPlayerId: null)
+                new WorldStackDestroyedEvent(new WorldStackId("Stack1"), Destroyer: null, DestroyerPlayerId: null),
+                new WorldFortificationBattleEndedEvent(new WorldStackId("Stack1"), new WorldFortificationId("Ruin1"), BattleSide.Defender)
             ]
         );
 
@@ -628,7 +633,7 @@ public sealed class WorldEngineRuinTests
                 new BattleInfo(new BattleSideInfo(IsNeutral: false), new BattleSideInfo(IsNeutral: true)));
 
         engine.CheckCommand(
-            new WorldMoveStackCommand(new WorldStackId("Stack1"), new WorldPosition(2, 2)),
+            new WorldMoveStackCommand(new WorldStackId("Stack1"), new WorldPosition(2, 2), AvoidBattles: false),
             [
                 new WorldStackMovementConsumedEvent(new WorldStackId("Stack1"), 5),
                 new WorldFortificationBattleStartedEvent(new WorldStackId("Stack1"), new WorldFortificationId("Ruin1"), new WorldPosition(2, 2), expectedBattleState)
@@ -708,14 +713,15 @@ public sealed class WorldEngineRuinTests
         engine.CheckCommand(
             new WorldResolveFortificationBattleCommand(new WorldStackId("Stack1"), new WorldFortificationId("Ruin1"), finalBattleState),
             [
-                new WorldFortificationBattleEndedEvent(
+                new WorldFortificationBattleEndingEvent(
                     new WorldStackId("Stack1"),
                     new WorldFortificationId("Ruin1"),
                     BattleSide.Attacker,
                     expectedAttackerUnits,
                     UnitGrid<WorldUnit>.Empty),
                 new WorldRuinLootedEvent(new WorldFortificationId("Ruin1"), new WorldStackId("Stack1"), WorldResourceSet.Empty, null),
-                new WorldRuinSpiedEvent(new WorldPlayerId(1), new WorldFortificationId("Ruin1"))
+                new WorldRuinSpiedEvent(new WorldPlayerId(1), new WorldFortificationId("Ruin1")),
+                new WorldFortificationBattleEndedEvent(new WorldStackId("Stack1"), new WorldFortificationId("Ruin1"), BattleSide.Attacker)
             ]
         );
 
@@ -805,7 +811,7 @@ public sealed class WorldEngineRuinTests
         engine.CheckCommand(
             new WorldResolveFortificationBattleCommand(new WorldStackId("Stack1"), new WorldFortificationId("Ruin1"), finalBattleState),
             [
-                new WorldFortificationBattleEndedEvent(
+                new WorldFortificationBattleEndingEvent(
                     new WorldStackId("Stack1"),
                     new WorldFortificationId("Ruin1"),
                     BattleSide.Attacker,
@@ -813,7 +819,8 @@ public sealed class WorldEngineRuinTests
                     UnitGrid<WorldUnit>.Empty),
                 new WorldRuinLootedEvent(new WorldFortificationId("Ruin1"), new WorldStackId("Stack1"), new WorldResourceSet(200, 0, 0, 0, 0, 0), null),
                 new WorldRuinSpiedEvent(new WorldPlayerId(1), new WorldFortificationId("Ruin1")),
-                new WorldStackDestroyedEvent(new WorldStackId("Stack1"), Destroyer: null, DestroyerPlayerId: null)
+                new WorldStackDestroyedEvent(new WorldStackId("Stack1"), Destroyer: null, DestroyerPlayerId: null),
+                new WorldFortificationBattleEndedEvent(new WorldStackId("Stack1"), new WorldFortificationId("Ruin1"), BattleSide.Attacker)
             ]
         );
 
@@ -901,13 +908,14 @@ public sealed class WorldEngineRuinTests
         engine.CheckCommand(
             new WorldResolveFortificationBattleCommand(new WorldStackId("Stack1"), new WorldFortificationId("Ruin1"), finalBattleState),
             [
-                new WorldFortificationBattleEndedEvent(
+                new WorldFortificationBattleEndingEvent(
                     new WorldStackId("Stack1"),
                     new WorldFortificationId("Ruin1"),
                     BattleSide.Defender,
                     UnitGrid<WorldUnit>.Empty,
                     expectedDefenderUnits),
-                new WorldStackDestroyedEvent(new WorldStackId("Stack1"), Destroyer: null, DestroyerPlayerId: null)
+                new WorldStackDestroyedEvent(new WorldStackId("Stack1"), Destroyer: null, DestroyerPlayerId: null),
+                new WorldFortificationBattleEndedEvent(new WorldStackId("Stack1"), new WorldFortificationId("Ruin1"), BattleSide.Defender)
             ]
         );
 
@@ -927,5 +935,61 @@ public sealed class WorldEngineRuinTests
                 Stacks = engine.State.Stacks.Remove(new WorldStackId("Stack1")),
                 Fortifications = engine.State.Fortifications.SetItem(expectedRuin.Id, expectedRuin)
             }));
+    }
+
+    [Test]
+    public void PlunderedGuardedRuinTest()
+    {
+        WorldMap map = TestHelpers.BuildMap([
+            "^^^^^",
+            "^^^^^",
+            "^^...",
+            "^^...",
+            "^^..U"
+        ]);
+
+        UnitDefinition unitDefinition = TestHelpers.SimpleLeaderDefinition(
+                TestHelpers.SimpleUnitDefinition("Unit1", maxHitpoints: 100, initiative: 50, damage: 10),
+                movementPoints: 10, leadership: 6) with
+            {
+                MaxHitpoints = 10,
+                VisionRadius = 3
+            };
+
+        WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Undead, map);
+
+        WorldStack stack = TestHelpers.SimpleStack(
+            new WorldStackId("stack1"),
+            new WorldPlayerId(1),
+            new WorldPosition(4, 4),
+            TestHelpers.SingleUnitGrid(new WorldUnitId("unit"), unitDefinition),
+            movementPoints: 10);
+
+        WorldRuin ruin = new(
+            Id: new WorldFortificationId("ruin1"),
+            NameTextId: new ScenarioTextId("Ruin"),
+            Footprint: FortificationCalculator.CreateFootprint(new WorldPosition(2, 2), FortificationCalculator.RuinFootprint),
+            Variant: new WorldObjectVariant(0),
+            Garrison: TestHelpers.SingleUnitGrid(new WorldUnitId("unit2"), unitDefinition),
+            Resources: new WorldResourceSet(100, 0, 0, 0, 0, 0),
+            Item: null,
+            LooterId: new WorldPlayerId(1),
+            AiPriority: 3
+        );
+
+        WorldEngine engine = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(unitDefinition)
+            .WithDefinition(TestHelpers.SimpleLord(player.LordId, player.Race, LordCategory.Warrior))
+            .WithPlayer(player)
+            .WithStack(stack)
+            .WithRuin(ruin)
+            .Build();
+
+        _ = engine.DispatchCommand(new WorldStartGameCommand());
+
+        engine.CheckCommandError(
+            new WorldMoveStackCommand(new WorldStackId("stack1"), new WorldPosition(2, 2), AvoidBattles: false),
+            WorldCommandError.PathNotFound);
     }
 }

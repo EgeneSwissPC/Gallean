@@ -473,7 +473,8 @@ internal abstract partial class MapEditorUnitsScreenViewModel
             BattlesWon: 0,
             SourceTemplateId: null);
 
-        return StackLeaderViewModel.Create(stack, owner, EditorGame.Definitions, EditorGame.Texts, EditorGame.Stats);
+        // No management screen behind the editor: the leader can't be renamed here.
+        return StackLeaderViewModel.Create(null, stack, MapEditorStackInfo.Create(grid, EditorGame.Definitions), owner, EditorGame.Definitions, EditorGame.Texts, EditorGame.Stats);
     }
 
     private MapEditorUnitGroup? FindGroup(UnitGridViewModel grid)

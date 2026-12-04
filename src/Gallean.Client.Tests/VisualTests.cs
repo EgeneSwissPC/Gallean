@@ -100,7 +100,7 @@ public sealed partial class VisualTests
     private GameModel LoadScenario(WorldState? worldState)
     {
         GameLoader loader = new(new RandomProvider(0));
-        (GameSession session, IGameTextProvider texts) = loader.LoadScenario("S107SC0000", worldState, Language.English);
+        (GameSession session, IGameTextProvider texts) = loader.LoadScenario("S107SC0000", customScenario: null, worldState, Language.English);
 
         return cleanupList.Add(new GameModel(session, texts, NullLog.Instance, SynchronousTaskScheduler.Instance));
     }
@@ -523,13 +523,13 @@ public sealed partial class VisualTests
         gameViewModel.ShowScreen(new MainMenuScreenViewModel(gameViewModel, saves: []));
 
         SettingsScreenViewModel settings = new(gameViewModel);
-        settings.Language = Language.Russian;
+        settings.InterfaceLanguage = Language.Russian;
 
         gameViewModel.OpenScreen(settings);
 
         await CaptureAsync(window);
 
-        settings.Language = Language.English;
+        settings.InterfaceLanguage = Language.English;
     }
 
     [AvaloniaTest]
@@ -786,7 +786,7 @@ public sealed partial class VisualTests
 
         (GameViewModel gameViewModel, GameView window) = Initialize(sb, BaseWidth, BaseHeight);
 
-        gameViewModel.ShowScreen(new CampaignSelectScreenViewModel(gameViewModel, NullAssetPreloader.Instance, texts, definitions, campaigns));
+        gameViewModel.ShowScreen(new CampaignSelectScreenViewModel(gameViewModel, NullAssetPreloader.Instance, texts, definitions, campaigns, customCampaigns: []));
 
         await CaptureAsync(window);
     }
@@ -800,7 +800,7 @@ public sealed partial class VisualTests
 
         (GameViewModel gameViewModel, GameView window) = Initialize(sb, 1600, 900);
 
-        gameViewModel.ShowScreen(new CampaignSelectScreenViewModel(gameViewModel, NullAssetPreloader.Instance, texts, definitions, campaigns));
+        gameViewModel.ShowScreen(new CampaignSelectScreenViewModel(gameViewModel, NullAssetPreloader.Instance, texts, definitions, campaigns, customCampaigns: []));
 
         await CaptureAsync(window);
     }
@@ -814,7 +814,7 @@ public sealed partial class VisualTests
 
         (GameViewModel gameViewModel, GameView window) = Initialize(sb, 1720, 720);
 
-        gameViewModel.ShowScreen(new CampaignSelectScreenViewModel(gameViewModel, NullAssetPreloader.Instance, texts, definitions, campaigns));
+        gameViewModel.ShowScreen(new CampaignSelectScreenViewModel(gameViewModel, NullAssetPreloader.Instance, texts, definitions, campaigns, customCampaigns: []));
 
         await CaptureAsync(window);
     }
@@ -828,7 +828,7 @@ public sealed partial class VisualTests
 
         (GameViewModel gameViewModel, GameView window) = Initialize(sb, 1920, 1080);
 
-        gameViewModel.ShowScreen(new CampaignSelectScreenViewModel(gameViewModel, NullAssetPreloader.Instance, texts, definitions, campaigns));
+        gameViewModel.ShowScreen(new CampaignSelectScreenViewModel(gameViewModel, NullAssetPreloader.Instance, texts, definitions, campaigns, customCampaigns: []));
 
         await CaptureAsync(window);
     }
@@ -842,8 +842,8 @@ public sealed partial class VisualTests
 
         (GameViewModel gameViewModel, GameView window) = Initialize(sb, BaseWidth, BaseHeight);
 
-        CampaignSelectScreenViewModel screen = new(gameViewModel, NullAssetPreloader.Instance, texts, definitions, campaigns);
-        screen.SelectedCampaign = screen.Campaigns.First(item => item.Campaign.PlayRace.Race == WorldRace.Undead);
+        CampaignSelectScreenViewModel screen = new(gameViewModel, NullAssetPreloader.Instance, texts, definitions, campaigns, customCampaigns: []);
+        screen.SelectedCampaign = screen.MainCampaigns.First(item => item.Campaign.PlayRace.Race == WorldRace.Undead);
         gameViewModel.ShowScreen(screen);
 
         await CaptureAsync(window);
@@ -858,8 +858,8 @@ public sealed partial class VisualTests
 
         (GameViewModel gameViewModel, GameView window) = Initialize(sb, BaseWidth, BaseHeight);
 
-        CampaignSelectScreenViewModel screen = new(gameViewModel, NullAssetPreloader.Instance, texts, definitions, campaigns);
-        screen.SelectedCampaign = screen.Campaigns.First(item => item.Campaign.PlayRace.Race == WorldRace.Elf);
+        CampaignSelectScreenViewModel screen = new(gameViewModel, NullAssetPreloader.Instance, texts, definitions, campaigns, customCampaigns: []);
+        screen.SelectedCampaign = screen.MainCampaigns.First(item => item.Campaign.PlayRace.Race == WorldRace.Elf);
         gameViewModel.ShowScreen(screen);
 
         await CaptureAsync(window);
@@ -874,12 +874,12 @@ public sealed partial class VisualTests
 
         (GameViewModel gameViewModel, GameView window) = Initialize(sb, BaseWidth, BaseHeight);
 
-        gameViewModel.UpdateSettings(GameSettings.Create(100, 100, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, Language.Russian, BattlePosition.Left));
-        gameViewModel.ShowScreen(new ScenarioSelectScreenViewModel(gameViewModel, NullAssetPreloader.Instance, texts, definitions, campaigns));
+        gameViewModel.UpdateSettings(GameSettings.Create(100, 100, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, Language.Russian, null, BattlePosition.Left, true, true));
+        gameViewModel.ShowScreen(new ScenarioSelectScreenViewModel(gameViewModel, NullAssetPreloader.Instance, texts, definitions, campaigns, customScenarios: []));
 
         await CaptureAsync(window);
 
-        gameViewModel.UpdateSettings(GameSettings.Create(100, 100, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, Language.English, BattlePosition.Left));
+        gameViewModel.UpdateSettings(GameSettings.Create(100, 100, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, Language.English, null, BattlePosition.Left, true, true));
     }
 
     [AvaloniaTest]
@@ -891,7 +891,7 @@ public sealed partial class VisualTests
 
         (GameViewModel gameViewModel, GameView window) = Initialize(sb, BaseWidth, BaseHeight);
 
-        gameViewModel.ShowScreen(new ScenarioSelectScreenViewModel(gameViewModel, NullAssetPreloader.Instance, texts, definitions, campaigns));
+        gameViewModel.ShowScreen(new ScenarioSelectScreenViewModel(gameViewModel, NullAssetPreloader.Instance, texts, definitions, campaigns, customScenarios: []));
 
         await CaptureAsync(window);
     }
@@ -1156,7 +1156,7 @@ public sealed partial class VisualTests
 
         (GameViewModel gameViewModel, GameView window) = Initialize(sb, BaseWidth, BaseHeight);
 
-        await gameViewModel.StartGameCommand.ExecuteAsync(new GameConfiguration("S107SC0000", Configuration: null));
+        await gameViewModel.StartGameCommand.ExecuteAsync(new GameConfiguration("S107SC0000", Configuration: null, CustomScenarioId: null));
 
         BriefingScreenViewModel briefing = Assert.IsOfType<BriefingScreenViewModel>(gameViewModel.TopScreen);
 
@@ -1362,7 +1362,7 @@ public sealed partial class VisualTests
     {
         using Sandbox sb = Sandbox.Create();
 
-        (GameSession session, IGameTextProvider texts) = new GameLoader(new RandomProvider(0)).LoadScenario(GameLoader.TutorialScenarioId, null, Language.English);
+        (GameSession session, IGameTextProvider texts) = new GameLoader(new RandomProvider(0)).LoadScenario(GameLoader.TutorialScenarioId, customScenario: null, null, Language.English);
         GameModel gameModel = new(session, texts, NullLog.Instance, SynchronousTaskScheduler.Instance);
 
         (GameViewModel gameViewModel, GameView window) = Initialize(sb, BaseWidth, BaseHeight);
@@ -1868,6 +1868,8 @@ public sealed partial class VisualTests
             .WithStack(stack)
             .WithStack(enemyStack)
             .WithSubrace(TestHelpers.NeutralSubrace)
+            .WithRace(humans)
+            .WithRace(undead)
             .BuildSession();
 
         GameModel gameModel = new(session, scenarioModel.Texts, NullLog.Instance, SynchronousTaskScheduler.Instance);
@@ -1938,6 +1940,8 @@ public sealed partial class VisualTests
             .WithStack(stack)
             .WithStack(enemyStack)
             .WithSubrace(TestHelpers.NeutralSubrace)
+            .WithRace(humans)
+            .WithRace(undead)
             .BuildSession();
 
         GameModel gameModel = new(session, scenarioModel.Texts, NullLog.Instance, SynchronousTaskScheduler.Instance);
@@ -2180,7 +2184,7 @@ public sealed partial class VisualTests
     }
 
     [AvaloniaTest]
-    public async Task WorldActionWheelTest()
+    public async Task WorldStackActionsTest()
     {
         using Sandbox sb = Sandbox.Create();
 
@@ -2189,15 +2193,16 @@ public sealed partial class VisualTests
         WorldState state = scenario.World.State;
         WorldPlan plan = WorldPlan.For(state);
         WorldStack hero = Assert.NotNull(plan.GetStackAt(new WorldPosition(10, 14)));
-        WorldItem scroll = new(new WorldItemId("Scroll"), new ItemDefinitionId("G000IG5001"), Charges: null);
-        WorldStack upgraded = hero with
+        (WorldUnit heroLeader, _, _) = hero.GetLeader(scenario.Definitions);
+        WorldUnit rodLeader = heroLeader with { DefinitionId = new UnitDefinitionId("G000UU0022") };
+        WorldStack planter = hero with
         {
-            PendingLeaderUpgrades = 1,
-            Equipment = hero.Equipment.With(LeaderEquipmentSlot.Battle1, scroll)
+            Units = hero.Units.Replace(heroLeader, rodLeader),
+            PendingLeaderUpgrades = 1
         };
         WorldStack escort = hero with { Id = new WorldStackId("Escort"), Position = new WorldPosition(11, 14) };
 
-        GameModel gameModel = LoadScenario(state with { Stacks = state.Stacks.SetItem(hero.Id, upgraded).Add(escort.Id, escort) });
+        GameModel gameModel = LoadScenario(state with { Stacks = state.Stacks.SetItem(hero.Id, planter).Add(escort.Id, escort) });
 
         (GameViewModel gameViewModel, GameView window) = Initialize(sb, BaseWidth, BaseHeight);
 
@@ -2205,15 +2210,15 @@ public sealed partial class VisualTests
         WorldScreenViewModel viewModel = new(gameModel, gameViewModel, new RandomProvider(0));
         gameViewModel.ShowScreen(viewModel);
 
-        WorldScreenView view = await WaitForWorldAsync(window);
+        await WaitForWorldAsync(window);
 
         await viewModel.HandleMapClickAsync(new WorldPosition(10, 14), null, 1);
-        view.Camera.LookAt(WorldTransform.ToWorldPoint(new WorldPosition(4, 6)));
 
         await CaptureAsync(window);
 
-        Button socket = window.GetVisualDescendants().OfType<Button>().Where(button => button.Classes.Contains("wheel")).Skip(2).First();
-        window.MouseMove(Assert.NotNull(socket.TranslatePoint(new Point(23, 23), window)));
+        ItemsControl actions = window.GetVisualDescendants().OfType<ItemsControl>().First(control => control.Classes.Contains("world-stack-card-stack-actions") && control.IsEffectivelyVisible);
+        Button socket = actions.GetVisualDescendants().OfType<Button>().Skip(2).First();
+        window.MouseMove(Assert.NotNull(socket.TranslatePoint(new Point(19, 19), window)));
 
         await CaptureAsync(window, "hover");
     }
@@ -2383,7 +2388,7 @@ public sealed partial class VisualTests
 
         WorldPlan plan = WorldPlan.For(gameModel.World.State);
         WorldStack stack = Assert.NotNull(plan.GetStackAt(new WorldPosition(10, 14)));
-        await gameModel.World.DispatchCommandAsync(new WorldMoveStackCommand(stack.Id, new WorldPosition(11, 14)));
+        await gameModel.World.DispatchCommandAsync(new WorldMoveStackCommand(stack.Id, new WorldPosition(11, 14), AvoidBattles: false));
 
         WorldScreenViewModel viewModel = new(gameModel, gameViewModel, new RandomProvider(0));
         gameViewModel.ShowScreen(viewModel);
@@ -3306,19 +3311,21 @@ public sealed partial class VisualTests
         WorldRaceDefinition humans = scenarioModel.Definitions.GetRace(WorldRace.Human);
         UnitDefinition leaderDefinition = scenarioModel.Definitions.GetUnit(humans.Leaders[0]);
         UnitDefinition soldierDefinition = scenarioModel.Definitions.GetUnit(humans.Units[0]);
-        UnitModifierDefinition boostDefinition = scenarioModel.Definitions.GetUnitModifier(new UnitModifierDefinitionId("g000um2015"));
-        UnitModifierDefinition weakenDefinition = scenarioModel.Definitions.GetUnitModifier(new UnitModifierDefinitionId("g000um9002"));
+        UnitModifierDefinition potionDefinition = scenarioModel.Definitions.GetUnitModifier(new UnitModifierDefinitionId("g000um2015"));
+        UnitModifierDefinition boostDefinition = scenarioModel.Definitions.GetUnitModifier(new UnitModifierDefinitionId("g000um0001"));
+        UnitModifierDefinition weakenDefinition = scenarioModel.Definitions.GetUnitModifier(new UnitModifierDefinitionId("g000um0045"));
 
         WorldMap map = TestHelpers.SimpleMap(8, 8);
 
         WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Human, map);
 
-        WorldUnit leader = new(new WorldUnitId("leader"), leaderDefinition.Id, leaderDefinition.MaxHitpoints, 0, leaderDefinition.Level, [new UnitModifier(boostDefinition.Id, RemainingTurns: 3)], null, false);
+        WorldUnit leader = new(new WorldUnitId("leader"), leaderDefinition.Id, leaderDefinition.MaxHitpoints, 0, leaderDefinition.Level, [UnitModifier.FromPotion(potionDefinition.Id, 3), new UnitModifier(boostDefinition.Id, RemainingTurns: 2)], null, false);
         WorldUnit soldier = new(new WorldUnitId("soldier"), soldierDefinition.Id, soldierDefinition.MaxHitpoints, 0, soldierDefinition.Level, [new UnitModifier(weakenDefinition.Id, RemainingTurns: 2)], null, false);
 
         IGameDefinitionProvider stackDefinitions = new TestGameDefinitionProviderBuilder()
             .AddUnit(leaderDefinition)
             .AddUnit(soldierDefinition)
+            .AddUnitModifier(potionDefinition)
             .AddUnitModifier(boostDefinition)
             .AddUnitModifier(weakenDefinition)
             .Build();
@@ -3341,6 +3348,7 @@ public sealed partial class VisualTests
             .WithPlayer(player)
             .WithDefinition(leaderDefinition)
             .WithDefinition(soldierDefinition)
+            .WithDefinition(potionDefinition)
             .WithDefinition(boostDefinition)
             .WithDefinition(weakenDefinition)
             .WithStack(stack)
@@ -3778,6 +3786,137 @@ public sealed partial class VisualTests
         window.MouseUp(point, MouseButton.Left);
 
         await CaptureAsync(window, "end");
+    }
+
+    [AvaloniaTest]
+    public async Task StackInventoryFilterTest()
+    {
+        using Sandbox sb = Sandbox.Create();
+
+        GameModel scenario = LoadScenario(null);
+
+        ItemDefinitionId[] itemIds =
+        [
+            new("G000IG0001"),
+            new("G000IG0002"),
+            new("G000IG0004"),
+            new("G000IG0005"),
+            new("G000IG1001"),
+            new("G000IG2001"),
+            new("G000IG3001"),
+            new("G000IG4001"),
+            new("G000IG7101"),
+            new("G000IG6001"),
+            new("G000IG7001"),
+            new("G000IG9001"),
+            new("G000IG0003"),
+            new("G000IG0006"),
+            new("G000IG1002"),
+            new("G000IG2002"),
+            new("G000IG3002"),
+            new("G000IG4002")
+        ];
+
+        List<WorldItem> items = [];
+
+        for (int index = 0; index < itemIds.Length; index++)
+        {
+            items.Add(new WorldItem(new WorldItemId($"Item{index:D3}"), itemIds[index], Charges: null));
+        }
+
+        WorldState state = scenario.World.State;
+        WorldStack hero = state.Stacks[new WorldStackId("S107KC0000")];
+        WorldStack loadedHero = hero with { Inventory = new WorldInventory([.. items]) };
+
+        GameModel gameModel = LoadScenario(state with { Stacks = state.Stacks.SetItem(hero.Id, loadedHero) });
+
+        (GameViewModel gameViewModel, GameView window) = Initialize(sb, BaseWidth, BaseHeight);
+
+        await gameModel.World.DispatchCommandAsync(new WorldStartGameCommand());
+
+        gameViewModel.OpenScreen(ManagementScreenViewModel.CreateForStack(gameModel, gameViewModel, hero.Id));
+
+        await SkipFramesAsync(5);
+
+        window.KeyPress(Key.D5, RawInputModifiers.None, PhysicalKey.Digit5, "5");
+
+        await CaptureAsync(window, "first-hotkey");
+
+        ComboBox comboBox = window.GetVisualDescendants().OfType<ComboBox>().First(candidate => candidate.Classes.Contains("inventory-filter"));
+        comboBox.IsDropDownOpen = true;
+
+        await CaptureAsync(window, "open");
+
+        window.KeyPress(Key.D2, RawInputModifiers.None, PhysicalKey.Digit2, "2");
+
+        await CaptureAsync(window, "selected");
+
+        window.KeyPress(Key.D5, RawInputModifiers.None, PhysicalKey.Digit5, "5");
+
+        await CaptureAsync(window, "hotkey");
+
+        window.KeyPress(Key.OemTilde, RawInputModifiers.None, PhysicalKey.Backquote, "`");
+
+        await CaptureAsync(window, "all-hotkey");
+    }
+
+    [AvaloniaTest]
+    public async Task StackInventoryFilterGermanTest()
+    {
+        using Sandbox sb = Sandbox.Create();
+
+        GameModel scenario = LoadScenario(null);
+
+        ItemDefinitionId[] itemIds =
+        [
+            new("G000IG0001"),
+            new("G000IG0002"),
+            new("G000IG0004"),
+            new("G000IG0005"),
+            new("G000IG1001"),
+            new("G000IG2001"),
+            new("G000IG3001"),
+            new("G000IG4001"),
+            new("G000IG7101"),
+            new("G000IG6001"),
+            new("G000IG7001"),
+            new("G000IG9001"),
+            new("G000IG0003"),
+            new("G000IG0006"),
+            new("G000IG1002"),
+            new("G000IG2002"),
+            new("G000IG3002"),
+            new("G000IG4002")
+        ];
+
+        List<WorldItem> items = [];
+
+        for (int index = 0; index < itemIds.Length; index++)
+        {
+            items.Add(new WorldItem(new WorldItemId($"Item{index:D3}"), itemIds[index], Charges: null));
+        }
+
+        WorldState state = scenario.World.State;
+        WorldStack hero = state.Stacks[new WorldStackId("S107KC0000")];
+        WorldStack loadedHero = hero with { Inventory = new WorldInventory([.. items]) };
+
+        GameModel gameModel = LoadScenario(state with { Stacks = state.Stacks.SetItem(hero.Id, loadedHero) });
+
+        (GameViewModel gameViewModel, GameView window) = Initialize(sb, BaseWidth, BaseHeight);
+
+        await gameModel.World.DispatchCommandAsync(new WorldStartGameCommand());
+
+        gameViewModel.UpdateSettings(GameSettings.Create(100, 100, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, Language.German, null, BattlePosition.Left, true, true));
+        gameViewModel.OpenScreen(ManagementScreenViewModel.CreateForStack(gameModel, gameViewModel, hero.Id));
+
+        await SkipFramesAsync(5);
+
+        ComboBox comboBox = window.GetVisualDescendants().OfType<ComboBox>().First(candidate => candidate.Classes.Contains("inventory-filter"));
+        comboBox.IsDropDownOpen = true;
+
+        await CaptureAsync(window);
+
+        gameViewModel.UpdateSettings(GameSettings.Create(100, 100, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, Language.English, null, BattlePosition.Left, true, true));
     }
 
     [AvaloniaTest]
@@ -4694,7 +4833,7 @@ public sealed partial class VisualTests
         WorldCapital capital = gameModel.Snapshot.WorldState.Fortifications.Values.OfType<WorldCapital>().First();
         WorldPlan plan = WorldPlan.For(gameModel.World.State);
         WorldStack stack = Assert.NotNull(plan.GetStackAt(capital.Entrance));
-        await gameModel.World.DispatchCommandAsync(new WorldMoveStackCommand(stack.Id, new WorldPosition(11, 14)));
+        await gameModel.World.DispatchCommandAsync(new WorldMoveStackCommand(stack.Id, new WorldPosition(11, 14), AvoidBattles: false));
 
         ManagementScreenViewModel management = new(
             gameModel,
@@ -5783,7 +5922,7 @@ public sealed partial class VisualTests
 
         (GameViewModel gameViewModel, GameView window) = Initialize(sb, BaseWidth, BaseHeight);
 
-        gameViewModel.ShowScreen(new BattleScreenViewModel(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, new RandomProvider(0)));
+        gameViewModel.ShowScreen(new BattleScreenViewModel(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0)));
 
         await WaitForBattleAsync(window);
 
@@ -5828,14 +5967,14 @@ public sealed partial class VisualTests
         (GameViewModel gameViewModel, GameView window) = Initialize(sb, BaseWidth, BaseHeight);
 
         // Gallean Upgrade (battle AI designer phase 10): the battle AI picker in the top bar fits in Russian too.
-        SettingsScreenViewModel settings = new(gameViewModel) { Language = Language.Russian };
+        SettingsScreenViewModel settings = new(gameViewModel) { InterfaceLanguage = Language.Russian };
 
-        gameViewModel.ShowScreen(new BattleScreenViewModel(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, new RandomProvider(0)));
+        gameViewModel.ShowScreen(new BattleScreenViewModel(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0)));
 
         await WaitForBattleAsync(window);
 
         await CaptureAsync(window);
-        settings.Language = Language.English;
+        settings.InterfaceLanguage = Language.English;
     }
 
     [AvaloniaTest]
@@ -5873,7 +6012,7 @@ public sealed partial class VisualTests
 
         (GameViewModel gameViewModel, GameView window) = Initialize(sb, BaseWidth, BaseHeight);
 
-        gameViewModel.ShowScreen(new BattleScreenViewModel(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, new RandomProvider(0)));
+        gameViewModel.ShowScreen(new BattleScreenViewModel(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0)));
 
         await WaitForBattleAsync(window);
 
@@ -5917,7 +6056,7 @@ public sealed partial class VisualTests
 
         (GameViewModel gameViewModel, GameView window) = Initialize(sb, BaseWidth, BaseHeight);
 
-        BattleScreenViewModel screen = new(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, new RandomProvider(0));
+        BattleScreenViewModel screen = new(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
         gameViewModel.ShowScreen(screen);
 
         await WaitForBattleAsync(window);
@@ -5964,7 +6103,7 @@ public sealed partial class VisualTests
 
         (GameViewModel gameViewModel, GameView window) = Initialize(sb, BaseWidth, BaseHeight);
 
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
 
         gameViewModel.ShowScreen(viewModel);
 
@@ -6020,8 +6159,8 @@ public sealed partial class VisualTests
 
         (GameViewModel gameViewModel, GameView window) = Initialize(sb, BaseWidth, BaseHeight);
 
-        gameViewModel.UpdateSettings(GameSettings.Create(100, 100, false, 50, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, Language.English, BattlePosition.Left));
-        gameViewModel.ShowScreen(new BattleScreenViewModel(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, new RandomProvider(0)));
+        gameViewModel.UpdateSettings(GameSettings.Create(100, 100, false, 50, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, Language.English, null, BattlePosition.Left, true, true));
+        gameViewModel.ShowScreen(new BattleScreenViewModel(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0)));
 
         await WaitForBattleAsync(window);
 
@@ -6073,7 +6212,7 @@ public sealed partial class VisualTests
 
         (GameViewModel gameViewModel, GameView window) = Initialize(sb, BaseWidth, BaseHeight);
 
-        gameViewModel.ShowScreen(new BattleScreenViewModel(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, new RandomProvider(0)));
+        gameViewModel.ShowScreen(new BattleScreenViewModel(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0)));
 
         await WaitForBattleAsync(window);
 
@@ -6119,7 +6258,7 @@ public sealed partial class VisualTests
 
         (GameViewModel gameViewModel, GameView window) = Initialize(sb, BaseWidth, BaseHeight);
 
-        gameViewModel.ShowScreen(new BattleScreenViewModel(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, new RandomProvider(0)));
+        gameViewModel.ShowScreen(new BattleScreenViewModel(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0)));
 
         await WaitForBattleAsync(window);
 
@@ -6160,7 +6299,7 @@ public sealed partial class VisualTests
 
         (GameViewModel gameViewModel, GameView window) = Initialize(sb, BaseWidth, BaseHeight);
 
-        gameViewModel.ShowScreen(new BattleScreenViewModel(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, new RandomProvider(0)));
+        gameViewModel.ShowScreen(new BattleScreenViewModel(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0)));
 
         await WaitForBattleAsync(window);
 
@@ -6205,7 +6344,7 @@ public sealed partial class VisualTests
 
         (GameViewModel gameViewModel, GameView window) = Initialize(sb, BaseWidth, BaseHeight);
 
-        gameViewModel.ShowScreen(new BattleScreenViewModel(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, new RandomProvider(0)));
+        gameViewModel.ShowScreen(new BattleScreenViewModel(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0)));
 
         await WaitForBattleAsync(window);
 
@@ -6249,7 +6388,7 @@ public sealed partial class VisualTests
 
         (GameViewModel gameViewModel, GameView window) = Initialize(sb, BaseWidth, BaseHeight);
 
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
         gameViewModel.ShowScreen(viewModel);
 
         await WaitForBattleAsync(window);
@@ -6300,7 +6439,7 @@ public sealed partial class VisualTests
 
         (GameViewModel gameViewModel, GameView window) = Initialize(sb, BaseWidth, BaseHeight);
 
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
         gameViewModel.ShowScreen(viewModel);
 
         await WaitForBattleAsync(window);
@@ -6349,7 +6488,7 @@ public sealed partial class VisualTests
 
         (GameViewModel gameViewModel, GameView window) = Initialize(sb, BaseWidth, BaseHeight);
 
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
         gameViewModel.ShowScreen(viewModel);
 
         await WaitForBattleAsync(window);
@@ -6395,7 +6534,7 @@ public sealed partial class VisualTests
 
         (GameViewModel gameViewModel, GameView window) = Initialize(sb, BaseWidth, BaseHeight);
 
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
         gameViewModel.ShowScreen(viewModel);
 
         await WaitForBattleAsync(window);
@@ -6440,7 +6579,7 @@ public sealed partial class VisualTests
 
         (GameViewModel gameViewModel, GameView window) = Initialize(sb, BaseWidth, BaseHeight);
 
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
         gameViewModel.ShowScreen(viewModel);
 
         await WaitForBattleAsync(window);
@@ -6482,7 +6621,7 @@ public sealed partial class VisualTests
 
         (GameViewModel gameViewModel, GameView window) = Initialize(sb, BaseWidth, BaseHeight);
 
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
         gameViewModel.ShowScreen(viewModel);
 
         await WaitForBattleAsync(window);
@@ -6525,7 +6664,7 @@ public sealed partial class VisualTests
 
         (GameViewModel gameViewModel, GameView window) = Initialize(sb, BaseWidth, BaseHeight);
 
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
         gameViewModel.ShowScreen(viewModel);
 
         await WaitForBattleAsync(window);
@@ -6570,7 +6709,7 @@ public sealed partial class VisualTests
 
         (GameViewModel gameViewModel, GameView window) = Initialize(sb, BaseWidth, BaseHeight);
 
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
         gameViewModel.ShowScreen(viewModel);
 
         await WaitForBattleAsync(window);
@@ -6617,7 +6756,7 @@ public sealed partial class VisualTests
 
         (GameViewModel gameViewModel, GameView window) = Initialize(sb, BaseWidth, BaseHeight);
 
-        gameViewModel.ShowScreen(new BattleScreenViewModel(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, new RandomProvider(0)));
+        gameViewModel.ShowScreen(new BattleScreenViewModel(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0)));
 
         await WaitForBattleAsync(window);
 
@@ -6701,7 +6840,7 @@ public sealed partial class VisualTests
 
         (GameViewModel gameViewModel, GameView window) = Initialize(sb, BaseWidth, BaseHeight);
 
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
         gameViewModel.ShowScreen(viewModel);
 
         await WaitForBattleAsync(window);
@@ -6776,7 +6915,7 @@ public sealed partial class VisualTests
 
         (GameViewModel gameViewModel, GameView window) = Initialize(sb, BaseWidth, BaseHeight);
 
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
         gameViewModel.ShowScreen(viewModel);
 
         await WaitForBattleAsync(window);
@@ -6825,7 +6964,7 @@ public sealed partial class VisualTests
 
         (GameViewModel gameViewModel, GameView window) = Initialize(sb, BaseWidth, BaseHeight);
 
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
         gameViewModel.ShowScreen(viewModel);
 
         await WaitForBattleAsync(window);
@@ -6908,7 +7047,7 @@ public sealed partial class VisualTests
 
         (GameViewModel gameViewModel, GameView window) = Initialize(sb, BaseWidth, BaseHeight);
 
-        gameViewModel.ShowScreen(new BattleScreenViewModel(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, new RandomProvider(0)));
+        gameViewModel.ShowScreen(new BattleScreenViewModel(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0)));
 
         await WaitForBattleAsync(window);
 
@@ -6956,7 +7095,7 @@ public sealed partial class VisualTests
 
         (GameViewModel gameViewModel, GameView window) = Initialize(sb, 1920, 810);
 
-        gameViewModel.ShowScreen(new BattleScreenViewModel(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, new RandomProvider(0)));
+        gameViewModel.ShowScreen(new BattleScreenViewModel(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0)));
 
         await WaitForBattleAsync(window);
 
@@ -7004,7 +7143,7 @@ public sealed partial class VisualTests
 
         (GameViewModel gameViewModel, GameView window) = Initialize(sb, 1920, 720);
 
-        gameViewModel.ShowScreen(new BattleScreenViewModel(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, new RandomProvider(0)));
+        gameViewModel.ShowScreen(new BattleScreenViewModel(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0)));
 
         await WaitForBattleAsync(window);
 
@@ -7044,7 +7183,7 @@ public sealed partial class VisualTests
 
         (GameViewModel gameViewModel, GameView window) = Initialize(sb, BaseWidth, BaseHeight);
 
-        gameViewModel.ShowScreen(new BattleScreenViewModel(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, new RandomProvider(0)));
+        gameViewModel.ShowScreen(new BattleScreenViewModel(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0)));
 
         await WaitForBattleAsync(window);
 
@@ -7085,7 +7224,7 @@ public sealed partial class VisualTests
 
         (GameViewModel gameViewModel, GameView window) = Initialize(sb, BaseWidth, BaseHeight);
 
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
         gameViewModel.ShowScreen(viewModel);
 
         await WaitForBattleAsync(window);
@@ -7141,7 +7280,7 @@ public sealed partial class VisualTests
 
         (GameViewModel gameViewModel, GameView window) = Initialize(sb, BaseWidth, BaseHeight);
 
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
         gameViewModel.ShowScreen(viewModel);
 
         await WaitForBattleAsync(window);
@@ -7195,7 +7334,7 @@ public sealed partial class VisualTests
 
         (GameViewModel gameViewModel, GameView window) = Initialize(sb, BaseWidth, BaseHeight);
 
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
         gameViewModel.ShowScreen(viewModel);
 
         await WaitForBattleAsync(window);
@@ -7255,7 +7394,7 @@ public sealed partial class VisualTests
 
         (GameViewModel gameViewModel, GameView window) = Initialize(sb, BaseWidth, BaseHeight);
 
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assets, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
         gameViewModel.ShowScreen(viewModel);
 
         await WaitForBattleAsync(window);
@@ -7305,6 +7444,46 @@ public sealed partial class VisualTests
             new UpdateInstaller(sb.RootPath),
             () => { },
             NullLog.Instance));
+
+        await CaptureAsync(window);
+    }
+
+    [AvaloniaTest]
+    public async Task DetailsBattleItemsTest()
+    {
+        GameModel gameModel = LoadScenario(null);
+        WorldRaceDefinition attackers = gameModel.Definitions.GetRace(WorldRace.Human);
+        WorldRaceDefinition defenders = gameModel.Definitions.GetRace(WorldRace.Undead);
+
+        BattleStateBuilder builder = new(gameModel.Definitions);
+
+        builder.Add(MakeBattleUnit(0, attackers.Leaders[0], BattleSide.Attacker, gameModel));
+        builder.Add(MakeBattleUnit(1, defenders.Leaders[0], BattleSide.Defender, gameModel));
+        builder.AddItem(new BattleItem(BattleSide.Defender, LeaderEquipmentSlot.Battle1, new ItemDefinitionId("G000IG0005"), Charges: null, Used: false));
+        builder.AddItem(new BattleItem(BattleSide.Defender, LeaderEquipmentSlot.Battle2, new ItemDefinitionId("G000IG0006"), Charges: null, Used: true));
+
+        BattleState state = builder.Build(BattleModifiers.None, TestHelpers.SimpleBattleInfo());
+        UnitDetailsViewModel unitDetails = UnitDetailsViewModel.CreateFromBattle(state, new BattleUnitId(1), null, gameModel.Definitions, gameModel.Texts, gameModel.Stats);
+
+        Window window = new()
+        {
+            WindowState = WindowState.Normal,
+            SizeToContent = SizeToContent.Manual,
+            Width = BaseWidth,
+            Height = BaseHeight,
+            Background = new SolidColorBrush(Theme.Common.WindowBackgroundColor),
+            Content = new ContentControl
+            {
+                Content = unitDetails,
+                ClipToBounds = false,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
+            }
+        };
+
+        AssetScope.SetAssets(window, assets);
+        RegisterWindow(window);
+        window.Show();
 
         await CaptureAsync(window);
     }

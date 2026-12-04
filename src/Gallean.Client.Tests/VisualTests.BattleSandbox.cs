@@ -74,7 +74,7 @@ public sealed partial class VisualTests
             screen.AsGarrison = true;
             await CaptureAsync(window, "problem");
 
-            SettingsScreenViewModel settings = new(game) { Language = Language.Russian };
+            SettingsScreenViewModel settings = new(game) { InterfaceLanguage = Language.Russian };
             await game.ShowBattleSandboxCommand.ExecuteAsync(null);
             screen = Assert.IsOfType<BattleSandboxScreenViewModel>(game.RootScreen);
             await BattleSandboxTests.BuildArmiesAsync(game, screen);
@@ -86,7 +86,7 @@ public sealed partial class VisualTests
             await screen.RunCommand.ExecuteAsync(null);
             await CaptureAsync(window, "ru-results");
             Assert.IsOfType<BattleSandboxRunViewModel>(game.TopScreen).CloseCommand.Execute(null);
-            settings.Language = Language.English;
+            settings.InterfaceLanguage = Language.English;
         }
         finally
         {

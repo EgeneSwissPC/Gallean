@@ -43,6 +43,7 @@ public sealed class AiOverrideTests
             movementPoints: 4);
 
         return new TestWorldEngineBuilder()
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithMap(map)
             .WithDefinition(mover)
             .WithDefinition(TestHelpers.SimpleLord(player1.LordId, player1.Race, LordCategory.Warrior))

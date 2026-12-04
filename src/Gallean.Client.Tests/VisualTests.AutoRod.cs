@@ -57,7 +57,7 @@ public sealed partial class VisualTests
         prompt.CloseCommand.Execute(null);
 
         SettingsScreenViewModel settings = new(gameViewModel);
-        settings.Language = Language.Russian;
+        settings.InterfaceLanguage = Language.Russian;
 
         RodPlantPromptViewModel russian = new("Жезлоносец");
         gameViewModel.OpenScreen(russian);
@@ -68,6 +68,6 @@ public sealed partial class VisualTests
         window.MouseMove(Assert.NotNull(button.TranslatePoint(new Point(10, 10), window)));
         await SkipFramesAsync(30);
         await CaptureAsync(window, "4-card-russian");
-        settings.Language = Language.English;
+        settings.InterfaceLanguage = Language.English;
     }
 }

@@ -34,8 +34,8 @@ public sealed partial class AssetCache<TContent>(
     private readonly Dictionary<AssetKey, LinkedListNode<Entry>> entries = [];
     private readonly Lease.Pool leasePool = new();
     private readonly Lock locker = new();
-    private readonly LinkedList<Entry> recent = [];
-    private long evictableSize;
+    private readonly LinkedList<Entry> evictable = [];
+    private long size;
     private bool disposed;
 
     public int Count
@@ -53,17 +53,14 @@ public sealed partial class AssetCache<TContent>(
     {
         lock (locker)
         {
-            foreach (Entry entry in recent)
+            foreach (Entry entry in evictable)
             {
-                if (entry.ReferenceCount == 0)
-                {
-                    DisposeContent(entry);
-                }
+                DisposeContent(entry);
             }
 
             entries.Clear();
-            recent.Clear();
-            evictableSize = 0;
+            evictable.Clear();
+            size = 0;
         }
     }
 
@@ -88,8 +85,6 @@ public sealed partial class AssetCache<TContent>(
 
             if (entries.TryGetValue(key, out LinkedListNode<Entry>? hit))
             {
-                MoveToFront(hit);
-
                 return Pin(hit);
             }
         }
@@ -115,8 +110,6 @@ public sealed partial class AssetCache<TContent>(
                     disposeFunc(content);
                 }
 
-                MoveToFront(raced);
-
                 return Pin(raced);
             }
 
@@ -128,9 +121,9 @@ public sealed partial class AssetCache<TContent>(
             }
 
             Entry entry = new() { Key = key, Content = content, Size = entrySize };
-            LinkedListNode<Entry> node = recent.AddFirst(entry);
+            LinkedListNode<Entry> node = new(entry);
             entries[key] = node;
-            evictableSize += entrySize;
+            size += entrySize;
 
             Lease? pinned = Pin(node);
             Evict();
@@ -151,19 +144,17 @@ public sealed partial class AssetCache<TContent>(
 
             if (entry.ReferenceCount == 0)
             {
-                if (node.List == recent)
+                LinkedListNode<Entry>? current = entries.GetValueOrDefault(entry.Key);
+
+                if (ReferenceEquals(current, node))
                 {
-                    evictableSize += entry.Size;
+                    evictable.AddFirst(node);
+                    Evict();
                 }
                 else
                 {
                     DisposeContent(entry);
                 }
-            }
-
-            if (evictableSize > sizeLimit)
-            {
-                Evict();
             }
 
             leasePool.Return(lease);
@@ -179,9 +170,9 @@ public sealed partial class AssetCache<TContent>(
             return null;
         }
 
-        if (entry.ReferenceCount == 0)
+        if (ReferenceEquals(node.List, evictable))
         {
-            evictableSize -= entry.Size;
+            evictable.Remove(node);
         }
 
         entry.ReferenceCount++;
@@ -191,33 +182,14 @@ public sealed partial class AssetCache<TContent>(
 
     private void Evict()
     {
-        while (evictableSize > sizeLimit)
+        while (size > sizeLimit && evictable.Last is not null)
         {
-            LinkedListNode<Entry>? node = recent.Last;
+            Entry entry = evictable.Last.Value;
 
-            while (node is not null && node.Value.ReferenceCount > 0)
-            {
-                node = node.Previous;
-            }
-
-            if (node is null)
-            {
-                return;
-            }
-
-            recent.Remove(node);
-            entries.Remove(node.Value.Key);
-            evictableSize -= node.Value.Size;
-            DisposeContent(node.Value);
-        }
-    }
-
-    private void MoveToFront(LinkedListNode<Entry> node)
-    {
-        if (recent.First != node)
-        {
-            recent.Remove(node);
-            recent.AddFirst(node);
+            evictable.RemoveLast();
+            entries.Remove(entry.Key);
+            size -= entry.Size;
+            DisposeContent(entry);
         }
     }
 

@@ -38,6 +38,9 @@ public sealed class WorldMoveOrdersTests
             .AddUnit(Leader)
             .Build();
 
+        // Since upstream 0.20 (da8c63ce) armies of one neutral subrace fight each other: own armies get the race's subrace.
+        WorldSubrace ownSubrace = new(new WorldSubraceId("own"), player.Id, WorldSubraceType.Undead, new WorldObjectVariant(1));
+
         WorldStack MakeStack(WorldStackId id, WorldPosition position, string unitId) => TestHelpers.SimpleStack(
             id,
             player.Id,
@@ -45,7 +48,7 @@ public sealed class WorldMoveOrdersTests
             TestHelpers.StackUnitGrid(
                 stackDefinitions,
                 [(new WorldUnit(new WorldUnitId(unitId), Leader.Id, 100, 0, 1, [], null, false), GridPosition.FrontBottom)]),
-            movementPoints: movementPoints);
+            movementPoints: movementPoints) with { SubraceId = ownSubrace.Id };
 
         TestWorldEngineBuilder builder = new TestWorldEngineBuilder()
             .WithMap(map)
@@ -54,7 +57,8 @@ public sealed class WorldMoveOrdersTests
             .WithPlayer(player)
             .WithStack(MakeStack(First, new WorldPosition(0, 0), "leader1"))
             .WithStack(MakeStack(Second, new WorldPosition(0, 1), "leader2"))
-            .WithSubrace(TestHelpers.NeutralSubrace);
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .WithSubrace(ownSubrace);
 
         if (enemyPosition is not null)
         {
@@ -155,6 +159,12 @@ public sealed class WorldMoveOrdersTests
 
         for (int i = 0; i < 200 && !task.IsCompleted; i++)
         {
+            // Since upstream 0.20 a picked-up bag opens the loot screen; the player closes it and the walk goes on.
+            if (setup.GameViewModel.TopScreen is LootScreenViewModel loot)
+            {
+                loot.Close();
+            }
+
             setup.World.CompleteAnimation();
         }
 

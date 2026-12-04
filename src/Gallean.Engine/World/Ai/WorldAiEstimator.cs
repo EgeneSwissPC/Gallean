@@ -19,6 +19,32 @@ internal sealed partial class WorldAiEstimator(IEngineContext context)
         return new PowerEstimate(attackerPower, defenderPower);
     }
 
+    public ThreatEstimate EstimateThreat(WorldState state, WorldStack stack, int powerPercent)
+    {
+        ImmutableBitmap.Builder? cells = null;
+
+        foreach (WorldStack other in state.Stacks.Values)
+        {
+            if (!other.Concealed &&
+                StackCalculator.IsHostile(stack, other, state) &&
+                IsHumanStack(state, other) &&
+                IsOutmatched(state, stack, other, powerPercent))
+            {
+                cells ??= ImmutableBitmap.Create(state.Map.Width, state.Map.Height).ToBuilder();
+
+                foreach (WorldPosition position in EnumerateReach(state, other))
+                {
+                    foreach (WorldPosition cell in ScenarioLocationCalculator.EnumerateTiles(position, 1, state.Map))
+                    {
+                        cells.Set(cell.X, cell.Y);
+                    }
+                }
+            }
+        }
+
+        return new ThreatEstimate(cells?.ToImmutable());
+    }
+
     public WorldState? EstimateCommand(WorldState state, IWorldCommand<Empty> command)
     {
         WorldEngine engine = new(engineContext, state);
@@ -46,20 +72,60 @@ internal sealed partial class WorldAiEstimator(IEngineContext context)
             throw new InvalidOperationException("Auto-resolve completed without a battle outcome.");
         }
 
-        (int unitsBefore, int hitpointsBefore, int experienceBefore, int experienceDeadBefore, int _) = GetStats(initialState);
-        (int unitsAfter, int hitpointsAfter, int _, int experienceDeadAfter, int experienceGained) = GetStats(finalState);
+        (int unitsBefore, int experienceBefore, int experienceDeadBefore, int _) = GetStats(initialState);
+        (int unitsAfter, int _, int experienceDeadAfter, int experienceGained) = GetStats(finalState);
         int experienceLost = experienceDeadAfter - experienceDeadBefore;
+        int attackerHitpointsBefore = GetHitpoints(initialState.AttackerGrid);
+        int attackerHitpointsAfter = GetHitpoints(finalState.AttackerGrid);
+        int defenderHitpointsBefore = GetHitpoints(initialState.DefenderGrid);
+        int defenderHitpointsAfter = GetHitpoints(finalState.DefenderGrid);
 
         return new BattleEstimate(
             outcome,
             unitsBefore,
             unitsAfter,
-            hitpointsBefore,
-            hitpointsAfter,
+            attackerHitpointsBefore,
+            attackerHitpointsAfter,
+            defenderHitpointsBefore,
+            defenderHitpointsAfter,
             experienceBefore,
             experienceLost,
             experienceGained,
             IsAttackerLeaderAlive(finalState));
+    }
+
+    private static bool IsHumanStack(WorldState state, WorldStack stack)
+    {
+        WorldPlayer owner = state.Players[stack.OwnerId];
+
+        return owner.Race != WorldRace.Neutral && !owner.IsAi;
+    }
+
+    private bool IsOutmatched(WorldState state, WorldStack stack, WorldStack other, int powerPercent)
+    {
+        BattleState battle = WorldCommandHelpers.CreateStackBattleState(state, stack, other, context);
+        PowerEstimate power = EstimatePower(battle);
+
+        return !power.AtLeast(BattleSide.Attacker, powerPercent);
+    }
+
+    private IEnumerable<WorldPosition> EnumerateReach(WorldState state, WorldStack stack)
+    {
+        WorldPlan plan = WorldPlan.For(state);
+        WorldMovementCalculator.MovementProfile profile = WorldMovementCalculator.GetMovementProfile(stack, context.Definitions);
+        WorldPathMap? pathMap = plan.GetPathMap(stack.Position, fogOfWar: null, profile, interceptingCells: null);
+
+        yield return stack.Position;
+
+        if (pathMap is not null)
+        {
+            StackStats stackStats = context.UnitStats.GetWorldStackStats(stack);
+
+            foreach (WorldPosition position in pathMap.GetReachablePositions(stackStats.MaxMovementPoints))
+            {
+                yield return position;
+            }
+        }
     }
 
     private bool IsAttackerLeaderAlive(BattleState state)
@@ -165,10 +231,24 @@ internal sealed partial class WorldAiEstimator(IEngineContext context)
         }
     }
 
-    private static (int Units, int Hitpoints, int Experience, int ExperienceLost, int ExperienceGained) GetStats(BattleState state)
+    private static int GetHitpoints(UnitGrid<BattleUnit> grid)
+    {
+        int hitpoints = 0;
+
+        foreach ((BattleUnit unit, _) in grid.GetUnits())
+        {
+            if (unit.IsAlive)
+            {
+                hitpoints += unit.Hitpoints;
+            }
+        }
+
+        return hitpoints;
+    }
+
+    private static (int Units, int Experience, int ExperienceLost, int ExperienceGained) GetStats(BattleState state)
     {
         int units = 0;
-        int hitpoints = 0;
         int experience = 0;
         int experienceLost = 0;
         int experienceGained = 0;
@@ -178,7 +258,6 @@ internal sealed partial class WorldAiEstimator(IEngineContext context)
             if (unit.IsAlive)
             {
                 units++;
-                hitpoints += unit.Hitpoints;
                 experience += unit.Experience;
                 experienceGained += unit.ExperienceGained;
             }
@@ -188,6 +267,6 @@ internal sealed partial class WorldAiEstimator(IEngineContext context)
             }
         }
 
-        return (units, hitpoints, experience, experienceLost, experienceGained);
+        return (units, experience, experienceLost, experienceGained);
     }
 }

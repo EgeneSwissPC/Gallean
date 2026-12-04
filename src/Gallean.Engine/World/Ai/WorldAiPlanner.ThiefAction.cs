@@ -107,7 +107,7 @@ internal sealed partial class WorldAiPlanner
                 return null;
             }
 
-            WorldPathMap? pathMap = Context.Pathfinding.GetPathMap(state, stack);
+            WorldPathMap? pathMap = Context.Pathfinding.GetPathMap(state, stack, context.AvoidBattles);
 
             if (pathMap is null)
             {
@@ -116,7 +116,7 @@ internal sealed partial class WorldAiPlanner
 
             WorldAiStackMemory stackMemory = context.Memory.GetStackMemory(stack);
             IEnumerable<WorldAiTarget> targets = Enumerate(state, stack, TargetType.Enemy | TargetType.Ruin | TargetType.Site, area: null, Context.Engine.Definitions);
-            IReadOnlyList<WorldAiPathfinding.TargetPath> paths = Context.Pathfinding.GetTargetPaths(state, pathMap, targets);
+            IReadOnlyList<WorldAiPathfinding.TargetPath> paths = Context.Pathfinding.GetTargetPaths(state, stack, pathMap, targets);
             Candidate? best = FindBestCandidate(context, paths, stackMemory.Target);
 
             if (best is null)
@@ -300,11 +300,11 @@ internal sealed partial class WorldAiPlanner
         private WorldAiActionPlan? PlanMoveToward(ActionContext context, WorldPathMap pathMap, Candidate candidate, WorldAiMemory memory)
         {
             WorldStack stack = context.Stack;
-            WorldPosition? movePosition = Context.Pathfinding.FindMoveTowardCell(context.State, stack, pathMap, candidate.TargetPath.Position);
+            WorldPosition? movePosition = Context.Pathfinding.FindMoveTowardCell(context.State, stack, pathMap, candidate.TargetPath.Position, context.AvoidBattles);
 
             if (movePosition is not null)
             {
-                return MakePlan(candidate.Score, new WorldAiMoveStackCommand(stack.Id, movePosition.Value), memory);
+                return MakePlan(candidate.Score, new WorldAiMoveStackCommand(stack.Id, movePosition.Value, context.AvoidBattles), memory);
             }
             else
             {

@@ -19,17 +19,17 @@ public sealed class WorldRenderContentProviderTests
             [builder.CreateSprite(color, 64, 32), builder.CreateSprite(color, 64, 32), builder.CreateSprite(color, 64, 32), builder.CreateSprite(color, 64, 32)]);
 
         return builder
-            .ResolveSprite(key => key is AssetSpriteKey.Ground ? smallSprite : bigSprite)
-            .ResolveAnimation(_ => animation)
-            .ResolveSound(_ => null)
+            .ResolveSprite(key => key is AssetSpriteKey.Ground ? smallSprite : bigSprite, long.MaxValue)
+            .ResolveAnimation(_ => animation, long.MaxValue)
+            .ResolveSound(_ => null, long.MaxValue)
             .Build();
     }
 
     private static WorldRenderState BuildState()
     {
         const int side = 6;
-        List<MapTile> tiles = new(side * side);
-        List<FogTile> fogTiles = new(side * side);
+        List<MapTile> tiles = [with(side * side)];
+        List<FogTile> fogTiles = [with(side * side)];
         List<MapObject> objects = [];
         ImmutableArray<WorldMapCell>.Builder cells = ImmutableArray.CreateBuilder<WorldMapCell>(side * side);
 

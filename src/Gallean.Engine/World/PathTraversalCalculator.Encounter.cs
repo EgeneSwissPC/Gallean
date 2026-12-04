@@ -12,7 +12,7 @@ internal static partial class PathTraversalCalculator
             }
         }
 
-        public sealed record Thief(WorldStack Stack, bool CanBegin) : Encounter(Stack.Position, CanBegin)
+        public sealed record Thief(WorldPosition Position, bool CanBegin) : Encounter(Position, CanBegin)
         {
             public override TResult Accept<TContext, TResult>(IEncounterVisitor<TContext, TResult> visitor, TContext context)
             {
@@ -21,6 +21,14 @@ internal static partial class PathTraversalCalculator
         }
 
         public sealed record Site(WorldSite Target, bool CanBegin) : Encounter(Target.Entrance, CanBegin)
+        {
+            public override TResult Accept<TContext, TResult>(IEncounterVisitor<TContext, TResult> visitor, TContext context)
+            {
+                return visitor.Visit(this, context);
+            }
+        }
+
+        public sealed record Rod(WorldRod Target, bool CanBegin) : Encounter(Target.Position, CanBegin)
         {
             public override TResult Accept<TContext, TResult>(IEncounterVisitor<TContext, TResult> visitor, TContext context)
             {
@@ -54,6 +62,7 @@ internal static partial class PathTraversalCalculator
         TResult Visit(Encounter.Bag encounter, TContext context);
         TResult Visit(Encounter.Thief encounter, TContext context);
         TResult Visit(Encounter.Site encounter, TContext context);
+        TResult Visit(Encounter.Rod encounter, TContext context);
         TResult Visit(Encounter.StackBattle encounter, TContext context);
         TResult Visit(Encounter.FortificationBattle encounter, TContext context);
     }

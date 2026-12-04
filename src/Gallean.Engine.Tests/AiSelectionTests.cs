@@ -65,6 +65,7 @@ public sealed class AiSelectionTests
             movementPoints: 0);
 
         return new TestWorldEngineBuilder()
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithMap(map)
             .WithDefinition(mover)
             .WithDefinition(enemy)

@@ -18,6 +18,10 @@ public static class AppDirectories
     public static string Maps { get; } = Path.Combine(Root, "Maps");
     public static string OriginalAssets { get; } = Path.Combine(Root, "OriginalAssets");
     public static string Saves { get; } = Path.Combine(Root, "Saves");
+    public static string Scenarios { get; } = Path.Combine(Root, "Scenarios");
+
+    // Gallean Upgrade (map editor "Export as .sg"): editor maps written as original-format scenario files.
+    public static string Exports { get; } = Path.Combine(Root, "Exports");
 
     // Gallean Upgrade (AI editor): designed map AIs, one JSON file each.
     public static string MapAis { get; } = Path.Combine(Root, "AIs", "map");

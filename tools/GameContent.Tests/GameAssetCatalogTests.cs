@@ -16,7 +16,7 @@ public sealed class GameAssetCatalogTests
 
     private static IReadOnlyList<string> CountByCategory(IReadOnlyList<GameAssetDescriptor> descriptors)
     {
-        SortedDictionary<string, int> byCategory = new(StringComparer.Ordinal);
+        SortedDictionary<string, int> byCategory = [with(StringComparer.Ordinal)];
 
         foreach (GameAssetDescriptor descriptor in descriptors)
         {
@@ -136,7 +136,7 @@ public sealed class GameAssetCatalogTests
             "sound battle-effect-sound-heal optional 1",
             "sound battle-effect-sound-potion optional 3",
             "sound battle-effect-sound-status optional 6",
-            "sound battle-music optional 4",
+            "sound battle-music optional 6",
             "sound battle-unit-attack optional 6",
             "sound battle-unit-damaged optional 4",
             "sound battle-unit-hit optional 5",
@@ -266,7 +266,7 @@ public sealed class GameAssetCatalogTests
             "sound battle-effect-sound-heal optional 1",
             "sound battle-effect-sound-potion optional 3",
             "sound battle-effect-sound-status optional 6",
-            "sound battle-music optional 4",
+            "sound battle-music optional 6",
             "sound battle-unit-attack optional 6",
             "sound battle-unit-damaged optional 4",
             "sound battle-unit-hit optional 5",
@@ -304,6 +304,7 @@ public sealed class GameAssetCatalogTests
             "sound turn-start optional 1",
             "sound unit-purchase optional 1",
             "sound victory-music optional 2",
+            "sound victory-voice optional 2",
             "sound world-battle-start optional 1",
             "sound world-music optional 11",
             "sound world-spell-cast optional 2",

@@ -4,6 +4,31 @@
              x:Class="Gallean.Client.StackTabView"
              x:DataType="local:StackTabViewModel">
 
+  <UserControl.KeyBindings>
+    <KeyBinding Gesture="T" Command="{Binding Screen.CloseCommand}" />
+    <KeyBinding Gesture="P" Command="{Binding Screen.CloseCommand}" />
+    <KeyBinding Gesture="S" Command="{Binding OpenSpellItemsCommand}" />
+    <KeyBinding Gesture="OemTilde" Command="{Binding Inventory.SelectFilterCommand}" CommandParameter="{x:Static local:InventoryFilterType.All}" />
+    <KeyBinding Gesture="D1" Command="{Binding Inventory.SelectFilterCommand}" CommandParameter="{x:Static local:InventoryFilterType.Artifact}" />
+    <KeyBinding Gesture="NumPad1" Command="{Binding Inventory.SelectFilterCommand}" CommandParameter="{x:Static local:InventoryFilterType.Artifact}" />
+    <KeyBinding Gesture="D2" Command="{Binding Inventory.SelectFilterCommand}" CommandParameter="{x:Static local:InventoryFilterType.Tome}" />
+    <KeyBinding Gesture="NumPad2" Command="{Binding Inventory.SelectFilterCommand}" CommandParameter="{x:Static local:InventoryFilterType.Tome}" />
+    <KeyBinding Gesture="D3" Command="{Binding Inventory.SelectFilterCommand}" CommandParameter="{x:Static local:InventoryFilterType.Banner}" />
+    <KeyBinding Gesture="NumPad3" Command="{Binding Inventory.SelectFilterCommand}" CommandParameter="{x:Static local:InventoryFilterType.Banner}" />
+    <KeyBinding Gesture="D4" Command="{Binding Inventory.SelectFilterCommand}" CommandParameter="{x:Static local:InventoryFilterType.Boots}" />
+    <KeyBinding Gesture="NumPad4" Command="{Binding Inventory.SelectFilterCommand}" CommandParameter="{x:Static local:InventoryFilterType.Boots}" />
+    <KeyBinding Gesture="D5" Command="{Binding Inventory.SelectFilterCommand}" CommandParameter="{x:Static local:InventoryFilterType.Potion}" />
+    <KeyBinding Gesture="NumPad5" Command="{Binding Inventory.SelectFilterCommand}" CommandParameter="{x:Static local:InventoryFilterType.Potion}" />
+    <KeyBinding Gesture="D6" Command="{Binding Inventory.SelectFilterCommand}" CommandParameter="{x:Static local:InventoryFilterType.BattleItem}" />
+    <KeyBinding Gesture="NumPad6" Command="{Binding Inventory.SelectFilterCommand}" CommandParameter="{x:Static local:InventoryFilterType.BattleItem}" />
+    <KeyBinding Gesture="D7" Command="{Binding Inventory.SelectFilterCommand}" CommandParameter="{x:Static local:InventoryFilterType.SpellItem}" />
+    <KeyBinding Gesture="NumPad7" Command="{Binding Inventory.SelectFilterCommand}" CommandParameter="{x:Static local:InventoryFilterType.SpellItem}" />
+    <KeyBinding Gesture="D8" Command="{Binding Inventory.SelectFilterCommand}" CommandParameter="{x:Static local:InventoryFilterType.Valuable}" />
+    <KeyBinding Gesture="NumPad8" Command="{Binding Inventory.SelectFilterCommand}" CommandParameter="{x:Static local:InventoryFilterType.Valuable}" />
+    <KeyBinding Gesture="D9" Command="{Binding Inventory.SelectFilterCommand}" CommandParameter="{x:Static local:InventoryFilterType.Special}" />
+    <KeyBinding Gesture="NumPad9" Command="{Binding Inventory.SelectFilterCommand}" CommandParameter="{x:Static local:InventoryFilterType.Special}" />
+  </UserControl.KeyBindings>
+
   <UserControl.Resources>
     <DataTemplate x:Key="EquipmentSlotTemplate" x:DataType="local:LeaderEquipmentSlotViewModel">
       <StackPanel Classes="equipment-cell">
@@ -90,19 +115,6 @@
       <Setter Property="Opacity" Value="0.55" />
     </Style>
 
-    <Style Selector="Button.leader-name">
-      <Setter Property="Padding" Value="0" />
-      <Setter Property="FocusAdorner" Value="{x:Null}" />
-      <Setter Property="Template">
-        <ControlTemplate>
-          <ContentPresenter Background="Transparent" Content="{TemplateBinding Content}" Padding="{TemplateBinding Padding}" />
-        </ControlTemplate>
-      </Setter>
-    </Style>
-    <Style Selector="Button.leader-name:pointerover local|OutlinedTextBlock">
-      <Setter Property="Foreground" Value="{StaticResource AccentLightBrush}" />
-    </Style>
-
     <Style Selector="Button.pill.action">
       <Setter Property="Padding" Value="16,0,24,0" />
       <Setter Property="HorizontalContentAlignment" Value="Stretch" />
@@ -154,14 +166,17 @@
           <RowDefinition Height="*" />
           <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" />
+          <RowDefinition Height="100*" MaxHeight="16" />
+          <RowDefinition Height="Auto" />
           <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
         <Grid Grid.Column="0"
-              Grid.RowSpan="4"
+              Grid.Row="1"
+              Grid.RowSpan="5"
               RowDefinitions="*,Auto"
               HorizontalAlignment="Center"
-              VerticalAlignment="Center"
+              VerticalAlignment="Top"
               Margin="0,0,40,0"
               Classes.inactive="{Binding TargetedAction, Converter={x:Static ObjectConverters.IsNotNull}}">
           <Viewbox Grid.Row="0" StretchDirection="DownOnly" ClipToBounds="False">
@@ -179,7 +194,7 @@
           </Viewbox>
 
           <StackPanel Grid.Row="1" Spacing="4" Margin="0,-16,0,0" HorizontalAlignment="Center">
-            <Button Classes="leader-name" Command="{Binding RenameLeaderCommand}" HorizontalAlignment="Center">
+            <Button Classes="leader-name" Command="{Binding Screen.RenameLeaderCommand}" CommandParameter="{Binding Leader}" HorizontalAlignment="Center">
               <local:OutlinedTextBlock Text="{Binding Leader.Title}" Classes="object-name title" TextTrimming="CharacterEllipsis" />
             </Button>
             <ItemsControl Width="300" Margin="0,6,0,0" Classes="stat-table" ItemsSource="{Binding Leader.Stats}" />
@@ -239,7 +254,7 @@
                           HorizontalAlignment="Center" />
         </Grid>
 
-        <Line Grid.Column="2" Grid.RowSpan="4" Classes="party-divider" />
+        <Line Grid.Column="2" Grid.RowSpan="6" Classes="party-divider" />
 
         <StackPanel Grid.Column="3" Grid.Row="1" Orientation="Horizontal" Spacing="12" HorizontalAlignment="Center" Margin="0,0,0,12">
           <local:OutlinedTextBlock Text="{Binding StackGridTitle}" Classes="object-name row" />
@@ -258,12 +273,18 @@
         </Viewbox>
 
         <StackPanel Grid.Column="3"
-                    Grid.Row="3"
+                    Grid.Row="4"
                     Classes="focus-group"
                     Classes.inactive="{Binding TargetedAction, Converter={x:Static ObjectConverters.IsNotNull}}"
                     Spacing="12"
                     VerticalAlignment="Bottom"
                     Margin="0,16,0,0">
+          <Button Classes="pill action" local:PlateChrome.TextureSeed="2" Command="{Binding OpenSpellItemsCommand}">
+            <Grid ColumnDefinitions="Auto,*">
+              <local:IconVisual Grid.Column="0" Moniker="Magic" Foreground="{Binding $parent[Button].Foreground}" />
+              <local:HotkeyLabel Grid.Column="1" Text="{local:Text 'Scrolls and staffs'}" Hotkey="S" />
+            </Grid>
+          </Button>
           <Button Classes="pill action" local:PlateChrome.TextureSeed="3" Command="{Binding DismissCommand}">
             <Grid ColumnDefinitions="Auto,*">
               <local:IconVisual Grid.Column="0" Moniker="Delete" Foreground="{Binding $parent[Button].Foreground}" />
@@ -279,7 +300,7 @@
         </StackPanel>
 
         <ContentControl Grid.Column="4"
-                        Grid.RowSpan="4"
+                        Grid.RowSpan="6"
                         Classes="ornament-panel"
                         Background="Transparent"
                         HorizontalAlignment="Center"
@@ -287,9 +308,22 @@
                         DataContext="{Binding Inventory}"
                         Classes.highlighted="{Binding IsHighlighted}"
                         Classes.inactive="{Binding $parent[local:StackTabView].((local:StackTabViewModel)DataContext).TargetedAction, Converter={x:Static ObjectConverters.IsNotNull}}">
-          <Grid RowDefinitions="Auto,*" Margin="6,2" x:DataType="local:InventoryViewModel">
-            <local:OutlinedTextBlock Grid.Row="0" Text="{local:Text 'Party inventory'}" Classes="panel-title" Height="40" />
+          <Grid RowDefinitions="Auto,*" ColumnDefinitions="*,Auto" Margin="6,2" x:DataType="local:InventoryViewModel">
+            <local:OutlinedTextBlock Grid.Row="0" Grid.Column="0" Text="{local:Text 'Party inventory'}" Classes="panel-title" Height="40" />
+            <Grid Grid.Row="0" Grid.Column="1" Classes="inventory-filter-box" RowDefinitions="Auto,0">
+              <ComboBox Grid.Row="0"
+                        Classes="inventory-filter"
+                        ItemsSource="{Binding Filters}"
+                        SelectedItem="{Binding SelectedFilter}"
+                        ItemTemplate="{StaticResource InventoryFilterTemplate}"
+                        KeyDown="OnInventoryFilterKeyDown" />
+              <ItemsControl Grid.Row="1"
+                            Classes="inventory-filter-width"
+                            ItemsSource="{Binding AllFilters}"
+                            ItemTemplate="{StaticResource InventoryFilterWidthTemplate}" />
+            </Grid>
             <local:PagedItemsControl Grid.Row="1"
+                                     Grid.ColumnSpan="2"
                                      Margin="0,8,0,0"
                                      ItemsSource="{Binding Items}"
                                      Classes="inventory"

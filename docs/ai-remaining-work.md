@@ -206,6 +206,13 @@ thieves, summons and illusions are ignored and don't count):
   are the stronger picks (`ai-switching.md` phase 5 numbers).
 - The world AI diagram (`docs/ai/`) shows only Classic; updating it for brains, profiles, stages and behaviours is
   not done.
+- AI time after the upstream v0.20.2 merge (Classic = upstream: avoid-battles two-pass planning, and 996c763c "stop
+  the world AI from walking up to a target it would refuse to attack"): War of the Ring 1024, Classic, 20 turns
+  151 -> 292 ms per race turn (game 23 -> 40 s); S099 45 -> 60 ms; S100 ~22 -> ~32 ms. Profile (8 turns): path search
+  only +18 % (our bounded searches carry `interceptingCells`, cache key included); the growth is
+  `MoveAction.ScoreTargets` x7, i.e. `Considerations.TargetBattleOutcome` running `WorldAiEstimator.EstimateBattle`
+  (an auto-resolved battle) for every scored move target. Exact speed-up to try: score move targets by the cheap
+  considerations first and estimate battles only in rank order until one passes (the move-search-bound technique).
 
 ---
 

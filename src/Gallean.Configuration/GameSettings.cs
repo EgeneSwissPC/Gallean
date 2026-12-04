@@ -13,10 +13,13 @@ public sealed record GameSettings(
     UiSize UiSize = GameSettings.DefaultUiSize,
     bool LockCursor = true,
     MovementSpeed MovementSpeed = GameSettings.DefaultMovementSpeed,
-    Language? Language = null,
+    [property: JsonPropertyName("language")] Language? InterfaceLanguage = null,
     BattlePosition BattlePosition = GameSettings.DefaultBattlePosition,
     int SoundVolume = GameSettings.DefaultSoundVolume,
     int MusicVolume = GameSettings.DefaultMusicVolume,
+    Language? AudioLanguage = null,
+    bool ReachHighlight = true,
+    bool AllowPathBattles = true,
     bool ShowPathOnHover = true,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? WorldAi = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? BattleAi = null,
@@ -49,7 +52,10 @@ public sealed record GameSettings(
         true,
         DefaultMovementSpeed,
         null,
-        DefaultBattlePosition);
+        null,
+        DefaultBattlePosition,
+        true,
+        true);
 
     [JsonPropertyName("soundVolume2")]
     public int SoundVolume { get; } = Math.Clamp(SoundVolume, MinVolume, MaxVolume);
@@ -72,8 +78,11 @@ public sealed record GameSettings(
         UiSize uiSize,
         bool lockCursor,
         MovementSpeed movementSpeed,
-        Language? language,
-        BattlePosition battlePosition)
+        Language? interfaceLanguage,
+        Language? audioLanguage,
+        BattlePosition battlePosition,
+        bool reachHighlight,
+        bool allowPathBattles)
     {
         return new GameSettings(
             CurrentFormatVersion,
@@ -85,9 +94,12 @@ public sealed record GameSettings(
             uiSize,
             lockCursor,
             movementSpeed,
-            language,
+            interfaceLanguage,
             battlePosition,
             soundVolume,
-            musicVolume);
+            musicVolume,
+            audioLanguage,
+            reachHighlight,
+            allowPathBattles);
     }
 }

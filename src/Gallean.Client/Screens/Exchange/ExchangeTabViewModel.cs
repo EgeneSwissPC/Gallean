@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Gallean.Common;
@@ -8,7 +9,6 @@ namespace Gallean.Client;
 internal sealed partial class ExchangeTabViewModel
     : ManagementTabViewModel, IUnitGridSelectionProvider, IInventoryTransferProvider, IInventoryProvider, IDragDropProvider, IDragDropHost
 {
-    private readonly ManagementScreenViewModel screen;
     private readonly WorldStackId stackId;
     private readonly UnitGridSelectionViewModel unitSelection;
     private WorldStack? stack;
@@ -20,7 +20,7 @@ internal sealed partial class ExchangeTabViewModel
     public ExchangeTabViewModel(GameModel gameModel, GameViewModel gameViewModel, ManagementScreenViewModel screen, WorldStackId stackId, WorldStackId otherStackId)
         : base(gameModel, gameViewModel)
     {
-        this.screen = screen;
+        Screen = screen;
         this.stackId = stackId;
         this.otherStackId = otherStackId;
 
@@ -35,6 +35,8 @@ internal sealed partial class ExchangeTabViewModel
 
         RegisterSnapshotGatedCommands(TransferAllCommand);
     }
+
+    public ManagementScreenViewModel Screen { get; }
 
     public override string TabHeader
     {
@@ -87,6 +89,16 @@ internal sealed partial class ExchangeTabViewModel
         return await TryDispatchWorldActionAsync(BuildTransferCommand(itemId, direction));
     }
 
+    async Task IInventoryProvider.ReorderItemsAsync(InventoryViewModel inventory, ImmutableArray<WorldItemId> itemIds)
+    {
+        WorldUnitGroup? group = ResolveInventoryGroup(inventory);
+
+        if (group is not null)
+        {
+            await TryDispatchWorldActionAsync(new WorldReorderInventoryCommand(group, itemIds));
+        }
+    }
+
     async Task IDragDropProvider.DropAsync(IDragSourceReference source, IDragTargetReference target)
     {
         switch (source, target)
@@ -97,6 +109,10 @@ internal sealed partial class ExchangeTabViewModel
 
             case (InventorySlotReference sourceSlot, InventoryReference targetInventory):
                 await InventoryTransfer.DropItemAsync(sourceSlot, targetInventory);
+                break;
+
+            case (InventorySlotReference sourceSlot, InventorySlotReference targetSlot):
+                await InventoryTransfer.DropItemAsync(sourceSlot, targetSlot);
                 break;
 
             case (InventorySlotReference sourceSlot, UnitGridSlotReference targetSlot):
@@ -210,11 +226,6 @@ internal sealed partial class ExchangeTabViewModel
 
     private bool CanTransferAll(InventoryTransferDirection direction)
     {
-        if (IsBusy)
-        {
-            return false;
-        }
-
         WorldCommandResult commandResult = GameModel.World.DryRunCommand(BuildTransferAllCommand(direction));
 
         return !commandResult.Failed;
@@ -268,6 +279,22 @@ internal sealed partial class ExchangeTabViewModel
         }
     }
 
+    private WorldUnitGroup? ResolveInventoryGroup(InventoryViewModel inventory)
+    {
+        if (inventory == InventoryTransfer.Inventory)
+        {
+            return new WorldUnitGroup.Stack(stackId);
+        }
+        else if (inventory == InventoryTransfer.OtherInventory)
+        {
+            return new WorldUnitGroup.Stack(otherStackId);
+        }
+        else
+        {
+            return null;
+        }
+    }
+
     private WorldTransferInventoryItemCommand BuildTransferCommand(WorldItemId itemId, InventoryTransferDirection direction)
     {
         WorldUnitGroup stackTarget = new WorldUnitGroup.Stack(stackId);
@@ -316,9 +343,9 @@ internal sealed partial class ExchangeTabViewModel
         foreach (GridPosition position in GridPosition.All)
         {
             UnitGridSlotReference target = new(grid, position);
-            WorldCommandResult result = GameModel.World.DryRunCommand(BuildMove(unit, source, target));
+            WorldCommandResult commandResult = GameModel.World.DryRunCommand(BuildMove(unit, source, target));
 
-            if (target != source && !result.Failed)
+            if (target != source && !commandResult.Failed)
             {
                 positions.Add(position);
             }
@@ -407,7 +434,7 @@ internal sealed partial class ExchangeTabViewModel
 
         if (stack is null || otherStack is null || !stack.Position.IsAdjacentTo(otherStack.Position))
         {
-            screen.Close();
+            Screen.Close();
 
             return;
         }
@@ -424,9 +451,9 @@ internal sealed partial class ExchangeTabViewModel
         TransferAllCommand.NotifyCanExecuteChanged();
 
         StackLeaderViewModel leader = StackLeaderViewModel.Create(
-            stack, WorldState.Players[stack.OwnerId], GameModel.Definitions, GameModel.Texts, GameModel.Stats);
+            Screen, stack, stackInfo, WorldState.Players[stack.OwnerId], GameModel.Definitions, GameModel.Texts, GameModel.Stats);
         StackLeaderViewModel otherLeader = StackLeaderViewModel.Create(
-            otherStack, WorldState.Players[otherStack.OwnerId], GameModel.Definitions, GameModel.Texts, GameModel.Stats);
+            Screen, otherStack, otherStackInfo, WorldState.Players[otherStack.OwnerId], GameModel.Definitions, GameModel.Texts, GameModel.Stats);
 
         Leader = leader;
         OtherLeader = otherLeader;
@@ -497,16 +524,16 @@ internal sealed partial class ExchangeTabViewModel
 
     private WorldGetStackInfoCommand.Result ResolveStackInfo(WorldStack stack)
     {
-        ICommandResult<WorldCommandError, WorldEvent, WorldGetStackInfoCommand.Result> result =
+        ICommandResult<WorldCommandError, WorldEvent, WorldGetStackInfoCommand.Result> commandResult =
             GameModel.World.DryRunCommand(new WorldGetStackInfoCommand(stack.Id));
 
-        if (result.Failed)
+        if (commandResult.Failed)
         {
             return new WorldGetStackInfoCommand.Result([], OccupiedLeadership: 0, TotalLeadership: 0);
         }
         else
         {
-            return result.Data;
+            return commandResult.Data;
         }
     }
 

@@ -342,7 +342,7 @@ public sealed class SpellbookTabViewModelTests
             .BuildSession();
 
         session.World.DispatchCommand(new WorldStartGameCommand());
-        session.World.DispatchCommand(new WorldMoveStackCommand(stack.Id, new WorldPosition(1, 0)));
+        session.World.DispatchCommand(new WorldMoveStackCommand(stack.Id, new WorldPosition(1, 0), AvoidBattles: false));
 
         GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
 
@@ -423,7 +423,7 @@ public sealed class SpellbookTabViewModelTests
             .BuildSession();
 
         session.World.DispatchCommand(new WorldStartGameCommand());
-        session.World.DispatchCommand(new WorldMoveStackCommand(stack.Id, new WorldPosition(1, 0)));
+        session.World.DispatchCommand(new WorldMoveStackCommand(stack.Id, new WorldPosition(1, 0), AvoidBattles: false));
 
         GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
         using GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
@@ -497,7 +497,7 @@ public sealed class SpellbookTabViewModelTests
             .BuildSession();
 
         session.World.DispatchCommand(new WorldStartGameCommand());
-        session.World.DispatchCommand(new WorldMoveStackCommand(stack.Id, new WorldPosition(1, 0)));
+        session.World.DispatchCommand(new WorldMoveStackCommand(stack.Id, new WorldPosition(1, 0), AvoidBattles: false));
 
         GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
         using GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
@@ -572,7 +572,7 @@ public sealed class SpellbookTabViewModelTests
             .BuildSession();
 
         session.World.DispatchCommand(new WorldStartGameCommand());
-        session.World.DispatchCommand(new WorldMoveStackCommand(stack.Id, new WorldPosition(1, 0)));
+        session.World.DispatchCommand(new WorldMoveStackCommand(stack.Id, new WorldPosition(1, 0), AvoidBattles: false));
 
         GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
         using GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
@@ -641,7 +641,7 @@ public sealed class SpellbookTabViewModelTests
             .BuildSession();
 
         session.World.DispatchCommand(new WorldStartGameCommand());
-        session.World.DispatchCommand(new WorldMoveStackCommand(stack.Id, new WorldPosition(1, 0)));
+        session.World.DispatchCommand(new WorldMoveStackCommand(stack.Id, new WorldPosition(1, 0), AvoidBattles: false));
 
         GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
         using GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
@@ -1041,7 +1041,7 @@ public sealed class SpellbookTabViewModelTests
             .BuildSession();
 
         session.World.DispatchCommand(new WorldStartGameCommand());
-        session.World.DispatchCommand(new WorldMoveStackCommand(stack.Id, new WorldPosition(1, 0)));
+        session.World.DispatchCommand(new WorldMoveStackCommand(stack.Id, new WorldPosition(1, 0), AvoidBattles: false));
         session.World.DispatchCommand(new WorldCastSpellCommand(restoreId, new WorldSpellTarget(new WorldPosition(1, 0), Radius: 0)));
 
         GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);

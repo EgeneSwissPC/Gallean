@@ -49,12 +49,14 @@ internal sealed partial class BattleScreenViewModel : AbstractGameScreenViewMode
         GameViewModel gameViewModel,
         IAssetMetadataProvider assets,
         IAssetPreloader assetPreloader,
+        MusicQueue musicQueue,
         IRandomProvider random)
         : base(gameModel, gameViewModel)
     {
         this.battle = battle;
         this.assets = assets;
         this.assetPreloader = assetPreloader;
+        this.musicQueue = musicQueue;
         this.random = random;
 
         AssetSpriteKey.BattleLocation location = ResolveBattleLocation(gameModel, battle.State, battle.Position);
@@ -64,14 +66,6 @@ internal sealed partial class BattleScreenViewModel : AbstractGameScreenViewMode
         LeftGrid = new BattleGridViewModel();
         RightGrid = new BattleGridViewModel();
 
-        List<AssetSoundKey> musicTracks = [];
-
-        for (int variant = 0; variant < AssetSoundKey.BattleMusic.VariantCount; variant++)
-        {
-            musicTracks.Add(new AssetSoundKey.BattleMusic(variant));
-        }
-
-        musicQueue = new MusicQueue.Builder(random).AddShuffled(musicTracks).Build();
         backgroundKey = new AssetSpriteKey.BattleBackground(location, SelectBackgroundVariant(battle.Position));
         environment = SelectEnvironment(random);
         assetLeases = new CleanupList();
@@ -574,16 +568,11 @@ internal sealed partial class BattleScreenViewModel : AbstractGameScreenViewMode
         }
     }
 
-    private BattlePositions ResolvePositions(BattlePosition position)
+    private static BattlePositions ResolvePositions(BattlePosition position)
     {
         BattlePosition opposite = position.GetOpposite();
 
-        return battle.ViewerSide switch
-        {
-            BattleViewerSide.Attacker => new BattlePositions(Attacker: position, Defender: opposite),
-            BattleViewerSide.Defender => new BattlePositions(Attacker: opposite, Defender: position),
-            BattleViewerSide.None => new BattlePositions(Attacker: position, Defender: opposite)
-        };
+        return new BattlePositions(Attacker: position, Defender: opposite);
     }
 
     private async Task UpdateSidesAsync()
@@ -770,6 +759,7 @@ internal sealed partial class BattleScreenViewModel : AbstractGameScreenViewMode
                 viewModel.MaxHitpoints,
                 viewModel.Presence,
                 viewModel.IsPendingUpgrade,
+                viewModel.HighLevelRank,
                 viewModel.IsCurrent,
                 viewModel.Marker,
                 feedback,
@@ -1532,8 +1522,11 @@ internal sealed partial class BattleScreenViewModel : AbstractGameScreenViewMode
         BattleTimeOfDay timeOfDay = timesOfDay[random.Next(timesOfDay.Length)];
         bool rain = random.Next(2) != 0;
         bool storm = random.Next(2) != 0;
+        bool snow = random.Next(2) != 0;
+        BattleWindDirection[] windDirections = Enum.GetValues<BattleWindDirection>();
+        BattleWindDirection windDirection = windDirections[random.Next(windDirections.Length)];
 
-        return new BattleEnvironment(timeOfDay, rain, storm);
+        return new BattleEnvironment(timeOfDay, rain, storm, snow, windDirection);
     }
 
     private static string? ResolveFortificationName(GameModel gameModel, WorldPosition position)
