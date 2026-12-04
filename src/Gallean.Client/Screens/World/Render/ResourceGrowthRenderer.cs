@@ -195,8 +195,8 @@ internal static class ResourceGrowthRenderer
 
             glow.Color = bright.WithAlpha((byte)(alpha * 0.35));
             core.Color = bright.WithAlpha(alpha);
-            canvas.DrawCircle((float)x, (float)y, 1.3f, glow);
-            canvas.DrawCircle((float)x, (float)y, 0.55f, core);
+            canvas.DrawCircle((float)x, (float)y, 1.8f, glow);
+            canvas.DrawCircle((float)x, (float)y, 0.8f, core);
         }
     }
 }
