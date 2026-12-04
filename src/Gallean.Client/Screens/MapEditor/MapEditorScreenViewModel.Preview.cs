@@ -56,25 +56,37 @@ internal sealed partial class MapEditorScreenViewModel
         UpdateRoadGhost();
         UpdateEconomy();
         MapEditorPlacementPreview preview = hoverTile is { } tile && IsPreviewEnabled && !previewSuspended && PositionInfo is null
-            ? IsSpreadPreview ? SpreadHoverPreview() : BuildPreview(tile)
+            ? IsPickingEventTarget ? EventPickPreview() : IsSpreadPreview ? SpreadHoverPreview() : BuildPreview(tile)
             : MapEditorPlacementPreview.None;
-        IReadOnlyList<WorldPosition> highlight = GetEconomyHighlight();
+        IReadOnlyList<WorldPosition> highlight = IsPickingEventTarget ? GetEventPickHighlight() : GetEconomyHighlight();
 
         if (highlight.Count > 0)
         {
             preview = preview with { Highlight = highlight };
         }
 
+        IReadOnlyList<MapEditorLocationMark> locationMarks = BuildLocationMarks();
+
+        if (locationMarks.Count > 0)
+        {
+            preview = preview with { Locations = locationMarks };
+        }
+
         PlacementPreview = preview;
         OnPropertyChanged(nameof(PlacementPreview));
         HoverText = hoverTile is { } current
-            ? string.Join("\n", new[] { preview.Text, FormatTile(current) }.Where(line => line.Length > 0))
+            ? string.Join("\n", new[] { preview.Text, FormatTile(current), LocationHoverText(current), EventUsageHoverText(current) }.Where(line => line.Length > 0))
             : string.Empty;
         SetRenderRequest(CreateRenderRequest());
     }
 
     private MapEditorPlacementPreview BuildPreview(WorldPosition tile)
     {
+        if (SelectedTool.Value == MapEditorTool.Location)
+        {
+            return LocationPreview(tile);
+        }
+
         switch (SelectedTool.Value)
         {
             case MapEditorTool.Capital:
