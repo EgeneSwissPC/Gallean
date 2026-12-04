@@ -16,6 +16,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Gallean.Engine\Gallean.Engine.csproj" />
+    <!-- Upstream made Gallean.Entities private to the engine; the battle bench reads the global database itself. -->
+    <ProjectReference Include="..\..\src\Gallean.Entities\Gallean.Entities.csproj" />
     <ProjectReference Include="..\..\src\Gallean.Entities.GameData\Gallean.Entities.GameData.csproj" />
   </ItemGroup>
 
