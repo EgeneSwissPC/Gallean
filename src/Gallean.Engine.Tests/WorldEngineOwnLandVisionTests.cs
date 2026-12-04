@@ -97,10 +97,23 @@ public sealed class WorldEngineOwnLandVisionTests
         }));
     }
 
+    // 193x193 is the smallest map the large-map rules apply to.
+    [Test]
+    public void OwnLandVisibleOnSmallestLargeMapTest()
+    {
+        WorldMap map = Map(LargeMapRules.MaxClassicMapSize + 1, (150, 150, 'U'), (50, 50, 'H'));
+        WorldEngine engine = BuildSinglePlayer(map);
+
+        _ = engine.DispatchCommand(new WorldStartGameCommand());
+
+        Assert.That(Revealed(engine.State.Players[new WorldPlayerId(1)].FogOfWar), Is.EquivalentTo(new[] { new WorldPosition(150, 150) }));
+    }
+
+    // Maps up to 192x192, the largest upstream's editor makes, keep the classic rules.
     [Test]
     public void SmallMapKeepsFogOnOwnLandTest()
     {
-        WorldMap map = Map(255, (200, 200, 'U'), (201, 200, 'U'));
+        WorldMap map = Map(LargeMapRules.MaxClassicMapSize, (150, 150, 'U'), (151, 150, 'U'));
         WorldEngine engine = BuildSinglePlayer(map);
 
         _ = engine.DispatchCommand(new WorldStartGameCommand());

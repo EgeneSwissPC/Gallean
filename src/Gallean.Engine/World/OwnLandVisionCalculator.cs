@@ -4,15 +4,13 @@ using Gallean.Common;
 namespace Gallean.Engine;
 
 /// <summary>
-/// Gallean Upgrade rule for large maps (256x256 and bigger): a playable race always sees its own land
+/// Gallean Upgrade rule for large maps (bigger than 192x192): a playable race always sees its own land
 /// (tiles of its native terrain). Those tiles are revealed whenever the player's vision is updated,
 /// which includes the start of every turn right after the land has expanded, and the Fog spell
 /// can't conceal them again.
 /// </summary>
 internal static class OwnLandVisionCalculator
 {
-    public const int MinMapSize = LargeMapRules.MinMapSize;
-
     // The cells of each terrain, per map (the map object changes when land spreads): scanning a million cells on every
     // army step was the biggest part of a fog update on a 1024x1024 map.
     private static readonly ConditionalWeakTable<WorldMap, Dictionary<WorldMapTerrain, ImmutableBitmap>> TerrainCells = [];

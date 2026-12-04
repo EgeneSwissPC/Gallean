@@ -536,7 +536,7 @@
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
-              <TextBlock Text="{local:Text 'Used on maps of 256x256 and bigger: an owner pays to raise a mine one level, and it brings nothing until the upgrade is done.'}"
+              <TextBlock Text="{local:Text 'Used on maps bigger than 192x192: an owner pays to raise a mine one level, and it brings nothing until the upgrade is done.'}"
                          Classes="caption"
                          TextWrapping="Wrap"
                          Foreground="{StaticResource SecondaryTextBrush}" />

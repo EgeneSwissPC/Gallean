@@ -15,7 +15,7 @@ public sealed class WorldAiMineUpgradeTests
     private static readonly WorldPosition MinePosition = new(100, 100);
 
     // AI player 1 (Undead) owns the whole map with one gold mine; player 2 (Heretic, human) may have an army.
-    private static WorldEngine Build(int gold, int level = 1, WorldResourceNodeUpgrade? upgrade = null, int mapSize = LargeMapRules.MinMapSize, WorldPosition? enemyAt = null, WorldCanonicalStackOrder? enemyOrder = null, int turn = 1)
+    private static WorldEngine Build(int gold, int level = 1, WorldResourceNodeUpgrade? upgrade = null, int mapSize = 256, WorldPosition? enemyAt = null, WorldCanonicalStackOrder? enemyOrder = null, int turn = 1)
     {
         WorldMap map = TestHelpers.SimpleMap(mapSize, mapSize, 'U');
         WorldPlayer ai = TestHelpers.SimplePlayer(AiId, WorldRace.Undead, map) with { IsAi = true, Resources = WorldResourceSet.Empty with { Gold = gold } };
@@ -130,7 +130,7 @@ public sealed class WorldAiMineUpgradeTests
     [Test]
     public void SmallMapTest()
     {
-        Assert.That(Starts(Build(gold: 2000, mapSize: LargeMapRules.MinMapSize - 1), AiPersonalities.ClassicPlusId), Is.False);
+        Assert.That(Starts(Build(gold: 2000, mapSize: LargeMapRules.MaxClassicMapSize), AiPersonalities.ClassicPlusId), Is.False);
     }
 
     // Below the spending line it keeps 500 gold.
