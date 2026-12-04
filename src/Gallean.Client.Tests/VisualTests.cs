@@ -1868,6 +1868,8 @@ public sealed partial class VisualTests
             .WithStack(stack)
             .WithStack(enemyStack)
             .WithSubrace(TestHelpers.NeutralSubrace)
+            .WithRace(humans)
+            .WithRace(undead)
             .BuildSession();
 
         GameModel gameModel = new(session, scenarioModel.Texts, NullLog.Instance, SynchronousTaskScheduler.Instance);
@@ -1938,6 +1940,8 @@ public sealed partial class VisualTests
             .WithStack(stack)
             .WithStack(enemyStack)
             .WithSubrace(TestHelpers.NeutralSubrace)
+            .WithRace(humans)
+            .WithRace(undead)
             .BuildSession();
 
         GameModel gameModel = new(session, scenarioModel.Texts, NullLog.Instance, SynchronousTaskScheduler.Instance);
