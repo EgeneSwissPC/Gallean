@@ -6,11 +6,11 @@ using Gallean.Entities.GameData;
 
 namespace Gallean.Client;
 
-internal sealed class GameLoader(IRandomProvider random)
+internal sealed class GameLoader(IRandomProvider random, string? customMapsDirectory = null)
 {
     public const string TutorialScenarioId = "S253SC0000";
 
-    private readonly ScenarioLibrary library = new(random, CreateLibraryConfiguration());
+    private readonly ScenarioLibrary library = new(random, CreateLibraryConfiguration(customMapsDirectory));
 
     public (IReadOnlyList<GameCampaign> Campaigns, IGameTextProvider Texts, IGameDefinitionProvider Definitions) LoadCampaigns(Language language)
     {
@@ -67,7 +67,7 @@ internal sealed class GameLoader(IRandomProvider random)
         return new GameCampaign(customScenario.Id, campaign.Id.Value, file.Name, campaign.PlayRace, campaign.IsSkirmish, scenarios);
     }
 
-    private static ScenarioLibraryConfiguration CreateLibraryConfiguration()
+    private static ScenarioLibraryConfiguration CreateLibraryConfiguration(string? customMapsDirectory)
     {
         Dictionary<Language, ScenarioLibraryLanguageConfiguration> languages = [];
 
@@ -82,7 +82,8 @@ internal sealed class GameLoader(IRandomProvider random)
             RiseOfTheElves.GlobalDatabasePath,
             RiseOfTheElves.ScenarioDatabasePath,
             RiseOfTheElves.CampaignDatabasePath,
-            languages.ToImmutableDictionary());
+            languages.ToImmutableDictionary(),
+            customMapsDirectory);
     }
 
     private static GameScenario CreateScenario(
@@ -163,5 +164,24 @@ internal sealed class GameLoader(IRandomProvider random)
         {
             return null;
         }
+    }
+
+    public CustomMapStore? CreateMapStore()
+    {
+        return library.CreateMapStore();
+    }
+
+    public (Scenario Scenario, IGameTextProvider Texts) BuildEditorPreview(
+        CustomMapStore store,
+        CustomMap map,
+        IGameDefinitionProvider definitions,
+        Language language)
+    {
+        return library.BuildEditorPreview(store, map, definitions, language);
+    }
+
+    public IGameDefinitionProvider CreateDefinitions()
+    {
+        return library.CreateDefinitions();
     }
 }
