@@ -113,7 +113,7 @@ Later: mana source levels.
 - ~~E. Small maps~~ new level 1 art.
 - ~~F. Level 1~~ FLUX redraw.
 
-## Mana sources (spec 2026-12-03; proof done, nothing built yet)
+## Mana sources (art done 2026-12-04; code not built yet)
 
 ### Decisions
 - Method (the user's idea, proof accepted 2026-12-03): FLUX paints one detailed still per level with frame 0 as the
@@ -144,6 +144,17 @@ Later: mana source levels.
   it into jagged plates or clean but wrong-looking bone fences. Chosen instead: no FLUX. Level 1 = the original
   animation sharpened with Real-ESRGAN; levels 2-5 = whole copies of it arranged around the main one, each copy playing
   the original animation with a phase offset (`compose_copies.py`, `compose_anim.py`). Keeps the exact game style.
+- All five mana sources done 2026-12-04 with ONE method (the user preferred it over the FLUX redraws, and had rune
+  redone the same way): level 1 = original animation sharpened with Real-ESRGAN x2plus + fine detail (high-pass) from a
+  light FLUX redraw (`fire_fx.py`, strength 0); levels 2-5 = whole copies of level 1 arranged around it, each copy
+  playing the animation with its own phase (`compose_copies.py` [SPREAD], `compose_anim.py`); heights x1.10/1.15/1.20/
+  1.28/1.35 of today's sprite. Per source: rune (SPREAD 0.8, replaces the FLUX rune), death (two small orbs circling
+  inside the bone cage come from the original animation), infernal (+ slow small flames in the centre only: NOISE 0.9,
+  no glow, no shimmer, no embers - embers would be confused with the upgrade sparkles), life, grove (detail from a
+  magenta-background FLUX still because the stone is green; SPREAD 0.55 so level 5 stays ~2.5 tiles wide).
+  Upgrade effect videos: `~/Pictures/gallean/mana-<source>-upgrades.mp4`; ring colours rune 140,210,255 / death
+  150,230,120 / infernal 255,110,40 / life 255,215,90 / grove 110,230,110; the source stands in the middle of the
+  ring. Frames: `~/work/gallean-tools/art/mana/<source>/{v2 (rune), esr}/anim1..5`.
 - Same rules as the gold mine: one tile, sprite may hang over neighbours; every level stays recognisable as its
   source from a distance (keep the crystal colour and silhouette as the main element); grows like the gold mine.
 
