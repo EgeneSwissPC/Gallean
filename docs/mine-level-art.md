@@ -147,8 +147,9 @@ Later: mana source levels.
 - All five mana sources done 2026-12-04 with ONE method (the user preferred it over the FLUX redraws, and had rune
   redone the same way): level 1 = original animation sharpened with Real-ESRGAN x2plus + fine detail (high-pass) from a
   light FLUX redraw (`fire_fx.py`, strength 0); levels 2-5 = whole copies of level 1 arranged around it, each copy
-  playing the animation with its own phase (`compose_copies.py` [SPREAD], `compose_anim.py`); heights x1.10/1.15/1.20/
-  1.28/1.35 of today's sprite. Per source: rune (SPREAD 0.8, replaces the FLUX rune), death (two small orbs circling
+  playing the animation with its own phase (`compose_copies.py` [SPREAD], `compose_anim.py`). Sizes (corrected
+  2026-12-04, the user's rule): LEVEL 1 IS EXACTLY TODAY'S SIZE; only levels 2-5 are bigger, height x1.07 / 1.14 /
+  1.22 / 1.30 of today's sprite plus the width the extra copies add. Per source: rune (SPREAD 0.8, replaces the FLUX rune), death (two small orbs circling
   inside the bone cage come from the original animation), infernal (+ slow small flames in the centre only: NOISE 0.9,
   no glow, no shimmer, no embers - embers would be confused with the upgrade sparkles), life, grove (detail from a
   magenta-background FLUX still because the stone is green; SPREAD 0.55 so level 5 stays ~2.5 tiles wide).
@@ -215,20 +216,21 @@ Later: mana source levels.
   art (base pack only) the ring and sparkles still show, just without a ghost. The preload plan also loads the next
   level's animation. Ring colours: rune 140,210,255 / death 150,230,120 / infernal 255,110,40 / life 255,215,90 /
   grove 110,230,110. Sparkles were enlarged after the real-client check (3a1c63ab).
-- Pack: `assets/packs/resource-levels.galleanpack`, 16.6 MB (16,615,767 bytes), sparse: the 9 gold entries rebuilt
+- Pack: `assets/packs/resource-levels.galleanpack`, 28.2 MB (28,164,553 bytes; full resolution since a87cc339), sparse: the 9 gold entries rebuilt
   unchanged + 25 mana level animations (35 frames, grove 25, same timing as today). Built by
   `python3 -I tools/MineArt/make_resource_levels_pack.py ~/Pictures/gallean/mine-levels-final ~/work/gallean-tools/art/mana ~/work/gallean-assets/assets-v1.galleanpack assets/packs/resource-levels.galleanpack --pil <dir with PIL>`
   (replaces `make_mine_levels_pack.py`; `mine-levels.galleanpack` removed from the repo; the csproj glob
   `assets/packs/*.galleanpack` copies it). Mana frames: alpha noise < 10 cleared (the source frames carry a faint
-  haze over the whole canvas), cropped to the opaque area, lossy WebP q90 with alpha, PixelScale 2 (the 4x frames
-  halved: the same pixel density as today's crystal/<type>; 4x made the pack ~50 MB). Anchor: the new opaque bottom on
-  today's opaque bottom, horizontally centred on today's opaque centre. Logical sizes (w x h): rune 70x70 / 84x73 /
-  97x76 / 112x81 / 126x85, death 64x111 / 88x117 / 100x122 / 117x130 / 130x137, infernal 71x87 / 96x91 / 111x95 /
-  128x101 / 144x107, life 82x69 / 111x72 / 128x75 / 148x80 / 167x84, grove 106x109 / 110x114 / 124x119 / 143x127 /
-  160x134.
-- Scale check: at 4x, level 1 is 1.10x today's sprite for death (as specified) but 1.22-1.31x for rune, life,
-  infernal and grove (the `fire_fx.py` padding was part of the canvas the heights were computed from, and the
-  sprites fill it). Shipped as approved; shrink those four in the build script if level 1 should match death's 1.10.
+  haze over the whole canvas), cropped to the opaque area, lossy WebP q90 with alpha, PixelScale 4 = the full-resolution
+  4x frames (the user's choice: full resolution, pack size fine; `--mana-scale 2` halves them to today's pixel density,
+  ~17 MB). Anchor: the new opaque bottom on today's opaque bottom, horizontally centred on today's opaque centre.
+  Logical sizes (w x h), levels 1-5: rune 53x53 / 66x57 / 78x61 / 90x65 / 102x69, death 58x101 / 81x108 / 95x116 /
+  111x124 / 125x132, infernal 56x69 / 78x74 / 93x79 / 107x85 / 121x90, life 62x52 / 87x56 / 102x60 / 119x64 / 134x68,
+  grove 86x89 / 92x96 / 106x102 / 123x109 / 139x116.
+- Level 1 = original size (fixed 2026-12-04, a87cc339): the frames were regenerated so level 1 is exactly 4x today's
+  logical height; in the built pack every level 1 has today's crystal/<type> Width/Height, offsets and opaque box
+  (rune 53x53 at -25/-38, death 58x101 at -29/-90, infernal 56x69 at -27/-53, life 62x52 at -31/-43, grove 86x89 at
+  -40/-79), checked by reading both packs. The first build had level 1 at 1.10x (death) to 1.22-1.31x (the others).
 - Tests: AssetKeyTests (mana ids, no mana upgrading, parse round trip), ResourceNodeArtTests 10 (mana level keys,
   no upgrading sprite for mana, fallback, growth progress/paused/clamp/zero turns, no level art, none without upgrade
   or for gold, ring colours, ghost opacity/pulse). Full non-visual suite 5767 passed, 0 failed (12 assemblies, 7
