@@ -1,6 +1,6 @@
 # Gold mine level art (5 sprites, one per mine level)
 
-Status: phase 1 (art) done 2026-12-02: 5 picked sprites in ~/work/gallean-tools/art/goldmine/levels (PICKED.md). Phase 2 (scaffolding art) done 2026-12-03: 4 upgrading sprites picked (PICKED.md). Phase 3 (code) done 2026-12-03 on `upgrade/mine-level-art` (9d5f20c1): level and upgrading sprites in the real client, see "Phase 3 — done". Merged into gallean-upgrade 2026-12-03 after the real-client check on a 320x320 map: an upgrade started from the mine screen shows the scaffolding sprite, the level-2 sprite appears when it completes, and a build without mine-levels.galleanpack falls back to the original gold mine sprite (screenshots in ~/Pictures/gallean/mine-levels-merge/).
+Status: phase 1 (art) done 2026-12-02: 5 picked sprites in ~/work/gallean-tools/art/goldmine/levels (PICKED.md). Phase 2 (scaffolding art) done 2026-12-03: 4 upgrading sprites picked (PICKED.md). Phase 3 (code) done 2026-12-03 on `upgrade/mine-level-art` (9d5f20c1): level and upgrading sprites in the real client, see "Phase 3 — done". Merged into gallean-upgrade 2026-12-03 after the real-client check on a 320x320 map: an upgrade started from the mine screen shows the scaffolding sprite, the level-2 sprite appears when it completes, and a build without mine-levels.galleanpack falls back to the original gold mine sprite (screenshots in ~/Pictures/gallean/mine-levels-merge/). Mana sources: art done 2026-12-04; code done 2026-12-04 on `upgrade/mana-level-art` (3723f18e, 3a1c63ab, not merged): level sprites for all five mana sources + a client-drawn growth effect, gold and mana art in one `assets/packs/resource-levels.galleanpack` (replaces mine-levels.galleanpack), see "Mana sources" -> "Code — done".
 
 ## Decisions
 - The user wants a sprite for every mine level (levels 1-5 from `docs/large-map-economy.md`) and agreed to work from
@@ -113,7 +113,7 @@ Later: mana source levels.
 - ~~E. Small maps~~ new level 1 art.
 - ~~F. Level 1~~ FLUX redraw.
 
-## Mana sources (art done 2026-12-04; code not built yet)
+## Mana sources (art done 2026-12-04; code done 2026-12-04, branch `upgrade/mana-level-art`, not merged)
 
 ### Decisions
 - Method (the user's idea, proof accepted 2026-12-03): FLUX paints one detailed still per level with frame 0 as the
@@ -192,7 +192,56 @@ Later: mana source levels.
 1. Pilot: rune mana levels 1-5 + 4 upgrading sprites, colour-matched and animated; in-game check (~1 day incl. reviews).
 2. The other four sources (life, death, infernal, grove), same pipeline (~1 day each incl. reviews; life's shimmer is
    the most detailed, grove moves least).
-3. Code + pack + tests, merged after the full suite and an in-game check (~half a day).
+3. ~~Code + pack + tests, merged after the full suite and an in-game check (~half a day).~~ Built, see "Code — done"
+   (not merged yet).
+
+### Code — done (2026-12-04, 3723f18e + 3a1c63ab, branch `upgrade/mana-level-art`, not merged)
+- Keys: `crystal/<type>/<level>` (1-5) for every resource type; `/upgrading` is gold-only (`Crystal.IsUpgrading` is
+  false for mana, `crystal/<mana>/<n>/upgrading` does not parse). Round trip tested for all 25 mana keys.
+- `ResourceNodeArt.GetAssetKey`: mana sources use `crystal/<type>/<level>`, falling back to `crystal/<type>` when the
+  pack lacks the level (same chain as gold, minus the upgrading step).
+- Upgrade effect (decision taken while building): drawn entirely at runtime with Skia, no ring/sparkle art in the
+  pack. The world renderer already draws large animations as "direct sprites" (one draw call per object at its
+  depth, outside the object atlas; every mana level animation is over the atlas's 512x512-pixel limit anyway), so a new
+  `DirectSprite.ResourceGrowth` draws the whole effect in one call at the node's depth, in this order: ring back half
+  -> next level's animation as a ghost (colour matrix: x1.15 + tint toward the ring colour, alpha = TurnsDone /
+  TotalTurns x (0.75 + 0.25 pulse), clamped) -> current level with a slight pulsing brightening/tint -> 28 rising
+  sparkles (seeded per tile) -> ring front half. Ring: ellipse 1.08 x the wider sprite (= 0.94 x the prototype's
+  canvas) wide, 0.3 x that high, inner ring at 0.86, 16 rune marks, glow by a blur mask; the sprite's base stands
+  0.45 ring-radii in front of the ring centre, as in `ghost_growth.py` (RING=1). Pulse = two per animation loop from
+  the frame clock. Baked ring/sparkle animations would have cost pack space per source and could not size the ring to
+  each level. `ResourceNodeArt.GetGrowth` sets `ResourceNode.Growth` only for mana sources with `Upgrade != null`
+  (paused too): every other node stays in the object atlas, so the cost is limited to upgrading nodes. Without level
+  art (base pack only) the ring and sparkles still show, just without a ghost. The preload plan also loads the next
+  level's animation. Ring colours: rune 140,210,255 / death 150,230,120 / infernal 255,110,40 / life 255,215,90 /
+  grove 110,230,110. Sparkles were enlarged after the real-client check (3a1c63ab).
+- Pack: `assets/packs/resource-levels.galleanpack`, 16.6 MB (16,615,767 bytes), sparse: the 9 gold entries rebuilt
+  unchanged + 25 mana level animations (35 frames, grove 25, same timing as today). Built by
+  `python3 -I tools/MineArt/make_resource_levels_pack.py ~/Pictures/gallean/mine-levels-final ~/work/gallean-tools/art/mana ~/work/gallean-assets/assets-v1.galleanpack assets/packs/resource-levels.galleanpack --pil <dir with PIL>`
+  (replaces `make_mine_levels_pack.py`; `mine-levels.galleanpack` removed from the repo; the csproj glob
+  `assets/packs/*.galleanpack` copies it). Mana frames: alpha noise < 10 cleared (the source frames carry a faint
+  haze over the whole canvas), cropped to the opaque area, lossy WebP q90 with alpha, PixelScale 2 (the 4x frames
+  halved: the same pixel density as today's crystal/<type>; 4x made the pack ~50 MB). Anchor: the new opaque bottom on
+  today's opaque bottom, horizontally centred on today's opaque centre. Logical sizes (w x h): rune 70x70 / 84x73 /
+  97x76 / 112x81 / 126x85, death 64x111 / 88x117 / 100x122 / 117x130 / 130x137, infernal 71x87 / 96x91 / 111x95 /
+  128x101 / 144x107, life 82x69 / 111x72 / 128x75 / 148x80 / 167x84, grove 106x109 / 110x114 / 124x119 / 143x127 /
+  160x134.
+- Scale check: at 4x, level 1 is 1.10x today's sprite for death (as specified) but 1.22-1.31x for rune, life,
+  infernal and grove (the `fire_fx.py` padding was part of the canvas the heights were computed from, and the
+  sprites fill it). Shipped as approved; shrink those four in the build script if level 1 should match death's 1.10.
+- Tests: AssetKeyTests (mana ids, no mana upgrading, parse round trip), ResourceNodeArtTests 10 (mana level keys,
+  no upgrading sprite for mana, fallback, growth progress/paused/clamp/zero turns, no level art, none without upgrade
+  or for gold, ring colours, ghost opacity/pulse). Full non-visual suite 5767 passed, 0 failed (12 assemblies, 7
+  skipped in Umbra.Tests). No new visual test.
+- Real client (AOT publish from the branch, docker 1920x1080, base pack + the shipped pack): 5th Column turn-1 saves
+  edited (five mana sources on the open plain in the north-west, fog revealed, a player army moved there so its army
+  card centres the camera). Each source at levels 1-5 shows five growing sprites; one save with five upgrades
+  (rune 1->2 0/3, death 2->3 1/4, infernal 3->4 2/3, life 4->5 3/4, grove 3->4 2/4 paused) shows the rings, ghosts
+  and sparkles, next to the same save without upgrades; a build without resource-levels.galleanpack shows today's
+  sprites with rings and no errors. Screenshots: `~/Pictures/gallean/mana-levels-code/`.
+- Known limits: the effect also draws on the minimap's object pass (frame 0, tiny); heretic terrain spikes and trees
+  in front can hide parts of the front ring (normal depth order); a real upgrade started from the mine screen was not
+  clicked through (same `Level`/`Upgrade` fields as the edited save).
 
 ### Questions (answered 2026-12-03, see Decisions)
 - ~~A. Level designs~~ try both ideas on rune level 2.
