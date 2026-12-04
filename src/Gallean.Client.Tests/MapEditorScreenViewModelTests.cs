@@ -2025,4 +2025,38 @@ public sealed class MapEditorScreenViewModelTests
         Assert.That(chains.Nodes.Any(node => node.NeverFires), Is.False);
         Assert.That(chains.Summary, Does.Contain("Every event can fire"));
     }
+
+    // Export saves the map, writes <exports>/<map name>.sg (characters no file system takes become '_') and tells where,
+    // and that event extras and translations stay behind.
+    [Test]
+    public async Task ExportSgTest()
+    {
+        using Sandbox sb = Sandbox.Create();
+        (GameViewModel game, GameLoader loader) = Build(sb);
+        using GameViewModel disposeGame = game;
+
+        MapEditorScreenViewModel editor = await CreateMapAsync(game, WorldRace.Human, WorldRace.Dwarf);
+        editor.ExportsDirectory = sb.GetPath("exports");
+
+        editor.ExportSgCommand.Execute(null);
+        Assert.That(Directory.Exists(editor.ExportsDirectory), Is.False, "Nothing is exported while the map can't be saved.");
+
+        editor.SelectTool(MapEditorTool.Capital);
+        editor.SelectedCapitalRace = editor.CapitalRaces[0];
+        editor.BeginStroke(new WorldPosition(8, 8));
+        editor.SelectedCapitalRace = editor.CapitalRaces[1];
+        editor.BeginStroke(new WorldPosition(38, 38));
+        editor.Name = "Two kingdoms: final?";
+        editor.ExportSgCommand.Execute(null);
+
+        string path = Path.Combine(editor.ExportsDirectory, "Two kingdoms_ final_.sg");
+        CustomMapStore store = loader.CreateMapStore()!;
+
+        Assert.That(editor.IsDirty, Is.False, "Export saves first.");
+        Assert.That(store.List().Select(info => info.Name), Is.EqualTo(new[] { "Two kingdoms: final?" }));
+        Assert.That(File.ReadAllBytes(path), Is.EqualTo(CustomMapSgExporter.Export(store.MapsDirectory, editor.Map.Id)));
+        Assert.That(game.Alert.Current!.Caption, Is.EqualTo("Exported as .sg"));
+        Assert.That(game.Alert.Current.Details, Is.EqualTo($"Saved as {path}. Event extras and translations don't fit the .sg format and stay with the editor map."));
+        Assert.That(editor.Status, Is.EqualTo($"Exported to {path}"));
+    }
 }
