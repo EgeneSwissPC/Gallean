@@ -64,9 +64,9 @@ internal sealed partial class WorldAiPlanner
                         if ((IsResearchable(spell.AiType) || Context.Profile.UseAllSpells) && spell.Level == level && spellType == type)
                         {
                             WorldResearchSpellCommand command = new(playerId, spellId);
-                            WorldCommandResult result = command.Execute(state, Context.Engine);
+                            WorldCommandResult commandResult = command.Execute(state, Context.Engine);
 
-                            if (!result.Failed)
+                            if (!commandResult.Failed)
                             {
                                 return MakePlan(MaxScore, command, memory);
                             }

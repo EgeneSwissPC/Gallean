@@ -5,30 +5,24 @@ using Avalonia.Media;
 
 namespace Gallean.Client;
 
-internal sealed class IconVisual : Control
+internal sealed partial class IconVisual : Control
 {
-    public static readonly StyledProperty<IconMoniker> MonikerProperty =
-        AvaloniaProperty.Register<IconVisual, IconMoniker>(nameof(Moniker));
-
-    public static readonly StyledProperty<IBrush?> ForegroundProperty =
-        TextElement.ForegroundProperty.AddOwner<IconVisual>();
-
     static IconVisual()
     {
-        AffectsRender<IconVisual>(MonikerProperty, ForegroundProperty);
+        AffectsRender<IconVisual>(MonikerProperty, ForegroundProperty, OutlineProperty, OutlineThicknessProperty);
     }
 
-    public IconMoniker Moniker
-    {
-        get => GetValue(MonikerProperty);
-        set => SetValue(MonikerProperty, value);
-    }
+    [GeneratedStyledProperty]
+    public partial IconMoniker Moniker { get; set; }
 
-    public IBrush? Foreground
-    {
-        get => GetValue(ForegroundProperty);
-        set => SetValue(ForegroundProperty, value);
-    }
+    [GeneratedStyledProperty(AddOwnerFrom = typeof(TextElement))]
+    public partial IBrush? Foreground { get; set; }
+
+    [GeneratedStyledProperty]
+    public partial IBrush? Outline { get; set; }
+
+    [GeneratedStyledProperty]
+    public partial double OutlineThickness { get; set; }
 
     public override void Render(DrawingContext context)
     {
@@ -42,6 +36,16 @@ internal sealed class IconVisual : Control
 
             using (context.PushTransform(Matrix.CreateScale(scale, scale) * Matrix.CreateTranslation(offsetX, offsetY)))
             {
+                if (Outline is not null && OutlineThickness > 0)
+                {
+                    Pen pen = new(Outline, OutlineThickness * 2 / scale, lineJoin: PenLineJoin.Round);
+
+                    foreach (IconLayer layer in icon.Layers)
+                    {
+                        context.DrawGeometry(null, pen, layer.Geometry);
+                    }
+                }
+
                 foreach (IconLayer layer in icon.Layers)
                 {
                     IBrush? brush = layer.Brush ?? Foreground;

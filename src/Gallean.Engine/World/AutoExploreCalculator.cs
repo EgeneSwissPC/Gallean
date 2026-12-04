@@ -58,7 +58,7 @@ internal static class AutoExploreCalculator
             return AutoExploreResult.NothingLeft.Instance;
         }
 
-        WorldPathMap? pathMap = plan.GetPathMap(stack.Position, seen, profile);
+        WorldPathMap? pathMap = plan.GetPathMap(stack.Position, seen, profile, interceptingCells: null);
 
         if (pathMap is null)
         {
@@ -143,7 +143,7 @@ internal static class AutoExploreCalculator
                 return false;
             }
 
-            PathTraversalCalculator.TraversalInfo traversal = PathTraversalCalculator.Calculate(state, stack, path, profile, context.Definitions);
+            PathTraversalCalculator.TraversalInfo traversal = PathTraversalCalculator.Calculate(state, stack, path, profile, context);
 
             return traversal.Encounter is null or PathTraversalCalculator.Encounter.Bag;
         }
@@ -232,7 +232,7 @@ internal static class AutoExploreCalculator
                 seen.Get(position.X, position.Y) &&
                 plan.GetFortificationAt(position) is null &&
                 DiplomacyCalculator.IsHostile(state, stack.OwnerId, other.OwnerId) &&
-                !StackCalculator.IsSameSubrace(stack, other, definitions))
+                !StackCalculator.IsSameLeaderSubrace(stack, other, definitions))
             {
                 for (int y = Math.Max(0, position.Y - distance); y <= Math.Min(state.Map.Height - 1, position.Y + distance); y++)
                 {

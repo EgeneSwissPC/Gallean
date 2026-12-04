@@ -4,19 +4,31 @@ namespace Gallean.Engine;
 
 internal sealed partial class WorldAiPathfinding(IEngineContext context)
 {
-    public WorldPathMap? GetPathMap(WorldState state, WorldStack stack)
+    public WorldPathMap? GetPathMap(WorldState state, WorldStack stack, bool avoidBattles)
     {
         WorldPlan plan = WorldPlan.For(state);
         WorldPlayer player = state.Players[stack.OwnerId];
         ImmutableBitmap? fogOfWar = stack.Order.Accept(WorldAiFogOfWarVisitor.Instance, player);
+        WorldMovementCalculator.MovementProfile profile = GetMovementProfile(stack);
+        ImmutableBitmap? interceptingCells;
 
-        return plan.GetPathMap(stack.Position, fogOfWar, GetMovementProfile(stack));
+        if (avoidBattles)
+        {
+            interceptingCells = plan.GetInterceptingCells(stack, profile, context.Definitions);
+        }
+        else
+        {
+            interceptingCells = null;
+        }
+
+        return plan.GetPathMap(stack.Position, fogOfWar, profile, interceptingCells);
     }
 
     // Gallean Upgrade (AI speed): a path map that is only complete for the given targets. The search stops once all of
     // them are settled, so the paths to them are the ones a full search finds; on a 1024 map a full search costs
     // 80-250 ms. Returns null when no target has a position (no path can come out of the map either way).
-    public WorldPathMap? GetPathMapToTargets(WorldState state, WorldStack stack, IReadOnlyList<WorldAiTarget> targets)
+    // avoidBattles works as in GetPathMap (the intercepting cells are part of the path-map cache key).
+    public WorldPathMap? GetPathMapToTargets(WorldState state, WorldStack stack, IReadOnlyList<WorldAiTarget> targets, bool avoidBattles)
     {
         List<WorldPosition> positions = [];
 
@@ -37,25 +49,29 @@ internal sealed partial class WorldAiPathfinding(IEngineContext context)
         // whole map right after; on maps below the large-map size a full search is cheap. Both share one full map.
         if (stack.Order is WorldStackOrder.Normal || state.Map.Width * state.Map.Height < LargeMapRules.MinMapSize * LargeMapRules.MinMapSize)
         {
-            return GetPathMap(state, stack);
+            return GetPathMap(state, stack, avoidBattles);
         }
 
         WorldPlan plan = WorldPlan.For(state);
         WorldPlayer player = state.Players[stack.OwnerId];
         ImmutableBitmap? fogOfWar = stack.Order.Accept(WorldAiFogOfWarVisitor.Instance, player);
+        WorldMovementCalculator.MovementProfile profile = GetMovementProfile(stack);
+        ImmutableBitmap? interceptingCells = avoidBattles ? plan.GetInterceptingCells(stack, profile, context.Definitions) : null;
 
-        return plan.GetPathMapToTargets(stack.Position, fogOfWar, GetMovementProfile(stack), positions);
+        return plan.GetPathMapToTargets(stack.Position, fogOfWar, profile, interceptingCells, positions);
     }
 
     // Gallean Upgrade (AI speed): a path map that is complete up to the cheapest of the targets (see
     // WorldPlan.GetPathMapToNearestTarget): enough to pick the target with the cheapest path exactly as on a full map.
-    public WorldPathMap? GetPathMapToNearestTarget(WorldState state, WorldStack stack, IReadOnlyCollection<WorldPosition> targets)
+    public WorldPathMap? GetPathMapToNearestTarget(WorldState state, WorldStack stack, IReadOnlyCollection<WorldPosition> targets, bool avoidBattles)
     {
         WorldPlan plan = WorldPlan.For(state);
         WorldPlayer player = state.Players[stack.OwnerId];
         ImmutableBitmap? fogOfWar = stack.Order.Accept(WorldAiFogOfWarVisitor.Instance, player);
+        WorldMovementCalculator.MovementProfile profile = GetMovementProfile(stack);
+        ImmutableBitmap? interceptingCells = avoidBattles ? plan.GetInterceptingCells(stack, profile, context.Definitions) : null;
 
-        return plan.GetPathMapToNearestTarget(stack.Position, fogOfWar, GetMovementProfile(stack), targets);
+        return plan.GetPathMapToNearestTarget(stack.Position, fogOfWar, profile, interceptingCells, targets);
     }
 
     public static List<WorldPosition> GetPositions(WorldState state, IEnumerable<WorldAiTarget> targets)
@@ -73,7 +89,12 @@ internal sealed partial class WorldAiPathfinding(IEngineContext context)
         return positions;
     }
 
-    public WorldPosition? FindMoveTowardCell(WorldState state, WorldStack stack, WorldPathMap pathMap, WorldPosition target)
+    public WorldPosition? FindMoveTowardCell(
+        WorldState state,
+        WorldStack stack,
+        WorldPathMap pathMap,
+        WorldPosition target,
+        bool avoidBattles)
     {
         WorldMovementLimit movementLimit = new(
             stack.MovementPoints,
@@ -89,7 +110,7 @@ internal sealed partial class WorldAiPathfinding(IEngineContext context)
         {
             WorldPosition candidate = path.Positions[count - 1];
 
-            WorldCommandResult commandResult = new WorldAiMoveStackCommand(stack.Id, candidate).Execute(state, context);
+            WorldCommandResult commandResult = new WorldAiMoveStackCommand(stack.Id, candidate, avoidBattles).Execute(state, context);
             if (!commandResult.Failed)
             {
                 PathTraversalCalculator.TraversalInfo traversal = GetTraversalInfo(state, stack, path.Truncate(count));
@@ -106,18 +127,24 @@ internal sealed partial class WorldAiPathfinding(IEngineContext context)
 
     public PathTraversalCalculator.TraversalInfo GetTraversalInfo(WorldState state, WorldStack stack, WorldPath path)
     {
-        return PathTraversalCalculator.Calculate(state, stack, path, GetMovementProfile(stack), context.Definitions);
+        return PathTraversalCalculator.Calculate(state, stack, path, GetMovementProfile(stack), context);
     }
 
-    public IReadOnlyList<TargetPath> GetTargetPaths(WorldState state, WorldPathMap pathMap, IEnumerable<WorldAiTarget> targets)
+    public IReadOnlyList<TargetPath> GetTargetPaths(
+        WorldState state,
+        WorldStack stack,
+        WorldPathMap pathMap,
+        IEnumerable<WorldAiTarget> targets)
     {
+        StackStats stackStats = context.UnitStats.GetWorldStackStats(stack);
+        WorldMovementLimit movementLimit = new(stack.MovementPoints, stackStats.MaxMovementPoints, TurnLimit: int.MaxValue);
         List<TargetPath> result = [];
 
         foreach (WorldAiTarget target in targets)
         {
             WorldPosition? position = target.Accept(WorldAiTargetPositionVisitor.Instance, state);
 
-            if (position is not null && pathMap.TryGetPath(position.Value, WorldMovementLimit.Unlimited, out WorldPath? path))
+            if (position is not null && pathMap.TryGetPath(position.Value, movementLimit, out WorldPath? path))
             {
                 result.Add(new TargetPath(target, position.Value, path));
             }

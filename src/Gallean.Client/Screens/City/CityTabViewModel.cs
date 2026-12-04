@@ -13,7 +13,8 @@ internal sealed partial class CityTabViewModel
     {
         Heal,
         Resurrect,
-        Dismiss
+        Dismiss,
+        LockType
     }
 
     private readonly WorldFortificationId fortificationId;
@@ -41,9 +42,6 @@ internal sealed partial class CityTabViewModel
         RefreshView();
 
         RegisterSnapshotGatedCommands(
-            HealCommand,
-            ResurrectCommand,
-            DismissCommand,
             AutoFitCommand,
             ExitStackCommand,
             UpgradeCommand,
@@ -130,6 +128,16 @@ internal sealed partial class CityTabViewModel
         return await TryDispatchWorldActionAsync(command);
     }
 
+    async Task IInventoryProvider.ReorderItemsAsync(InventoryViewModel inventory, ImmutableArray<WorldItemId> itemIds)
+    {
+        WorldUnitGroup? group = ResolveInventoryGroup(inventory);
+
+        if (group is not null)
+        {
+            await TryDispatchWorldActionAsync(new WorldReorderInventoryCommand(group, itemIds));
+        }
+    }
+
     async Task IInventoryProvider.InvokeItemAsync(InventorySlotReference source)
     {
         WorldItem? item = GetStackItem(source);
@@ -157,6 +165,10 @@ internal sealed partial class CityTabViewModel
                 await InventoryTransfer.DropItemAsync(sourceSlot, targetInventory);
                 break;
 
+            case (InventorySlotReference sourceSlot, InventorySlotReference targetSlot):
+                await InventoryTransfer.DropItemAsync(sourceSlot, targetSlot);
+                break;
+
             case (InventorySlotReference sourceSlot, UnitGridSlotReference targetSlot):
                 await UseItemAsync(sourceSlot, targetSlot);
                 break;
@@ -174,6 +186,22 @@ internal sealed partial class CityTabViewModel
     void IDragDropProvider.OnDragChanged()
     {
         RefreshView();
+    }
+
+    private WorldUnitGroup? ResolveInventoryGroup(InventoryViewModel inventory)
+    {
+        if (inventory == InventoryTransfer.Inventory && visitingStack is not null)
+        {
+            return new WorldUnitGroup.Stack(visitingStack.Id);
+        }
+        else if (inventory == InventoryTransfer.OtherInventory)
+        {
+            return new WorldUnitGroup.Fortification(fortificationId);
+        }
+        else
+        {
+            return null;
+        }
     }
 
     private WorldTransferInventoryItemCommand? BuildTransferCommand(WorldItemId itemId, InventoryTransferDirection direction)
@@ -301,11 +329,6 @@ internal sealed partial class CityTabViewModel
 
     private bool CanTransferAll(InventoryTransferDirection direction)
     {
-        if (IsBusy)
-        {
-            return false;
-        }
-
         WorldTransferInventoryCommand? command = BuildTransferAllCommand(direction);
 
         if (command is not null)
@@ -333,11 +356,6 @@ internal sealed partial class CityTabViewModel
 
     private bool CanAutoFit()
     {
-        if (IsBusy)
-        {
-            return false;
-        }
-
         return visitingStack is not null;
     }
 
@@ -357,11 +375,6 @@ internal sealed partial class CityTabViewModel
 
     private bool CanExitStack()
     {
-        if (IsBusy)
-        {
-            return false;
-        }
-
         return visitingStack is not null;
     }
 
@@ -371,32 +384,28 @@ internal sealed partial class CityTabViewModel
         IsUiVisible = !IsUiVisible;
     }
 
-    [RelayCommand(CanExecute = nameof(CanTargetUnitAction))]
+    [RelayCommand]
     private void Heal()
     {
         BeginTargeting(UnitActionType.Heal);
     }
 
-    [RelayCommand(CanExecute = nameof(CanTargetUnitAction))]
+    [RelayCommand]
     private void Resurrect()
     {
         BeginTargeting(UnitActionType.Resurrect);
     }
 
-    [RelayCommand(CanExecute = nameof(CanTargetUnitAction))]
+    [RelayCommand]
     private void Dismiss()
     {
         BeginTargeting(UnitActionType.Dismiss);
     }
 
-    private bool CanTargetUnitAction()
+    [RelayCommand]
+    private void LockType()
     {
-        if (IsBusy)
-        {
-            return false;
-        }
-
-        return true;
+        BeginTargeting(UnitActionType.LockType);
     }
 
     private void BeginTargeting(UnitActionType type)
@@ -413,17 +422,33 @@ internal sealed partial class CityTabViewModel
             {
                 UnitActionType.Heal => IconMoniker.Heal,
                 UnitActionType.Resurrect => IconMoniker.Resurrect,
-                UnitActionType.Dismiss => IconMoniker.Delete
+                UnitActionType.Dismiss => IconMoniker.Delete,
+                UnitActionType.LockType => IconMoniker.Locked
             };
 
             string caption = type switch
             {
                 UnitActionType.Heal => Tr("No units can be healed"),
                 UnitActionType.Resurrect => Tr("No units can be resurrected"),
-                UnitActionType.Dismiss => Tr("No units can be dismissed")
+                UnitActionType.Dismiss => Tr("No units can be dismissed"),
+                UnitActionType.LockType => Tr("No units can have their type locked")
             };
 
-            Game.ShowInfo(icon, caption, null);
+            string? details = null;
+
+            foreach (WorldUnitActionInfo unit in stackInfo.Units.Concat(garrisonInfo.Units))
+            {
+                WorldCommandError? unitError = GetActionError(type, unit);
+
+                if (unitError is WorldCommandError.InsufficientResources)
+                {
+                    details = WorldCommandErrorFormatter.Format(unitError.Value);
+
+                    break;
+                }
+            }
+
+            Game.ShowInfo(icon, caption, details);
         }
         else
         {
@@ -468,7 +493,8 @@ internal sealed partial class CityTabViewModel
         {
             UnitActionType.Heal => Tr("Select a unit to heal it."),
             UnitActionType.Resurrect => Tr("Select a unit to resurrect it."),
-            UnitActionType.Dismiss => Tr("Select a unit to dismiss it.")
+            UnitActionType.Dismiss => Tr("Select a unit to dismiss it."),
+            UnitActionType.LockType => Tr("Select a unit to lock its type.")
         };
     }
 
@@ -498,7 +524,8 @@ internal sealed partial class CityTabViewModel
         {
             UnitActionType.Heal => city.HealError,
             UnitActionType.Resurrect => city.HealError,
-            UnitActionType.Dismiss => null
+            UnitActionType.Dismiss => null,
+            UnitActionType.LockType => null
         };
     }
 
@@ -508,7 +535,8 @@ internal sealed partial class CityTabViewModel
         {
             UnitActionType.Heal => unit.HealError,
             UnitActionType.Resurrect => unit.ResurrectError,
-            UnitActionType.Dismiss => unit.DisbandError
+            UnitActionType.Dismiss => unit.DisbandError,
+            UnitActionType.LockType => unit.LockTypeError
         };
     }
 
@@ -518,7 +546,8 @@ internal sealed partial class CityTabViewModel
         {
             UnitActionType.Heal => unit.HealCost,
             UnitActionType.Resurrect => unit.ResurrectCost,
-            UnitActionType.Dismiss => null
+            UnitActionType.Dismiss => null,
+            UnitActionType.LockType => null
         };
     }
 
@@ -548,7 +577,8 @@ internal sealed partial class CityTabViewModel
             {
                 UnitActionType.Heal => HealUnitAsync(group, unit),
                 UnitActionType.Resurrect => ResurrectUnitAsync(group, unit),
-                UnitActionType.Dismiss => DisbandAsync(gridType, group, unit)
+                UnitActionType.Dismiss => DisbandAsync(gridType, group, unit),
+                UnitActionType.LockType => LockTypeAsync(gridType, group, unit)
             };
 
             await action;
@@ -616,6 +646,31 @@ internal sealed partial class CityTabViewModel
         RefreshView();
     }
 
+    private async Task LockTypeAsync(CityUnitGridType gridType, WorldUnitGroup group, WorldUnit unit)
+    {
+        WorldLockUnitTypeCommand command = new(group, unit.Id);
+
+        if (IsActionTarget(UnitActionType.LockType, gridType, unit.Id))
+        {
+            Game.OpenScreen(new ConfirmPromptViewModel(
+                TrSpans("Lock unit type"),
+                TrSpans("Lock the type of {0:*}? It will never upgrade to another type and will gain levels instead. This cannot be undone.", UnitNameResolver.Resolve(unit, GameModel.Definitions, GameModel.Texts)),
+                Tr("Lock"),
+                ConfirmPromptType.Danger,
+                () => DispatchLockTypeAsync(command)));
+        }
+        else
+        {
+            await DispatchLockTypeAsync(command);
+        }
+    }
+
+    private async Task DispatchLockTypeAsync(WorldLockUnitTypeCommand command)
+    {
+        await TryDispatchWorldActionAsync(command);
+        RefreshView();
+    }
+
     private bool CanDisband(UnitGridSlotReference slot)
     {
         WorldUnit? unit = FindUnit(slot);
@@ -657,11 +712,6 @@ internal sealed partial class CityTabViewModel
 
     private bool CanUpgrade()
     {
-        if (IsBusy)
-        {
-            return false;
-        }
-
         return cityInfo.Growth is not null && cityInfo.Growth.Error is null;
     }
 
@@ -947,7 +997,7 @@ internal sealed partial class CityTabViewModel
         if (visitingStack is not null)
         {
             StackLeaderViewModel leader = StackLeaderViewModel.Create(
-                visitingStack, WorldState.Players[visitingStack.OwnerId], GameModel.Definitions, GameModel.Texts, GameModel.Stats);
+                Screen, visitingStack, stackInfo, WorldState.Players[visitingStack.OwnerId], GameModel.Definitions, GameModel.Texts, GameModel.Stats);
 
             Leader = leader;
             StackGridTitle = Tr("{0}'s party", leader.Title);
@@ -1089,8 +1139,8 @@ internal sealed partial class CityTabViewModel
     {
         List<StatRowViewModel> rows =
         [
-            new StatRowViewModel(IconMoniker.Armor, Tr("Armor"), new StatValueViewModel(TextSpans.FromText($"{info.ArmorBonus:+0;-0;0}"), 0), null),
-            new StatRowViewModel(IconMoniker.Heal, Tr("Regeneration"), new StatValueViewModel(TextSpans.FromText(Tr("{0}%", info.Regeneration)), 0), null)
+            new StatRowViewModel(IconMoniker.Armor, Tr("Armor"), new StatValueViewModel(TextSpans.FromText($"{info.ArmorBonus:+0;-0;0}"), 0), null, null),
+            new StatRowViewModel(IconMoniker.Heal, Tr("Regeneration"), new StatValueViewModel(TextSpans.FromText(Tr("{0}%", info.Regeneration)), 0), null, null)
         ];
 
         // Gallean Upgrade, map rule "town income": what the town pays per turn, and one level up.
@@ -1099,7 +1149,7 @@ internal sealed partial class CityTabViewModel
             string text = info.NextLevelTownIncome is { } next
                 ? Tr("+{0} (next level +{1})", gold, next)
                 : $"+{gold}";
-            rows.Add(new StatRowViewModel(IconMoniker.Gold, Tr("Gold per turn"), new StatValueViewModel(TextSpans.FromText(text), 0), null));
+            rows.Add(new StatRowViewModel(IconMoniker.Gold, Tr("Gold per turn"), new StatValueViewModel(TextSpans.FromText(text), 0), null, null));
         }
 
         return rows;
@@ -1107,16 +1157,16 @@ internal sealed partial class CityTabViewModel
 
     private WorldGetCityInfoCommand.Result ResolveCityInfo()
     {
-        ICommandResult<WorldCommandError, WorldEvent, WorldGetCityInfoCommand.Result> result =
+        ICommandResult<WorldCommandError, WorldEvent, WorldGetCityInfoCommand.Result> commandResult =
             GameModel.World.DryRunCommand(new WorldGetCityInfoCommand(fortificationId));
 
-        if (result.Failed)
+        if (commandResult.Failed)
         {
             return new WorldGetCityInfoCommand.Result(Growth: null, HealError: null, ArmorBonus: 0, Regeneration: 0);
         }
         else
         {
-            return result.Data;
+            return commandResult.Data;
         }
     }
 
@@ -1124,16 +1174,16 @@ internal sealed partial class CityTabViewModel
     {
         if (stack is not null)
         {
-            ICommandResult<WorldCommandError, WorldEvent, WorldGetStackInfoCommand.Result> result =
+            ICommandResult<WorldCommandError, WorldEvent, WorldGetStackInfoCommand.Result> commandResult =
                 GameModel.World.DryRunCommand(new WorldGetStackInfoCommand(stack.Id));
 
-            if (result.Failed)
+            if (commandResult.Failed)
             {
                 return new WorldGetStackInfoCommand.Result([], OccupiedLeadership: 0, TotalLeadership: 0);
             }
             else
             {
-                return result.Data;
+                return commandResult.Data;
             }
         }
         else
@@ -1144,16 +1194,16 @@ internal sealed partial class CityTabViewModel
 
     private WorldGetGarrisonInfoCommand.Result ResolveGarrisonInfo()
     {
-        ICommandResult<WorldCommandError, WorldEvent, WorldGetGarrisonInfoCommand.Result> result =
+        ICommandResult<WorldCommandError, WorldEvent, WorldGetGarrisonInfoCommand.Result> commandResult =
             GameModel.World.DryRunCommand(new WorldGetGarrisonInfoCommand(fortificationId));
 
-        if (result.Failed)
+        if (commandResult.Failed)
         {
             return new WorldGetGarrisonInfoCommand.Result([], OccupiedCapacity: 0, TotalCapacity: 0);
         }
         else
         {
-            return result.Data;
+            return commandResult.Data;
         }
     }
 

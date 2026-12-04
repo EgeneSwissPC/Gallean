@@ -694,6 +694,19 @@
     <Setter Property="Opacity" Value="0.9" />
   </Style>
 
+  <Style Selector="Button.leader-name">
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="FocusAdorner" Value="{x:Null}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <ContentPresenter Background="Transparent" Content="{TemplateBinding Content}" Padding="{TemplateBinding Padding}" />
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.leader-name:pointerover local|OutlinedTextBlock">
+    <Setter Property="Foreground" Value="{StaticResource AccentLightBrush}" />
+  </Style>
+
   <Style Selector="local|PlateChrome.icon-button">
     <Setter Property="Shape" Value="Octagon" />
     <Setter Property="Fill" Value="{StaticResource PlateFaceGradientBrush}" />
@@ -1536,6 +1549,20 @@
   <Style Selector="ListBox.select-list ListBoxItem:selected TextBlock.row-title">
     <Setter Property="Foreground" Value="{StaticResource ScenarioSelectAccentBrush}" />
   </Style>
+  <Style Selector="ListBox.select-list ListBoxItem Border.row-tag">
+    <Setter Property="Margin" Value="8,-3,0,-3" />
+    <Setter Property="TextBlock.BaselineOffset" Value="9" />
+    <Setter Property="Padding" Value="6,0" />
+    <Setter Property="Background" Value="{StaticResource PermanentModifierFaceGradientBrush}" />
+    <Setter Property="BorderBrush" Value="{StaticResource PermanentModifierBorderGradientBrush}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{StaticResource RadiusXl}" />
+  </Style>
+  <Style Selector="ListBox.select-list ListBoxItem Border.row-tag > TextBlock">
+    <Setter Property="Foreground" Value="{StaticResource SecondaryTextBrush}" />
+    <Setter Property="FontFamily" Value="{StaticResource FontFamilySans}" />
+    <Setter Property="FontSize" Value="{StaticResource FontSizeXs}" />
+  </Style>
 
   <Style Selector="Border.upgrade-badge">
     <Setter Property="Width" Value="22" />
@@ -1600,9 +1627,9 @@
       </Animation>
     </Style.Animations>
   </Style>
-  <Style Selector="local|BarVisual.experience.maximum">
-    <Setter Property="Fill" Value="{StaticResource BarMaximumExperienceFillBrush}" />
-    <Setter Property="Track" Value="{StaticResource BarMaximumExperienceTrackBrush}" />
+  <Style Selector="local|BarVisual.experience.max">
+    <Setter Property="Fill" Value="{StaticResource BarMaxExperienceFillBrush}" />
+    <Setter Property="Track" Value="{StaticResource BarMaxExperienceTrackBrush}" />
   </Style>
   <Style Selector="local|BarVisual.experience.pending">
     <Setter Property="Fill" Value="{StaticResource BarPendingExperienceFillBrush}" />

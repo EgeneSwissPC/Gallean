@@ -622,6 +622,7 @@ public sealed class WorldEngineBannerTests
             .WithPlayer(attacker)
             .WithDefinition(TestHelpers.SimpleLord(defender.LordId, defender.Race, LordCategory.Warrior))
             .WithPlayer(defender)
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithStack(attackerStack)
             .WithStack(defenderStack)
             .BuildEngineWithContext();
@@ -677,7 +678,7 @@ public sealed class WorldEngineBannerTests
             Modifiers: BattleModifiers.None,
             Info: TestHelpers.SimpleBattleInfo());
 
-        engine.CheckCommand(new WorldMoveStackCommand(attackerStack.Id, defenderStack.Position), [
+        engine.CheckCommand(new WorldMoveStackCommand(attackerStack.Id, defenderStack.Position, AvoidBattles: false), [
             new WorldStackMovementConsumedEvent(attackerStack.Id, 3),
             new WorldStackBattleStartedEvent(attackerStack.Id, defenderStack.Id, defenderStack.Position, expectedBattleState, IsDuel: false)
         ]);
@@ -689,7 +690,7 @@ public sealed class WorldEngineBannerTests
             Initiative: 40,
             ExperienceKilled: 0,
             ExperienceNextLevel: 1000)));
-        Assert.That(context.UnitStats.GetBattleAttackStats(expectedBattleState, battleSoldier.Id, soldierDefinition.Attack), Is.EqualTo(new UnitAttackStats(Accuracy: 100, Damage: 6, Heal: 0, DrainPercent: 0, IncreaseDamagePercent: 0)));
+        Assert.That(context.UnitStats.GetBattleAttackStats(expectedBattleState, battleSoldier.Id, soldierDefinition.Attack), Is.EqualTo(new UnitAttackStats(Accuracy: 100, AccuracyReductionPerTarget: 0, Damage: 6, Heal: 0, DrainPercent: 0, IncreaseDamagePercent: 0)));
 
         Assert.That(context.UnitStats.GetBattleUnitStats(expectedBattleState, battleEnemy.Id), Is.EqualTo(new UnitStats(
             MaxHitpoints: 100,
@@ -701,6 +702,6 @@ public sealed class WorldEngineBannerTests
 
         Assert.That(
             context.UnitStats.GetBattleAttackStats(expectedBattleState, battleSoldier.Id, soldierDefinition.Attack),
-            Is.EqualTo(new UnitAttackStats(Accuracy: 100, Damage: 6, Heal: 0, DrainPercent: 0, IncreaseDamagePercent: 0)));
+            Is.EqualTo(new UnitAttackStats(Accuracy: 100, AccuracyReductionPerTarget: 0, Damage: 6, Heal: 0, DrainPercent: 0, IncreaseDamagePercent: 0)));
     }
 }

@@ -750,7 +750,7 @@ public sealed class AiBattleBench
         {
             return definitions.GetItem(id);
         }
-        catch (KeyNotFoundException)
+        catch (Exception ex) when (ex is KeyNotFoundException or GameDefinitionNotFoundException)
         {
             return null;
         }

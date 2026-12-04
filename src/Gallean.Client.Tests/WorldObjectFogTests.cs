@@ -46,9 +46,9 @@ public sealed class WorldObjectFogTests
                 AssetSpriteKey.Tree { Variant: 1 } => bigTree,
                 AssetSpriteKey.Tree => smallTree,
                 _ => otherSprite
-            })
-            .ResolveAnimation(_ => animation)
-            .ResolveSound(_ => null)
+            }, long.MaxValue)
+            .ResolveAnimation(_ => animation, long.MaxValue)
+            .ResolveSound(_ => null, long.MaxValue)
             .Build();
     }
 
@@ -102,7 +102,7 @@ public sealed class WorldObjectFogTests
             Cursor: WorldCursor.Empty,
             FogEnabled: fogEnabled,
             Animation: null,
-            IsPlayingEvent: false);
+            IsPlayingEvent: false, ReachHighlightEnabled: false);
     }
 
     private static WorldRenderComposer CreateComposer()

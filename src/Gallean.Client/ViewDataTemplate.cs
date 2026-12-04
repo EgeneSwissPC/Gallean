@@ -10,6 +10,7 @@ internal sealed class ViewDataTemplate : IDataTemplate
         Control control = data switch
         {
             AlertViewModel => new AlertView(),
+            AssetPackFeaturesPromptViewModel => new AssetPackFeaturesPromptView(),
             AttackPromptViewModel => new AttackPromptView(),
             MoveOrderPromptViewModel => new MoveOrderPromptView(),
             RodPlantPromptViewModel => new RodPlantPromptView(),
@@ -80,6 +81,7 @@ internal sealed class ViewDataTemplate : IDataTemplate
             SettingsScreenViewModel => new SettingsScreenView(),
             AiPlayersScreenViewModel => new AiPlayersScreenView(),
             SpellDetailsViewModel => new SpellDetailsView(),
+            SpellItemsViewModel => new SpellItemsView(),
             SpellbookTabViewModel => new SpellbookTabView(),
             SpellGroupsTabViewModel => new SpellGroupsTabView(),
             StackLeaderViewModel => new StackLeaderView(),
@@ -93,6 +95,7 @@ internal sealed class ViewDataTemplate : IDataTemplate
             UnitDetailsViewModel => new UnitDetailsView(),
             UnitPurchaseViewModel => new UnitPurchaseView(),
             UpdatePromptViewModel => new UpdatePromptView(),
+            VictoryVideoScreenViewModel => new VictoryVideoScreenView(),
             WorldScreenViewModel world => new WorldScreenView(world.GameModel.Definitions, world.GameModel.Scenario, world.Game.DevTools.Diagnostics),
             _ => throw new NotSupportedException()
         };

@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Gallean.Engine;
@@ -12,8 +13,6 @@ internal abstract partial class StackTabViewModel
         Dismiss,
         LockType
     }
-
-    private const int MaxLeaderNameLength = 20;
 
     private readonly UnitGridSelectionViewModel unitSelection;
     private WorldStack? currentStack;
@@ -36,7 +35,7 @@ internal abstract partial class StackTabViewModel
         DragDrop = new DragDropViewModel(gameModel, this);
         DropZones = [SpellDropZone, GroundDropZone, DismissDropZone];
 
-        RegisterSnapshotGatedCommands(DismissCommand, LockTypeCommand);
+        RegisterSnapshotGatedCommands(OpenSpellItemsCommand);
     }
 
     public ManagementScreenViewModel Screen { get; }
@@ -77,6 +76,14 @@ internal abstract partial class StackTabViewModel
         if (currentStack is not null)
         {
             await InvokeItemAsync(currentStack, source);
+        }
+    }
+
+    async Task IInventoryProvider.ReorderItemsAsync(InventoryViewModel inventory, ImmutableArray<WorldItemId> itemIds)
+    {
+        if (currentStack is not null)
+        {
+            await TryDispatchWorldActionAsync(new WorldReorderInventoryCommand(new WorldUnitGroup.Stack(currentStack.Id), itemIds));
         }
     }
 
@@ -137,15 +144,19 @@ internal abstract partial class StackTabViewModel
         switch (source, target)
         {
             case (_, LeaderEquipmentSlotReference targetSlot) when !source.Equals(targetSlot):
-                await TryEquipItemAsync(stack.Id, item.Id, targetSlot.Slot);
+                await TryDispatchWorldActionAsync(new WorldEquipItemCommand(stack.Id, item.Id, targetSlot.Slot));
                 break;
 
             case (_, UnitGridSlotReference targetSlot):
                 await UseItemOnUnitAsync(stack, item, targetSlot.Position);
                 break;
 
-            case (LeaderEquipmentSlotReference sourceSlot, InventoryReference):
+            case (LeaderEquipmentSlotReference sourceSlot, InventoryReference or InventorySlotReference):
                 await TryDispatchWorldActionAsync(new WorldUnequipItemCommand(stack.Id, sourceSlot.Slot));
+                break;
+
+            case (InventorySlotReference sourceSlot, InventorySlotReference targetSlot):
+                await Inventory.SwapItemsAsync(sourceSlot, targetSlot);
                 break;
 
             case (_, DropZoneReference zone) when zone.Zone == GroundDropZone:
@@ -158,6 +169,60 @@ internal abstract partial class StackTabViewModel
         }
 
         RefreshView();
+    }
+
+    public async Task EquipItemAsync(InventorySlotReference source)
+    {
+        if (currentStack is null)
+        {
+            return;
+        }
+
+        WorldItem? item = source.Inventory.GetItem(source.Index);
+
+        if (item is null)
+        {
+            return;
+        }
+
+        List<LeaderEquipmentSlot> emptySlots = [];
+        List<LeaderEquipmentSlot> occupiedSlots = [];
+
+        foreach (LeaderEquipmentSlot slot in Enum.GetValues<LeaderEquipmentSlot>())
+        {
+            WorldEquipItemCommand command = new(currentStack.Id, item.Id, slot);
+            WorldCommandResult commandResult = GameModel.World.DryRunCommand(command);
+
+            if (commandResult.Error is not WorldCommandError.ItemSlotMismatch)
+            {
+                if (currentStack.Equipment[slot] is null)
+                {
+                    emptySlots.Add(slot);
+                }
+                else
+                {
+                    occupiedSlots.Add(slot);
+                }
+            }
+        }
+
+        List<LeaderEquipmentSlot> slots = [.. emptySlots, .. occupiedSlots];
+
+        if (slots.Count > 0)
+        {
+            WorldEquipItemCommand command = new(currentStack.Id, item.Id, slots[0]);
+            await TryDispatchWorldActionAsync(command);
+            RefreshView();
+        }
+    }
+
+    public async Task UnequipItemAsync(LeaderEquipmentSlotReference source)
+    {
+        if (currentStack?.Equipment[source.Slot] != null)
+        {
+            await TryDispatchWorldActionAsync(new WorldUnequipItemCommand(currentStack.Id, source.Slot));
+            RefreshView();
+        }
     }
 
     private async Task UseItemOnUnitAsync(WorldStack stack, WorldItem item, GridPosition position)
@@ -178,22 +243,6 @@ internal abstract partial class StackTabViewModel
 
             Game.PlaySound(ItemSoundResolver.ResolveWorld(definition.Category));
         }
-    }
-
-    private async Task<bool> TryEquipItemAsync(WorldStackId stackId, WorldItemId itemId, LeaderEquipmentSlot slot)
-    {
-        WorldEquipItemCommand command = new(stackId, itemId, slot);
-        WorldCommandResult commandResult = GameModel.World.DryRunCommand(command);
-
-        if (commandResult.Error is WorldCommandError.EquipmentSlotOccupied)
-        {
-            if (!await TryDispatchWorldActionAsync(new WorldUnequipItemCommand(stackId, slot)))
-            {
-                return false;
-            }
-        }
-
-        return await TryDispatchWorldActionAsync(command);
     }
 
     private void DropOnGround(WorldStack stack, WorldItem item)
@@ -313,7 +362,7 @@ internal abstract partial class StackTabViewModel
         Inventory.Update(stack.Inventory, WorldState.Players[ViewPlayerId].Resources, IsInventoryDropTarget(stack, dragged));
 
         StackLeaderViewModel leader = StackLeaderViewModel.Create(
-            stack, WorldState.Players[stack.OwnerId], GameModel.Definitions, GameModel.Texts, GameModel.Stats);
+            Screen, stack, stackInfo, WorldState.Players[stack.OwnerId], GameModel.Definitions, GameModel.Texts, GameModel.Stats);
 
         Leader = leader;
         StackGridTitle = Tr("{0}'s party", leader.Title);
@@ -323,20 +372,22 @@ internal abstract partial class StackTabViewModel
 
         UpdateDropZones(stack, dragged);
         UpdateDismissDropZone(stack, dragged);
+
+        OpenSpellItemsCommand.NotifyCanExecuteChanged();
     }
 
     private WorldGetStackInfoCommand.Result ResolveStackInfo(WorldStack stack)
     {
-        ICommandResult<WorldCommandError, WorldEvent, WorldGetStackInfoCommand.Result> result =
+        ICommandResult<WorldCommandError, WorldEvent, WorldGetStackInfoCommand.Result> commandResult =
             GameModel.World.DryRunCommand(new WorldGetStackInfoCommand(stack.Id));
 
-        if (result.Failed)
+        if (commandResult.Failed)
         {
             return new WorldGetStackInfoCommand.Result([], OccupiedLeadership: 0, TotalLeadership: 0);
         }
         else
         {
-            return result.Data;
+            return commandResult.Data;
         }
     }
 
@@ -382,9 +433,9 @@ internal abstract partial class StackTabViewModel
         foreach (GridPosition position in GridPosition.All)
         {
             WorldRepositionUnitCommand command = new(new WorldUnitGroup.Stack(stack.Id), unit.Id, position);
-            WorldCommandResult result = GameModel.World.DryRunCommand(command);
+            WorldCommandResult commandResult = GameModel.World.DryRunCommand(command);
 
-            if (position != source.Position && !result.Failed)
+            if (position != source.Position && !commandResult.Failed)
             {
                 positions.Add(position);
             }
@@ -420,9 +471,9 @@ internal abstract partial class StackTabViewModel
         foreach ((WorldUnit unit, GridPosition position) in stack.Units.GetUnits())
         {
             WorldUseItemCommand command = new(new WorldUnitGroup.Stack(stack.Id), item.Id, new WorldItemTarget.Unit(new WorldUnitGroup.Stack(stack.Id), unit.Id));
-            WorldCommandResult result = GameModel.World.DryRunCommand(command);
+            WorldCommandResult commandResult = GameModel.World.DryRunCommand(command);
 
-            if (!result.Failed)
+            if (!commandResult.Failed)
             {
                 positions.Add(position);
             }
@@ -452,8 +503,7 @@ internal abstract partial class StackTabViewModel
             WorldEquipItemCommand command = new(stack.Id, item.Id, slot);
             WorldCommandResult commandResult = GameModel.World.DryRunCommand(command);
 
-            if (!source.Equals(new LeaderEquipmentSlotReference(Equipment, slot)) &&
-                commandResult.Error is null or WorldCommandError.EquipmentSlotOccupied)
+            if (!commandResult.Failed)
             {
                 slots.Add(slot);
             }
@@ -466,9 +516,9 @@ internal abstract partial class StackTabViewModel
     {
         if (dragged is LeaderEquipmentSlotReference source)
         {
-            WorldCommandResult result = GameModel.World.DryRunCommand(new WorldUnequipItemCommand(stack.Id, source.Slot));
+            WorldCommandResult commandResult = GameModel.World.DryRunCommand(new WorldUnequipItemCommand(stack.Id, source.Slot));
 
-            return !result.Failed;
+            return !commandResult.Failed;
         }
         else
         {
@@ -512,10 +562,14 @@ internal abstract partial class StackTabViewModel
             return;
         }
 
+        WorldPlan plan = WorldPlan.For(WorldState);
+        WorldFortification? fortification = plan.GetFortificationAt(stack.Position);
         ItemDefinition definition = GameModel.Definitions.GetItem(item.DefinitionId);
         string name = GameModel.Texts.GetGlobalText(definition.NameTextId).Text;
 
-        if (dragged is InventorySlotReference && Game.RootScreen is WorldScreenViewModel)
+        if (dragged is InventorySlotReference &&
+            Game.RootScreen is WorldScreenViewModel &&
+            fortification is null)
         {
             GroundDropZone.Show(Tr("Drop {0}", name));
         }
@@ -558,31 +612,23 @@ internal abstract partial class StackTabViewModel
         SpellDropZone.Hide();
         DismissDropZone.Hide();
 
+        OpenSpellItemsCommand.NotifyCanExecuteChanged();
+
         Leader = null;
         StackGridTitle = string.Empty;
         StackLeadership = string.Empty;
     }
 
-    [RelayCommand(CanExecute = nameof(CanTargetUnitAction))]
+    [RelayCommand]
     private void Dismiss()
     {
         BeginTargeting(UnitActionType.Dismiss);
     }
 
-    [RelayCommand(CanExecute = nameof(CanTargetUnitAction))]
+    [RelayCommand]
     private void LockType()
     {
         BeginTargeting(UnitActionType.LockType);
-    }
-
-    private bool CanTargetUnitAction()
-    {
-        if (IsBusy)
-        {
-            return false;
-        }
-
-        return true;
     }
 
     private void BeginTargeting(UnitActionType type)
@@ -753,26 +799,35 @@ internal abstract partial class StackTabViewModel
         RefreshView();
     }
 
-    [RelayCommand]
-    private void RenameLeader()
+    [RelayCommand(CanExecute = nameof(CanOpenSpellItems))]
+    private void OpenSpellItems()
     {
-        if (currentStack is not null && Leader is not null)
+        if (currentStack is not null)
         {
-            WorldStackId stackId = currentStack.Id;
+            WorldStack stack = currentStack;
 
-            Game.OpenScreen(new TextPromptViewModel(
-                TrSpans("Hero name"),
-                Tr("Enter a new name for your hero."),
-                Leader.Title,
-                Tr("Hero name"),
-                MaxLeaderNameLength,
-                name => RenameLeaderConfirmedAsync(stackId, name)));
+            Game.OpenScreen(new SpellItemsViewModel(GameModel, Game, stack.Id, item => UseSpellItemAsync(stack, item)));
         }
     }
 
-    private async Task RenameLeaderConfirmedAsync(WorldStackId stackId, string name)
+    private bool CanOpenSpellItems()
     {
-        await TryDispatchWorldActionAsync(new WorldRenameLeaderCommand(stackId, name));
+        return currentStack is not null && HasSpellItems(currentStack);
+    }
+
+    private bool HasSpellItems(WorldStack stack)
+    {
+        foreach (WorldItem item in stack.Equipment.Items.Values.Concat(stack.Inventory.Items))
+        {
+            ItemDefinition definition = GameModel.Definitions.GetItem(item.DefinitionId);
+
+            if (definition.Effect is SpellItemEffect)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     [RelayCommand]

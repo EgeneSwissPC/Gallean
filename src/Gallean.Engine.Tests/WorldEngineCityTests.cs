@@ -63,8 +63,8 @@ public sealed class WorldEngineCityTests
         engine.CheckCommand(new WorldStartGameCommand(),
         [
             new WorldTurnStartingEvent(new WorldPlayerId(1)),
-            new WorldStackMovementRestoredEvent(new WorldStackId("stack1"), 10),
             new WorldTurnStartedEvent(new WorldPlayerId(1)),
+            new WorldStackMovementRestoredEvent(new WorldStackId("stack1"), 10),
             new WorldTurnResourcesGeneratedEvent(new WorldPlayerId(1), new WorldResourceSet(100, 25, 0, 0, 0, 0))
         ]);
 
@@ -77,7 +77,7 @@ public sealed class WorldEngineCityTests
                 TestHelpers.SimpleBattleInfo());
 
         engine.CheckCommand(
-            new WorldMoveStackCommand(new WorldStackId("stack1"), new WorldPosition(3, 3)),
+            new WorldMoveStackCommand(new WorldStackId("stack1"), new WorldPosition(3, 3), AvoidBattles: false),
             [
                 new WorldStackMovingEvent(new WorldStackId("stack1"), new WorldPosition(5, 5), new WorldPosition(4, 4), WorldStackDirection.North, 8, [], new WorldPosition(3, 3)),
                 new WorldStackMovedEvent(new WorldStackId("stack1"), new WorldPosition(5, 5), new WorldPosition(4, 4), WorldStackDirection.North, 8, [], new WorldPosition(3, 3)),
@@ -144,8 +144,8 @@ public sealed class WorldEngineCityTests
         engine.CheckCommand(new WorldStartGameCommand(),
         [
             new WorldTurnStartingEvent(new WorldPlayerId(1)),
-            new WorldStackMovementRestoredEvent(new WorldStackId("Stack1"), 10),
             new WorldTurnStartedEvent(new WorldPlayerId(1)),
+            new WorldStackMovementRestoredEvent(new WorldStackId("Stack1"), 10),
             new WorldTurnResourcesGeneratedEvent(new WorldPlayerId(1), new WorldResourceSet(100, 25, 0, 0, 0, 0))
         ]);
 
@@ -166,12 +166,13 @@ public sealed class WorldEngineCityTests
         engine.CheckCommand(
             new WorldResolveFortificationBattleCommand(new WorldStackId("Stack1"), new WorldFortificationId("City1"), finalBattleState),
             [
-                new WorldFortificationBattleEndedEvent(
+                new WorldFortificationBattleEndingEvent(
                     new WorldStackId("Stack1"),
                     new WorldFortificationId("City1"),
                     BattleSide.Attacker,
                     expectedAttackerUnits,
                     UnitGrid<WorldUnit>.Empty),
+                new WorldFortificationBattleEndedEvent(new WorldStackId("Stack1"), new WorldFortificationId("City1"), BattleSide.Attacker),
                 new WorldStackMovingEvent(new WorldStackId("Stack1"), new WorldPosition(0, 0), new WorldPosition(3, 3), WorldStackDirection.South, 10, [], null),
                 new WorldFortificationExitedEvent(new WorldStackId("Stack1"), new WorldFortificationId("City1")),
                 new WorldFortificationEnteredEvent(new WorldStackId("Stack1"), new WorldFortificationId("City1")),
@@ -283,13 +284,14 @@ public sealed class WorldEngineCityTests
         engine.CheckCommand(
             new WorldResolveFortificationBattleCommand(new WorldStackId("Stack1"), new WorldFortificationId("City1"), finalBattleState),
             [
-                new WorldFortificationBattleEndedEvent(
+                new WorldFortificationBattleEndingEvent(
                     new WorldStackId("Stack1"),
                     new WorldFortificationId("City1"),
                     BattleSide.Defender,
                     UnitGrid<WorldUnit>.Empty,
                     expectedDefenderUnits),
-                new WorldStackDestroyedEvent(new WorldStackId("Stack1"), new WorldUnitGroup.Fortification(city1.Id), city1.OwnerId)
+                new WorldStackDestroyedEvent(new WorldStackId("Stack1"), new WorldUnitGroup.Fortification(city1.Id), city1.OwnerId),
+                new WorldFortificationBattleEndedEvent(new WorldStackId("Stack1"), new WorldFortificationId("City1"), BattleSide.Defender)
             ]
         );
 
@@ -349,7 +351,7 @@ public sealed class WorldEngineCityTests
 
         _ = engine.DispatchCommand(new WorldStartGameCommand());
 
-        engine.CheckCommand(new WorldMoveStackCommand(stack.Id, city.Entrance), [
+        engine.CheckCommand(new WorldMoveStackCommand(stack.Id, city.Entrance, AvoidBattles: false), [
             new WorldStackMovingEvent(stack.Id, new WorldPosition(4, 3), city.Entrance, WorldStackDirection.NorthWest, 2, [], null),
             new WorldFortificationEnteredEvent(new WorldStackId("stack"), new WorldFortificationId("city")),
             new WorldFortificationCapturingEvent(city.Id, defender.Id, attacker.Id, stack.Id),
@@ -447,9 +449,9 @@ public sealed class WorldEngineCityTests
         engine.CheckCommand(new WorldStartGameCommand(),
         [
             new WorldTurnStartingEvent(new WorldPlayerId(1)),
+            new WorldTurnStartedEvent(new WorldPlayerId(1)),
             new WorldStackMovementRestoredEvent(new WorldStackId("stack1"), 5),
             new WorldStackMovementRestoredEvent(new WorldStackId("stack2"), 5),
-            new WorldTurnStartedEvent(new WorldPlayerId(1)),
             new WorldTurnResourcesGeneratedEvent(new WorldPlayerId(1), new WorldResourceSet(100, 25, 0, 0, 0, 0))
         ]);
 
@@ -467,9 +469,9 @@ public sealed class WorldEngineCityTests
             new WorldRoundEndedEvent(),
             new WorldRoundStartedEvent(),
             new WorldTurnStartingEvent(new WorldPlayerId(1)),
+            new WorldTurnStartedEvent(new WorldPlayerId(1)),
             new WorldStackMovementRestoredEvent(new WorldStackId("stack1"), 5),
             new WorldStackMovementRestoredEvent(new WorldStackId("stack2"), 5),
-            new WorldTurnStartedEvent(new WorldPlayerId(1)),
             new WorldTurnResourcesGeneratedEvent(new WorldPlayerId(1), new WorldResourceSet(100, 25, 0, 0, 0, 0))
         ]);
 
@@ -623,7 +625,7 @@ public sealed class WorldEngineCityTests
         _ = engine.DispatchCommand(new WorldStartGameCommand());
 
         engine.CheckCommandError(
-            new WorldMoveStackCommand(stack.Id, city.Entrance),
+            new WorldMoveStackCommand(stack.Id, city.Entrance, AvoidBattles: false),
             WorldCommandError.FortificationCaptureForbidden);
     }
 
@@ -682,6 +684,7 @@ public sealed class WorldEngineCityTests
             .WithPlayer(attacker)
             .WithDefinition(TestHelpers.SimpleLord(defender.LordId, defender.Race, LordCategory.Warrior))
             .WithPlayer(defender)
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithStack(stack)
             .WithStack(sentryStack)
             .WithCity(city)
@@ -690,7 +693,7 @@ public sealed class WorldEngineCityTests
         _ = engine.DispatchCommand(new WorldStartGameCommand());
 
         engine.CheckCommandError(
-            new WorldMoveStackCommand(stack.Id, city.Entrance),
+            new WorldMoveStackCommand(stack.Id, city.Entrance, AvoidBattles: false),
             WorldCommandError.FortificationCaptureForbidden);
     }
 
@@ -745,7 +748,7 @@ public sealed class WorldEngineCityTests
         _ = engine.DispatchCommand(new WorldStartGameCommand());
 
         engine.CheckCommandError(
-            new WorldMoveStackCommand(stack.Id, city.Entrance),
+            new WorldMoveStackCommand(stack.Id, city.Entrance, AvoidBattles: false),
             WorldCommandError.FortificationCaptureForbidden);
     }
 
@@ -811,12 +814,13 @@ public sealed class WorldEngineCityTests
         engine.CheckCommand(
             new WorldResolveFortificationBattleCommand(stack.Id, city.Id, finalBattleState),
             [
-                new WorldFortificationBattleEndedEvent(
+                new WorldFortificationBattleEndingEvent(
                     stack.Id,
                     city.Id,
                     BattleSide.Attacker,
                     expectedAttackerUnits,
-                    UnitGrid<WorldUnit>.Empty)
+                    UnitGrid<WorldUnit>.Empty),
+                new WorldFortificationBattleEndedEvent(stack.Id, city.Id, BattleSide.Attacker)
             ]);
 
         Assert.That(engine.State, Is.EqualTo(
@@ -883,6 +887,7 @@ public sealed class WorldEngineCityTests
             .WithPlayer(attacker)
             .WithDefinition(TestHelpers.SimpleLord(defender.LordId, defender.Race, LordCategory.Warrior))
             .WithPlayer(defender)
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithStack(stack)
             .WithStack(sentry)
             .WithCity(city)
@@ -891,7 +896,7 @@ public sealed class WorldEngineCityTests
         _ = engine.DispatchCommand(new WorldStartGameCommand());
 
         engine.CheckCommandError(
-            new WorldMoveStackCommand(stack.Id, city.Entrance),
+            new WorldMoveStackCommand(stack.Id, city.Entrance, AvoidBattles: false),
             WorldCommandError.FortificationCaptureForbidden);
     }
 
@@ -941,7 +946,7 @@ public sealed class WorldEngineCityTests
 
         _ = engine.DispatchCommand(new WorldStartGameCommand());
 
-        engine.CheckCommand(new WorldMoveStackCommand(stack.Id, city.Entrance), [
+        engine.CheckCommand(new WorldMoveStackCommand(stack.Id, city.Entrance, AvoidBattles: false), [
             new WorldStackMovingEvent(stack.Id, new WorldPosition(4, 3), city.Entrance, WorldStackDirection.NorthWest, 2, [], null),
             new WorldFortificationEnteredEvent(new WorldStackId("stack"), new WorldFortificationId("city")),
             new WorldFortificationCapturingEvent(city.Id, defender.Id, attacker.Id, stack.Id),
@@ -1000,7 +1005,7 @@ public sealed class WorldEngineCityTests
 
         _ = engine.DispatchCommand(new WorldStartGameCommand());
 
-        engine.CheckCommand(new WorldMoveStackCommand(stack.Id, city.Entrance), [
+        engine.CheckCommand(new WorldMoveStackCommand(stack.Id, city.Entrance, AvoidBattles: false), [
             new WorldStackMovingEvent(stack.Id, new WorldPosition(4, 3), city.Entrance, WorldStackDirection.NorthWest, 2, [], null),
             new WorldFortificationEnteredEvent(new WorldStackId("stack"), new WorldFortificationId("city")),
             new WorldFortificationCapturingEvent(city.Id, defender.Id, attacker.Id, stack.Id),
@@ -1066,7 +1071,7 @@ public sealed class WorldEngineCityTests
             .Build();
 
         _ = engine.DispatchCommand(new WorldStartGameCommand());
-        _ = engine.DispatchCommand(new WorldMoveStackCommand(stack.Id, city.Entrance));
+        _ = engine.DispatchCommand(new WorldMoveStackCommand(stack.Id, city.Entrance, AvoidBattles: false));
 
         Assert.That(engine.State.Fortifications[city.Id], Is.EqualTo(city with
         {
@@ -1133,6 +1138,7 @@ public sealed class WorldEngineCityTests
             .WithPlayer(player1)
             .WithDefinition(TestHelpers.SimpleLord(player2.LordId, player2.Race, LordCategory.Warrior))
             .WithPlayer(player2)
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithStack(attacker)
             .WithStack(visitor)
             .WithCity(city)
@@ -1149,7 +1155,7 @@ public sealed class WorldEngineCityTests
                 TestHelpers.SimpleBattleInfo());
 
         engine.CheckCommand(
-            new WorldMoveStackCommand(attacker.Id, new WorldPosition(3, 3)),
+            new WorldMoveStackCommand(attacker.Id, new WorldPosition(3, 3), AvoidBattles: false),
             [
                 new WorldStackMovingEvent(attacker.Id, new WorldPosition(5, 5), new WorldPosition(4, 4), WorldStackDirection.North, 8, [], new WorldPosition(3, 3)),
                 new WorldStackMovedEvent(attacker.Id, new WorldPosition(5, 5), new WorldPosition(4, 4), WorldStackDirection.North, 8, [], new WorldPosition(3, 3)),
@@ -1226,8 +1232,9 @@ public sealed class WorldEngineCityTests
         engine.CheckCommand(
             new WorldResolveStackBattleCommand(attacker.Id, visitor.Id, finalBattleState, IsDuel: false),
             [
-                new WorldStackBattleEndedEvent(attacker.Id, visitor.Id, BattleSide.Attacker, expectedAttackerUnits, expectedVisitorUnits),
+                new WorldStackBattleEndingEvent(attacker.Id, visitor.Id, new WorldPosition(3, 3), BattleSide.Attacker, expectedAttackerUnits, expectedVisitorUnits),
                 new WorldStackDestroyedEvent(visitor.Id, new WorldUnitGroup.Stack(attacker.Id), player1.Id),
+                new WorldStackBattleEndedEvent(attacker.Id, visitor.Id, new WorldPosition(3, 3), BattleSide.Attacker),
                 new WorldStackMovingEvent(attacker.Id, new WorldPosition(4, 4), new WorldPosition(3, 3), WorldStackDirection.North, 10, [], null),
                 new WorldFortificationEnteredEvent(attacker.Id, city.Id),
                 new WorldFortificationCapturingEvent(city.Id, player2.Id, player1.Id, attacker.Id),

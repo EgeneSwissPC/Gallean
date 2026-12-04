@@ -122,7 +122,7 @@ internal sealed partial class AiDesignerScreenViewModel
         {
             TestProgress = Tr("Test cancelled.");
         }
-        catch (Exception exception) when (exception is IOException or InvalidOperationException or KeyNotFoundException)
+        catch (Exception exception) when (exception is IOException or InvalidOperationException or KeyNotFoundException or GameDefinitionNotFoundException)
         {
             TestProgress = Tr("The test could not run on this map: {0}", exception.Message);
         }

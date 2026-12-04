@@ -355,7 +355,7 @@ public sealed class CustomMapEventTests
 
         void Step(int x, int y)
         {
-            var result = session.World.DispatchCommand(new WorldStepStackCommand(army, new WorldPosition(x, y)));
+            var result = session.World.DispatchCommand(new WorldStepStackCommand(army, new WorldPosition(x, y), AvoidBattles: false));
             Assert.That(result.Error, Is.Null, $"Step to {x}, {y}");
             popups.AddRange(result.Events.OfType<WorldScenarioPopupEvent>().Select(popup => popup.EventId.Value));
         }
@@ -517,7 +517,7 @@ public sealed class CustomMapEventTests
         GameSession session = new(context, state);
         Assert.That(session.World.DispatchCommand(new WorldStartGameCommand()).Error, Is.Null);
 
-        var capture = session.World.DispatchCommand(new WorldMoveStackCommand(empireArmy, elvenCapital.Entrance));
+        var capture = session.World.DispatchCommand(new WorldMoveStackCommand(empireArmy, elvenCapital.Entrance, AvoidBattles: false));
         Assert.That(capture.Error, Is.Null);
         Assert.That(capture.Events, Does.Contain(new WorldPlayerDefeatedEvent(elves)));
 
@@ -531,7 +531,7 @@ public sealed class CustomMapEventTests
             Assert.That(session.World.DispatchCommand(new WorldEndTurnCommand()).Error, Is.Null);
         }
 
-        var step = session.World.DispatchCommand(new WorldStepStackCommand(elvenArmy, new WorldPosition(15, 10)));
+        var step = session.World.DispatchCommand(new WorldStepStackCommand(elvenArmy, new WorldPosition(15, 10), AvoidBattles: false));
         Assert.That(step.Error, Is.Null);
         Assert.That(step.Events.OfType<WorldScenarioPopupEvent>().Select(popup => popup.EventId.Value), Is.EqualTo(new[] { Id("EV", 1) }));
     }
@@ -580,7 +580,7 @@ public sealed class CustomMapEventTests
         EngineContext context = new(new FixedRandomProvider(), definitions, new UnitStatsProvider(definitions, globals, scenario.Provider.Definition), scenario.Provider, globals);
         GameSession session = new(context, state);
         Assert.That(session.World.DispatchCommand(new WorldStartGameCommand()).Error, Is.Null);
-        Assert.That(session.World.DispatchCommand(new WorldMoveStackCommand(empireArmy, village.Entrance)).Error, Is.Null);
+        Assert.That(session.World.DispatchCommand(new WorldMoveStackCommand(empireArmy, village.Entrance, AvoidBattles: false)).Error, Is.Null);
 
         BattleSession battle = session.Battle!;
         Assert.That(battle.DispatchCommand(new BattleAutoResolveCommand()).Error, Is.Null);
@@ -619,7 +619,7 @@ public sealed class CustomMapEventTests
         EngineContext context = new(new FixedRandomProvider(), definitions, new UnitStatsProvider(definitions, globals, scenario.Provider.Definition), scenario.Provider, globals);
         GameSession session = new(context, scenario.State);
         Assert.That(session.World.DispatchCommand(new WorldStartGameCommand()).Error, Is.Null);
-        Assert.That(session.World.DispatchCommand(new WorldStepStackCommand(new WorldStackId(CustomMapWriter.GetArmyStackId(MapId, 1)), new WorldPosition(13, 10))).Error, Is.Null);
+        Assert.That(session.World.DispatchCommand(new WorldStepStackCommand(new WorldStackId(CustomMapWriter.GetArmyStackId(MapId, 1)), new WorldPosition(13, 10), AvoidBattles: false)).Error, Is.Null);
 
         WorldStack created = session.World.State.Stacks.Values.Single(stack => stack.SourceTemplateId is not null);
         (WorldUnit leader, _, _) = created.GetLeader(definitions);
@@ -746,7 +746,7 @@ public sealed class CustomMapEventTests
         Assert.That(session.World.DispatchCommand(new WorldStartGameCommand()).Error, Is.Null);
         Assert.That(session.World.State.Stacks.Values.Where(stack => stack.SourceTemplateId is not null), Is.Empty);
 
-        Assert.That(session.World.DispatchCommand(new WorldStepStackCommand(new WorldStackId(CustomMapWriter.GetArmyStackId(MapId, 1)), new WorldPosition(13, 10))).Error, Is.Null);
+        Assert.That(session.World.DispatchCommand(new WorldStepStackCommand(new WorldStackId(CustomMapWriter.GetArmyStackId(MapId, 1)), new WorldPosition(13, 10), AvoidBattles: false)).Error, Is.Null);
 
         WorldStack raiders = session.World.State.Stacks.Values.Single(stack => stack.SourceTemplateId == new ScenarioStackTemplateId(Id("TM", 1)));
         Assert.That(raiders.Position.GetDistance(new WorldPosition(13, 14)), Is.LessThanOrEqualTo(1), "Inside South Gate.");
@@ -774,7 +774,7 @@ public sealed class CustomMapEventTests
         Assert.That(session.World.DispatchCommand(new WorldStartGameCommand()).Error, Is.Null);
         WorldStackId army = new(CustomMapWriter.GetArmyStackId(MapId, 1));
 
-        var result = session.World.DispatchCommand(new WorldStepStackCommand(army, new WorldPosition(13, 10)));
+        var result = session.World.DispatchCommand(new WorldStepStackCommand(army, new WorldPosition(13, 10), AvoidBattles: false));
 
         Assert.That(result.Events.OfType<WorldStackBattleStartedEvent>().Single().DefenderStackId, Is.EqualTo(army));
         Assert.That(session.World.State.Stacks.Values.Single(stack => stack.SourceTemplateId is not null).Position.GetDistance(session.World.State.Stacks[army].Position), Is.LessThanOrEqualTo(1), "The raiders moved next to the army.");

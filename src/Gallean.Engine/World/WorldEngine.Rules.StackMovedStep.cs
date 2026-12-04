@@ -50,7 +50,7 @@ internal partial class WorldEngine
             WorldPosition nextPosition = ev.RemainingPath[0];
 
             WorldStack? traverseStack = plan.GetStackAt(nextPosition);
-            if (traverseStack is not null && !DiplomacyCalculator.IsHostile(state, stack.OwnerId, traverseStack.OwnerId))
+            if (traverseStack is not null && !StackCalculator.IsHostile(stack, traverseStack, state))
             {
                 return EventRuleResult<WorldEvent>.Empty;
             }
@@ -101,7 +101,7 @@ internal partial class WorldEngine
 
             WorldStack? enemyStack = plan.GetStackAt(position);
 
-            if (enemyStack is not null && DiplomacyCalculator.IsHostile(state, stack.OwnerId, enemyStack.OwnerId))
+            if (enemyStack is not null && StackCalculator.IsHostile(stack, enemyStack, state))
             {
                 (_, _, UnitDefinition leaderDefinition) = enemyStack.GetLeader(Context.Definitions);
 
@@ -120,17 +120,12 @@ internal partial class WorldEngine
 
             WorldFortification? enemyFortification = plan.GetFortificationAt(position);
 
-            if (enemyFortification is not null && enemyFortification.Garrison.HasAliveUnits())
+            if (enemyFortification is not null && FortificationCalculator.IsHostile(enemyFortification, stack, state))
             {
-                WorldPlayerId? fortificationOwner = FortificationCalculator.GetOwner(enemyFortification);
+                List<WorldEvent> battleEvents = WorldCommandHelpers.CreateBattleStartEvents(
+                    state, stack, null, enemyFortification, Context);
 
-                if (fortificationOwner is null || DiplomacyCalculator.IsHostile(state, stack.OwnerId, fortificationOwner.Value))
-                {
-                    List<WorldEvent> battleEvents = WorldCommandHelpers.CreateBattleStartEvents(
-                        state, stack, null, enemyFortification, Context);
-
-                    return new EventRuleResult<WorldEvent>(false, battleEvents);
-                }
+                return new EventRuleResult<WorldEvent>(false, battleEvents);
             }
 
             WorldSite? site = plan.GetSiteAt(position);

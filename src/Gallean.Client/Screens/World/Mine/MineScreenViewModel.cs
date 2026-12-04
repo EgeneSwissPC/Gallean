@@ -146,19 +146,19 @@ internal sealed partial class MineScreenViewModel : AbstractGameScreenViewModel
         IconMoniker icon = GetIcon(type);
         List<StatRowViewModel> rows =
         [
-            new StatRowViewModel(IconMoniker.Fortification, Tr("Level"), Value(Tr("{0} of {1}", info.Level, info.MaxLevel)), null),
-            new StatRowViewModel(icon, Tr("Income per turn"), Value($"+{ResourceAmountFormatter.Format(GetAmount(info.Income, type))}"), null)
+            new StatRowViewModel(IconMoniker.Fortification, Tr("Level"), Value(Tr("{0} of {1}", info.Level, info.MaxLevel)), null, null),
+            new StatRowViewModel(icon, Tr("Income per turn"), Value($"+{ResourceAmountFormatter.Format(GetAmount(info.Income, type))}"), null, null)
         ];
 
         if (info.NextLevelIncome is { } next)
         {
             int nextLevel = info.Upgrade?.TargetLevel ?? info.Level + 1;
-            rows.Add(new StatRowViewModel(icon, Tr("At level {0}", nextLevel), Value($"+{ResourceAmountFormatter.Format(GetAmount(next, type))}"), null));
+            rows.Add(new StatRowViewModel(icon, Tr("At level {0}", nextLevel), Value($"+{ResourceAmountFormatter.Format(GetAmount(next, type))}"), null, null));
         }
 
         if (info.Upgrade is null && info.NextUpgradeTurns is { } turns)
         {
-            rows.Add(new StatRowViewModel(IconMoniker.Wait, Tr("Upgrade time"), Value(turns == 1 ? Tr("1 turn") : Tr("{0} turns", turns)), null));
+            rows.Add(new StatRowViewModel(IconMoniker.Wait, Tr("Upgrade time"), Value(turns == 1 ? Tr("1 turn") : Tr("{0} turns", turns)), null, null));
         }
 
         return rows;

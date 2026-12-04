@@ -12,7 +12,7 @@
           <Panel Grid.Column="1">
             <Button x:Name="InstallButton"
                     Content="{local:Text 'Update'}"
-                    Classes="pill success"
+                    Classes="pill success default"
                     local:PlateChrome.TextureSeed="1"
                     Command="{Binding InstallCommand}"
                     IsVisible="{Binding CanInstall}"
@@ -40,6 +40,10 @@
                    Foreground="{StaticResource PrimaryTextBrush}"
                    TextWrapping="Wrap"
                    TextAlignment="Center" />
+        <local:LinkButton Content="{local:Text 'Changelog'}"
+                          Classes="link"
+                          NavigateUri="{Binding ChangelogUri}"
+                          HorizontalAlignment="Center" />
         <ProgressBar Minimum="0"
                      Maximum="1"
                      Value="{Binding DownloadProgress}"

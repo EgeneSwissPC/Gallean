@@ -9,22 +9,14 @@ internal static partial class PathTraversalCalculator
         WorldStack stack,
         WorldPath path,
         WorldMovementCalculator.MovementProfile profile,
-        IGameDefinitionProvider definitions)
+        IEngineContext context)
     {
+        IGameDefinitionProvider definitions = context.Definitions;
         WorldPlan plan = WorldPlan.For(state);
-
-        // Gallean Upgrade (engine speed): the cost of the steps before position i is summed as the loop goes, and the
-        // approach path is only built for the encounter that is returned. The original built path.Truncate(i) (a copy
-        // of i segments) for every position, quadratic in the path length on large maps.
         int approachCost = 0;
 
         for (int i = 0; i < path.Positions.Length; i++)
         {
-            if (i > 0)
-            {
-                approachCost += path.Segments[i - 1].Cost;
-            }
-
             WorldPosition position = path.Positions[i];
             bool canBegin = approachCost < stack.MovementPoints;
 
@@ -35,26 +27,40 @@ internal static partial class PathTraversalCalculator
             }
 
             WorldStack? traverseStack = plan.GetStackAt(position);
-            if (traverseStack is not null && DiplomacyCalculator.IsHostile(state, stack.OwnerId, traverseStack.OwnerId))
+            if (traverseStack is not null && StackCalculator.IsHostile(stack, traverseStack, state))
             {
                 return new TraversalInfo(path.Truncate(i), path.Skip(i), new Encounter.StackBattle(traverseStack, canBegin));
             }
 
             WorldFortification? traverseFortification = plan.GetFortificationAt(position);
-            if (traverseFortification is not null && traverseFortification.Garrison.HasAliveUnits())
+            if (traverseFortification is not null && FortificationCalculator.IsHostile(traverseFortification, stack, state))
             {
-                WorldPlayerId? fortificationOwner = FortificationCalculator.GetOwner(traverseFortification);
-
-                if (fortificationOwner is null || DiplomacyCalculator.IsHostile(state, stack.OwnerId, fortificationOwner.Value))
-                {
-                    return new TraversalInfo(path.Truncate(i), path.Skip(i), new Encounter.FortificationBattle(traverseFortification, canBegin));
-                }
+                return new TraversalInfo(path.Truncate(i), path.Skip(i), new Encounter.FortificationBattle(traverseFortification, canBegin));
             }
 
             WorldSite? traverseSite = plan.GetSiteAt(position);
             if (traverseSite is not null)
             {
-                return new TraversalInfo(path.Truncate(i), path.Skip(i), new Encounter.Site(traverseSite, canBegin));
+                Encounter encounter;
+
+                if (profile.IsThief)
+                {
+                    ThiefTarget? target = ThiefCalculator.ResolveTarget(state, context, stack.OwnerId, position);
+
+                    encounter = new Encounter.Thief(traverseSite.Entrance, canBegin && target is not null);
+                }
+                else
+                {
+                    encounter = new Encounter.Site(traverseSite, canBegin);
+                }
+
+                return new TraversalInfo(path.Truncate(i), path.Skip(i), encounter);
+            }
+
+            WorldRod? traverseRod = plan.GetRodAt(position);
+            if (traverseRod is not null)
+            {
+                return new TraversalInfo(path.Truncate(i), path.Skip(i), new Encounter.Rod(traverseRod, canBegin));
             }
 
             WorldStack? interceptingStack = FindInterceptingStack(state, plan, stack, profile, position, definitions);
@@ -65,7 +71,9 @@ internal static partial class PathTraversalCalculator
 
                 if (profile.IsThief && leaderDefinition.Category is not UnitCategory.Illusion)
                 {
-                    encounter = new Encounter.Thief(interceptingStack, canBegin);
+                    int totalCost = approachCost + path.Segments[i].Cost;
+
+                    encounter = new Encounter.Thief(interceptingStack.Position, totalCost < stack.MovementPoints);
                 }
                 else
                 {
@@ -74,6 +82,8 @@ internal static partial class PathTraversalCalculator
 
                 return new TraversalInfo(path.Truncate(i + 1), path.Skip(i + 1), encounter);
             }
+
+            approachCost += path.Segments[i].Cost;
         }
 
         return new TraversalInfo(path, new WorldPath([]), null);
@@ -87,24 +97,31 @@ internal static partial class PathTraversalCalculator
         WorldPosition position,
         IGameDefinitionProvider definitions)
     {
-        if (profile.IsIllusion)
-        {
-            return null;
-        }
-
         foreach (WorldPosition adjacentPosition in position.GetAdjacentPositions())
         {
             WorldStack? adjacentStack = plan.GetStackAt(adjacentPosition);
 
-            if (adjacentStack is not null &&
-                plan.GetFortificationAt(adjacentPosition) is null &&
-                DiplomacyCalculator.IsHostile(state, stack.OwnerId, adjacentStack.OwnerId) &&
-                !StackCalculator.IsSameSubrace(stack, adjacentStack, definitions))
+            if (adjacentStack is not null && IsIntercepting(state, plan, stack, profile, adjacentStack, definitions))
             {
                 return adjacentStack;
             }
         }
 
         return null;
+    }
+
+    public static bool IsIntercepting(
+        WorldState state,
+        WorldPlan plan,
+        WorldStack stack,
+        WorldMovementCalculator.MovementProfile profile,
+        WorldStack other,
+        IGameDefinitionProvider definitions)
+    {
+        return !profile.IsIllusion &&
+               plan.GetFortificationAt(other.Position) is null &&
+               WorldMovementCalculator.IsPassable(state.Map, other.Position, profile) &&
+               StackCalculator.IsHostile(stack, other, state) &&
+               !StackCalculator.IsSameLeaderSubrace(stack, other, definitions);
     }
 }

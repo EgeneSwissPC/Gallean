@@ -6,7 +6,7 @@ internal sealed class TestWorldAiRunner(GameSession session, IEngineContext cont
 {
     public sealed record Trace(WorldAiActionPlan Plan, BattleTrace? Battle, WorldStackOrder? StackOrder);
 
-    public sealed record BattleTrace(WorldStackId AttackerStackId, BattleOutcome Outcome);
+    public sealed record BattleTrace(WorldStackId AttackerStackId, UnitDefinition AttackerLeaderDefinition, BattleOutcome Outcome);
 
     private readonly WorldAiController controller = new(context);
     private WorldAiMemory memory = WorldAiMemory.Empty;
@@ -97,12 +97,14 @@ internal sealed class TestWorldAiRunner(GameSession session, IEngineContext cont
         }
 
         WorldStackId attackerStackId = Assert.NotNull(FindAttackerStackId(session.World.State, battle.State));
+        WorldStack attackerStack = session.World.State.Stacks[attackerStackId];
+        (_, _, UnitDefinition attackerLeaderDefinition) = attackerStack.GetLeader(context.Definitions);
 
         BattleCommandResult result = battle.DispatchCommand(new BattleAutoResolveCommand());
         Assert.That(result.Error, Is.Null);
 
         BattleOutcome outcome = Assert.NotNull(battle.State.Outcome);
 
-        return new BattleTrace(attackerStackId, outcome);
+        return new BattleTrace(attackerStackId, attackerLeaderDefinition, outcome);
     }
 }

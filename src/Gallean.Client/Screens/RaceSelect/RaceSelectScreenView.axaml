@@ -96,7 +96,7 @@
                 local:PlateChrome.TextureSeed="3"
                 Content="{local:Text 'AI players'}"
                 Command="{Binding OpenAiPlayersCommand}" />
-        <Button Grid.Column="2" Classes="pill primary" local:PlateChrome.TextureSeed="2" Content="{local:Text 'Next'}" Command="{Binding NextCommand}" />
+        <Button Grid.Column="2" Classes="pill primary default" local:PlateChrome.TextureSeed="2" Content="{local:Text 'Next'}" Command="{Binding NextCommand}" />
       </Grid>
     </Grid>
   </Grid>

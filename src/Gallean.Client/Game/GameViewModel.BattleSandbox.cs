@@ -77,7 +77,7 @@ internal sealed partial class GameViewModel
             AiBattleBench.StartWatch(session);
             BattleModel battle = gameModel.ActiveBattle ?? throw new InvalidOperationException("The battle did not start.");
 
-            screen = new BattleScreenViewModel(gameModel, battle, this, assets, AssetPreloader, random)
+            screen = new BattleScreenViewModel(gameModel, battle, this, assets, AssetPreloader, WorldScreenViewModel.BuildBattleMusicQueue(random), random)
             {
                 SandboxWatch = new BattleSandboxWatch(attacker.AiId, defender.AiId, bench.WatchStartRound)
             };

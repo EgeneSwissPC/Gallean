@@ -4,6 +4,11 @@
              x:Class="Gallean.Client.QuestTabView"
              x:DataType="local:QuestTabViewModel">
 
+  <UserControl.KeyBindings>
+    <KeyBinding Gesture="U" Command="{Binding Screen.CloseCommand}" />
+    <KeyBinding Gesture="J" Command="{Binding Screen.CloseCommand}" />
+  </UserControl.KeyBindings>
+
   <UserControl.Styles>
     <Style Selector="Grid.history-header">
       <Setter Property="Margin" Value="0,0,0,2" />
@@ -26,17 +31,6 @@
       <Setter Property="Stroke" Value="{StaticResource DividerBrush}" />
       <Setter Property="StrokeThickness" Value="1" />
       <Setter Property="StrokeDashArray" Value="4,3" />
-    </Style>
-
-    <Style Selector="Button.quest-backdrop">
-      <Setter Property="HorizontalAlignment" Value="Stretch" />
-      <Setter Property="VerticalAlignment" Value="Stretch" />
-      <Setter Property="Focusable" Value="False" />
-      <Setter Property="Template">
-        <ControlTemplate>
-          <Border Background="Transparent" />
-        </ControlTemplate>
-      </Setter>
     </Style>
 
     <Style Selector="local|SpriteVisual.event-portrait">
@@ -119,9 +113,7 @@
     </Style>
   </UserControl.Styles>
 
-  <Panel>
-    <Button Classes="quest-backdrop" Command="{Binding Screen.CloseCommand}" />
-
+  <Panel Background="Transparent" local:Backdrop.CloseCommand="{Binding Screen.CloseCommand}">
     <Grid ColumnDefinitions="300,18,*" MaxWidth="1320" Margin="18">
 
       <ContentControl Grid.Column="0" Classes="ornament-panel" VerticalAlignment="Center">

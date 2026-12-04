@@ -7,81 +7,44 @@ using Avalonia.Media;
 
 namespace Gallean.Client;
 
-[PseudoClasses(DeadPseudoClass, FreePseudoClass, HighlightedPseudoClass, MarkedPseudoClass, SelectedPseudoClass, UpgradeBlockedPseudoClass)]
-internal sealed class UnitPortrait : ContentControl
+[PseudoClasses(
+    DeadPseudoClass,
+    FreePseudoClass,
+    HighLevel1PseudoClass,
+    HighLevel2PseudoClass,
+    HighLevel3PseudoClass,
+    HighlightedPseudoClass,
+    MarkedPseudoClass,
+    SelectedPseudoClass,
+    UpgradeBlockedPseudoClass)]
+internal sealed partial class UnitPortrait : ContentControl
 {
     private const string DeadPseudoClass = ":dead";
     private const string FreePseudoClass = ":free";
+    private const string HighLevel1PseudoClass = ":high-level1";
+    private const string HighLevel2PseudoClass = ":high-level2";
+    private const string HighLevel3PseudoClass = ":high-level3";
     private const string HighlightedPseudoClass = ":highlighted";
     private const string MarkedPseudoClass = ":marked";
     private const string SelectedPseudoClass = ":selected";
     private const string UpgradeBlockedPseudoClass = ":upgrade-blocked";
 
-    public static readonly StyledProperty<AssetSpriteKey?> FaceKeyProperty =
-        AvaloniaProperty.Register<UnitPortrait, AssetSpriteKey?>(nameof(FaceKey));
-
-    public static readonly StyledProperty<double> HitpointsProperty =
-        AvaloniaProperty.Register<UnitPortrait, double>(nameof(Hitpoints));
-
-    public static readonly StyledProperty<double> MaxHitpointsProperty =
-        AvaloniaProperty.Register<UnitPortrait, double>(nameof(MaxHitpoints));
-
     public static readonly StyledProperty<AnimationRange> HitpointsAnimationProperty =
         AvaloniaProperty.Register<UnitPortrait, AnimationRange>(nameof(HitpointsAnimation), AnimationRange.None);
-
-    public static readonly StyledProperty<bool> IsHitpointsVisibleProperty =
-        AvaloniaProperty.Register<UnitPortrait, bool>(nameof(IsHitpointsVisible), true);
-
-    public static readonly StyledProperty<bool> IsSelectedProperty =
-        AvaloniaProperty.Register<UnitPortrait, bool>(nameof(IsSelected));
-
-    public static readonly StyledProperty<bool> IsHighlightedProperty =
-        AvaloniaProperty.Register<UnitPortrait, bool>(nameof(IsHighlighted));
-
-    public static readonly StyledProperty<bool> IsDeadProperty =
-        AvaloniaProperty.Register<UnitPortrait, bool>(nameof(IsDead));
-
-    public static readonly StyledProperty<bool> IsPendingUpgradeProperty =
-        AvaloniaProperty.Register<UnitPortrait, bool>(nameof(IsPendingUpgrade));
-
-    // Experience is full but the capital lacks the building the upgrade needs: the badge turns red.
-    public static readonly StyledProperty<bool> IsUpgradeBlockedProperty =
-        AvaloniaProperty.Register<UnitPortrait, bool>(nameof(IsUpgradeBlocked));
-
-    public static readonly StyledProperty<IBrush?> MarkerProperty =
-        AvaloniaProperty.Register<UnitPortrait, IBrush?>(nameof(Marker));
-
-    public static readonly StyledProperty<IBrush?> OverlayProperty =
-        AvaloniaProperty.Register<UnitPortrait, IBrush?>(nameof(Overlay));
-
-    public static readonly StyledProperty<IEnumerable?> StatusesProperty =
-        AvaloniaProperty.Register<UnitPortrait, IEnumerable?>(nameof(Statuses));
-
-    public static readonly StyledProperty<IDataTemplate?> StatusTemplateProperty =
-        AvaloniaProperty.Register<UnitPortrait, IDataTemplate?>(nameof(StatusTemplate));
 
     public UnitPortrait()
     {
         UpdatePseudoClasses();
     }
 
-    public AssetSpriteKey? FaceKey
-    {
-        get => GetValue(FaceKeyProperty);
-        set => SetValue(FaceKeyProperty, value);
-    }
+    [GeneratedStyledProperty]
+    public partial AssetSpriteKey? FaceKey { get; set; }
 
-    public double Hitpoints
-    {
-        get => GetValue(HitpointsProperty);
-        set => SetValue(HitpointsProperty, value);
-    }
+    [GeneratedStyledProperty]
+    public partial double Hitpoints { get; set; }
 
-    public double MaxHitpoints
-    {
-        get => GetValue(MaxHitpointsProperty);
-        set => SetValue(MaxHitpointsProperty, value);
-    }
+    [GeneratedStyledProperty]
+    public partial double MaxHitpoints { get; set; }
 
     public AnimationRange HitpointsAnimation
     {
@@ -89,65 +52,39 @@ internal sealed class UnitPortrait : ContentControl
         set => SetValue(HitpointsAnimationProperty, value);
     }
 
-    public bool IsHitpointsVisible
-    {
-        get => GetValue(IsHitpointsVisibleProperty);
-        set => SetValue(IsHitpointsVisibleProperty, value);
-    }
+    [GeneratedStyledProperty(DefaultValue = true)]
+    public partial bool IsHitpointsVisible { get; set; }
 
-    public bool IsSelected
-    {
-        get => GetValue(IsSelectedProperty);
-        set => SetValue(IsSelectedProperty, value);
-    }
+    [GeneratedStyledProperty]
+    public partial bool IsSelected { get; set; }
 
-    public bool IsHighlighted
-    {
-        get => GetValue(IsHighlightedProperty);
-        set => SetValue(IsHighlightedProperty, value);
-    }
+    [GeneratedStyledProperty]
+    public partial bool IsHighlighted { get; set; }
 
-    public bool IsDead
-    {
-        get => GetValue(IsDeadProperty);
-        set => SetValue(IsDeadProperty, value);
-    }
+    [GeneratedStyledProperty]
+    public partial bool IsDead { get; set; }
 
-    public bool IsPendingUpgrade
-    {
-        get => GetValue(IsPendingUpgradeProperty);
-        set => SetValue(IsPendingUpgradeProperty, value);
-    }
+    [GeneratedStyledProperty]
+    public partial bool IsPendingUpgrade { get; set; }
 
-    public bool IsUpgradeBlocked
-    {
-        get => GetValue(IsUpgradeBlockedProperty);
-        set => SetValue(IsUpgradeBlockedProperty, value);
-    }
+    [GeneratedStyledProperty]
+    public partial int HighLevelRank { get; set; }
 
-    public IBrush? Marker
-    {
-        get => GetValue(MarkerProperty);
-        set => SetValue(MarkerProperty, value);
-    }
+    // Experience is full but the capital lacks the building the upgrade needs: the badge turns red.
+    [GeneratedStyledProperty]
+    public partial bool IsUpgradeBlocked { get; set; }
 
-    public IBrush? Overlay
-    {
-        get => GetValue(OverlayProperty);
-        set => SetValue(OverlayProperty, value);
-    }
+    [GeneratedStyledProperty]
+    public partial IBrush? Marker { get; set; }
 
-    public IEnumerable? Statuses
-    {
-        get => GetValue(StatusesProperty);
-        set => SetValue(StatusesProperty, value);
-    }
+    [GeneratedStyledProperty]
+    public partial IBrush? Overlay { get; set; }
 
-    public IDataTemplate? StatusTemplate
-    {
-        get => GetValue(StatusTemplateProperty);
-        set => SetValue(StatusTemplateProperty, value);
-    }
+    [GeneratedStyledProperty]
+    public partial IEnumerable? Statuses { get; set; }
+
+    [GeneratedStyledProperty]
+    public partial IDataTemplate? StatusTemplate { get; set; }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs e)
     {
@@ -157,6 +94,7 @@ internal sealed class UnitPortrait : ContentControl
             e.Property == IsSelectedProperty ||
             e.Property == IsHighlightedProperty ||
             e.Property == IsDeadProperty ||
+            e.Property == HighLevelRankProperty ||
             e.Property == MarkerProperty ||
             e.Property == IsUpgradeBlockedProperty)
         {
@@ -168,6 +106,9 @@ internal sealed class UnitPortrait : ContentControl
     {
         PseudoClasses.Set(DeadPseudoClass, IsDead);
         PseudoClasses.Set(FreePseudoClass, FaceKey is null);
+        PseudoClasses.Set(HighLevel1PseudoClass, HighLevelRank == 1);
+        PseudoClasses.Set(HighLevel2PseudoClass, HighLevelRank == 2);
+        PseudoClasses.Set(HighLevel3PseudoClass, HighLevelRank == 3);
         PseudoClasses.Set(HighlightedPseudoClass, IsHighlighted);
         PseudoClasses.Set(MarkedPseudoClass, Marker is not null);
         PseudoClasses.Set(SelectedPseudoClass, IsSelected);

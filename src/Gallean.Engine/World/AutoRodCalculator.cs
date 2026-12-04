@@ -100,7 +100,7 @@ internal static class AutoRodCalculator
         ImmutableBitmap seen = player.FogOfWar;
         WorldPlan plan = WorldPlan.For(state);
         WorldMovementCalculator.MovementProfile profile = WorldMovementCalculator.GetMovementProfile(stack, context.Definitions);
-        WorldPathMap? pathMap = plan.GetPathMap(stack.Position, seen, profile);
+        WorldPathMap? pathMap = plan.GetPathMap(stack.Position, seen, profile, interceptingCells: null);
 
         if (pathMap is null)
         {
@@ -230,7 +230,7 @@ internal static class AutoRodCalculator
                 return false;
             }
 
-            PathTraversalCalculator.TraversalInfo traversal = PathTraversalCalculator.Calculate(state, stack, path, profile, context.Definitions);
+            PathTraversalCalculator.TraversalInfo traversal = PathTraversalCalculator.Calculate(state, stack, path, profile, context);
 
             return traversal.Encounter is null or PathTraversalCalculator.Encounter.Bag;
         }

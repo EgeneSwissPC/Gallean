@@ -1,6 +1,7 @@
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Gallean.Common;
+using Gallean.Configuration;
 using Gallean.Engine;
 
 namespace Gallean.Client;
@@ -12,6 +13,8 @@ internal sealed partial class CampaignSelectScreenViewModel : AbstractScreenView
     private readonly IGameDefinitionProvider definitions;
     private readonly MusicQueue musicQueue;
     private readonly CleanupList assetLeases = new();
+    private readonly IReadOnlyList<GameCampaign> campaigns;
+    private IReadOnlyList<GameCampaign> customCampaigns;
     private bool isBackgroundRevealed;
 
     public CampaignSelectScreenViewModel(
@@ -19,62 +22,49 @@ internal sealed partial class CampaignSelectScreenViewModel : AbstractScreenView
         IAssetPreloader assetPreloader,
         IGameTextProvider texts,
         IGameDefinitionProvider definitions,
-        IReadOnlyList<GameCampaign> campaigns)
+        IReadOnlyList<GameCampaign> campaigns,
+        IReadOnlyList<GameCampaign> customCampaigns)
     {
         this.assetPreloader = assetPreloader;
         this.texts = texts;
         this.definitions = definitions;
+        this.campaigns = campaigns;
+        this.customCampaigns = customCampaigns;
         musicQueue = MusicQueue.Create([new AssetSoundKey.MenuMusic()], isLooping: true);
 
         Game = gameViewModel;
-
-        IOrderedEnumerable<GameCampaign> orderedCampaigns = campaigns
-            .Where(campaign => !campaign.IsSkirmish)
-            .OrderBy(campaign => GetCampaignOrder(campaign.PlayRace.Race))
-            .ThenBy(campaign => campaign.Id, StringComparer.OrdinalIgnoreCase);
-
-        List<CampaignSelectItemViewModel> baseItems = [];
-        List<CampaignSelectItemViewModel> expansionItems = [];
-        HashSet<WorldRace> races = [];
-
-        foreach (GameCampaign campaign in orderedCampaigns)
-        {
-            GlobalText raceName = texts.GetGlobalText(campaign.PlayRace.NameTextId);
-            WorldRaceDefinition race = definitions.GetRace(campaign.PlayRace.Race);
-            string name = CampaignFormatter.FormatName(campaign);
-
-            if (races.Add(campaign.PlayRace.Race))
-            {
-                AssetSpriteKey.UnitPortrait portraitKey = new(GetLeader(definitions, race, UnitLeaderCategory.Fighter));
-
-                baseItems.Add(new CampaignSelectItemViewModel(campaign, portraitKey, raceName.Text, name, IsExpansion: false, SectionTitle: null));
-            }
-            else
-            {
-                AssetSpriteKey.UnitPortrait portraitKey = new(GetLeader(definitions, race, UnitLeaderCategory.Mage));
-                string level = Tr("Level {0}+", campaign.Scenarios[0].SuggestedLevel);
-                string subtitle = $"{name} ({level})";
-                string? sectionTitle = expansionItems.Count == 0 ? Tr("Expansions") : null;
-
-                expansionItems.Add(new CampaignSelectItemViewModel(campaign, portraitKey, raceName.Text, subtitle, IsExpansion: true, sectionTitle));
-            }
-        }
-
-        Campaigns = [.. baseItems, .. expansionItems];
-        SelectedCampaign = Campaigns.Count > 0 ? Campaigns[0] : null;
+        (MainCampaigns, ExpansionCampaigns) = BuildItems();
+        CustomCampaigns = BuildCustomItems();
+        SelectedCampaign = FindFirstItem();
     }
 
     [ObservableProperty]
+    public partial IReadOnlyList<CampaignSelectItemViewModel> CustomCampaigns { get; private set; }
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(FirstScenario))]
+    [NotifyPropertyChangedFor(nameof(IsCustomCampaignSelected))]
     [NotifyCanExecuteChangedFor(nameof(StartCommand))]
+    [NotifyCanExecuteChangedFor(nameof(DeleteCommand))]
     public partial CampaignSelectItemViewModel? SelectedCampaign { get; set; }
+
+    [ObservableProperty]
+    public partial CampaignSelectItemViewModel? SelectedMainCampaign { get; set; }
+
+    [ObservableProperty]
+    public partial CampaignSelectItemViewModel? SelectedExpansionCampaign { get; set; }
+
+    [ObservableProperty]
+    public partial CampaignSelectItemViewModel? SelectedCustomCampaign { get; set; }
 
     [ObservableProperty]
     public partial MenuBackgroundViewModel? Background { get; private set; }
 
     public MainMenuBackgroundViewModel MainMenuBackground { get; } = MainMenuBackgroundViewModel.Create();
+    public IReadOnlyList<CampaignSelectItemViewModel> MainCampaigns { get; }
+    public IReadOnlyList<CampaignSelectItemViewModel> ExpansionCampaigns { get; }
     public GameViewModel Game { get; }
-    public IReadOnlyList<CampaignSelectItemViewModel> Campaigns { get; }
+    public bool IsCustomCampaignSelected => SelectedCampaign?.Campaign.CustomScenarioId is not null;
 
     public GameScenario? FirstScenario
     {
@@ -93,6 +83,59 @@ internal sealed partial class CampaignSelectScreenViewModel : AbstractScreenView
 
     public override ScreenMusic Music => ScreenMusic.Tracks(musicQueue);
     public override AssetSoundKey OpenSound => new AssetSoundKey.InterfaceOpen();
+
+    private static int CompareCampaigns(GameCampaign left, GameCampaign right)
+    {
+        bool leftCustom = left.CustomScenarioId is not null;
+        bool rightCustom = right.CustomScenarioId is not null;
+        int leftOrder = GetCampaignOrder(left.PlayRace.Race);
+        int rightOrder = GetCampaignOrder(right.PlayRace.Race);
+        int rv;
+
+        rv = leftCustom.CompareTo(rightCustom);
+        if (rv != 0)
+        {
+            return rv;
+        }
+
+        rv = leftOrder.CompareTo(rightOrder);
+        if (rv != 0)
+        {
+            return rv;
+        }
+
+        rv = string.Compare(left.Id, right.Id, StringComparison.OrdinalIgnoreCase);
+        if (rv != 0)
+        {
+            return rv;
+        }
+
+        rv = string.Compare(left.Name, right.Name, StringComparison.OrdinalIgnoreCase);
+        if (rv != 0)
+        {
+            return rv;
+        }
+
+        rv = string.CompareOrdinal(left.CustomScenarioId?.Value, right.CustomScenarioId?.Value);
+        if (rv != 0)
+        {
+            return rv;
+        }
+
+        return 0;
+    }
+
+    private static CampaignSelectItemViewModel? FindItem(IReadOnlyList<CampaignSelectItemViewModel> items, CampaignSelectItemViewModel? item)
+    {
+        if (item is not null && items.Contains(item))
+        {
+            return item;
+        }
+        else
+        {
+            return null;
+        }
+    }
 
     private static UnitDefinitionId GetLeader(IGameDefinitionProvider definitions, WorldRaceDefinition race, UnitLeaderCategory category)
     {
@@ -151,7 +194,9 @@ internal sealed partial class CampaignSelectScreenViewModel : AbstractScreenView
 
     private async Task PreloadBackgroundsAsync()
     {
-        assetLeases.Add(await assetPreloader.PreloadAsync(GetBackgroundPreloadItems(Campaigns.Select(item => item.Campaign.PlayRace.Race).Distinct())));
+        IReadOnlyList<CampaignSelectItemViewModel> items = [.. MainCampaigns, .. ExpansionCampaigns, .. CustomCampaigns];
+
+        assetLeases.Add(await assetPreloader.PreloadAsync(GetBackgroundPreloadItems(items.Select(item => item.Campaign.PlayRace.Race).Distinct())));
     }
 
     [RelayCommand]
@@ -168,9 +213,37 @@ internal sealed partial class CampaignSelectScreenViewModel : AbstractScreenView
 
     partial void OnSelectedCampaignChanged(CampaignSelectItemViewModel? value)
     {
+        SelectedMainCampaign = FindItem(MainCampaigns, value);
+        SelectedExpansionCampaign = FindItem(ExpansionCampaigns, value);
+        SelectedCustomCampaign = FindItem(CustomCampaigns, value);
+
         if (isBackgroundRevealed)
         {
             ShowSelectedBackground();
+        }
+    }
+
+    partial void OnSelectedMainCampaignChanged(CampaignSelectItemViewModel? value)
+    {
+        if (value is not null)
+        {
+            SelectedCampaign = value;
+        }
+    }
+
+    partial void OnSelectedExpansionCampaignChanged(CampaignSelectItemViewModel? value)
+    {
+        if (value is not null)
+        {
+            SelectedCampaign = value;
+        }
+    }
+
+    partial void OnSelectedCustomCampaignChanged(CampaignSelectItemViewModel? value)
+    {
+        if (value is not null)
+        {
+            SelectedCampaign = value;
         }
     }
 
@@ -205,6 +278,146 @@ internal sealed partial class CampaignSelectScreenViewModel : AbstractScreenView
     private bool CanStart()
     {
         return FirstScenario is not null;
+    }
+
+    private (IReadOnlyList<CampaignSelectItemViewModel> MainCampaigns, IReadOnlyList<CampaignSelectItemViewModel> ExpansionCampaigns) BuildItems()
+    {
+        List<GameCampaign> orderedCampaigns = [.. campaigns.Where(campaign => !campaign.IsSkirmish)];
+
+        orderedCampaigns.Sort(CompareCampaigns);
+
+        List<CampaignSelectItemViewModel> mainItems = [];
+        List<CampaignSelectItemViewModel> expansionItems = [];
+        HashSet<WorldRace> races = [];
+
+        foreach (GameCampaign campaign in orderedCampaigns)
+        {
+            GlobalText raceName = texts.GetGlobalText(campaign.PlayRace.NameTextId);
+            WorldRaceDefinition race = definitions.GetRace(campaign.PlayRace.Race);
+            string name = CampaignFormatter.FormatName(campaign);
+
+            if (races.Add(campaign.PlayRace.Race))
+            {
+                AssetSpriteKey.UnitPortrait portraitKey = new(GetLeader(definitions, race, UnitLeaderCategory.Fighter));
+
+                mainItems.Add(new CampaignSelectItemViewModel(campaign, portraitKey, raceName.Text, name));
+            }
+            else
+            {
+                AssetSpriteKey.UnitPortrait portraitKey = new(GetLeader(definitions, race, UnitLeaderCategory.Mage));
+                string level = Tr("Level {0}+", campaign.Scenarios[0].SuggestedLevel);
+
+                expansionItems.Add(new CampaignSelectItemViewModel(campaign, portraitKey, raceName.Text, $"{name} ({level})"));
+            }
+        }
+
+        return (mainItems, expansionItems);
+    }
+
+    private IReadOnlyList<CampaignSelectItemViewModel> BuildCustomItems()
+    {
+        List<GameCampaign> orderedCampaigns = [.. customCampaigns];
+
+        orderedCampaigns.Sort(CompareCampaigns);
+
+        List<CampaignSelectItemViewModel> items = [];
+
+        foreach (GameCampaign campaign in orderedCampaigns)
+        {
+            GlobalText raceName = texts.GetGlobalText(campaign.PlayRace.NameTextId);
+            WorldRaceDefinition race = definitions.GetRace(campaign.PlayRace.Race);
+            AssetSpriteKey.UnitPortrait portraitKey = new(GetLeader(definitions, race, UnitLeaderCategory.Explorer));
+
+            items.Add(new CampaignSelectItemViewModel(campaign, portraitKey, raceName.Text, campaign.Name));
+        }
+
+        return items;
+    }
+
+    private CampaignSelectItemViewModel? FindFirstItem()
+    {
+        IReadOnlyList<CampaignSelectItemViewModel> items = [.. MainCampaigns, .. ExpansionCampaigns, .. CustomCampaigns];
+
+        return items.Count > 0 ? items[0] : null;
+    }
+
+    [RelayCommand]
+    private async Task ImportAsync(IReadOnlyList<ScenarioImportFile>? files)
+    {
+        if (files is not null && files.Count > 0)
+        {
+            IReadOnlyList<GameCampaign> campaigns = await Game.ImportCustomCampaignsAsync(files);
+
+            if (campaigns.Count > 0)
+            {
+                HashSet<CustomScenarioId?> importedIds = [];
+                List<GameCampaign> importedCampaigns = [];
+
+                foreach (GameCampaign campaign in campaigns)
+                {
+                    if (importedIds.Add(campaign.CustomScenarioId))
+                    {
+                        importedCampaigns.Add(campaign);
+                    }
+                }
+
+                foreach (GameCampaign campaign in customCampaigns)
+                {
+                    if (!importedIds.Contains(campaign.CustomScenarioId))
+                    {
+                        importedCampaigns.Add(campaign);
+                    }
+                }
+
+                customCampaigns = importedCampaigns;
+                CustomCampaigns = BuildCustomItems();
+                SelectedCampaign = FindFirstCustomItem(importedIds);
+            }
+        }
+    }
+
+    private CampaignSelectItemViewModel? FindFirstCustomItem(HashSet<CustomScenarioId?> ids)
+    {
+        foreach (CampaignSelectItemViewModel item in CustomCampaigns)
+        {
+            if (ids.Contains(item.Campaign.CustomScenarioId))
+            {
+                return item;
+            }
+        }
+
+        return null;
+    }
+
+    [RelayCommand(CanExecute = nameof(CanDelete))]
+    private void Delete()
+    {
+        if (SelectedCampaign is not null && SelectedCampaign.Campaign.CustomScenarioId is not null)
+        {
+            CustomScenarioId id = SelectedCampaign.Campaign.CustomScenarioId.Value;
+
+            Game.OpenScreen(new ConfirmPromptViewModel(
+                TrSpans("Delete custom saga"),
+                TrSpans("Delete \"{0}\" permanently?", SelectedCampaign.Campaign.Name),
+                Tr("Delete"),
+                ConfirmPromptType.Danger,
+                () => DeleteAsync(id)));
+        }
+    }
+
+    private bool CanDelete()
+    {
+        return IsCustomCampaignSelected;
+    }
+
+    private async Task DeleteAsync(CustomScenarioId id)
+    {
+        if (await Game.TryDeleteCustomScenarioAsync(id))
+        {
+            customCampaigns = [.. customCampaigns.Where(campaign => campaign.CustomScenarioId != id)];
+            CustomCampaigns = BuildCustomItems();
+            SelectedCampaign = FindFirstItem();
+        }
     }
 
     protected override bool TryClose()

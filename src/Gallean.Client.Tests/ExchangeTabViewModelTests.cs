@@ -20,6 +20,61 @@ public sealed class ExchangeTabViewModelTests
         throw new InvalidOperationException($"Slot ({position.Line}, {position.Flank}) was not found.");
     }
 
+    private static IReadOnlyList<string> FormatUnitGrid(UnitGridViewModel grid)
+    {
+        List<string> rows = [];
+
+        for (int row = 0; row < GridPosition.FlankCount; row++)
+        {
+            List<string> slots = [];
+
+            for (int column = 0; column < GridPosition.LineCount; column++)
+            {
+                foreach (UnitGridSlotViewModel slot in grid.Slots)
+                {
+                    if (slot.IsVisible && slot.Row == row && slot.Column == column)
+                    {
+                        slots.Add(FormatSlot(slot));
+                    }
+                }
+            }
+
+            rows.Add(string.Join(" | ", slots));
+        }
+
+        return rows;
+    }
+
+    private static string FormatSlot(UnitGridSlotViewModel slot)
+    {
+        string content;
+
+        if (slot.UnitId is { } unitId)
+        {
+            content = unitId.Value;
+        }
+        else if (slot.ShowsPurchaseHint)
+        {
+            content = "purchase hint";
+        }
+        else
+        {
+            content = "empty";
+        }
+
+        if (slot.IsSelected)
+        {
+            content = $"{content} (selected)";
+        }
+
+        if (slot.IsHighlighted)
+        {
+            content = $"{content} (highlighted)";
+        }
+
+        return content;
+    }
+
     [Test]
     public async Task UnitToOtherStackTest()
     {
@@ -84,8 +139,16 @@ public sealed class ExchangeTabViewModelTests
 
         screen.DragDrop.BeginDrag(source.Reference);
 
-        Assert.That(screen.StackGrid.Slots.Select(slot => slot.IsHighlighted), Is.EqualTo([true, false, true, true, true, true]));
-        Assert.That(screen.OtherStackGrid.Slots.Select(slot => slot.IsHighlighted), Is.EqualTo([false, true, true, true, true, true]));
+        Assert.That(FormatUnitGrid(screen.StackGrid), Is.EqualTo([
+            "empty (highlighted) | empty (highlighted)",
+            "empty (highlighted) | soldier",
+            "empty (highlighted) | leader (highlighted)"
+        ]));
+        Assert.That(FormatUnitGrid(screen.OtherStackGrid), Is.EqualTo([
+            "empty (highlighted) | empty (highlighted)",
+            "empty (highlighted) | empty (highlighted)",
+            "otherLeader | empty (highlighted)"
+        ]));
 
         await screen.DragDrop.DropAsync(target.Reference);
 
@@ -411,13 +474,15 @@ public sealed class ExchangeTabViewModelTests
 
         Assert.That(screen.TabHeader, Is.EqualTo("Exchange: name"));
         Assert.That(screen.Leader, Is.EqualTo(new StackLeaderViewModel(
+            management,
+            stack.Id,
             new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leaderDefinition.Id)),
             "name",
             [
-                new StatRowViewModel(IconMoniker.Hitpoint, "Hit points", new StatValueViewModel(TextSpans.FromText("100 / 100"), 0), null),
-                new StatRowViewModel(IconMoniker.Movement, "Movement", new StatValueViewModel(TextSpans.FromText("20 / 20"), 0), null),
-                new StatRowViewModel(IconMoniker.Stack, "Units", new StatValueViewModel(TextSpans.FromText("2 / 6"), 0), null),
-                new StatRowViewModel(IconMoniker.Leadership, "Leadership", new StatValueViewModel(TextSpans.FromText("3"), 0), null)
+                new StatRowViewModel(IconMoniker.Hitpoint, "Hit points", new StatValueViewModel(TextSpans.FromText("100 / 100"), 0), null, null),
+                new StatRowViewModel(IconMoniker.Movement, "Movement", new StatValueViewModel(TextSpans.FromText("20 / 20"), 0), null, null),
+                new StatRowViewModel(IconMoniker.Stack, "Units", new StatValueViewModel(TextSpans.FromText("2 / 3"), 0), null, null),
+                new StatRowViewModel(IconMoniker.Leadership, "Leadership", new StatValueViewModel(TextSpans.FromText("3"), 0), null, null)
             ],
             new UnitDetailsViewModel(
                 new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leaderDefinition.Id)),
@@ -432,31 +497,34 @@ public sealed class ExchangeTabViewModelTests
                 false,
                 false,
                 false,
-                new UnitAttackViewModel("Damage", new UnitAttackSourceViewModel(IconMoniker.AttackSourceWeapon, "Weapon", Theme.AttackSource.WeaponColor), false),
+                new UnitAttackViewModel("attack", new UnitAttackSourceViewModel(IconMoniker.AttackSourceWeapon, "Weapon", Theme.AttackSource.WeaponColor), false, null),
                 new StatValueViewModel(TextSpans.FromText("10"), 0),
                 null,
                 null,
                 [
-                    new StatRowViewModel(IconMoniker.Target, "Targets", new StatValueViewModel(new TextSpans([new TextSpan("1", TextStyle.Bold), new TextSpan(" ", TextStyle.None), new TextSpan("(Ranged)", TextStyle.Italic)]), 0), null),
-                    new StatRowViewModel(IconMoniker.Armor, "Armor", new StatValueViewModel(TextSpans.FromText("0"), 0), null),
-                    new StatRowViewModel(IconMoniker.Accuracy, "Accuracy", new StatValueViewModel(TextSpans.FromText("100%"), 0), null),
-                    new StatRowViewModel(IconMoniker.Initiative, "Initiative", new StatValueViewModel(TextSpans.FromText("50"), 0), null)
+                    new StatRowViewModel(IconMoniker.Target, "Targets", new StatValueViewModel(new TextSpans([new TextSpan("1", TextStyle.Bold), new TextSpan(" ", TextStyle.None), new TextSpan("(Ranged)", TextStyle.Italic)]), 0), null, null),
+                    new StatRowViewModel(IconMoniker.Armor, "Armor", new StatValueViewModel(TextSpans.FromText("0"), 0), null, null),
+                    new StatRowViewModel(IconMoniker.Accuracy, "Accuracy", new StatValueViewModel(TextSpans.FromText("100%"), 0), null, null),
+                    new StatRowViewModel(IconMoniker.Initiative, "Initiative", new StatValueViewModel(TextSpans.FromText("50"), 0), null, null)
                 ],
                 null,
                 null,
-                new StatRowViewModel(IconMoniker.Leadership, "Leadership", new StatValueViewModel(TextSpans.FromText("3"), 0), null),
+                new StatRowViewModel(IconMoniker.Leadership, "Leadership", new StatValueViewModel(TextSpans.FromText("3"), 0), null, null),
                 [],
                 [],
                 Summons: null,
-                GrantedWards: null))));
+                GrantedWards: null,
+                BattleItems: []))));
         Assert.That(screen.OtherLeader, Is.EqualTo(new StackLeaderViewModel(
+            management,
+            otherStack.Id,
             new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leaderDefinition.Id)),
             "name",
             [
-                new StatRowViewModel(IconMoniker.Hitpoint, "Hit points", new StatValueViewModel(TextSpans.FromText("100 / 100"), 0), null),
-                new StatRowViewModel(IconMoniker.Movement, "Movement", new StatValueViewModel(TextSpans.FromText("20 / 20"), 0), null),
-                new StatRowViewModel(IconMoniker.Stack, "Units", new StatValueViewModel(TextSpans.FromText("1 / 6"), 0), null),
-                new StatRowViewModel(IconMoniker.Leadership, "Leadership", new StatValueViewModel(TextSpans.FromText("3"), 0), null)
+                new StatRowViewModel(IconMoniker.Hitpoint, "Hit points", new StatValueViewModel(TextSpans.FromText("100 / 100"), 0), null, null),
+                new StatRowViewModel(IconMoniker.Movement, "Movement", new StatValueViewModel(TextSpans.FromText("20 / 20"), 0), null, null),
+                new StatRowViewModel(IconMoniker.Stack, "Units", new StatValueViewModel(TextSpans.FromText("1 / 3"), 0), null, null),
+                new StatRowViewModel(IconMoniker.Leadership, "Leadership", new StatValueViewModel(TextSpans.FromText("3"), 0), null, null)
             ],
             new UnitDetailsViewModel(
                 new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leaderDefinition.Id)),
@@ -471,23 +539,24 @@ public sealed class ExchangeTabViewModelTests
                 false,
                 false,
                 false,
-                new UnitAttackViewModel("Damage", new UnitAttackSourceViewModel(IconMoniker.AttackSourceWeapon, "Weapon", Theme.AttackSource.WeaponColor), false),
+                new UnitAttackViewModel("attack", new UnitAttackSourceViewModel(IconMoniker.AttackSourceWeapon, "Weapon", Theme.AttackSource.WeaponColor), false, null),
                 new StatValueViewModel(TextSpans.FromText("10"), 0),
                 null,
                 null,
                 [
-                    new StatRowViewModel(IconMoniker.Target, "Targets", new StatValueViewModel(new TextSpans([new TextSpan("1", TextStyle.Bold), new TextSpan(" ", TextStyle.None), new TextSpan("(Ranged)", TextStyle.Italic)]), 0), null),
-                    new StatRowViewModel(IconMoniker.Armor, "Armor", new StatValueViewModel(TextSpans.FromText("0"), 0), null),
-                    new StatRowViewModel(IconMoniker.Accuracy, "Accuracy", new StatValueViewModel(TextSpans.FromText("100%"), 0), null),
-                    new StatRowViewModel(IconMoniker.Initiative, "Initiative", new StatValueViewModel(TextSpans.FromText("50"), 0), null)
+                    new StatRowViewModel(IconMoniker.Target, "Targets", new StatValueViewModel(new TextSpans([new TextSpan("1", TextStyle.Bold), new TextSpan(" ", TextStyle.None), new TextSpan("(Ranged)", TextStyle.Italic)]), 0), null, null),
+                    new StatRowViewModel(IconMoniker.Armor, "Armor", new StatValueViewModel(TextSpans.FromText("0"), 0), null, null),
+                    new StatRowViewModel(IconMoniker.Accuracy, "Accuracy", new StatValueViewModel(TextSpans.FromText("100%"), 0), null, null),
+                    new StatRowViewModel(IconMoniker.Initiative, "Initiative", new StatValueViewModel(TextSpans.FromText("50"), 0), null, null)
                 ],
                 null,
                 null,
-                new StatRowViewModel(IconMoniker.Leadership, "Leadership", new StatValueViewModel(TextSpans.FromText("3"), 0), null),
+                new StatRowViewModel(IconMoniker.Leadership, "Leadership", new StatValueViewModel(TextSpans.FromText("3"), 0), null, null),
                 [],
                 [],
                 Summons: null,
-                GrantedWards: null))));
+                GrantedWards: null,
+                BattleItems: []))));
         Assert.That(FindSlot(screen.StackGrid, GridPosition.FrontBottom).HasUnit, Is.True);
         Assert.That(FindSlot(screen.StackGrid, GridPosition.FrontCenter).HasUnit, Is.True);
         Assert.That(FindSlot(screen.OtherStackGrid, GridPosition.FrontBottom).HasUnit, Is.True);
@@ -921,8 +990,16 @@ public sealed class ExchangeTabViewModelTests
 
         screen.DragDrop.BeginDrag(screen.InventoryTransfer.OtherInventory.Items[0].Reference);
 
-        Assert.That(screen.StackGrid.Slots.Select(slot => slot.IsHighlighted), Is.EqualTo([false, false, false, false, false, false]));
-        Assert.That(screen.OtherStackGrid.Slots.Select(slot => slot.IsHighlighted), Is.EqualTo([false, true, false, false, false, false]));
+        Assert.That(FormatUnitGrid(screen.StackGrid), Is.EqualTo([
+            "empty | empty",
+            "empty | soldier",
+            "empty | leader"
+        ]));
+        Assert.That(FormatUnitGrid(screen.OtherStackGrid), Is.EqualTo([
+            "empty | empty",
+            "otherSoldier (highlighted) | empty",
+            "otherLeader | empty"
+        ]));
 
         await screen.DragDrop.DropAsync(FindSlot(screen.OtherStackGrid, GridPosition.FrontCenter).Reference);
 
@@ -1022,8 +1099,16 @@ public sealed class ExchangeTabViewModelTests
 
         screen.DragDrop.BeginDrag(screen.InventoryTransfer.OtherInventory.Items[0].Reference);
 
-        Assert.That(screen.StackGrid.Slots.Select(slot => slot.IsHighlighted), Is.EqualTo([false, true, false, false, false, false]));
-        Assert.That(screen.OtherStackGrid.Slots.Select(slot => slot.IsHighlighted), Is.EqualTo([false, false, false, false, false, false]));
+        Assert.That(FormatUnitGrid(screen.StackGrid), Is.EqualTo([
+            "empty | empty",
+            "empty | soldier (highlighted)",
+            "empty | leader"
+        ]));
+        Assert.That(FormatUnitGrid(screen.OtherStackGrid), Is.EqualTo([
+            "empty | empty",
+            "otherSoldier | empty",
+            "otherLeader | empty"
+        ]));
 
         await screen.DragDrop.DropAsync(FindSlot(screen.StackGrid, GridPosition.FrontCenter).Reference);
 
@@ -1038,5 +1123,83 @@ public sealed class ExchangeTabViewModelTests
         }));
         Assert.That(session.World.State.Stacks[otherStack.Id], Is.EqualTo(otherStack with { Inventory = WorldInventory.Empty }));
         Assert.That(screen.Game.Alert.Current, Is.Null);
+    }
+
+    [Test]
+    public async Task RenameOtherLeaderTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(8, 8);
+
+        WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Human, map);
+
+        UnitDefinition leaderDefinition = TestHelpers.SimpleLeaderDefinition(
+            TestHelpers.SimpleUnitDefinition("leader", maxHitpoints: 100, initiative: 50, damage: 10),
+            movementPoints: 20, leadership: 3);
+
+        WorldUnit leader = new(new WorldUnitId("leader"), leaderDefinition.Id, 100, 0, leaderDefinition.Level, [], null, false);
+        WorldUnit otherLeader = new(new WorldUnitId("otherLeader"), leaderDefinition.Id, 100, 0, leaderDefinition.Level, [], null, false);
+        IGameDefinitionProvider stackDefinitions = new TestGameDefinitionProviderBuilder()
+            .AddUnit(leaderDefinition)
+            .Build();
+
+        WorldStack stack = TestHelpers.SimpleStack(
+            new WorldStackId("Virgile"),
+            player.Id,
+            new WorldPosition(4, 4),
+            TestHelpers.StackUnitGrid(stackDefinitions, [(leader, GridPosition.FrontBottom)]),
+            movementPoints: 20);
+
+        WorldStack otherStack = TestHelpers.SimpleStack(
+            new WorldStackId("Hugin"),
+            player.Id,
+            new WorldPosition(5, 4),
+            TestHelpers.StackUnitGrid(stackDefinitions, [(otherLeader, GridPosition.FrontBottom)]),
+            movementPoints: 20);
+
+        (GameSession session, _) = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(TestHelpers.SimpleLord(player.LordId, player.Race, LordCategory.Warrior))
+            .WithPlayer(player)
+            .WithDefinition(leaderDefinition)
+            .WithStack(stack)
+            .WithStack(otherStack)
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .BuildSession();
+
+        session.World.DispatchCommand(new WorldStartGameCommand());
+
+        GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
+        GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
+        ManagementScreenViewModel management = new(gameModel, gameViewModel, ScreenMusic.Keep, null, owner => [new ExchangeTabViewModel(gameModel, gameViewModel, owner, stack.Id, otherStack.Id)]);
+        ExchangeTabViewModel screen = Assert.IsOfType<ExchangeTabViewModel>(management.Tabs[0]);
+
+        management.RenameLeaderCommand.Execute(screen.OtherLeader);
+
+        TextPromptViewModel prompt = Assert.IsOfType<TextPromptViewModel>(gameViewModel.TopScreen);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(prompt.Title, Is.EqualTo(new TextSpans([new TextSpan("Hero name", TextStyle.None)])));
+            Assert.That(prompt.Message, Is.EqualTo("Enter a new name for your hero."));
+            Assert.That(prompt.Text, Is.EqualTo("name"));
+            Assert.That(prompt.MaxLength, Is.EqualTo(20));
+        }
+
+        prompt.Text = "Ardobert";
+
+        await prompt.ConfirmCommand.ExecuteAsync(null);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(session.World.State.Stacks[stack.Id], Is.EqualTo(stack));
+            Assert.That(session.World.State.Stacks[otherStack.Id], Is.EqualTo(otherStack with
+            {
+                Units = TestHelpers.StackUnitGrid(stackDefinitions, [(otherLeader with { Name = new LiteralUnitName("Ardobert") }, GridPosition.FrontBottom)])
+            }));
+            Assert.That(gameViewModel.TopScreen, Is.Null);
+            Assert.That(screen.Game.Alert.Current, Is.Null);
+            Assert.That(screen.StackGridTitle, Is.EqualTo("name's party"));
+            Assert.That(screen.OtherStackGridTitle, Is.EqualTo("Ardobert's party"));
+        }
     }
 }

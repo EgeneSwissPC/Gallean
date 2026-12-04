@@ -48,6 +48,7 @@ internal sealed class WorldEventActionBuilder(
             Entry.DiplomacyProposal data => BuildDiplomacyProposal(data),
             Entry.ThiefAction data => BuildThiefAction(data),
             Entry.ThiefActionResult data => BuildThiefActionResult(data),
+            Entry.SpyDiscovery data => BuildSpyDiscovery(data),
             Entry.SiteEnter data => BuildSiteEnter(data),
             Entry.Pause data => BuildPause(data),
             Entry.Battle data => BuildBattle(data),
@@ -243,7 +244,16 @@ internal sealed class WorldEventActionBuilder(
         }
         else
         {
-            return WorldEventAction.None;
+            WorldVisibility visibility = WorldVisibility.Create(battle.State, ViewPlayerId, fogEnabled);
+
+            if (visibility.IsRevealed(battle.Position))
+            {
+                return Sound(new AssetSoundKey.WorldBattleStart());
+            }
+            else
+            {
+                return WorldEventAction.None;
+            }
         }
     }
 
@@ -327,12 +337,20 @@ internal sealed class WorldEventActionBuilder(
     {
         WorldPlayer player = hotseatTurn.State.Players[hotseatTurn.PlayerId];
 
-        return new WorldEventAction.HotseatTurn(
-            [],
-            FocusPosition: null,
-            WorldPlayerFormatter.FormatLordName(texts, player),
-            WorldPlayerFormatter.FormatRaceName(definitions, texts, player),
-            new AssetSpriteKey.LordFace(player.Race, player.FaceVariant.Value, IsLarge: true));
+        if (player.Id != ViewPlayerId || player.Id == hotseatTurn.State.TurnInfo.CurrentPlayerId)
+        {
+            return new WorldEventAction.HotseatTurn(
+                [],
+                FocusPosition: null,
+                player.Id,
+                WorldPlayerFormatter.FormatLordName(texts, player),
+                WorldPlayerFormatter.FormatRaceName(definitions, texts, player),
+                new AssetSpriteKey.LordFace(player.Race, player.FaceVariant.Value, IsLarge: true));
+        }
+        else
+        {
+            return WorldEventAction.None;
+        }
     }
 
     private WorldEventAction BuildScenarioEnd(Entry.ScenarioEnd scenarioEnd)
@@ -416,7 +434,7 @@ internal sealed class WorldEventActionBuilder(
     {
         WorldStack stack = bagPickUp.State.Stacks[bagPickUp.StackId];
 
-        if (stack.OwnerId == ViewPlayerId && bagPickUp.Items.Items.Length > 0)
+        if (stack.OwnerId == ViewPlayerId)
         {
             return new WorldEventAction.ItemsReceive(
                 [new AssetSoundKey.BagPickUp()],
@@ -558,6 +576,40 @@ internal sealed class WorldEventActionBuilder(
             {
                 return WorldEventAction.None;
             }
+        }
+    }
+
+    private WorldEventAction BuildSpyDiscovery(Entry.SpyDiscovery discovery)
+    {
+        WorldThiefActionDefinition definition = definitions.GetThiefAction(WorldThiefActionType.Spy);
+
+        string actionName = texts.GetGlobalText(definition.NameTextId).Text;
+
+        if (discovery.PlayerId == ViewPlayerId)
+        {
+            WorldPlayer discoverer = discovery.State.Players[discovery.TargetPlayerId];
+
+            return new WorldEventAction.SpyDiscoveryMine(
+                [],
+                FocusPosition: null,
+                actionName,
+                WorldPlayerFormatter.FormatLordName(texts, discoverer),
+                WorldPlayerFormatter.FormatRaceName(definitions, texts, discoverer));
+        }
+        else if (discovery.TargetPlayerId == ViewPlayerId)
+        {
+            WorldPlayer spyOwner = discovery.State.Players[discovery.PlayerId];
+
+            return new WorldEventAction.SpyDiscoveryTheir(
+                [],
+                FocusPosition: null,
+                actionName,
+                WorldPlayerFormatter.FormatLordName(texts, spyOwner),
+                WorldPlayerFormatter.FormatRaceName(definitions, texts, spyOwner));
+        }
+        else
+        {
+            return WorldEventAction.None;
         }
     }
 

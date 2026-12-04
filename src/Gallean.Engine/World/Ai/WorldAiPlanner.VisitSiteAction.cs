@@ -87,7 +87,7 @@ internal sealed partial class WorldAiPlanner
                 return null;
             }
 
-            WorldPathMap? pathMap = Context.Pathfinding.GetPathMap(state, stack);
+            WorldPathMap? pathMap = Context.Pathfinding.GetPathMap(state, stack, context.AvoidBattles);
 
             if (pathMap is null)
             {
@@ -142,9 +142,9 @@ internal sealed partial class WorldAiPlanner
                 return null;
             }
 
-            WorldPosition? move = Context.Pathfinding.FindMoveTowardCell(state, stack, pathMap, target.Site.Entrance);
+            WorldPosition? move = Context.Pathfinding.FindMoveTowardCell(state, stack, pathMap, target.Site.Entrance, context.AvoidBattles);
 
-            return move is null ? null : MakePlan(target.Score, new WorldAiMoveStackCommand(stack.Id, move.Value), context.Memory);
+            return move is null ? null : MakePlan(target.Score, new WorldAiMoveStackCommand(stack.Id, move.Value, context.AvoidBattles), context.Memory);
         }
 
         // The purchase this army would make at the site now (checked as if it stood at the entrance), or null.

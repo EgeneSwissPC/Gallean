@@ -16,7 +16,7 @@ internal sealed partial class WorldRenderer
     private const double CursorRuneOpacity = 0.8;
     private const double CursorGhostOpacity = 0.3;
     private const double StackGhostOpacity = 0.5;
-    private const float HighlightGlowRadius = 12.0f;
+    private const float HighlightGlowRadius = 9.0f;
     private const double BattleTransitionZoom = 4.5;
     private const double BattleTransitionFocalLength = 1.2;
     private const double BattleTransitionCentering = 0.6;
@@ -161,6 +161,7 @@ internal sealed partial class WorldRenderer
 
         DrawClouds(canvas, content, state, assets, frameIndex, loopTime, visible);
         DrawFog(canvas, content);
+        DrawFogReach(canvas, content);
 
         if (state.SelectedPath is not null)
         {
@@ -474,34 +475,43 @@ internal sealed partial class WorldRenderer
         Action<SKCanvas, SKPaint> drawBodyFunc)
     {
         SKRect area = bounds.ToSKRect();
-        SKMatrix transform = SKMatrix.CreateTranslation(area.Left, area.Top);
+        float zoom = canvas.TotalMatrix.ScaleX;
+        SKMatrix transform = SKMatrix.CreateScaleTranslation(1.0f / zoom, 1.0f / zoom, area.Left, area.Top);
 
-        using SKPicture body = RecordBody(area, drawBodyFunc);
-        using SKShader bodyShader = body.ToShader(SKShaderTileMode.Decal, SKShaderTileMode.Decal, SKFilterMode.Linear, transform, area);
-        using SKShader shader = BuildHighlightShader(program, bodyShader, color);
+        using SKImage body = RenderBody(canvas.Context, area, zoom, drawBodyFunc);
+        using SKShader bodyShader = body.ToShader(SKShaderTileMode.Decal, SKShaderTileMode.Decal, RenderSamplingOptions.Linear, transform);
+        using SKShader shader = BuildHighlightShader(program, bodyShader, color, zoom);
         using SKPaint paint = new() { Shader = shader };
 
         canvas.DrawRect(area, paint);
     }
 
-    private static SKPicture RecordBody(SKRect area, Action<SKCanvas, SKPaint> drawBodyFunc)
+    private static SKImage RenderBody(GRRecordingContext? context, SKRect area, float zoom, Action<SKCanvas, SKPaint> drawBodyFunc)
     {
-        using SKPictureRecorder recorder = new();
+        int width = Math.Max((int)Math.Ceiling(area.Width * zoom), 1);
+        int height = Math.Max((int)Math.Ceiling(area.Height * zoom), 1);
+        SKImageInfo info = new(width, height, SKImageInfo.PlatformColorType, SKAlphaType.Premul);
+
+        using SKSurface surface = context is not null ? SKSurface.Create(context, true, info) : SKSurface.Create(info);
         using SKPaint paint = SkiaHelpers.MakeImagePaint();
 
-        SKCanvas canvas = recorder.BeginRecording(area);
+        SKCanvas canvas = surface.Canvas;
+        canvas.Clear(SKColors.Transparent);
+        canvas.Scale(zoom);
+        canvas.Translate(-area.Left, -area.Top);
         drawBodyFunc(canvas, paint);
 
-        return recorder.EndRecording();
+        return surface.Snapshot();
     }
 
-    private static SKShader BuildHighlightShader(WorldHighlightShaderProgram program, SKShader body, Color color)
+    private static SKShader BuildHighlightShader(WorldHighlightShaderProgram program, SKShader body, Color color, float zoom)
     {
         using WorldHighlightShaderProgram.Editor editor = program.Edit();
 
         editor.SetBody(body);
         editor.SetColor(color.ToSKColorF());
         editor.SetGlowRadius(HighlightGlowRadius);
+        editor.SetPixelWidth(1.0f / zoom);
 
         return editor.Build();
     }
@@ -521,6 +531,49 @@ internal sealed partial class WorldRenderer
             }
 
             canvas.DrawVertices(content.Reach.EdgeMesh, SKBlendMode.Modulate, edgePaint);
+        }
+    }
+
+    // Upstream draws the reach once more on top of the fog, masked by the fog. Our fog is a set of alpha mask chunks
+    // (FogChunk), so the mask is built in a layer from the chunks and the reach is kept only where it covers the fog
+    // (SrcIn), which gives the same coverage as one full-map fog shader without double blending at chunk seams.
+    private static void DrawFogReach(SKCanvas canvas, WorldRenderContent content)
+    {
+        if (content.Reach is not null && content.Fog is not null && content.Fog.Chunks.Count > 0)
+        {
+            // The layers are bounded by the clip (the visible part of the map).
+            SKRect bounds = canvas.LocalClipBounds;
+
+            using SKPaint maskPaint = SkiaHelpers.MakeImagePaint();
+
+            canvas.SaveLayer(bounds, null);
+
+            foreach (FogChunk chunk in content.Fog.Chunks)
+            {
+                maskPaint.Shader = chunk.Shader;
+                canvas.DrawVertices(chunk.Mesh, SKBlendMode.Modulate, maskPaint);
+            }
+
+            using SKShader fill = SKShader.CreateColor(Theme.World.Reach.FillColor.ToSKColor());
+            using SKPaint fillPaint = SkiaHelpers.MakeImagePaint();
+            fillPaint.Shader = fill;
+
+            using SKShader edge = BuildReachShader(content.ReachShaderProgram, content.Reach, canvas.TotalMatrix.ScaleX);
+            using SKPaint edgePaint = SkiaHelpers.MakeImagePaint();
+            edgePaint.Shader = edge;
+
+            // Fill and edge overlap at the border: draw them into a second layer so SrcIn applies to their union once.
+            using SKPaint reachLayerPaint = new() { BlendMode = SKBlendMode.SrcIn };
+            canvas.SaveLayer(bounds, reachLayerPaint);
+
+            if (content.Reach.InteriorMesh is not null)
+            {
+                canvas.DrawVertices(content.Reach.InteriorMesh, SKBlendMode.Modulate, fillPaint);
+            }
+
+            canvas.DrawVertices(content.Reach.EdgeMesh, SKBlendMode.Modulate, edgePaint);
+            canvas.Restore();
+            canvas.Restore();
         }
     }
 

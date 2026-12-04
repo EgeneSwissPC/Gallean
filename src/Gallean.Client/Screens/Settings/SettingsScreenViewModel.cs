@@ -18,10 +18,12 @@ internal sealed class SettingsScreenViewModel : AbstractScreenViewModel
     private bool lockCursor;
     private bool showPathOnHover;
     private bool tabSkipsOrders;
-    private Language? language;
-    private BattlePosition battlePosition;
     private string worldAi;
     private string battleAi;
+    private Language? interfaceLanguage;
+    private Language? audioLanguage;
+    private bool reachHighlight;
+    private bool allowPathBattles;
 
     public SettingsScreenViewModel(GameViewModel gameViewModel)
     {
@@ -38,10 +40,12 @@ internal sealed class SettingsScreenViewModel : AbstractScreenViewModel
         lockCursor = gameViewModel.Settings.LockCursor;
         showPathOnHover = gameViewModel.Settings.ShowPathOnHover;
         tabSkipsOrders = gameViewModel.Settings.TabSkipsOrders;
-        language = gameViewModel.Settings.Language;
-        battlePosition = gameViewModel.Settings.BattlePosition;
         worldAi = KnownOrClassic(gameViewModel.Settings.WorldAi, WorldAis);
         battleAi = KnownOrClassic(gameViewModel.Settings.BattleAi, BattleAis);
+        interfaceLanguage = gameViewModel.Settings.InterfaceLanguage;
+        audioLanguage = gameViewModel.Settings.AudioLanguage;
+        reachHighlight = gameViewModel.Settings.ReachHighlight;
+        allowPathBattles = gameViewModel.Settings.AllowPathBattles;
 
         gameViewModel.PropertyChanged += OnGamePropertyChanged;
     }
@@ -56,7 +60,6 @@ internal sealed class SettingsScreenViewModel : AbstractScreenViewModel
     public IReadOnlyList<BattleSpeed> BattleSpeeds => Enum.GetValues<BattleSpeed>();
     public IReadOnlyList<MovementSpeed> MovementSpeeds => Enum.GetValues<MovementSpeed>();
     public IReadOnlyList<Language> Languages { get; } = Enum.GetValues<Language>();
-    public IReadOnlyList<BattlePosition> BattlePositions => Enum.GetValues<BattlePosition>();
     public IReadOnlyList<string> WorldAis { get; } = [.. AiBrainRegistry.WorldBrains.Select(brain => brain.Id)];
     public IReadOnlyList<string> BattleAis { get; } = [.. AiBrainRegistry.BattleBrains.Select(brain => brain.Id)];
 
@@ -224,24 +227,49 @@ internal sealed class SettingsScreenViewModel : AbstractScreenViewModel
         }
     }
 
-    public Language Language
+    public Language InterfaceLanguage
     {
-        get => language ?? gameViewModel.Settings.EffectiveLanguage;
+        get => interfaceLanguage ?? gameViewModel.Settings.EffectiveInterfaceLanguage;
         set
         {
-            if (SetProperty(ref language, value))
+            if (SetProperty(ref interfaceLanguage, value))
+            {
+                OnPropertyChanged(nameof(AudioLanguage));
+                Apply();
+            }
+        }
+    }
+
+    public Language AudioLanguage
+    {
+        get => audioLanguage ?? InterfaceLanguage;
+        set
+        {
+            if (SetProperty(ref audioLanguage, value))
             {
                 Apply();
             }
         }
     }
 
-    public BattlePosition BattlePosition
+    public bool ReachHighlight
     {
-        get => battlePosition;
+        get => reachHighlight;
         set
         {
-            if (SetProperty(ref battlePosition, value))
+            if (SetProperty(ref reachHighlight, value))
+            {
+                Apply();
+            }
+        }
+    }
+
+    public bool AllowPathBattles
+    {
+        get => allowPathBattles;
+        set
+        {
+            if (SetProperty(ref allowPathBattles, value))
             {
                 Apply();
             }
@@ -270,7 +298,7 @@ internal sealed class SettingsScreenViewModel : AbstractScreenViewModel
 
     private void Apply()
     {
-        gameViewModel.UpdateSettings(GameSettings.Create(soundVolume, musicVolume, gameViewModel.IsWindowed, renderResolution, autoSaveInterval, autoSaveLimit, battleSpeed, uiSize, lockCursor, movementSpeed, language, battlePosition) with
+        gameViewModel.UpdateSettings(GameSettings.Create(soundVolume, musicVolume, gameViewModel.IsWindowed, renderResolution, autoSaveInterval, autoSaveLimit, battleSpeed, uiSize, lockCursor, movementSpeed, interfaceLanguage, audioLanguage, gameViewModel.Settings.BattlePosition, reachHighlight, allowPathBattles) with
         {
             ShowPathOnHover = showPathOnHover,
             TabSkipsOrders = tabSkipsOrders,

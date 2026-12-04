@@ -9,6 +9,7 @@ internal sealed record WorldUnitGroupInfoUnitViewModel(
     int Hitpoints,
     int MaxHitpoints,
     bool IsAlive,
+    int HighLevelRank,
     int Row,
     int Column,
     int ColumnSpan,
@@ -49,6 +50,8 @@ internal sealed record WorldUnitGroupInfoUnitViewModel(
 
         int columnSpan = isLarge ? 2 : 1;
         UnitExperience experience = stats.GetWorldUnitExperience(unit);
+        UnitDefinition definition = definitions.GetUnit(unit.DefinitionId);
+        int highLevelRank = UnitHighLevelRankResolver.Resolve(definition, unit.Level);
         IReadOnlyList<UnitModifierViewModel> modifiers = UnitModifierViewModel.CreateAll(unit, definitions, texts);
         IReadOnlyList<UnitStatusViewModel> statuses = UnitStatusViewModel.CreateAll([], modifiers);
 
@@ -58,6 +61,7 @@ internal sealed record WorldUnitGroupInfoUnitViewModel(
             unit.Hitpoints,
             unitStats.MaxHitpoints,
             unit.IsAlive,
+            highLevelRank,
             row,
             column,
             columnSpan,
@@ -87,6 +91,7 @@ internal sealed record WorldUnitGroupInfoUnitViewModel(
                IsAlive == other.IsAlive &&
                IsPendingUpgrade == other.IsPendingUpgrade &&
                IsUpgradeBlocked == other.IsUpgradeBlocked &&
+               HighLevelRank == other.HighLevelRank &&
                Row == other.Row &&
                Column == other.Column &&
                ColumnSpan == other.ColumnSpan &&
@@ -104,6 +109,7 @@ internal sealed record WorldUnitGroupInfoUnitViewModel(
         hash.Add(IsAlive);
         hash.Add(IsPendingUpgrade);
         hash.Add(IsUpgradeBlocked);
+        hash.Add(HighLevelRank);
         hash.Add(Row);
         hash.Add(Column);
         hash.Add(ColumnSpan);

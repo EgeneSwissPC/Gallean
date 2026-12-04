@@ -19,7 +19,7 @@ internal sealed partial class WorldAiPlanner
 
         public override WorldAiActionPlan? Visit(WorldStackOrder.Normal order, ActionContext context)
         {
-            return PlanNormalMove(context);
+            return PlanNormalMove(context) ?? PlanRetreat(context);
         }
 
         public override WorldAiActionPlan? Visit(WorldStackOrder.Stand order, ActionContext context)
@@ -90,14 +90,14 @@ internal sealed partial class WorldAiPlanner
                 return null;
             }
 
-            WorldPathMap? pathMap = Context.Pathfinding.GetPathMap(context.State, stack);
+            WorldPathMap? pathMap = Context.Pathfinding.GetPathMap(context.State, stack, context.AvoidBattles);
 
             if (pathMap is null)
             {
                 return null;
             }
 
-            return PlanExploreMove(context, pathMap);
+            return PlanExploreMove(context, pathMap) ?? PlanRetreat(context);
         }
 
         public override WorldAiActionPlan? Visit(WorldStackOrder.MoveToLocation order, ActionContext context)
@@ -150,11 +150,7 @@ internal sealed partial class WorldAiPlanner
 
         public override WorldAiActionPlan? Visit(WorldStackOrder.Heal order, ActionContext context)
         {
-            IEnumerable<WorldAiTarget> targets = context.State.Fortifications.Values
-                .Where(fortification => FortificationCalculator.GetOwner(fortification) == context.Stack.OwnerId)
-                .Select(fortification => new WorldAiTarget.Fortification(fortification.Id));
-
-            return PlanMove(context, targets, ScoringType.Ordered);
+            return PlanMove(context, EnumerateOwnFortifications(context), ScoringType.Ordered);
         }
 
         public override WorldAiActionPlan? Visit(WorldStackOrder.Reinforce order, ActionContext context)
@@ -172,7 +168,7 @@ internal sealed partial class WorldAiPlanner
                 return null;
             }
 
-            WorldPathMap? pathMap = Context.Pathfinding.GetPathMap(state, stack);
+            WorldPathMap? pathMap = Context.Pathfinding.GetPathMap(state, stack, context.AvoidBattles);
 
             if (pathMap is null)
             {
@@ -200,6 +196,29 @@ internal sealed partial class WorldAiPlanner
             }
         }
 
+        private WorldAiActionPlan? PlanRetreat(ActionContext context)
+        {
+            if (context.Threat.Value.Threatens(context.Stack.Position))
+            {
+                return PlanMove(context, EnumerateOwnFortifications(context), ScoringType.Ordered);
+            }
+            else
+            {
+                return null;
+            }
+        }
+
+        private static IEnumerable<WorldAiTarget> EnumerateOwnFortifications(ActionContext context)
+        {
+            foreach (WorldFortification fortification in context.State.Fortifications.Values)
+            {
+                if (FortificationCalculator.GetOwner(fortification) == context.Stack.OwnerId)
+                {
+                    yield return new WorldAiTarget.Fortification(fortification.Id);
+                }
+            }
+        }
+
         private WorldAiActionPlan? PlanMove(ActionContext context, IEnumerable<WorldAiTarget> targets, ScoringType scoring)
         {
             WorldState state = context.State;
@@ -214,8 +233,8 @@ internal sealed partial class WorldAiPlanner
             // Ordered scoring takes only the cheapest target, so its search stops at the cheapest one.
             List<WorldAiTarget> targetList = [.. targets];
             WorldPathMap? pathMap = scoring == ScoringType.Ordered
-                ? Context.Pathfinding.GetPathMapToNearestTarget(state, stack, WorldAiPathfinding.GetPositions(state, targetList))
-                : Context.Pathfinding.GetPathMapToTargets(state, stack, targetList);
+                ? Context.Pathfinding.GetPathMapToNearestTarget(state, stack, WorldAiPathfinding.GetPositions(state, targetList), context.AvoidBattles)
+                : Context.Pathfinding.GetPathMapToTargets(state, stack, targetList, context.AvoidBattles);
 
             if (pathMap is null)
             {
@@ -258,6 +277,8 @@ internal sealed partial class WorldAiPlanner
             WorldStack stack = context.Stack;
             WorldPlayer player = state.Players[stack.OwnerId];
             WorldAiStackMemory stackMemory = context.Memory.GetStackMemory(stack);
+            StackStats stackStats = Context.Engine.UnitStats.GetWorldStackStats(stack);
+            WorldMovementLimit movementLimit = new(stack.MovementPoints, stackStats.MaxMovementPoints, TurnLimit: int.MaxValue);
 
             if (stackMemory.Target is WorldAiTarget.Location exploreTarget)
             {
@@ -354,12 +375,17 @@ internal sealed partial class WorldAiPlanner
                     return null;
                 }
 
-                if (!pathMap.TryGetPath(target, WorldMovementLimit.Unlimited, out WorldPath? path))
+                if (!pathMap.TryGetPath(target, movementLimit, out WorldPath? path))
                 {
                     return null;
                 }
 
                 if (path.Positions.IsEmpty)
+                {
+                    return null;
+                }
+
+                if (context.Threat.Value.Threatens(path))
                 {
                     return null;
                 }
@@ -402,13 +428,13 @@ internal sealed partial class WorldAiPlanner
         {
             WorldStack stack = context.Stack;
 
-            WorldPosition? movePosition = Context.Pathfinding.FindMoveTowardCell(context.State, stack, pathMap, targetPosition);
+            WorldPosition? movePosition = Context.Pathfinding.FindMoveTowardCell(context.State, stack, pathMap, targetPosition, context.AvoidBattles);
 
             if (movePosition is not null && pathMap.TryGetPath(movePosition.Value, WorldMovementLimit.Unlimited, out WorldPath? path))
             {
                 UtilityScore.Consideration consideration = UtilityScore.Ratio(path.Cost, stack.MovementPoints);
 
-                return MakePlan(consideration.Score, new WorldAiMoveStackCommand(stack.Id, movePosition.Value), memory);
+                return MakePlan(consideration.Score, new WorldAiMoveStackCommand(stack.Id, movePosition.Value, context.AvoidBattles), memory);
             }
 
             return null;
@@ -432,7 +458,8 @@ internal sealed partial class WorldAiPlanner
             IEnumerable<WorldAiTarget> targets,
             ScoringType scoring)
         {
-            IReadOnlyList<WorldAiPathfinding.TargetPath> targetPaths = Context.Pathfinding.GetTargetPaths(context.State, pathMap, targets);
+            IReadOnlyList<WorldAiPathfinding.TargetPath> targetPaths =
+                Context.Pathfinding.GetTargetPaths(context.State, context.Stack, pathMap, targets);
             WorldAiStackMemory stackMemory = context.Memory.GetStackMemory(context.Stack);
 
             return scoring switch
@@ -485,7 +512,9 @@ internal sealed partial class WorldAiPlanner
                     Considerations.TargetInterest(interest),
                     Considerations.TargetPriority(priority),
                     Considerations.TargetMoveCost(targetPath.Path.Cost, stackStats.MaxMovementPoints * MoveTurnLimit),
+                    Considerations.RouteSafety(context, targetPath.Path),
                     Considerations.PowerPrefilter(battleInfo),
+                    Considerations.TargetBattleOutcome(Context.Estimator, battleInfo),
                     Considerations.TargetSurvival(Context.Estimator, context, battleInfo),
                     Considerations.VitalStackSurvival(Context, context, pathMap, targetPath),
                     Considerations.ScenarioObjectiveTarget(context, targetPath.Target),

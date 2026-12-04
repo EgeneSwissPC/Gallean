@@ -441,7 +441,7 @@ public sealed class CustomMapTests
         CustomMapStore store = new(mapsDirectory, globalDb, campaignDb);
         store.Save(map);
         WorldState state = ScenarioLoader.Load(globalDb, store.LoadDatabase(map.Id), campaignDb, new ScenarioId(map.Id), definitions, new GlobalVariables()).State;
-        WorldMovementCalculator.MovementProfile sea = new(UnitMoveAbility.None, IsWaterOnly: true, IsLeaderDead: false, IsThief: false, IsIllusion: false);
+        WorldMovementCalculator.MovementProfile sea = new(UnitMoveAbility.None, IsWaterOnly: true, IsLeaderDead: false, IsThief: false, IsIllusion: false, IsRodPlanter: false);
         int open = 0;
         int edge = 0;
 
@@ -498,7 +498,7 @@ public sealed class CustomMapTests
 
         WorldStack boat = state.Stacks.Values.Single(stack => stack.Position == new WorldPosition(21, 24));
         Assert.That(state.Map.GetCellAt(boat.Position).Terrain, Is.EqualTo(WorldMapTerrain.Water));
-        Assert.That(session.World.DispatchCommand(new WorldStepStackCommand(boat.Id, new WorldPosition(21, 25))).Error, Is.Null, "The boat sails.");
+        Assert.That(session.World.DispatchCommand(new WorldStepStackCommand(boat.Id, new WorldPosition(21, 25), AvoidBattles: false)).Error, Is.Null, "The boat sails.");
         Assert.That(session.World.State.Stacks[boat.Id].Position, Is.EqualTo(new WorldPosition(21, 25)));
     }
 
@@ -2536,7 +2536,8 @@ public sealed class CustomMapTests
         // A captured capital pays neither its owner nor the captor.
         WorldCapital elfCapital = state.Fortifications.Values.OfType<WorldCapital>().Single(capital => capital.OwnerId == elf.Id);
         WorldState captured = state with { Fortifications = state.Fortifications.SetItem(elfCapital.Id, elfCapital with { CapturedById = human.Id }) };
-        Assert.That((Towns(elf, captured), Towns(human, captured)), Is.EqualTo((25, 160)));
+        // Upstream 0.20: a player whose capital is captured is defeated and earns nothing at all.
+        Assert.That((Towns(elf, captured), Towns(human, captured)), Is.EqualTo((0, 160)));
 
         // Scaled like all other income: +30 % for everyone on Easy, then the AI attitude's percent for computers.
         WorldAiAttitudeDefinition attitude = definitions.GetAiAttitude(human.AiAttitude);

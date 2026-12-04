@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Animation.Easings;
@@ -49,6 +48,19 @@ internal sealed partial class WorldScreenView : UserControl
         }
     }
 
+    private void OnStackCardPointerEntered(object? sender, PointerEventArgs e)
+    {
+        if (sender is Button { DataContext: WorldStackItemViewModel item })
+        {
+            ViewModel.UpdateStackItemHover(item.StackId);
+        }
+    }
+
+    private void OnStackCardPointerExited(object? sender, PointerEventArgs e)
+    {
+        ViewModel.ClearStackItemHover();
+    }
+
     private void OnStackCardPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         if (!ViewModel.IsActive)
@@ -60,12 +72,7 @@ internal sealed partial class WorldScreenView : UserControl
         {
             PointerPoint point = e.GetCurrentPoint(card);
 
-            if (point.Properties.IsRightButtonPressed && ViewModel.CancelSelectedActionCommand.CanExecute(null))
-            {
-                ViewModel.CancelSelectedActionCommand.Execute(null);
-                e.Handled = true;
-            }
-            else if (point.Properties.IsRightButtonPressed)
+            if (point.Properties.IsRightButtonPressed)
             {
                 Matrix? transform = card.TransformToVisual(World);
 
@@ -122,12 +129,6 @@ internal sealed partial class WorldScreenView : UserControl
         WorldScreenViewModel viewModel = ViewModel;
         viewModel.ObjectiveChanged += OnObjectiveChanged;
         cleanup.Add(new ActionDisposable(() => viewModel.ObjectiveChanged -= OnObjectiveChanged));
-        viewModel.PropertyChanged += OnViewModelPropertyChanged;
-        cleanup.Add(new ActionDisposable(() => viewModel.PropertyChanged -= OnViewModelPropertyChanged));
-        Camera.Changed += UpdateActionWheelAnchor;
-        cleanup.Add(new ActionDisposable(() => Camera.Changed -= UpdateActionWheelAnchor));
-
-        UpdateActionWheelAnchor();
     }
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
@@ -139,26 +140,6 @@ internal sealed partial class WorldScreenView : UserControl
 
         cleanupList?.Dispose();
         cleanupList = null;
-    }
-
-    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName is nameof(WorldScreenViewModel.ActionWheel))
-        {
-            UpdateActionWheelAnchor();
-        }
-    }
-
-    private void UpdateActionWheelAnchor()
-    {
-        WorldActionWheelViewModel? wheel = ViewModel.ActionWheel;
-
-        if (wheel is not null)
-        {
-            Point point = WorldTransform.ToWorldPoint(wheel.Position).Transform(Camera.GetViewMatrix());
-
-            ActionWheelAnchor.Anchor = new RelativePoint(point, RelativeUnit.Absolute);
-        }
     }
 
     private void OnObjectiveChanged()

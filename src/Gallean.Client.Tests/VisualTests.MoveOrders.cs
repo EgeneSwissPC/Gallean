@@ -112,7 +112,7 @@ public sealed partial class VisualTests
         prompt.CloseCommand.Execute(null);
 
         SettingsScreenViewModel settings = new(gameViewModel);
-        settings.Language = Language.Russian;
+        settings.InterfaceLanguage = Language.Russian;
 
         MoveOrderPromptViewModel russian = new(known, heroName, UnitName(gameModel, neutral), isTargetKnown: true);
         gameViewModel.OpenScreen(russian);
@@ -121,7 +121,7 @@ public sealed partial class VisualTests
         await CaptureAsync(window, "2-russian");
 
         russian.CloseCommand.Execute(null);
-        settings.Language = Language.English;
+        settings.InterfaceLanguage = Language.English;
 
         if (rival is not null)
         {
@@ -177,7 +177,7 @@ public sealed partial class VisualTests
                 }
 
                 ICommandResult<WorldCommandError, WorldEvent, WorldGetPathCommand.Result> result =
-                    gameModel.World.DryRunCommand(new WorldGetPathCommand(stackId, position));
+                    gameModel.World.DryRunCommand(new WorldGetPathCommand(stackId, position, AvoidBattles: false));
 
                 if (result.Failed || result.Data.Path.Segments.IsEmpty)
                 {

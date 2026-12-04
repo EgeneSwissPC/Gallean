@@ -286,6 +286,11 @@ public sealed class WorldAiSimulationTests
                     continue;
                 }
 
+                if (trace.Battle.AttackerLeaderDefinition.Category is UnitCategory.Summon)
+                {
+                    continue;
+                }
+
                 AddIssue(issues, new SimulationIssue(
                     SimulationSeverity.Critical,
                     "Lost attack",
@@ -593,7 +598,7 @@ public sealed class WorldAiSimulationTests
 
     private static IReadOnlyList<TestWorldAiRunner.Trace> BuildMovementTraces(WorldStackId stackId, WorldPosition target)
     {
-        return [BuildTrace(new WorldAiMoveStackCommand(stackId, target))];
+        return [BuildTrace(new WorldAiMoveStackCommand(stackId, target, AvoidBattles: false))];
     }
 
     private static TestWorldAiRunner.Trace BuildTrace(IWorldCommand<Empty> command)
@@ -608,6 +613,22 @@ public sealed class WorldAiSimulationTests
         WorldAiActionPlan plan = new(default, command, WorldAiMemory.Empty);
 
         return new TestWorldAiRunner.Trace(plan, battle, null);
+    }
+
+    private static UnitDefinition LeaderDefinition()
+    {
+        return TestHelpers.SimpleUnitDefinition("leader", maxHitpoints: 100, initiative: 50, damage: 10) with
+        {
+            Category = UnitCategory.Leader
+        };
+    }
+
+    private static UnitDefinition SummonDefinition()
+    {
+        return TestHelpers.SimpleUnitDefinition("summon", maxHitpoints: 100, initiative: 50, damage: 10) with
+        {
+            Category = UnitCategory.Summon
+        };
     }
 
     private static WorldState BuildAnalyzerState(WorldPlayerId playerId, WorldResourceSet resources, WorldStack stack)
@@ -707,7 +728,7 @@ public sealed class WorldAiSimulationTests
         List<SimulationIssue> issues = [];
 
         issues.AddRange(analyzer.AnalyzeTurn("Synthetic", 1, state, new WorldTurnInfo(1, playerId),
-            [BuildBattleTrace(new WorldAiMoveStackCommand(stackId, new WorldPosition(1, 0)), new TestWorldAiRunner.BattleTrace(stackId, new BattleOutcome(BattleSide.Defender)))]));
+            [BuildBattleTrace(new WorldAiMoveStackCommand(stackId, new WorldPosition(1, 0), AvoidBattles: false), new TestWorldAiRunner.BattleTrace(stackId, LeaderDefinition(), new BattleOutcome(BattleSide.Defender)))]));
 
         Assert.That(GetIssues(new SimulationResult(issues)), Is.EqualTo([
             new SimulationIssue(
@@ -732,12 +753,12 @@ public sealed class WorldAiSimulationTests
 
         WorldAiActionPlan plan = new(
             new WorldAiActionScore(2, 0),
-            new WorldAiMoveStackCommand(stackId, new WorldPosition(1, 0)),
+            new WorldAiMoveStackCommand(stackId, new WorldPosition(1, 0), AvoidBattles: false),
             new WorldAiMemory(new WorldAiTurnMemory(1, playerId)));
 
         IReadOnlyList<TestWorldAiRunner.Trace> traces =
         [
-            new(plan, new TestWorldAiRunner.BattleTrace(stackId, new BattleOutcome(BattleSide.Defender)), new WorldStackOrder.AttackStack(new WorldStackId("Target")))
+            new(plan, new TestWorldAiRunner.BattleTrace(stackId, LeaderDefinition(), new BattleOutcome(BattleSide.Defender)), new WorldStackOrder.AttackStack(new WorldStackId("Target")))
         ];
 
         IEnumerable<SimulationIssue> issues = analyzer.AnalyzeTurn("Synthetic", 1, state, new WorldTurnInfo(1, playerId), traces);
@@ -756,12 +777,36 @@ public sealed class WorldAiSimulationTests
 
         WorldAiActionPlan plan = new(
             new WorldAiActionScore(2, 0),
-            new WorldAiMoveStackCommand(stackId, new WorldPosition(1, 0)),
+            new WorldAiMoveStackCommand(stackId, new WorldPosition(1, 0), AvoidBattles: false),
             new WorldAiMemory(new WorldAiTurnMemory(1, playerId)));
 
         IReadOnlyList<TestWorldAiRunner.Trace> traces =
         [
-            new(plan, new TestWorldAiRunner.BattleTrace(stackId, new BattleOutcome(BattleSide.Defender)), WorldStackOrder.Guard.Instance)
+            new(plan, new TestWorldAiRunner.BattleTrace(stackId, LeaderDefinition(), new BattleOutcome(BattleSide.Defender)), WorldStackOrder.Guard.Instance)
+        ];
+
+        IEnumerable<SimulationIssue> issues = analyzer.AnalyzeTurn("Synthetic", 1, state, new WorldTurnInfo(1, playerId), traces);
+
+        Assert.That(GetIssues(new SimulationResult([.. issues])), Is.Empty);
+    }
+
+    [Test]
+    public void SummonLostAttackAnalyzerTest()
+    {
+        WorldPlayerId playerId = new(1);
+        WorldStackId stackId = new("Stack1");
+        WorldStack stack = TestHelpers.SimpleStack(stackId, playerId, new WorldPosition(0, 0), UnitGrid<WorldUnit>.Empty, movementPoints: 6);
+        WorldState state = BuildAnalyzerState(playerId, WorldResourceSet.Empty, stack);
+        SimulationAnalyzer analyzer = new(MediumCheckOptions);
+
+        WorldAiActionPlan plan = new(
+            new WorldAiActionScore(2, 0),
+            new WorldAiMoveStackCommand(stackId, new WorldPosition(1, 0), AvoidBattles: false),
+            new WorldAiMemory(new WorldAiTurnMemory(1, playerId)));
+
+        IReadOnlyList<TestWorldAiRunner.Trace> traces =
+        [
+            new(plan, new TestWorldAiRunner.BattleTrace(stackId, SummonDefinition(), new BattleOutcome(BattleSide.Defender)), null)
         ];
 
         IEnumerable<SimulationIssue> issues = analyzer.AnalyzeTurn("Synthetic", 1, state, new WorldTurnInfo(1, playerId), traces);
@@ -780,7 +825,7 @@ public sealed class WorldAiSimulationTests
         List<SimulationIssue> issues = [];
 
         issues.AddRange(analyzer.AnalyzeTurn("Synthetic", 1, state, new WorldTurnInfo(1, playerId),
-            [BuildBattleTrace(new WorldAiMoveStackCommand(stackId, new WorldPosition(1, 0)), new TestWorldAiRunner.BattleTrace(new WorldStackId("Ambusher"), new BattleOutcome(BattleSide.Defender)))]));
+            [BuildBattleTrace(new WorldAiMoveStackCommand(stackId, new WorldPosition(1, 0), AvoidBattles: false), new TestWorldAiRunner.BattleTrace(new WorldStackId("Ambusher"), LeaderDefinition(), new BattleOutcome(BattleSide.Defender)))]));
 
         Assert.That(GetIssues(new SimulationResult(issues)), Is.Empty);
     }
@@ -936,12 +981,12 @@ public sealed class WorldAiSimulationTests
 
         IReadOnlyList<TestWorldAiRunner.Trace> traces =
         [
-            BuildTrace(new WorldAiMoveStackCommand(stackId, new WorldPosition(7, 0))),
-            BuildTrace(new WorldAiMoveStackCommand(stackId, new WorldPosition(7, 0))),
-            BuildTrace(new WorldAiMoveStackCommand(stackId, new WorldPosition(7, 0))),
-            BuildTrace(new WorldAiMoveStackCommand(stackId, new WorldPosition(7, 0))),
-            BuildTrace(new WorldAiMoveStackCommand(stackId, new WorldPosition(7, 0))),
-            BuildTrace(new WorldAiMoveStackCommand(stackId, new WorldPosition(7, 0)))
+            BuildTrace(new WorldAiMoveStackCommand(stackId, new WorldPosition(7, 0), AvoidBattles: false)),
+            BuildTrace(new WorldAiMoveStackCommand(stackId, new WorldPosition(7, 0), AvoidBattles: false)),
+            BuildTrace(new WorldAiMoveStackCommand(stackId, new WorldPosition(7, 0), AvoidBattles: false)),
+            BuildTrace(new WorldAiMoveStackCommand(stackId, new WorldPosition(7, 0), AvoidBattles: false)),
+            BuildTrace(new WorldAiMoveStackCommand(stackId, new WorldPosition(7, 0), AvoidBattles: false)),
+            BuildTrace(new WorldAiMoveStackCommand(stackId, new WorldPosition(7, 0), AvoidBattles: false))
         ];
 
         IEnumerable<SimulationIssue> issues = analyzer.AnalyzeTurn("Synthetic", 1, state, new WorldTurnInfo(1, playerId), traces);

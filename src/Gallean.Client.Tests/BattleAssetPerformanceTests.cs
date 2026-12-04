@@ -14,7 +14,7 @@ public sealed class BattleAssetPerformanceTests
     public void SetUp()
     {
         GameLoader loader = new(new RandomProvider(0));
-        (GameSession session, IGameTextProvider texts) = loader.LoadScenario("S107SC0000", worldState: null, Language.English);
+        (GameSession session, IGameTextProvider texts) = loader.LoadScenario("S107SC0000", customScenario: null, worldState: null, Language.English);
         using GameModel gameModel = new(session, texts, NullLog.Instance, SynchronousTaskScheduler.Instance);
         IGameDefinitionProvider definitions = gameModel.Definitions;
 
@@ -44,7 +44,7 @@ public sealed class BattleAssetPerformanceTests
     {
         PerformanceTimer timer = new();
 
-        List<AssetCache<Animation>.Lease> leases = new(keys.Count);
+        List<AssetCache<Animation>.Lease> leases = [with(keys.Count)];
         foreach (AssetAnimationKey key in keys)
         {
             if (provider.GetOptionalAnimation(key) is { } lease)

@@ -112,7 +112,7 @@ internal sealed partial class WorldAiPlanner
                 return null;
             }
 
-            WorldPathMap? pathMap = Context.Pathfinding.GetPathMap(state, stack);
+            WorldPathMap? pathMap = Context.Pathfinding.GetPathMap(state, stack, context.AvoidBattles);
 
             if (pathMap is null)
             {
@@ -124,7 +124,7 @@ internal sealed partial class WorldAiPlanner
 
             foreach (Target target in EnumerateTargets(state, stack, pathMap))
             {
-                Candidate? candidate = FindBestCandidate(state, stack, pathMap, stackStats, target);
+                Candidate? candidate = FindBestCandidate(context, pathMap, stackStats, target);
 
                 if (candidate is not null && (best is null || candidate.Value.Score > best.Value.Score))
                 {
@@ -147,15 +147,18 @@ internal sealed partial class WorldAiPlanner
             }
         }
 
-        private Candidate? FindBestCandidate(WorldState state, WorldStack stack, WorldPathMap pathMap, StackStats stackStats, Target target)
+        private Candidate? FindBestCandidate(ActionContext context, WorldPathMap pathMap, StackStats stackStats, Target target)
         {
+            WorldState state = context.State;
+            WorldStack stack = context.Stack;
+
             if (stack.Position.GetDistance(target.Position) <= target.Range)
             {
                 WorldCommandResult commandResult = target.Command.Execute(state, Context.Engine);
 
                 if (!commandResult.Failed)
                 {
-                    int score = Score(target, 0, stackStats);
+                    int score = Score(context, stackStats, target, new WorldPath([]));
 
                     if (score > 0)
                     {
@@ -166,13 +169,14 @@ internal sealed partial class WorldAiPlanner
                 return null;
             }
 
+            WorldMovementLimit movementLimit = new(stack.MovementPoints, stackStats.MaxMovementPoints, TurnLimit: int.MaxValue);
             Candidate? best = null;
 
             foreach (WorldPosition position in ScenarioLocationCalculator.EnumerateTiles(target.Position, target.Range, state.Map))
             {
-                if (position != target.Position && pathMap.TryGetPath(position, WorldMovementLimit.Unlimited, out WorldPath? path))
+                if (position != target.Position && pathMap.TryGetPath(position, movementLimit, out WorldPath? path))
                 {
-                    int score = Score(target, path.Cost, stackStats);
+                    int score = Score(context, stackStats, target, path);
 
                     if (score > 0 && (best is null || score > best.Value.Score))
                     {
@@ -189,12 +193,13 @@ internal sealed partial class WorldAiPlanner
             return best;
         }
 
-        private static int Score(Target target, int cost, StackStats stackStats)
+        private static int Score(ActionContext context, StackStats stackStats, Target target, WorldPath path)
         {
             return UtilityScore.Combine(
             [
                 Considerations.TargetInterest(target.Interest),
-                Considerations.TargetMoveCost(cost, stackStats.MaxMovementPoints * target.TurnLimit)
+                Considerations.TargetMoveCost(path.Cost, stackStats.MaxMovementPoints * target.TurnLimit),
+                Considerations.RouteSafety(context, path)
             ]);
         }
 
@@ -229,17 +234,22 @@ internal sealed partial class WorldAiPlanner
                         {
                             foreach (WorldPosition position in ScenarioLocationCalculator.EnumerateTiles(node.Position, 1, state.Map))
                             {
-                                if (pathMap.TryGetPath(position, WorldMovementLimit.Unlimited, out WorldPath? _))
+                                WorldMapCell cell = state.Map.GetCellAt(position);
+
+                                if (cell.Feature is not (WorldMapFeature.Forest or WorldMapFeature.Road))
                                 {
-                                    WorldCreateRodCommand command = new(stack.Id, position);
-
-                                    bool isNeeded = needed.Contains(node.ResourceType);
-                                    int interest = isNeeded ? Math.Min(attitude.CreateRodInterest * 2, NeededManaMaxInterest) : attitude.CreateRodInterest;
-
-                                    yield return new Target(position, Context.Engine.Globals.RodPlantRange, interest, command)
+                                    if (pathMap.TryGetPath(position, WorldMovementLimit.Unlimited, out WorldPath? _))
                                     {
-                                        TurnLimit = isNeeded ? NeededManaMoveTurnLimit : MoveTurnLimit
-                                    };
+                                        WorldCreateRodCommand command = new(stack.Id, position);
+
+                                        bool isNeeded = needed.Contains(node.ResourceType);
+                                        int interest = isNeeded ? Math.Min(attitude.CreateRodInterest * 2, NeededManaMaxInterest) : attitude.CreateRodInterest;
+
+                                        yield return new Target(position, Context.Engine.Globals.RodPlantRange, interest, command)
+                                        {
+                                            TurnLimit = isNeeded ? NeededManaMoveTurnLimit : MoveTurnLimit
+                                        };
+                                    }
                                 }
                             }
                         }
@@ -265,11 +275,11 @@ internal sealed partial class WorldAiPlanner
         {
             WorldStack stack = context.Stack;
 
-            WorldPosition? movePosition = Context.Pathfinding.FindMoveTowardCell(context.State, stack, pathMap, candidate.Position);
+            WorldPosition? movePosition = Context.Pathfinding.FindMoveTowardCell(context.State, stack, pathMap, candidate.Position, context.AvoidBattles);
 
             if (movePosition is not null)
             {
-                WorldAiMoveStackCommand command = new(stack.Id, movePosition.Value);
+                WorldAiMoveStackCommand command = new(stack.Id, movePosition.Value, context.AvoidBattles);
 
                 return MakePlan(candidate.Score, command, context.Memory);
             }

@@ -199,7 +199,7 @@ public sealed partial class VisualTests
             [new ScenarioPlayerConfiguration(WorldRace.Human, LordCategory.Warrior, new WorldObjectVariant(0), null, LeaderName: "")],
             WorldDifficulty.Average,
             Leader: null);
-        (GameSession session, IGameTextProvider texts) = loader.CreateScenario("S600SC0000", configuration, Language.English);
+        (GameSession session, IGameTextProvider texts) = loader.CreateScenario("S600SC0000", customScenario: null, configuration, Language.English);
         GameModel gameModel = cleanupList.Add(new GameModel(session, texts, NullLog.Instance, SynchronousTaskScheduler.Instance));
 
         await gameModel.World.DispatchCommandAsync(new WorldStartGameCommand());

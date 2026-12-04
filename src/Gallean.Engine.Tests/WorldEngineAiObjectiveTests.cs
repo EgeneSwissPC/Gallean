@@ -53,6 +53,7 @@ public sealed class WorldEngineAiObjectiveTests
             .WithPlayer(player1)
             .WithDefinition(TestHelpers.SimpleLord(player2.LordId, player2.Race, LordCategory.Warrior))
             .WithPlayer(player2)
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithStack(moverStack)
             .WithStack(nearTarget)
             .WithStack(objectiveTarget)
@@ -74,7 +75,7 @@ public sealed class WorldEngineAiObjectiveTests
 
         WorldAiActionPlan plan = new(
             new WorldAiActionScore(1, 1000),
-            new WorldAiMoveStackCommand(moverStack.Id, new WorldPosition(4, 1)),
+            new WorldAiMoveStackCommand(moverStack.Id, new WorldPosition(4, 1), AvoidBattles: true),
             memory);
 
         engine.CheckCommand(new WorldAiActionCommand(), [
@@ -134,6 +135,7 @@ public sealed class WorldEngineAiObjectiveTests
             .WithPlayer(player1)
             .WithDefinition(TestHelpers.SimpleLord(player2.LordId, player2.Race, LordCategory.Warrior))
             .WithPlayer(player2)
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithStack(moverStack)
             .WithStack(nearTarget)
             .WithStack(objectiveTarget)
@@ -155,7 +157,7 @@ public sealed class WorldEngineAiObjectiveTests
 
         WorldAiActionPlan plan = new(
             new WorldAiActionScore(1, 1000),
-            new WorldAiMoveStackCommand(moverStack.Id, new WorldPosition(6, 1)),
+            new WorldAiMoveStackCommand(moverStack.Id, new WorldPosition(6, 1), AvoidBattles: true),
             memory);
 
         engine.CheckCommand(new WorldAiActionCommand(), [
@@ -215,6 +217,7 @@ public sealed class WorldEngineAiObjectiveTests
             .WithPlayer(player1)
             .WithDefinition(TestHelpers.SimpleLord(player2.LordId, player2.Race, LordCategory.Warrior))
             .WithPlayer(player2)
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithStack(moverStack)
             .WithStack(nearTarget)
             .WithStack(objectiveTarget)
@@ -236,7 +239,7 @@ public sealed class WorldEngineAiObjectiveTests
 
         WorldAiActionPlan plan = new(
             new WorldAiActionScore(1, 1000),
-            new WorldAiMoveStackCommand(moverStack.Id, new WorldPosition(4, 1)),
+            new WorldAiMoveStackCommand(moverStack.Id, new WorldPosition(4, 1), AvoidBattles: true),
             memory);
 
         engine.CheckCommand(new WorldAiActionCommand(), [
@@ -296,6 +299,7 @@ public sealed class WorldEngineAiObjectiveTests
             .WithPlayer(player1)
             .WithDefinition(TestHelpers.SimpleLord(player2.LordId, player2.Race, LordCategory.Warrior))
             .WithPlayer(player2)
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithStack(moverStack)
             .WithStack(nearTarget)
             .WithStack(objectiveTarget)
@@ -317,7 +321,7 @@ public sealed class WorldEngineAiObjectiveTests
 
         WorldAiActionPlan plan = new(
             new WorldAiActionScore(1, 1000),
-            new WorldAiMoveStackCommand(moverStack.Id, new WorldPosition(6, 1)),
+            new WorldAiMoveStackCommand(moverStack.Id, new WorldPosition(6, 1), AvoidBattles: true),
             memory);
 
         engine.CheckCommand(new WorldAiActionCommand(), [
@@ -377,6 +381,7 @@ public sealed class WorldEngineAiObjectiveTests
             .WithPlayer(player1)
             .WithDefinition(TestHelpers.SimpleLord(player2.LordId, player2.Race, LordCategory.Warrior))
             .WithPlayer(player2)
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithStack(moverStack)
             .WithStack(nearTarget)
             .WithStack(objectiveTarget)
@@ -398,7 +403,7 @@ public sealed class WorldEngineAiObjectiveTests
 
         WorldAiActionPlan plan = new(
             new WorldAiActionScore(1, 1000),
-            new WorldAiMoveStackCommand(moverStack.Id, new WorldPosition(6, 1)),
+            new WorldAiMoveStackCommand(moverStack.Id, new WorldPosition(6, 1), AvoidBattles: true),
             memory);
 
         engine.CheckCommand(new WorldAiActionCommand(), [
@@ -458,6 +463,7 @@ public sealed class WorldEngineAiObjectiveTests
             .WithPlayer(player1)
             .WithDefinition(TestHelpers.SimpleLord(player2.LordId, player2.Race, LordCategory.Warrior))
             .WithPlayer(player2)
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithStack(moverStack)
             .WithStack(nearTarget)
             .WithStack(objectiveTarget)
@@ -479,7 +485,7 @@ public sealed class WorldEngineAiObjectiveTests
 
         WorldAiActionPlan plan = new(
             new WorldAiActionScore(1, 1000),
-            new WorldAiMoveStackCommand(moverStack.Id, new WorldPosition(4, 1)),
+            new WorldAiMoveStackCommand(moverStack.Id, new WorldPosition(4, 1), AvoidBattles: true),
             memory);
 
         engine.CheckCommand(new WorldAiActionCommand(), [
@@ -539,6 +545,7 @@ public sealed class WorldEngineAiObjectiveTests
             .WithPlayer(player1)
             .WithDefinition(TestHelpers.SimpleLord(player2.LordId, player2.Race, LordCategory.Warrior))
             .WithPlayer(player2)
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithStack(moverStack)
             .WithStack(nearTarget)
             .WithStack(objectiveTarget)
@@ -560,7 +567,7 @@ public sealed class WorldEngineAiObjectiveTests
 
         WorldAiActionPlan plan = new(
             new WorldAiActionScore(1, 1000),
-            new WorldAiMoveStackCommand(moverStack.Id, new WorldPosition(6, 1)),
+            new WorldAiMoveStackCommand(moverStack.Id, new WorldPosition(6, 1), AvoidBattles: true),
             memory);
 
         engine.CheckCommand(new WorldAiActionCommand(), [
@@ -620,6 +627,7 @@ public sealed class WorldEngineAiObjectiveTests
             .WithPlayer(player1)
             .WithDefinition(TestHelpers.SimpleLord(player2.LordId, player2.Race, LordCategory.Warrior))
             .WithPlayer(player2)
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithStack(moverStack)
             .WithStack(nearTarget)
             .WithStack(objectiveTarget)
@@ -641,7 +649,7 @@ public sealed class WorldEngineAiObjectiveTests
 
         WorldAiActionPlan plan = new(
             new WorldAiActionScore(1, 1000),
-            new WorldAiMoveStackCommand(moverStack.Id, new WorldPosition(4, 1)),
+            new WorldAiMoveStackCommand(moverStack.Id, new WorldPosition(4, 1), AvoidBattles: true),
             memory);
 
         engine.CheckCommand(new WorldAiActionCommand(), [
@@ -701,6 +709,7 @@ public sealed class WorldEngineAiObjectiveTests
             .WithPlayer(player1)
             .WithDefinition(TestHelpers.SimpleLord(player2.LordId, player2.Race, LordCategory.Warrior))
             .WithPlayer(player2)
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithStack(moverStack)
             .WithStack(nearTarget)
             .WithStack(objectiveTarget)
@@ -722,7 +731,7 @@ public sealed class WorldEngineAiObjectiveTests
 
         WorldAiActionPlan plan = new(
             new WorldAiActionScore(1, 1000),
-            new WorldAiMoveStackCommand(moverStack.Id, new WorldPosition(6, 1)),
+            new WorldAiMoveStackCommand(moverStack.Id, new WorldPosition(6, 1), AvoidBattles: true),
             memory);
 
         engine.CheckCommand(new WorldAiActionCommand(), [
@@ -782,6 +791,7 @@ public sealed class WorldEngineAiObjectiveTests
             .WithPlayer(player1)
             .WithDefinition(TestHelpers.SimpleLord(player2.LordId, player2.Race, LordCategory.Warrior))
             .WithPlayer(player2)
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithStack(moverStack)
             .WithStack(nearTarget)
             .WithStack(objectiveTarget)
@@ -813,7 +823,7 @@ public sealed class WorldEngineAiObjectiveTests
 
         WorldAiActionPlan plan = new(
             new WorldAiActionScore(1, 1000),
-            new WorldAiMoveStackCommand(moverStack.Id, new WorldPosition(4, 1)),
+            new WorldAiMoveStackCommand(moverStack.Id, new WorldPosition(4, 1), AvoidBattles: true),
             memory);
 
         engine.CheckCommand(new WorldAiActionCommand(), [
@@ -882,6 +892,7 @@ public sealed class WorldEngineAiObjectiveTests
             .WithPlayer(player1)
             .WithDefinition(TestHelpers.SimpleLord(player2.LordId, player2.Race, LordCategory.Warrior))
             .WithPlayer(player2)
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithStack(moverStack)
             .WithStack(nearTarget)
             .WithCity(city)
@@ -903,7 +914,7 @@ public sealed class WorldEngineAiObjectiveTests
 
         WorldAiActionPlan plan = new(
             new WorldAiActionScore(1, 1000),
-            new WorldAiMoveStackCommand(moverStack.Id, new WorldPosition(5, 4)),
+            new WorldAiMoveStackCommand(moverStack.Id, new WorldPosition(5, 4), AvoidBattles: true),
             memory);
 
         engine.CheckCommand(new WorldAiActionCommand(), [
@@ -972,6 +983,7 @@ public sealed class WorldEngineAiObjectiveTests
             .WithPlayer(player1)
             .WithDefinition(TestHelpers.SimpleLord(player2.LordId, player2.Race, LordCategory.Warrior))
             .WithPlayer(player2)
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithStack(moverStack)
             .WithStack(nearTarget)
             .WithCity(city)
@@ -993,7 +1005,7 @@ public sealed class WorldEngineAiObjectiveTests
 
         WorldAiActionPlan plan = new(
             new WorldAiActionScore(1, 1000),
-            new WorldAiMoveStackCommand(moverStack.Id, new WorldPosition(7, 4)),
+            new WorldAiMoveStackCommand(moverStack.Id, new WorldPosition(7, 4), AvoidBattles: true),
             memory);
 
         engine.CheckCommand(new WorldAiActionCommand(), [
@@ -1059,6 +1071,7 @@ public sealed class WorldEngineAiObjectiveTests
             .WithPlayer(player1)
             .WithDefinition(TestHelpers.SimpleLord(player2.LordId, player2.Race, LordCategory.Warrior))
             .WithPlayer(player2)
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithStack(attackerStack)
             .WithStack(weakTarget)
             .WithStack(objectiveTarget)
@@ -1139,6 +1152,7 @@ public sealed class WorldEngineAiObjectiveTests
             .WithPlayer(player1)
             .WithDefinition(TestHelpers.SimpleLord(player2.LordId, player2.Race, LordCategory.Warrior))
             .WithPlayer(player2)
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithStack(attackerStack)
             .WithStack(weakTarget)
             .WithStack(objectiveTarget)
@@ -1217,6 +1231,7 @@ public sealed class WorldEngineAiObjectiveTests
             .WithPlayer(player1)
             .WithDefinition(TestHelpers.SimpleLord(player2.LordId, player2.Race, LordCategory.Warrior))
             .WithPlayer(player2)
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithStack(attackerStack)
             .WithStack(blockedTarget)
             .WithStack(strongTarget)
@@ -1291,6 +1306,7 @@ public sealed class WorldEngineAiObjectiveTests
             .WithPlayer(player1)
             .WithDefinition(TestHelpers.SimpleLord(player2.LordId, player2.Race, LordCategory.Warrior))
             .WithPlayer(player2)
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithStack(attackerStack)
             .WithStack(blockedTarget)
             .WithStack(farTarget)
@@ -1360,6 +1376,7 @@ public sealed class WorldEngineAiObjectiveTests
             .WithPlayer(player1)
             .WithDefinition(TestHelpers.SimpleLord(player2.LordId, player2.Race, LordCategory.Warrior))
             .WithPlayer(player2)
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithStack(attackerStack)
             .WithStack(blockedTarget)
             .WithScenarioEvent(new ScenarioEventDefinition(
@@ -1424,6 +1441,7 @@ public sealed class WorldEngineAiObjectiveTests
             .WithPlayer(player1)
             .WithDefinition(TestHelpers.SimpleLord(player2.LordId, player2.Race, LordCategory.Warrior))
             .WithPlayer(player2)
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithStack(attackerStack)
             .WithStack(target)
             .WithScenarioEvent(new ScenarioEventDefinition(

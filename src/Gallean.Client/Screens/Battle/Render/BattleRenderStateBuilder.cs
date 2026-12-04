@@ -50,12 +50,16 @@ internal sealed class BattleRenderStateBuilder(
     private static readonly BattleFluidConfiguration FluidVaporConfiguration = BattleFluidConfiguration.MakeVapor();
     private static readonly BattleFluidConfiguration FluidWaterConfiguration = BattleFluidConfiguration.MakeWater();
     private static readonly BattleRainConfiguration RainConfiguration = BattleRainConfiguration.MakeDefault();
+    private static readonly BattleSnowConfiguration SnowRightToLeftConfiguration = BattleSnowConfiguration.MakeRightToLeft();
+    private static readonly BattleSnowConfiguration SnowLeftToRightConfiguration = BattleSnowConfiguration.MakeLeftToRight();
     private static readonly BattleStormConfiguration StormConfiguration = BattleStormConfiguration.MakeDefault();
     private static readonly AnimationRate HighlightRate = new(60);
 
     public BattleRenderState BuildState()
     {
+        BattleMarkerConfiguration markerConfiguration = ResolveMarkerConfiguration(background);
         BattleRainConfiguration? rainConfiguration = ResolveRainConfiguration(background, environment);
+        BattleSnowConfiguration? snowConfiguration = ResolveSnowConfiguration(background, environment);
         BattleLightConfiguration lightConfiguration = ResolveLightConfiguration(background, environment, rainConfiguration);
         IReadOnlyList<BattleFluidConfiguration> fluids = ResolveFluidConfiguration(background);
 
@@ -68,19 +72,21 @@ internal sealed class BattleRenderStateBuilder(
 
         units.Sort((left, right) => GetDepth(left).CompareTo(GetDepth(right)));
 
-        AnimationRate redrawRate = ComputeRedrawRate(fluids, rainConfiguration, units);
+        AnimationRate redrawRate = ComputeRedrawRate(fluids, rainConfiguration, snowConfiguration, units);
 
         IReadOnlyList<Placeholder> placeholders = BuildPlaceholders();
-        IReadOnlyList<HitTarget> hitTargets = BuildHitTargets(units, placeholders);
+        IReadOnlyList<HitTarget> hitTargets = BuildHitTargets(markerConfiguration, units, placeholders);
 
         return new BattleRenderState(
             background,
+            markerConfiguration,
             units,
             placeholders,
             hitTargets,
             lightConfiguration,
             fluids,
             rainConfiguration,
+            snowConfiguration,
             redrawRate);
     }
 
@@ -104,6 +110,8 @@ internal sealed class BattleRenderStateBuilder(
             Presence presence = ResolvePresence(unit);
             bool isCurrent = IsUnitCurrent(unit, presence);
             UnitExperience experience = stats.GetBattleUnitExperience(baseState, unit.Id);
+            UnitDefinition definition = definitions.GetUnit(unit.DefinitionId);
+            int highLevelRank = UnitHighLevelRankResolver.Resolve(definition, unit.Level);
             IReadOnlyList<UnitModifierViewModel> modifiers = UnitModifierViewModel.CreateAll(unit, definitions, texts);
 
             units.Add(new BattleGridUnitViewModel(
@@ -118,6 +126,7 @@ internal sealed class BattleRenderStateBuilder(
                 maxHitpoints,
                 presence,
                 experience.IsPendingUpgrade,
+                highLevelRank,
                 isCurrent,
                 marker,
                 BuildFeedback(unit, presence),
@@ -277,7 +286,10 @@ internal sealed class BattleRenderStateBuilder(
         return tiles;
     }
 
-    private IReadOnlyList<HitTarget> BuildHitTargets(IReadOnlyList<Unit> units, IReadOnlyList<Placeholder> placeholders)
+    private IReadOnlyList<HitTarget> BuildHitTargets(
+        BattleMarkerConfiguration markerConfiguration,
+        IReadOnlyList<Unit> units,
+        IReadOnlyList<Placeholder> placeholders)
     {
         List<HitTarget> targets = [];
 
@@ -289,7 +301,10 @@ internal sealed class BattleRenderStateBuilder(
                 BattleSide side = positions.GetSide(footprint.BattlePosition);
                 BattleGridTile tile = new(side, footprint.Position);
 
-                targets.Add(new HitTarget(tile, ResolveHitBounds(unit)));
+                Rect bodyBounds = ResolveHitBounds(unit);
+                Rect markerBounds = BattleRenderLayout.GetMarkerBounds(markerConfiguration, footprint);
+
+                targets.Add(new HitTarget(tile, bodyBounds, markerBounds));
             }
         }
 
@@ -299,7 +314,10 @@ internal sealed class BattleRenderStateBuilder(
             BattleSide side = positions.GetSide(footprint.BattlePosition);
             BattleGridTile tile = new(side, footprint.Position);
 
-            targets.Add(new HitTarget(tile, BattleRenderLayout.GetPlaceholderBounds(footprint)));
+            Rect bodyBounds = BattleRenderLayout.GetPlaceholderBounds(footprint);
+            Rect markerBounds = BattleRenderLayout.GetMarkerBounds(markerConfiguration, footprint);
+
+            targets.Add(new HitTarget(tile, bodyBounds, markerBounds));
         }
 
         return targets;
@@ -570,6 +588,7 @@ internal sealed class BattleRenderStateBuilder(
     private static AnimationRate ComputeRedrawRate(
         IReadOnlyList<BattleFluidConfiguration> fluids,
         BattleRainConfiguration? rainConfiguration,
+        BattleSnowConfiguration? snowConfiguration,
         IReadOnlyList<Unit> units)
     {
         AnimationRate rate = AnimationRate.Sprites;
@@ -585,6 +604,11 @@ internal sealed class BattleRenderStateBuilder(
         if (rainConfiguration is not null && rainConfiguration.Rate.FramesPerSecond > rate.FramesPerSecond)
         {
             rate = rainConfiguration.Rate;
+        }
+
+        if (snowConfiguration is not null && snowConfiguration.Rate.FramesPerSecond > rate.FramesPerSecond)
+        {
+            rate = snowConfiguration.Rate;
         }
 
         foreach (Unit unit in units)
@@ -614,6 +638,36 @@ internal sealed class BattleRenderStateBuilder(
         };
 
         return configuration with { Storm = ResolveStormConfiguration(environment, rainConfiguration) };
+    }
+
+    private static BattleMarkerConfiguration ResolveMarkerConfiguration(AssetSpriteKey.BattleBackground background)
+    {
+        return (background.Location, background.Variant) switch
+        {
+            (AssetSpriteKey.BattleLocation.Terrain { Value: WorldMapTerrain.Dwarf }, 0) => new BattleMarkerConfiguration(0.45, 0.45),
+            (AssetSpriteKey.BattleLocation.Terrain { Value: WorldMapTerrain.Elf }, 0) => new BattleMarkerConfiguration(0.40, 0.55),
+            (AssetSpriteKey.BattleLocation.Terrain { Value: WorldMapTerrain.Elf }, 1) => new BattleMarkerConfiguration(0.40, 0.60),
+            (AssetSpriteKey.BattleLocation.Terrain { Value: WorldMapTerrain.Heretic }, 0) => new BattleMarkerConfiguration(0.40, 0.70),
+            (AssetSpriteKey.BattleLocation.Terrain { Value: WorldMapTerrain.Heretic }, 1) => new BattleMarkerConfiguration(0.40, 0.45),
+            (AssetSpriteKey.BattleLocation.Terrain { Value: WorldMapTerrain.Heretic }, 2) => new BattleMarkerConfiguration(0.40, 0.55),
+            (AssetSpriteKey.BattleLocation.Terrain { Value: WorldMapTerrain.Human }, 1) => new BattleMarkerConfiguration(0.40, 0.55),
+            (AssetSpriteKey.BattleLocation.Terrain { Value: WorldMapTerrain.Neutral }, 2) => new BattleMarkerConfiguration(0.40, 0.65),
+            (AssetSpriteKey.BattleLocation.Terrain { Value: WorldMapTerrain.Undead }, 0) => new BattleMarkerConfiguration(0.45, 0.70),
+            (AssetSpriteKey.BattleLocation.Terrain { Value: WorldMapTerrain.Undead }, 1) => new BattleMarkerConfiguration(0.40, 0.45),
+            (AssetSpriteKey.BattleLocation.Terrain, _) => new BattleMarkerConfiguration(0.40, 0.50),
+            (AssetSpriteKey.BattleLocation.City, 1 or 2) => new BattleMarkerConfiguration(0.40, 0.55),
+            (AssetSpriteKey.BattleLocation.City, 4) => new BattleMarkerConfiguration(0.50, 0.75),
+            (AssetSpriteKey.BattleLocation.City, _) => new BattleMarkerConfiguration(0.40, 0.60),
+            (AssetSpriteKey.BattleLocation.Ruin, 0) => new BattleMarkerConfiguration(0.45, 0.45),
+            (AssetSpriteKey.BattleLocation.Ruin, 1) => new BattleMarkerConfiguration(0.40, 0.45),
+            (AssetSpriteKey.BattleLocation.Ruin, _) => new BattleMarkerConfiguration(0.40, 0.50),
+            (AssetSpriteKey.BattleLocation.Capital { Race: WorldRace.Dwarf }, _) => new BattleMarkerConfiguration(0.45, 0.75),
+            (AssetSpriteKey.BattleLocation.Capital { Race: WorldRace.Elf or WorldRace.Heretic }, _) => new BattleMarkerConfiguration(0.40, 0.60),
+            (AssetSpriteKey.BattleLocation.Capital { Race: WorldRace.Undead }, _) => new BattleMarkerConfiguration(0.40, 0.55),
+            (AssetSpriteKey.BattleLocation.Capital, _) => new BattleMarkerConfiguration(0.40, 0.50),
+            (AssetSpriteKey.BattleLocation.Boat, 1) => new BattleMarkerConfiguration(0.40, 0.65),
+            (AssetSpriteKey.BattleLocation.Boat, _) => new BattleMarkerConfiguration(0.40, 0.60)
+        };
     }
 
     private static IReadOnlyList<BattleLight> ResolveBackgroundLights(AssetSpriteKey.BattleBackground background)
@@ -734,6 +788,25 @@ internal sealed class BattleRenderStateBuilder(
             RainType.Allowed when environment.Rain => RainConfiguration,
             RainType.Allowed => null,
             RainType.Always => RainConfiguration
+        };
+    }
+
+    private static BattleSnowConfiguration? ResolveSnowConfiguration(AssetSpriteKey.BattleBackground background, BattleEnvironment environment)
+    {
+        BattleSnowConfiguration configuration = environment.WindDirection switch
+        {
+            BattleWindDirection.RightToLeft => SnowRightToLeftConfiguration,
+            BattleWindDirection.LeftToRight => SnowLeftToRightConfiguration
+        };
+
+        return (background.Location, background.Variant) switch
+        {
+            (AssetSpriteKey.BattleLocation.Terrain { Value: WorldMapTerrain.Dwarf }, _) when environment.Snow => configuration,
+            (AssetSpriteKey.BattleLocation.Terrain, _) => null,
+            (AssetSpriteKey.BattleLocation.City, _) => null,
+            (AssetSpriteKey.BattleLocation.Ruin, _) => null,
+            (AssetSpriteKey.BattleLocation.Capital, _) => null,
+            (AssetSpriteKey.BattleLocation.Boat, _) => null
         };
     }
 

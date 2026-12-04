@@ -4,6 +4,8 @@ using Gallean.Engine;
 namespace Gallean.Client;
 
 internal sealed record StackLeaderViewModel(
+    ManagementScreenViewModel? Screen,
+    WorldStackId StackId,
     AssetSpriteKey.UnitEventPortrait PortraitKey,
     string Title,
     IReadOnlyList<StatRowViewModel> Stats,
@@ -23,14 +25,18 @@ internal sealed record StackLeaderViewModel(
             return true;
         }
 
-        return PortraitKey == other.PortraitKey &&
+        return ReferenceEquals(Screen, other.Screen) &&
+               StackId == other.StackId &&
+               PortraitKey == other.PortraitKey &&
                Title == other.Title &&
                Stats.SequenceEqual(other.Stats) &&
                Details == other.Details;
     }
 
     public static StackLeaderViewModel Create(
+        ManagementScreenViewModel? screen,
         WorldStack stack,
+        WorldGetStackInfoCommand.Result stackInfo,
         WorldPlayer owner,
         IGameDefinitionProvider definitions,
         IGameTextProvider texts,
@@ -42,13 +48,15 @@ internal sealed record StackLeaderViewModel(
 
         IReadOnlyList<StatRowViewModel> rows =
         [
-            new(IconMoniker.Hitpoint, Tr("Hit points"), new StatValueViewModel(TextSpans.FromText($"{leader.Leader.Hitpoints} / {leaderStats.MaxHitpoints}"), 0), null),
-            new(IconMoniker.Movement, Tr("Movement"), new StatValueViewModel(TextSpans.FromText($"{stack.MovementPoints} / {stackStats.MaxMovementPoints}"), 0), null),
-            new(IconMoniker.Stack, Tr("Units"), new StatValueViewModel(TextSpans.FromText($"{stack.Units.GetUnits().Count()} / {GridPosition.Count}"), 0), null),
-            new(IconMoniker.Leadership, Tr("Leadership"), new StatValueViewModel(TextSpans.FromText($"{stackStats.Leadership}"), 0), null)
+            new(IconMoniker.Hitpoint, Tr("Hit points"), new StatValueViewModel(TextSpans.FromText($"{leader.Leader.Hitpoints} / {leaderStats.MaxHitpoints}"), 0), null, null),
+            new(IconMoniker.Movement, Tr("Movement"), new StatValueViewModel(TextSpans.FromText($"{stack.MovementPoints} / {stackStats.MaxMovementPoints}"), 0), null, null),
+            new(IconMoniker.Stack, Tr("Units"), new StatValueViewModel(TextSpans.FromText($"{stackInfo.OccupiedLeadership} / {stackInfo.TotalLeadership}"), 0), null, null),
+            new(IconMoniker.Leadership, Tr("Leadership"), new StatValueViewModel(TextSpans.FromText($"{stackStats.Leadership}"), 0), null, null)
         ];
 
         return new StackLeaderViewModel(
+            screen,
+            stack.Id,
             new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leader.Leader.DefinitionId)),
             UnitNameResolver.Resolve(leader.Leader, definitions, texts),
             rows,
@@ -59,6 +67,8 @@ internal sealed record StackLeaderViewModel(
     {
         HashCode hash = new();
 
+        hash.Add(Screen);
+        hash.Add(StackId);
         hash.Add(PortraitKey);
         hash.Add(Title);
         hash.AddSequence(Stats);

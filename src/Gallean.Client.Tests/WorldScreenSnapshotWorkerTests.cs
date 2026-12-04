@@ -29,7 +29,8 @@ public sealed class WorldScreenSnapshotWorkerTests
             Cursor: WorldCursor.Empty,
             FogEnabled: false,
             Animation: null,
-            IsPlayingEvent: false);
+            IsPlayingEvent: false,
+            ReachHighlightEnabled: true);
     }
 
     [Test]
@@ -45,9 +46,9 @@ public sealed class WorldScreenSnapshotWorkerTests
             new AssetAnimationMetadata(FrameCount: 1, Width: 8, Height: 8, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null),
             [feature]);
         using TestAssetProvider assets = builder
-            .ResolveSprite(key => key is AssetSpriteKey.Ground ? ground : feature)
-            .ResolveAnimation(_ => animation)
-            .ResolveSound(_ => null)
+            .ResolveSprite(key => key is AssetSpriteKey.Ground ? ground : feature, long.MaxValue)
+            .ResolveAnimation(_ => animation, long.MaxValue)
+            .ResolveSound(_ => null, long.MaxValue)
             .OnRequest(_ => buildThreads.Enqueue(Environment.CurrentManagedThreadId))
             .Build();
 
@@ -83,9 +84,9 @@ public sealed class WorldScreenSnapshotWorkerTests
             new AssetAnimationMetadata(FrameCount: 1, Width: 8, Height: 8, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null),
             [feature]);
         using TestAssetProvider assets = builder
-            .ResolveSprite(key => key is AssetSpriteKey.Ground ? ground : feature)
-            .ResolveAnimation(_ => animation)
-            .ResolveSound(_ => null)
+            .ResolveSprite(key => key is AssetSpriteKey.Ground ? ground : feature, long.MaxValue)
+            .ResolveAnimation(_ => animation, long.MaxValue)
+            .ResolveSound(_ => null, long.MaxValue)
             .OnRequest(_ => buildThreads.Enqueue(Environment.CurrentManagedThreadId))
             .Build();
 
@@ -119,9 +120,9 @@ public sealed class WorldScreenSnapshotWorkerTests
             new AssetAnimationMetadata(FrameCount: 1, Width: 8, Height: 8, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null),
             [feature]);
         using TestAssetProvider assets = builder
-            .ResolveSprite(key => key is AssetSpriteKey.Ground ? ground : feature)
-            .ResolveAnimation(_ => animation)
-            .ResolveSound(_ => null)
+            .ResolveSprite(key => key is AssetSpriteKey.Ground ? ground : feature, long.MaxValue)
+            .ResolveAnimation(_ => animation, long.MaxValue)
+            .ResolveSound(_ => null, long.MaxValue)
             .OnRequest(_ =>
             {
                 Interlocked.Increment(ref assetRequests);
@@ -161,9 +162,9 @@ public sealed class WorldScreenSnapshotWorkerTests
             new AssetAnimationMetadata(FrameCount: 1, Width: 8, Height: 8, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null),
             [feature]);
         using TestAssetProvider assets = builder
-            .ResolveSprite(key => key is AssetSpriteKey.Ground ? ground : feature)
-            .ResolveAnimation(_ => animation)
-            .ResolveSound(_ => null)
+            .ResolveSprite(key => key is AssetSpriteKey.Ground ? ground : feature, long.MaxValue)
+            .ResolveAnimation(_ => animation, long.MaxValue)
+            .ResolveSound(_ => null, long.MaxValue)
             .OnRequest(_ =>
             {
                 if (Volatile.Read(ref failed))
@@ -210,9 +211,9 @@ public sealed class WorldScreenSnapshotWorkerTests
             new AssetAnimationMetadata(FrameCount: 1, Width: 8, Height: 8, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null),
             [feature]);
         using TestAssetProvider assets = builder
-            .ResolveSprite(key => key is AssetSpriteKey.Ground ? ground : feature)
-            .ResolveAnimation(_ => animation)
-            .ResolveSound(_ => null)
+            .ResolveSprite(key => key is AssetSpriteKey.Ground ? ground : feature, long.MaxValue)
+            .ResolveAnimation(_ => animation, long.MaxValue)
+            .ResolveSound(_ => null, long.MaxValue)
             .OnRequest(_ => { })
             .Build();
 
@@ -249,9 +250,9 @@ public sealed class WorldScreenSnapshotWorkerTests
             new AssetAnimationMetadata(FrameCount: 1, Width: 8, Height: 8, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null),
             [feature]);
         using TestAssetProvider assets = builder
-            .ResolveSprite(key => key is AssetSpriteKey.Ground ? ground : feature)
-            .ResolveAnimation(_ => animation)
-            .ResolveSound(_ => null)
+            .ResolveSprite(key => key is AssetSpriteKey.Ground ? ground : feature, long.MaxValue)
+            .ResolveAnimation(_ => animation, long.MaxValue)
+            .ResolveSound(_ => null, long.MaxValue)
             .OnRequest(_ =>
             {
                 if (Volatile.Read(ref block))
@@ -299,7 +300,7 @@ public sealed class WorldScreenSnapshotWorkerTests
             new AssetAnimationMetadata(FrameCount: 1, Width: 8, Height: 8, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null),
             [feature]);
         using TestAssetProvider assets = builder
-            .ResolveSprite(key => key is AssetSpriteKey.Ground ? ground : feature)
+            .ResolveSprite(key => key is AssetSpriteKey.Ground ? ground : feature, long.MaxValue)
             .ResolveAnimation(key =>
             {
                 lock (animationLoads)
@@ -308,8 +309,8 @@ public sealed class WorldScreenSnapshotWorkerTests
                 }
 
                 return animation;
-            })
-            .ResolveSound(_ => null)
+            }, long.MaxValue)
+            .ResolveSound(_ => null, long.MaxValue)
             .OnRequest(_ => { })
             .Build();
 
@@ -387,9 +388,9 @@ public sealed class WorldScreenSnapshotWorkerTests
             new AssetAnimationMetadata(FrameCount: 1, Width: 8, Height: 8, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null),
             [feature]);
         TestAssetProvider assets = builder
-            .ResolveSprite(key => key is AssetSpriteKey.Ground ? ground : feature)
-            .ResolveAnimation(_ => animation)
-            .ResolveSound(_ => null)
+            .ResolveSprite(key => key is AssetSpriteKey.Ground ? ground : feature, long.MaxValue)
+            .ResolveAnimation(_ => animation, long.MaxValue)
+            .ResolveSound(_ => null, long.MaxValue)
             .Build();
 
         WorldScreenSnapshotWorker worker = new(assets, new TestGameDefinitionProviderBuilder().Build(), GameScenarioProvider.Empty, new DiagnosticsRecorder());
@@ -437,5 +438,116 @@ public sealed class WorldScreenSnapshotWorkerTests
         Assert.NotNull(lease).Dispose();
 
         Assert.That(textures.Select(texture => texture.Image.Handle), Has.All.EqualTo(IntPtr.Zero));
+    }
+
+    [Test]
+    public void LeasedAssetsTest()
+    {
+        List<AssetKey> animationLoads = [];
+
+        TestAssetProviderBuilder builder = new();
+        Sprite ground = builder.CreateSprite(SKColors.Gray, 64, 32);
+        Sprite feature = builder.CreateSprite(SKColors.Red, 8, 8);
+        Animation animation = builder.CreateAnimation(
+            new AssetAnimationMetadata(FrameCount: 1, Width: 8, Height: 8, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null),
+            [feature]);
+        using TestAssetProvider assets = builder
+            .ResolveSprite(key => key is AssetSpriteKey.Ground ? ground : feature, long.MaxValue)
+            .ResolveAnimation(key =>
+            {
+                lock (animationLoads)
+                {
+                    animationLoads.Add(key);
+                }
+
+                return animation;
+            }, cacheSizeLimit: 0)
+            .ResolveSound(_ => null, long.MaxValue)
+            .OnRequest(_ => { })
+            .Build();
+
+        UnitDefinition firstLeader = TestHelpers.SimpleLeaderDefinition(
+            TestHelpers.SimpleUnitDefinition("leader1", maxHitpoints: 100, initiative: 50, damage: 10),
+            movementPoints: 5, leadership: 5);
+        UnitDefinition secondLeader = TestHelpers.SimpleLeaderDefinition(
+            TestHelpers.SimpleUnitDefinition("leader2", maxHitpoints: 100, initiative: 50, damage: 10),
+            movementPoints: 5, leadership: 5);
+        IGameDefinitionProvider definitions = new TestGameDefinitionProviderBuilder()
+            .AddUnit(firstLeader)
+            .AddUnit(secondLeader)
+            .Build();
+
+        WorldMap map = TestHelpers.SimpleMap(3, 1);
+        WorldPlayer human = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Human, map);
+
+        WorldStack firstStack = TestHelpers.SimpleStack(
+            new WorldStackId("s1"),
+            human.Id,
+            new WorldPosition(0, 0),
+            TestHelpers.StackUnitGrid(
+                definitions,
+                [(TestHelpers.SimpleUnit(new WorldUnitId("firstLeader"), firstLeader), GridPosition.FrontBottom)]),
+            movementPoints: 0);
+
+        WorldStack secondStack = TestHelpers.SimpleStack(
+            new WorldStackId("s2"),
+            human.Id,
+            new WorldPosition(2, 0),
+            TestHelpers.StackUnitGrid(
+                definitions,
+                [(TestHelpers.SimpleUnit(new WorldUnitId("secondLeader"), secondLeader), GridPosition.FrontBottom)]),
+            movementPoints: 0);
+
+        WorldState state = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(firstLeader)
+            .WithDefinition(secondLeader)
+            .WithDefinition(TestHelpers.SimpleLord(human.LordId, human.Race, LordCategory.Warrior))
+            .WithPlayer(human)
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .WithStack(firstStack)
+            .WithStack(secondStack)
+            .Build()
+            .State;
+
+        WorldRenderRequest request = BuildRequest(state);
+
+        WorldScreenSnapshotWorker worker = new(assets, definitions, GameScenarioProvider.Empty, new DiagnosticsRecorder());
+
+        worker.Request(request);
+
+        SpinWait.SpinUntil(() => worker.Current is not null, TimeSpan.FromSeconds(30));
+
+        Assert.That(worker.Current, Is.Not.Null);
+
+        lock (animationLoads)
+        {
+            animationLoads.Clear();
+        }
+
+        AssetAnimationKey.StackUnit firstKey = new(firstLeader.Id, AssetAnimationKey.StackUnitPose.Stop, (int)WorldStackDirection.South);
+        AssetAnimationKey.StackUnit secondKey = new(secondLeader.Id, AssetAnimationKey.StackUnitPose.Stop, (int)WorldStackDirection.South);
+
+        using (assets.GetRequiredAnimation(firstKey))
+        {
+        }
+
+        using (assets.GetRequiredAnimation(secondKey))
+        {
+        }
+
+        Assert.That(animationLoads, Is.Empty);
+
+        worker.Dispose();
+
+        using (assets.GetRequiredAnimation(firstKey))
+        {
+        }
+
+        using (assets.GetRequiredAnimation(secondKey))
+        {
+        }
+
+        Assert.That(animationLoads, Is.EqualTo([firstKey, secondKey]));
     }
 }

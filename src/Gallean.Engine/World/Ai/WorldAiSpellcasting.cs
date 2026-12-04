@@ -4,32 +4,55 @@ namespace Gallean.Engine;
 
 internal sealed class WorldAiSpellcasting(IEngineContext engine)
 {
-    public WorldCastSpellCommand? FindWeakenCast(WorldState state, WorldPlayerId playerId, WorldStack target)
+    public WorldCastSpellCommand? FindAttackCast(WorldState state, WorldStack stack, WorldStack target, WorldAiEstimator.PowerEstimate power)
     {
-        WorldPlayer player = state.Players[playerId];
-        List<WorldSpellDefinition> spells = [];
+        WorldPlayer player = state.Players[stack.OwnerId];
+        List<WorldSpellDefinition> weakenSpells = [];
+        List<WorldSpellDefinition> summonSpells = [];
 
         foreach (WorldSpellDefinitionId spellId in player.Spellbook.Acquired)
         {
             WorldSpellDefinition spell = engine.Definitions.GetSpell(spellId);
 
-            if (spell.AreaRadius is 0 &&
-                GetEffectType(spell) is WorldAiSpellEffectType.Weaken)
+            if (spell.AreaRadius is 0)
             {
-                spells.Add(spell);
+                WorldAiSpellEffectType? type = GetEffectType(spell);
+
+                if (type is WorldAiSpellEffectType.Weaken)
+                {
+                    weakenSpells.Add(spell);
+                }
+                else if (type is WorldAiSpellEffectType.Summon)
+                {
+                    summonSpells.Add(spell);
+                }
             }
         }
 
-        spells.Sort(CompareLevel);
+        weakenSpells.Sort(CompareLevel);
+        summonSpells.Sort(CompareLevel);
 
-        if (IsEnemyCastAllowed(player))
+        WorldPlayer targetOwner = state.Players[target.OwnerId];
+        (_, _, UnitDefinition targetLeaderDefinition) = target.GetLeader(engine.Definitions);
+        WorldCastSpellCommand? command = null;
+
+        if (targetLeaderDefinition.LeaderCategory is not (UnitLeaderCategory.Rod or UnitLeaderCategory.Thief))
         {
-            return FindCast(state, spells, [target]);
+            if (IsCastAllowed(player, WorldAiSpellEffectType.Weaken, GetWeakenCastLimit(state.Difficulty)))
+            {
+                command = FindCast(state, weakenSpells, [target]);
+            }
+
+            if (command is null &&
+                WorldHelpers.IsRacePlayable(targetOwner.Race) &&
+                !power.AtLeast(BattleSide.Attacker, engine.Globals.AiSummonMaxPowerPercent) &&
+                IsCastAllowed(player, WorldAiSpellEffectType.Summon, engine.Globals.AiSummonCastLimit))
+            {
+                command = FindSummonCast(state, summonSpells, stack, target);
+            }
         }
-        else
-        {
-            return null;
-        }
+
+        return command;
     }
 
     public WorldCastSpellCommand? FindCast(WorldState state, List<WorldSpellDefinition> spells, IEnumerable<WorldStack> targets)
@@ -39,9 +62,9 @@ internal sealed class WorldAiSpellcasting(IEngineContext engine)
             foreach (WorldStack target in targets)
             {
                 WorldCastSpellCommand command = new(spell.Id, new WorldSpellTarget(target.Position, 1));
-                WorldCommandResult result = command.Execute(state, engine);
+                WorldCommandResult commandResult = command.Execute(state, engine);
 
-                if (!result.Failed)
+                if (!commandResult.Failed)
                 {
                     return command;
                 }
@@ -65,6 +88,67 @@ internal sealed class WorldAiSpellcasting(IEngineContext engine)
         }
 
         return true;
+    }
+
+    private WorldCastSpellCommand? FindSummonCast(WorldState state, List<WorldSpellDefinition> spells, WorldStack stack, WorldStack target)
+    {
+        foreach (WorldSpellDefinition spell in spells)
+        {
+            WorldCastSpellCommand? best = null;
+            int bestDistance = 0;
+
+            foreach (WorldPosition position in target.Position.GetAdjacentPositions())
+            {
+                int distance = position.GetDistance(stack.Position);
+
+                if (distance > bestDistance)
+                {
+                    WorldCastSpellCommand command = new(spell.Id, new WorldSpellTarget(position, 0));
+                    WorldCommandResult commandResult = command.Execute(state, engine);
+
+                    if (!commandResult.Failed)
+                    {
+                        best = command;
+                        bestDistance = distance;
+                    }
+                }
+            }
+
+            if (best is not null)
+            {
+                return best;
+            }
+        }
+
+        return null;
+    }
+
+    private bool IsCastAllowed(WorldPlayer player, WorldAiSpellEffectType type, int castLimit)
+    {
+        int casts = 0;
+
+        foreach ((WorldSpellDefinitionId spellId, int count) in player.TurnActions.SpellCasts)
+        {
+            WorldSpellDefinition spell = engine.Definitions.GetSpell(spellId);
+
+            if (spell.AreaRadius is 0 && GetEffectType(spell) == type)
+            {
+                casts += count;
+            }
+        }
+
+        return casts < castLimit;
+    }
+
+    private int GetWeakenCastLimit(WorldDifficulty difficulty)
+    {
+        return difficulty switch
+        {
+            WorldDifficulty.Easy => engine.Globals.AiWeakenCastLimitEasy,
+            WorldDifficulty.Average => engine.Globals.AiWeakenCastLimitAverage,
+            WorldDifficulty.Hard => engine.Globals.AiWeakenCastLimitHard,
+            WorldDifficulty.VeryHard => engine.Globals.AiWeakenCastLimitVeryHard
+        };
     }
 
     private static WorldAiSpellEffectType? GetEffectType(WorldSpellDefinition spell)

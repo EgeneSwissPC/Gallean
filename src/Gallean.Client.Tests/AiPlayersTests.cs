@@ -93,7 +93,7 @@ public sealed class AiPlayersTests
         using Sandbox sb = Sandbox.Create();
         using GameViewModel gameViewModel = new TestGameViewModelBuilder().WithSaveStore(new GameSaveStore(sb.GetPath("saves"), 10)).Build();
         await gameViewModel.ShowMainMenuCommand.ExecuteAsync(null);
-        await gameViewModel.StartGameCommand.ExecuteAsync(new GameConfiguration("S108SC0000", Configuration: null));
+        await gameViewModel.StartGameCommand.ExecuteAsync(new GameConfiguration("S108SC0000", Configuration: null, CustomScenarioId: null));
         WorldScreenViewModel world = await PassBriefingAsync(gameViewModel);
         GameModel gameModel = world.GameModel;
 

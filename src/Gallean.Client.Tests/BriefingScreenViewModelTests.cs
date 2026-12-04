@@ -50,7 +50,7 @@ public sealed class BriefingScreenViewModelTests
     {
         GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
 
-        await gameViewModel.StartGameCommand.ExecuteAsync(new GameConfiguration("S108SC0000", Configuration: null));
+        await gameViewModel.StartGameCommand.ExecuteAsync(new GameConfiguration("S108SC0000", Configuration: null, CustomScenarioId: null));
 
         BriefingScreenViewModel briefing = Assert.IsOfType<BriefingScreenViewModel>(gameViewModel.TopScreen);
 
@@ -92,7 +92,7 @@ public sealed class BriefingScreenViewModelTests
     {
         GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
 
-        await gameViewModel.StartGameCommand.ExecuteAsync(new GameConfiguration("S108SC0000", Configuration: null));
+        await gameViewModel.StartGameCommand.ExecuteAsync(new GameConfiguration("S108SC0000", Configuration: null, CustomScenarioId: null));
 
         BriefingScreenViewModel briefing = Assert.IsOfType<BriefingScreenViewModel>(gameViewModel.TopScreen);
 
@@ -107,7 +107,7 @@ public sealed class BriefingScreenViewModelTests
     {
         GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
 
-        await gameViewModel.StartGameCommand.ExecuteAsync(new GameConfiguration("S108SC0000", Configuration: null));
+        await gameViewModel.StartGameCommand.ExecuteAsync(new GameConfiguration("S108SC0000", Configuration: null, CustomScenarioId: null));
 
         BriefingScreenViewModel briefing = Assert.IsOfType<BriefingScreenViewModel>(gameViewModel.TopScreen);
 
@@ -122,7 +122,7 @@ public sealed class BriefingScreenViewModelTests
     {
         GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
 
-        await gameViewModel.StartGameCommand.ExecuteAsync(new GameConfiguration(GameLoader.TutorialScenarioId, Configuration: null));
+        await gameViewModel.StartGameCommand.ExecuteAsync(new GameConfiguration(GameLoader.TutorialScenarioId, Configuration: null, CustomScenarioId: null));
 
         Assert.IsOfType<WorldScreenViewModel>(gameViewModel.RootScreen);
     }
@@ -132,9 +132,9 @@ public sealed class BriefingScreenViewModelTests
     {
         TestAssetProviderBuilder assetsBuilder = new();
         using TestAssetProvider assets = assetsBuilder
-            .ResolveSprite(_ => null)
-            .ResolveAnimation(_ => null)
-            .ResolveSound(key => key.CanonicalId == "briefing-voice/s108sc0000" ? assetsBuilder.CreateSound(1, 2, 3) : null)
+            .ResolveSprite(_ => null, long.MaxValue)
+            .ResolveAnimation(_ => null, long.MaxValue)
+            .ResolveSound(key => key.CanonicalId == "briefing-voice/s108sc0000" ? assetsBuilder.CreateSound(1, 2, 3) : null, long.MaxValue)
             .Build();
         TestAudioPlayer audioPlayer = new();
         GameViewModel gameViewModel = new TestGameViewModelBuilder()
@@ -142,7 +142,7 @@ public sealed class BriefingScreenViewModelTests
             .WithAudioPlayer(audioPlayer)
             .Build();
 
-        await gameViewModel.StartGameCommand.ExecuteAsync(new GameConfiguration("S108SC0000", Configuration: null));
+        await gameViewModel.StartGameCommand.ExecuteAsync(new GameConfiguration("S108SC0000", Configuration: null, CustomScenarioId: null));
 
         BriefingScreenViewModel briefing = Assert.IsOfType<BriefingScreenViewModel>(gameViewModel.TopScreen);
 
@@ -162,15 +162,15 @@ public sealed class BriefingScreenViewModelTests
             Metadata = new AssetSoundMetadata(AnimationFrame: null, StartTime: TimeSpan.FromMilliseconds(12745.0))
         };
         using TestAssetProvider assets = assetsBuilder
-            .ResolveSprite(_ => null)
-            .ResolveAnimation(key => key.CanonicalId == "briefing-video/s108sc0000" ? video : null)
-            .ResolveSound(key => key.CanonicalId == "briefing-voice/s108sc0000" ? voice : null)
+            .ResolveSprite(_ => null, long.MaxValue)
+            .ResolveAnimation(key => key.CanonicalId == "briefing-video/s108sc0000" ? video : null, long.MaxValue)
+            .ResolveSound(key => key.CanonicalId == "briefing-voice/s108sc0000" ? voice : null, long.MaxValue)
             .Build();
         GameViewModel gameViewModel = new TestGameViewModelBuilder()
             .WithAssets(assets)
             .Build();
 
-        await gameViewModel.StartGameCommand.ExecuteAsync(new GameConfiguration("S108SC0000", Configuration: null));
+        await gameViewModel.StartGameCommand.ExecuteAsync(new GameConfiguration("S108SC0000", Configuration: null, CustomScenarioId: null));
 
         BriefingScreenViewModel briefing = Assert.IsOfType<BriefingScreenViewModel>(gameViewModel.TopScreen);
 
@@ -185,7 +185,7 @@ public sealed class BriefingScreenViewModelTests
     {
         GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
 
-        await gameViewModel.StartGameCommand.ExecuteAsync(new GameConfiguration("S108SC0000", Configuration: null));
+        await gameViewModel.StartGameCommand.ExecuteAsync(new GameConfiguration("S108SC0000", Configuration: null, CustomScenarioId: null));
 
         BriefingScreenViewModel briefing = Assert.IsOfType<BriefingScreenViewModel>(gameViewModel.TopScreen);
 
@@ -208,9 +208,9 @@ public sealed class BriefingScreenViewModelTests
     {
         TestAssetProviderBuilder assetsBuilder = new();
         using TestAssetProvider assets = assetsBuilder
-            .ResolveSprite(_ => null)
-            .ResolveAnimation(_ => null)
-            .ResolveSound(key => key.CanonicalId == "briefing-voice/s108sc0000" ? assetsBuilder.CreateSound(1, 2, 3) : null)
+            .ResolveSprite(_ => null, long.MaxValue)
+            .ResolveAnimation(_ => null, long.MaxValue)
+            .ResolveSound(key => key.CanonicalId == "briefing-voice/s108sc0000" ? assetsBuilder.CreateSound(1, 2, 3) : null, long.MaxValue)
             .Build();
         TestAudioPlayer audioPlayer = new();
         GameViewModel gameViewModel = new TestGameViewModelBuilder()
@@ -218,7 +218,7 @@ public sealed class BriefingScreenViewModelTests
             .WithAudioPlayer(audioPlayer)
             .Build();
 
-        await gameViewModel.StartGameCommand.ExecuteAsync(new GameConfiguration("S108SC0000", Configuration: null));
+        await gameViewModel.StartGameCommand.ExecuteAsync(new GameConfiguration("S108SC0000", Configuration: null, CustomScenarioId: null));
 
         await gameViewModel.ShowMainMenuCommand.ExecuteAsync(null);
 

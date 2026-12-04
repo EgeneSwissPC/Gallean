@@ -32,8 +32,8 @@ public sealed partial class VisualTests
             [new ScenarioPlayerConfiguration(WorldRace.Human, LordCategory.Warrior, new WorldObjectVariant(0), null, LeaderName: "")],
             WorldDifficulty.Average,
             Leader: null);
-        (GameSession created, _) = loader.CreateScenario("S600SC0000", configuration, Language.English);
-        (GameSession session, IGameTextProvider texts) = loader.LoadScenario("S600SC0000", setup(created.World.State), Language.English);
+        (GameSession created, _) = loader.CreateScenario("S600SC0000", customScenario: null, configuration, Language.English);
+        (GameSession session, IGameTextProvider texts) = loader.LoadScenario("S600SC0000", customScenario: null, setup(created.World.State), Language.English);
         GameModel gameModel = cleanupList.Add(new GameModel(session, texts, NullLog.Instance, SynchronousTaskScheduler.Instance));
 
         await gameModel.World.DispatchCommandAsync(new WorldStartGameCommand());
@@ -71,11 +71,11 @@ public sealed partial class VisualTests
         Assert.That(human.Resources.Gold, Is.EqualTo(int.MaxValue));
         await CaptureAsync(window, "1-en");
 
-        SettingsScreenViewModel settings = new(gameViewModel) { Language = Language.Russian };
+        SettingsScreenViewModel settings = new(gameViewModel) { InterfaceLanguage = Language.Russian };
         await SkipFramesAsync(20);
         await CaptureAsync(window, "2-ru");
 
-        settings.Language = Language.English;
+        settings.InterfaceLanguage = Language.English;
     }
 
     // The mine panel: idle (Upgrade button with price), upgrading (after the button), paused after a capture (Resume
@@ -135,10 +135,10 @@ public sealed partial class VisualTests
 
         // View-model texts are built when the panel opens: reopen it after switching the language, as a player would.
         panel.CloseCommand.Execute(null);
-        SettingsScreenViewModel settings = new(gameViewModel) { Language = Language.Russian };
+        SettingsScreenViewModel settings = new(gameViewModel) { InterfaceLanguage = Language.Russian };
         gameViewModel.OpenScreen(new MineScreenViewModel(model, gameViewModel, LargeMapMine));
         await SkipFramesAsync(20);
         await CaptureAsync(window, "2-paused-ru");
-        settings.Language = Language.English;
+        settings.InterfaceLanguage = Language.English;
     }
 }

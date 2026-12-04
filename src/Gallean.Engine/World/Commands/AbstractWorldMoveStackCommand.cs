@@ -3,7 +3,10 @@ using Gallean.Common;
 
 namespace Gallean.Engine;
 
-public closed partial record AbstractWorldMoveStackCommand(WorldStackId StackId, WorldPosition TargetPosition) : IWorldCommand<Empty>
+public closed partial record AbstractWorldMoveStackCommand(
+    WorldStackId StackId,
+    WorldPosition TargetPosition,
+    bool AvoidBattles) : IWorldCommand<Empty>
 {
     public WorldCommandResult Execute(WorldState state, IEngineContext context)
     {
@@ -21,7 +24,7 @@ public closed partial record AbstractWorldMoveStackCommand(WorldStackId StackId,
         WorldPlan plan = WorldPlan.For(state);
         WorldStack? targetStack = plan.GetStackAt(TargetPosition);
 
-        if (targetStack is null && !WorldMovementCalculator.IsPassable(state.Map, TargetPosition, profile))
+        if (!WorldMovementCalculator.IsPassable(state.Map, TargetPosition, profile))
         {
             return WorldCommandResult.Fail(WorldCommandError.TargetUnpassable);
         }
@@ -47,22 +50,40 @@ public closed partial record AbstractWorldMoveStackCommand(WorldStackId StackId,
             return WorldCommandResult.Fail(WorldCommandError.CityRioting);
         }
 
-        if (targetStack is not null && !DiplomacyCalculator.IsHostile(state, stack.OwnerId, targetStack.OwnerId))
+        if (targetStack is not null && !StackCalculator.IsHostile(stack, targetStack, state))
         {
-            return WorldCommandResult.Fail(WorldCommandError.TargetOccupied);
+            if (targetStack.OwnerId == stack.OwnerId)
+            {
+                return WorldCommandResult.Fail(WorldCommandError.TargetOccupied);
+            }
+            else
+            {
+                return WorldCommandResult.Fail(WorldCommandError.StackAllied);
+            }
         }
 
         StackStats stackStats = context.UnitStats.GetWorldStackStats(stack);
         WorldMovementLimit limit = new(stack.MovementPoints, stackStats.MaxMovementPoints, TurnLimit: 1);
 
         ImmutableBitmap? fogOfWar = GetFogOfWar(state, stack);
-        WorldPath? path = plan.GetPath(stack.Position, TargetPosition, fogOfWar, profile, limit);
+        ImmutableBitmap? interceptingCells;
+
+        if (AvoidBattles)
+        {
+            interceptingCells = plan.GetInterceptingCells(stack, profile, context.Definitions);
+        }
+        else
+        {
+            interceptingCells = null;
+        }
+
+        WorldPath? path = plan.GetPath(stack.Position, TargetPosition, fogOfWar, profile, limit, interceptingCells);
         if (path is null)
         {
             return WorldCommandResult.Fail(WorldCommandError.PathNotFound);
         }
 
-        PathTraversalCalculator.TraversalInfo traversal = PathTraversalCalculator.Calculate(state, stack, path, profile, context.Definitions);
+        PathTraversalCalculator.TraversalInfo traversal = PathTraversalCalculator.Calculate(state, stack, path, profile, context);
         ImmutableArray<WorldPosition> approach = traversal.Path.Positions;
 
         if (!approach.IsEmpty)

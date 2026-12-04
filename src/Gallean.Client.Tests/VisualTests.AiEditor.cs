@@ -165,7 +165,7 @@ public sealed partial class VisualTests
             (GameViewModel gameViewModel, GameView window) = Initialize(sb, BaseWidth, BaseHeight);
             gameViewModel.ShowScreen(new MainMenuScreenViewModel(gameViewModel, saves: []));
             SettingsScreenViewModel settings = new(gameViewModel);
-            settings.Language = Language.Russian;
+            settings.InterfaceLanguage = Language.Russian;
 
             DesignedWorldAi design = new("custom:ru", "Черепаха", [
                 DesignedWorldStage.Classic with
@@ -188,7 +188,7 @@ public sealed partial class VisualTests
             await SkipFramesAsync(4);
             await CaptureAsync(window, "2-rules");
 
-            settings.Language = Language.English;
+            settings.InterfaceLanguage = Language.English;
         }
         finally
         {
@@ -228,10 +228,10 @@ public sealed partial class VisualTests
             menu.ShowBattleAisCommand.Execute(null);
             await CaptureAsync(window, "battle-list");
             Assert.That(menu.Ais.Select(item => item.Name), Is.EqualTo(new[] { "Berserker", "Careful courier" }));
-            SettingsScreenViewModel settings = new(gameViewModel) { Language = Language.Russian };
+            SettingsScreenViewModel settings = new(gameViewModel) { InterfaceLanguage = Language.Russian };
             gameViewModel.ShowScreen(new AiEditorMenuScreenViewModel(gameViewModel, battle: true));
             await CaptureAsync(window, "battle-list-ru");
-            settings.Language = Language.English;
+            settings.InterfaceLanguage = Language.English;
             gameViewModel.ShowAiEditorCommand.Execute(null);
 
             DesignedAiLibrary.Store.Delete("custom:raider");
@@ -293,11 +293,11 @@ public sealed partial class VisualTests
             Assert.That(designer.HelpTitle, Is.EqualTo(Tr("Hurt leader defends")));
             await CaptureAsync(window, "2-edited");
 
-            SettingsScreenViewModel settings = new(gameViewModel) { Language = Language.Russian };
+            SettingsScreenViewModel settings = new(gameViewModel) { InterfaceLanguage = Language.Russian };
             gameViewModel.ShowScreen(new AiDesignerScreenViewModel(gameViewModel, design));
             await SkipFramesAsync(4);
             await CaptureAsync(window, "3-ru");
-            settings.Language = Language.English;
+            settings.InterfaceLanguage = Language.English;
         }
         finally
         {

@@ -48,6 +48,7 @@ public sealed class WorldEngineAiFogOfWarTests
             .WithPlayer(player1)
             .WithDefinition(TestHelpers.SimpleLord(player2.LordId, player2.Race, LordCategory.Warrior))
             .WithPlayer(player2)
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithStack(aiStack)
             .WithStack(enemyStack)
             .Build();
@@ -60,8 +61,8 @@ public sealed class WorldEngineAiFogOfWarTests
             new WorldRoundEndedEvent(),
             new WorldRoundStartedEvent(),
             new WorldTurnStartingEvent(player2.Id),
-            new WorldStackMovementRestoredEvent(enemyStack.Id, 6),
             new WorldTurnStartedEvent(player2.Id),
+            new WorldStackMovementRestoredEvent(enemyStack.Id, 6),
             new WorldTurnResourcesGeneratedEvent(player2.Id, new WorldResourceSet(100, 0, 0, 0, 25, 0)),
             new WorldAiActionEndedEvent(player1.Id, memory)
         ]);
@@ -111,6 +112,7 @@ public sealed class WorldEngineAiFogOfWarTests
             .WithPlayer(player1)
             .WithDefinition(TestHelpers.SimpleLord(player2.LordId, player2.Race, LordCategory.Warrior))
             .WithPlayer(player2)
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithStack(aiStack)
             .WithStack(enemyStack)
             .Build();
@@ -120,7 +122,7 @@ public sealed class WorldEngineAiFogOfWarTests
             .WithStackMemory(aiStack.Id, new WorldAiStackMemory(WorldStackOrder.Normal.Instance, new WorldAiTarget.Stack(enemyStack.Id)));
         WorldAiActionPlan plan = new(
             new WorldAiActionScore(1, 1000),
-            new WorldAiMoveStackCommand(aiStack.Id, new WorldPosition(2, 0)),
+            new WorldAiMoveStackCommand(aiStack.Id, new WorldPosition(2, 0), AvoidBattles: true),
             memory);
 
         engine.CheckCommand(new WorldAiActionCommand(), [
@@ -177,6 +179,7 @@ public sealed class WorldEngineAiFogOfWarTests
             .WithPlayer(player1)
             .WithDefinition(TestHelpers.SimpleLord(player2.LordId, player2.Race, LordCategory.Warrior))
             .WithPlayer(player2)
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithStack(aiStack)
             .WithStack(enemyStack)
             .Build();
@@ -186,7 +189,7 @@ public sealed class WorldEngineAiFogOfWarTests
             .WithStackMemory(aiStack.Id, new WorldAiStackMemory(WorldStackOrder.Normal.Instance, new WorldAiTarget.Stack(enemyStack.Id)));
         WorldAiActionPlan plan = new(
             new WorldAiActionScore(1, 1000),
-            new WorldAiMoveStackCommand(aiStack.Id, new WorldPosition(2, 0)),
+            new WorldAiMoveStackCommand(aiStack.Id, new WorldPosition(2, 0), AvoidBattles: true),
             memory);
 
         engine.CheckCommand(new WorldAiActionCommand(), [
@@ -243,6 +246,7 @@ public sealed class WorldEngineAiFogOfWarTests
             .WithPlayer(player1)
             .WithDefinition(TestHelpers.SimpleLord(player2.LordId, player2.Race, LordCategory.Warrior))
             .WithPlayer(player2)
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithStack(aiStack)
             .WithStack(enemyStack)
             .Build();
@@ -250,7 +254,7 @@ public sealed class WorldEngineAiFogOfWarTests
         WorldAiMemory memory = new(new WorldAiTurnMemory(1, player1.Id, 1, 0, 0, []));
         WorldAiActionPlan plan = new(
             new WorldAiActionScore(1, 1000),
-            new WorldAiMoveStackCommand(aiStack.Id, new WorldPosition(2, 0)),
+            new WorldAiMoveStackCommand(aiStack.Id, new WorldPosition(2, 0), AvoidBattles: true),
             memory);
 
         engine.CheckCommand(new WorldAiActionCommand(), [

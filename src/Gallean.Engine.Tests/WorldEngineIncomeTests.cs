@@ -47,16 +47,16 @@ public sealed class WorldEngineIncomeTests
 
         engine.CheckCommand(new WorldStartGameCommand(), [
             new WorldTurnStartingEvent(player1.Id),
-            new WorldStackMovementRestoredEvent(stack1.Id, 4),
             new WorldTurnStartedEvent(player1.Id),
+            new WorldStackMovementRestoredEvent(stack1.Id, 4),
             new WorldTurnResourcesGeneratedEvent(player1.Id, new WorldResourceSet(100, 25, 0, 0, 0, 0))
         ]);
 
         engine.CheckCommand(new WorldEndTurnCommand(), [
             new WorldTurnEndedEvent(player1.Id),
             new WorldTurnStartingEvent(player2.Id),
-            new WorldStackMovementRestoredEvent(stack2.Id, 4),
             new WorldTurnStartedEvent(player2.Id),
+            new WorldStackMovementRestoredEvent(stack2.Id, 4),
             new WorldTurnResourcesGeneratedEvent(player2.Id, new WorldResourceSet(100, 0, 0, 0, 25, 0))
         ]);
 
@@ -65,8 +65,8 @@ public sealed class WorldEngineIncomeTests
             new WorldRoundEndedEvent(),
             new WorldRoundStartedEvent(),
             new WorldTurnStartingEvent(player1.Id),
-            new WorldStackMovementRestoredEvent(stack1.Id, 4),
             new WorldTurnStartedEvent(player1.Id),
+            new WorldStackMovementRestoredEvent(stack1.Id, 4),
             new WorldTurnResourcesGeneratedEvent(player1.Id, new WorldResourceSet(100, 25, 0, 0, 0, 0))
         ]);
 
@@ -140,16 +140,16 @@ public sealed class WorldEngineIncomeTests
 
         engine.CheckCommand(new WorldStartGameCommand(), [
             new WorldTurnStartingEvent(player1.Id),
-            new WorldStackMovementRestoredEvent(stack1.Id, 5),
             new WorldTurnStartedEvent(player1.Id),
+            new WorldStackMovementRestoredEvent(stack1.Id, 5),
             new WorldTurnResourcesGeneratedEvent(player1.Id, new WorldResourceSet(150, 25, 0, 0, 0, 0))
         ]);
 
         engine.CheckCommand(new WorldEndTurnCommand(), [
             new WorldTurnEndedEvent(player1.Id),
             new WorldTurnStartingEvent(player2.Id),
-            new WorldStackMovementRestoredEvent(stack2.Id, 5),
             new WorldTurnStartedEvent(player2.Id),
+            new WorldStackMovementRestoredEvent(stack2.Id, 5),
             new WorldTurnResourcesGeneratedEvent(player2.Id, new WorldResourceSet(100, 0, 0, 0, 25, 0))
         ]);
 
@@ -158,8 +158,8 @@ public sealed class WorldEngineIncomeTests
             new WorldRoundEndedEvent(),
             new WorldRoundStartedEvent(),
             new WorldTurnStartingEvent(player1.Id),
-            new WorldStackMovementRestoredEvent(stack1.Id, 5),
             new WorldTurnStartedEvent(player1.Id),
+            new WorldStackMovementRestoredEvent(stack1.Id, 5),
             new WorldTurnResourcesGeneratedEvent(player1.Id, new WorldResourceSet(150, 25, 0, 0, 0, 0))
         ]);
 
@@ -219,8 +219,8 @@ public sealed class WorldEngineIncomeTests
         engine.CheckCommand(new WorldEndTurnCommand(), [
             new WorldTurnEndedEvent(new WorldPlayerId(1)),
             new WorldTurnStartingEvent(new WorldPlayerId(2)),
-            new WorldStackMovementRestoredEvent(new WorldStackId("Stack2"), 4),
             new WorldTurnStartedEvent(new WorldPlayerId(2)),
+            new WorldStackMovementRestoredEvent(new WorldStackId("Stack2"), 4),
             new WorldTurnResourcesGeneratedEvent(new WorldPlayerId(2), new WorldResourceSet(91, 0, 0, 0, 22, 0))
         ]);
 
@@ -229,8 +229,8 @@ public sealed class WorldEngineIncomeTests
             new WorldRoundEndedEvent(),
             new WorldRoundStartedEvent(),
             new WorldTurnStartingEvent(new WorldPlayerId(1)),
-            new WorldStackMovementRestoredEvent(new WorldStackId("Stack1"), 4),
             new WorldTurnStartedEvent(new WorldPlayerId(1)),
+            new WorldStackMovementRestoredEvent(new WorldStackId("Stack1"), 4),
             new WorldTurnResourcesGeneratedEvent(new WorldPlayerId(1), new WorldResourceSet(130, 32, 0, 0, 0, 0))
         ]);
     }
@@ -279,8 +279,8 @@ public sealed class WorldEngineIncomeTests
         engine.CheckCommand(new WorldEndTurnCommand(), [
             new WorldTurnEndedEvent(new WorldPlayerId(1)),
             new WorldTurnStartingEvent(new WorldPlayerId(2)),
-            new WorldStackMovementRestoredEvent(new WorldStackId("Stack2"), 4),
             new WorldTurnStartedEvent(new WorldPlayerId(2)),
+            new WorldStackMovementRestoredEvent(new WorldStackId("Stack2"), 4),
             new WorldTurnResourcesGeneratedEvent(new WorldPlayerId(2), new WorldResourceSet(100, 0, 0, 0, 25, 0))
         ]);
 
@@ -289,8 +289,8 @@ public sealed class WorldEngineIncomeTests
             new WorldRoundEndedEvent(),
             new WorldRoundStartedEvent(),
             new WorldTurnStartingEvent(new WorldPlayerId(1)),
-            new WorldStackMovementRestoredEvent(new WorldStackId("Stack1"), 4),
             new WorldTurnStartedEvent(new WorldPlayerId(1)),
+            new WorldStackMovementRestoredEvent(new WorldStackId("Stack1"), 4),
             new WorldTurnResourcesGeneratedEvent(new WorldPlayerId(1), new WorldResourceSet(100, 25, 0, 0, 0, 0))
         ]);
     }
@@ -339,8 +339,8 @@ public sealed class WorldEngineIncomeTests
         engine.CheckCommand(new WorldEndTurnCommand(), [
             new WorldTurnEndedEvent(new WorldPlayerId(1)),
             new WorldTurnStartingEvent(new WorldPlayerId(2)),
-            new WorldStackMovementRestoredEvent(new WorldStackId("Stack2"), 4),
             new WorldTurnStartedEvent(new WorldPlayerId(2)),
+            new WorldStackMovementRestoredEvent(new WorldStackId("Stack2"), 4),
             new WorldTurnResourcesGeneratedEvent(new WorldPlayerId(2), new WorldResourceSet(130, 0, 0, 0, 32, 0))
         ]);
 
@@ -349,8 +349,8 @@ public sealed class WorldEngineIncomeTests
             new WorldRoundEndedEvent(),
             new WorldRoundStartedEvent(),
             new WorldTurnStartingEvent(new WorldPlayerId(1)),
-            new WorldStackMovementRestoredEvent(new WorldStackId("Stack1"), 4),
             new WorldTurnStartedEvent(new WorldPlayerId(1)),
+            new WorldStackMovementRestoredEvent(new WorldStackId("Stack1"), 4),
             new WorldTurnResourcesGeneratedEvent(new WorldPlayerId(1), new WorldResourceSet(100, 25, 0, 0, 0, 0))
         ]);
     }
@@ -399,8 +399,8 @@ public sealed class WorldEngineIncomeTests
         engine.CheckCommand(new WorldEndTurnCommand(), [
             new WorldTurnEndedEvent(new WorldPlayerId(1)),
             new WorldTurnStartingEvent(new WorldPlayerId(2)),
-            new WorldStackMovementRestoredEvent(new WorldStackId("Stack2"), 4),
             new WorldTurnStartedEvent(new WorldPlayerId(2)),
+            new WorldStackMovementRestoredEvent(new WorldStackId("Stack2"), 4),
             new WorldTurnResourcesGeneratedEvent(new WorldPlayerId(2), new WorldResourceSet(145, 0, 0, 0, 36, 0))
         ]);
 
@@ -409,8 +409,8 @@ public sealed class WorldEngineIncomeTests
             new WorldRoundEndedEvent(),
             new WorldRoundStartedEvent(),
             new WorldTurnStartingEvent(new WorldPlayerId(1)),
-            new WorldStackMovementRestoredEvent(new WorldStackId("Stack1"), 4),
             new WorldTurnStartedEvent(new WorldPlayerId(1)),
+            new WorldStackMovementRestoredEvent(new WorldStackId("Stack1"), 4),
             new WorldTurnResourcesGeneratedEvent(new WorldPlayerId(1), new WorldResourceSet(100, 25, 0, 0, 0, 0))
         ]);
     }
@@ -477,8 +477,8 @@ public sealed class WorldEngineIncomeTests
         engine.CheckCommand(new WorldEndTurnCommand(), [
             new WorldTurnEndedEvent(new WorldPlayerId(1)),
             new WorldTurnStartingEvent(new WorldPlayerId(2)),
-            new WorldStackMovementRestoredEvent(new WorldStackId("Stack2"), 4),
             new WorldTurnStartedEvent(new WorldPlayerId(2)),
+            new WorldStackMovementRestoredEvent(new WorldStackId("Stack2"), 4),
             new WorldTurnResourcesGeneratedEvent(new WorldPlayerId(2), new WorldResourceSet(91, 0, 0, 0, 67, 0))
         ]);
 
@@ -487,9 +487,71 @@ public sealed class WorldEngineIncomeTests
             new WorldRoundEndedEvent(),
             new WorldRoundStartedEvent(),
             new WorldTurnStartingEvent(new WorldPlayerId(1)),
-            new WorldStackMovementRestoredEvent(new WorldStackId("Stack1"), 4),
             new WorldTurnStartedEvent(new WorldPlayerId(1)),
+            new WorldStackMovementRestoredEvent(new WorldStackId("Stack1"), 4),
             new WorldTurnResourcesGeneratedEvent(new WorldPlayerId(1), new WorldResourceSet(195, 32, 0, 0, 0, 0))
         ]);
+    }
+
+    [Test]
+    public void DefeatedTest()
+    {
+        WorldMap map = TestHelpers.BuildMap([
+            "U.......",
+            "........",
+            "........",
+            "........",
+            "........",
+            "........"
+        ]);
+
+        WorldPlayer human = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Heretic, map);
+
+        WorldPlayer ai = TestHelpers.SimplePlayer(new WorldPlayerId(2), WorldRace.Undead, map) with
+        {
+            IsAi = true,
+            Resources = new WorldResourceSet(100, 0, 0, 0, 0, 0)
+        };
+
+        WorldCapital capturedCapital = TestHelpers.SimpleCapital(
+                new WorldFortificationId("capital"),
+                ai.Id,
+                new WorldPosition(7, 5),
+                UnitGrid<WorldUnit>.Empty) with
+            {
+                CapturedById = human.Id
+            };
+
+        WorldResourceNode node = new(
+            Id: new WorldResourceNodeId("gold_mine"),
+            Position: new WorldPosition(0, 0),
+            ResourceType: WorldResourceType.Gold,
+            AiPriority: 3
+        );
+
+        WorldEngine engine = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(TestHelpers.SimpleLord(human.LordId, human.Race, LordCategory.Warrior))
+            .WithPlayer(human)
+            .WithDefinition(TestHelpers.SimpleLord(ai.LordId, ai.Race, LordCategory.Warrior))
+            .WithPlayer(ai)
+            .WithCapital(capturedCapital)
+            .WithResourceNode(node)
+            .Build();
+
+        engine.CheckCommand(new WorldStartGameCommand(), [
+            new WorldTurnStartingEvent(human.Id),
+            new WorldTurnStartedEvent(human.Id),
+            new WorldTurnResourcesGeneratedEvent(human.Id, new WorldResourceSet(100, 0, 0, 0, 25, 0))
+        ]);
+
+        engine.CheckCommand(new WorldEndTurnCommand(), [
+            new WorldTurnEndedEvent(human.Id),
+            new WorldTurnStartingEvent(ai.Id),
+            new WorldTurnStartedEvent(ai.Id),
+            new WorldTurnResourcesGeneratedEvent(ai.Id, WorldResourceSet.Empty)
+        ]);
+
+        Assert.That(engine.State.Players[ai.Id], Is.EqualTo(ai));
     }
 }

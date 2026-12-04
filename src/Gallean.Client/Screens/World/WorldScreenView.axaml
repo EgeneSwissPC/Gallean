@@ -20,6 +20,7 @@
                           IsDead="{Binding !IsAlive}"
                           IsPendingUpgrade="{Binding IsPendingUpgrade}"
                           IsUpgradeBlocked="{Binding IsUpgradeBlocked}"
+                          HighLevelRank="{Binding HighLevelRank}"
                           Statuses="{Binding Statuses}"
                           StatusTemplate="{StaticResource UnitStatusBadgeTemplate}">
         <local:OutlinedTextBlock Classes="object-name compact unit-group-info-name" Text="{Binding Name}" />
@@ -83,32 +84,6 @@
     <local:WorldVisual x:Name="World" IsHitboxOverlayVisible="{Binding Game.DevTools.IsHitboxOverlayEnabled}" />
 
     <Panel Classes="hud" Classes.battle="{Binding IsInBattle}" Classes.inactive="{Binding !IsActive}">
-      <local:AnchorPanel x:Name="ActionWheelAnchor" UseLayoutRounding="False">
-        <local:HoverItemsControl Classes="world-wheel cached"
-                                 Classes.open="{Binding IsActionWheelVisible}"
-                                 ItemsSource="{Binding ActionWheel.Items}">
-          <local:HoverItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="local:WorldActionWheelItemViewModel">
-              <Button Classes="socket world wheel"
-                      Classes.highlighted="{Binding IsHighlighted}"
-                      Command="{Binding #Screen.((local:WorldScreenViewModel)DataContext).ActivateStackActionCommand}"
-                      CommandParameter="{Binding Action}">
-                <Panel>
-                  <ContentControl Content="{Binding Icon}">
-                    <ContentControl.ContentTemplate>
-                      <DataTemplate x:DataType="local:IconMoniker">
-                        <local:IconVisual Moniker="{Binding}" />
-                      </DataTemplate>
-                    </ContentControl.ContentTemplate>
-                  </ContentControl>
-                  <local:SpriteVisual SpriteKey="{Binding ItemIconKey}" />
-                </Panel>
-              </Button>
-            </DataTemplate>
-          </local:HoverItemsControl.ItemTemplate>
-        </local:HoverItemsControl>
-      </local:AnchorPanel>
-
       <StackPanel x:Name="Nav"
                   Classes="cached pill-group"
                   Orientation="Horizontal"
@@ -151,27 +126,65 @@
                 ToolTip.ShowDelay="0">
           <ToolTip.Tip>
             <ToolTip MaxWidth="480">
-              <StackPanel Spacing="8"
-                          Grid.IsSharedSizeScope="True"
-                          DataContext="{Binding Status.Income}"
-                          x:DataType="local:WorldIncomeViewModel">
-                <local:OutlinedTextBlock Text="{local:Text 'Income per turn'}" Classes="h4" />
-                <StackPanel Spacing="4">
-                  <Grid>
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="Auto" SharedSizeGroup="IncomeName" />
-                      <ColumnDefinition Width="Auto" SharedSizeGroup="IncomeCapital" />
-                      <ColumnDefinition Width="Auto" SharedSizeGroup="IncomeNodes" />
-                      <ColumnDefinition Width="Auto" SharedSizeGroup="IncomeTowns" />
-                      <ColumnDefinition Width="Auto" SharedSizeGroup="IncomeTotal" />
-                      <ColumnDefinition Width="Auto" SharedSizeGroup="IncomeTreasury" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Grid.Column="1" Classes="income-cell caption" Text="{local:Text 'Capital'}" Foreground="{StaticResource SecondaryTextBrush}" />
-                    <TextBlock Grid.Column="2" Classes="income-cell caption" Text="{local:Text 'Sources'}" Foreground="{StaticResource SecondaryTextBrush}" />
-                    <TextBlock Grid.Column="3" Classes="income-cell caption" Text="{local:Text 'Towns'}" Foreground="{StaticResource SecondaryTextBrush}" IsVisible="{Binding ShowTowns}" />
-                    <TextBlock Grid.Column="4" Classes="income-cell caption" Text="{local:Text 'Total'}" Foreground="{StaticResource SecondaryTextBrush}" />
-                    <TextBlock Grid.Column="5" Classes="income-cell caption" Text="{local:Text 'Treasury'}" Foreground="{StaticResource SecondaryTextBrush}" IsVisible="{Binding ShowTreasury}" />
-                  </Grid>
+              <StackPanel Spacing="16">
+                <StackPanel Spacing="8"
+                            Grid.IsSharedSizeScope="True"
+                            DataContext="{Binding Status.Income}"
+                            x:DataType="local:WorldIncomeViewModel">
+                  <local:OutlinedTextBlock Text="{local:Text 'Income per turn'}" Classes="h4" />
+                  <StackPanel Spacing="4">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="IncomeName" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="IncomeCapital" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="IncomeNodes" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="IncomeTowns" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="IncomeTotal" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="IncomeTreasury" />
+                      </Grid.ColumnDefinitions>
+                      <TextBlock Grid.Column="1" Classes="income-cell caption" Text="{local:Text 'Capital'}" Foreground="{StaticResource SecondaryTextBrush}" />
+                      <TextBlock Grid.Column="2" Classes="income-cell caption" Text="{local:Text 'Sources'}" Foreground="{StaticResource SecondaryTextBrush}" />
+                      <TextBlock Grid.Column="3" Classes="income-cell caption" Text="{local:Text 'Towns'}" Foreground="{StaticResource SecondaryTextBrush}" IsVisible="{Binding ShowTowns}" />
+                      <TextBlock Grid.Column="4" Classes="income-cell caption" Text="{local:Text 'Total'}" Foreground="{StaticResource SecondaryTextBrush}" />
+                      <TextBlock Grid.Column="5" Classes="income-cell caption" Text="{local:Text 'Treasury'}" Foreground="{StaticResource SecondaryTextBrush}" IsVisible="{Binding ShowTreasury}" />
+                    </Grid>
+                    <ItemsControl ItemsSource="{Binding Rows}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <StackPanel Spacing="4" />
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="local:WorldIncomeRowViewModel">
+                          <Grid>
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="Auto" SharedSizeGroup="IncomeName" />
+                              <ColumnDefinition Width="Auto" SharedSizeGroup="IncomeCapital" />
+                              <ColumnDefinition Width="Auto" SharedSizeGroup="IncomeNodes" />
+                              <ColumnDefinition Width="Auto" SharedSizeGroup="IncomeTowns" />
+                              <ColumnDefinition Width="Auto" SharedSizeGroup="IncomeTotal" />
+                              <ColumnDefinition Width="Auto" SharedSizeGroup="IncomeTreasury" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6">
+                              <local:IconVisual Moniker="{Binding Icon}" Width="18" Height="18" VerticalAlignment="Center" />
+                              <TextBlock Classes="body" Text="{Binding Name}" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="1" Classes="income-cell body" Text="{Binding CapitalIncomeText}" Foreground="{StaticResource SecondaryTextBrush}" />
+                            <TextBlock Grid.Column="2" Classes="income-cell body" Text="{Binding ResourceNodesIncomeText}" Foreground="{StaticResource SecondaryTextBrush}" />
+                            <TextBlock Grid.Column="3" Classes="income-cell body" Text="{Binding TownsIncomeText}" Foreground="{StaticResource SecondaryTextBrush}" IsVisible="{Binding ShowTowns}" />
+                            <TextBlock Grid.Column="4" Classes="income-cell body" Text="{Binding IncomeText}" />
+                            <TextBlock Grid.Column="5" Classes="income-cell body" Text="{Binding TreasuryText}" Foreground="{StaticResource SecondaryTextBrush}" IsVisible="{Binding ShowTreasury}" />
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </StackPanel>
+                <StackPanel Spacing="8"
+                            Grid.IsSharedSizeScope="True"
+                            DataContext="{Binding Status.Terrain}"
+                            x:DataType="local:WorldTerrainViewModel">
+                  <local:OutlinedTextBlock Text="{local:Text 'Land transformed'}" Classes="h4" />
                   <ItemsControl ItemsSource="{Binding Rows}">
                     <ItemsControl.ItemsPanel>
                       <ItemsPanelTemplate>
@@ -179,25 +192,17 @@
                       </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
-                      <DataTemplate x:DataType="local:WorldIncomeRowViewModel">
+                      <DataTemplate x:DataType="local:WorldTerrainRowViewModel">
                         <Grid>
                           <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" SharedSizeGroup="IncomeName" />
-                            <ColumnDefinition Width="Auto" SharedSizeGroup="IncomeCapital" />
-                            <ColumnDefinition Width="Auto" SharedSizeGroup="IncomeNodes" />
-                            <ColumnDefinition Width="Auto" SharedSizeGroup="IncomeTowns" />
-                            <ColumnDefinition Width="Auto" SharedSizeGroup="IncomeTotal" />
-                            <ColumnDefinition Width="Auto" SharedSizeGroup="IncomeTreasury" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="TerrainName" />
+                            <ColumnDefinition Width="Auto" SharedSizeGroup="TerrainPercentage" />
                           </Grid.ColumnDefinitions>
                           <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6">
-                            <local:IconVisual Moniker="{Binding Icon}" Width="18" Height="18" VerticalAlignment="Center" />
-                            <TextBlock Classes="body" Text="{Binding Name}" VerticalAlignment="Center" />
+                            <local:SpriteVisual Classes="terrain-shield" SpriteKey="{Binding ShieldKey}" Stretch="Uniform" />
+                            <TextBlock Classes="terrain-cell body" Classes.own="{Binding IsViewPlayer}" Text="{Binding Name}" VerticalAlignment="Center" />
                           </StackPanel>
-                          <TextBlock Grid.Column="1" Classes="income-cell body" Text="{Binding CapitalIncomeText}" Foreground="{StaticResource SecondaryTextBrush}" />
-                          <TextBlock Grid.Column="2" Classes="income-cell body" Text="{Binding ResourceNodesIncomeText}" Foreground="{StaticResource SecondaryTextBrush}" />
-                          <TextBlock Grid.Column="3" Classes="income-cell body" Text="{Binding TownsIncomeText}" Foreground="{StaticResource SecondaryTextBrush}" IsVisible="{Binding ShowTowns}" />
-                          <TextBlock Grid.Column="4" Classes="income-cell body" Text="{Binding IncomeText}" />
-                          <TextBlock Grid.Column="5" Classes="income-cell body" Text="{Binding TreasuryText}" Foreground="{StaticResource SecondaryTextBrush}" IsVisible="{Binding ShowTreasury}" />
+                          <TextBlock Grid.Column="1" Classes="income-cell terrain-cell body" Classes.own="{Binding IsViewPlayer}" Text="{Binding PercentageText}" />
                         </Grid>
                       </DataTemplate>
                     </ItemsControl.ItemTemplate>
@@ -342,6 +347,8 @@
                         Classes.ordered="{Binding HasMoveOrder}"
                         Command="{Binding #Screen.((local:WorldScreenViewModel)DataContext).SelectStackItemCommand}"
                         CommandParameter="{Binding StackId}"
+                        PointerEntered="OnStackCardPointerEntered"
+                        PointerExited="OnStackCardPointerExited"
                         PointerPressed="OnStackCardPointerPressed"
                         DoubleTapped="OnStackCardDoubleTapped"
                         PointerReleased="OnStackCardPointerReleased"
@@ -368,102 +375,135 @@
                     <local:IconVisual Classes="explore-mark" Moniker="PlantRod" IsVisible="{Binding IsAutoRodding}" />
                   </Panel>
                 </Button>
-                <StackPanel Classes="world-stack-card-actions" IsVisible="{Binding IsSelected}">
-                  <Panel>
-                    <Button x:Name="InspectButton"
-                            Classes="socket world card"
-                            Command="{Binding #Screen.((local:WorldScreenViewModel)DataContext).InspectStackCommand}">
-                      <local:IconVisual Moniker="Stack" />
-                    </Button>
-                    <local:AnchorPanel Classes="world-caption-anchor" IsVisible="{Binding #InspectButton.IsPointerOver}">
-                      <StackPanel Classes="world-caption">
-                        <local:OutlinedTextBlock Classes="world-caption" Text="{local:Text 'Inspect'}" />
-                        <Border Classes="keycap">
-                          <TextBlock Text="{local:Text 'T'}" />
-                        </Border>
-                      </StackPanel>
-                    </local:AnchorPanel>
-                  </Panel>
-                  <Panel>
-                    <Button x:Name="ContinueButton"
-                            Classes="socket world card"
-                            Command="{Binding #Screen.((local:WorldScreenViewModel)DataContext).ContinuePathCommand}">
-                      <local:IconVisual Moniker="ChevronsRight" />
-                    </Button>
-                    <local:AnchorPanel Classes="world-caption-anchor" IsVisible="{Binding #ContinueButton.IsPointerOver}">
-                      <StackPanel Classes="world-caption">
-                        <local:OutlinedTextBlock Classes="world-caption" Text="{local:Text 'Continue'}" />
-                        <Border Classes="keycap">
-                          <TextBlock Text="{local:Text 'M'}" />
-                        </Border>
-                      </StackPanel>
-                    </local:AnchorPanel>
-                  </Panel>
-                  <Panel>
-                    <Button x:Name="ExploreButton"
-                            Classes="socket world card"
-                            Classes.active="{Binding IsExploring}"
-                            Command="{Binding #Screen.((local:WorldScreenViewModel)DataContext).ToggleAutoExploreCommand}">
-                      <local:IconVisual Moniker="Vision" />
-                    </Button>
-                    <local:AnchorPanel Classes="world-caption-anchor" IsVisible="{Binding #ExploreButton.IsPointerOver}">
-                      <StackPanel Classes="world-caption">
-                        <local:OutlinedTextBlock Classes="world-caption" Text="{local:Text 'Explore'}" IsVisible="{Binding #ExploreButton.IsEnabled}" />
-                        <local:OutlinedTextBlock Classes="world-caption" Text="{local:Text 'No more land this army can reach'}" IsVisible="{Binding !#ExploreButton.IsEnabled}" />
-                        <Border Classes="keycap">
-                          <TextBlock Text="{local:Text 'L'}" />
-                        </Border>
-                      </StackPanel>
-                    </local:AnchorPanel>
-                  </Panel>
-                  <!-- Gallean Upgrade: auto rod (docs/auto-rod.md), rod planters only. -->
-                  <Panel IsVisible="{Binding IsRodPlanter}">
-                    <Button x:Name="AutoRodButton"
-                            Classes="socket world card"
-                            Classes.active="{Binding IsAutoRodding}"
-                            Command="{Binding #Screen.((local:WorldScreenViewModel)DataContext).ToggleAutoRodCommand}">
-                      <local:IconVisual Moniker="PlantRod" />
-                    </Button>
-                    <local:AnchorPanel Classes="world-caption-anchor" IsVisible="{Binding #AutoRodButton.IsPointerOver}">
-                      <StackPanel Classes="world-caption">
-                        <local:OutlinedTextBlock Classes="world-caption" Text="{local:Text 'Auto rod'}" IsVisible="{Binding #AutoRodButton.IsEnabled}" />
-                        <local:OutlinedTextBlock Classes="world-caption" Text="{local:Text 'No rod jobs or land left'}" IsVisible="{Binding !#AutoRodButton.IsEnabled}" />
-                        <Border Classes="keycap">
-                          <TextBlock Text="{local:Text 'R'}" />
-                        </Border>
-                      </StackPanel>
-                    </local:AnchorPanel>
-                  </Panel>
-                  <Panel IsVisible="{Binding HasMoveOrder}">
-                    <Button x:Name="CancelOrderButton"
-                            Classes="socket world card"
-                            Command="{Binding #Screen.((local:WorldScreenViewModel)DataContext).CancelMoveOrderCommand}">
-                      <local:IconVisual Moniker="Close" />
-                    </Button>
-                    <local:AnchorPanel Classes="world-caption-anchor" IsVisible="{Binding #CancelOrderButton.IsPointerOver}">
-                      <StackPanel Classes="world-caption">
-                        <local:OutlinedTextBlock Classes="world-caption" Text="{local:Text 'Cancel order'}" />
-                        <Border Classes="keycap">
-                          <TextBlock Text="{local:Text 'X'}" />
-                        </Border>
-                      </StackPanel>
-                    </local:AnchorPanel>
-                  </Panel>
-                  <Panel>
-                    <Button x:Name="FinishButton"
-                            Classes="socket world card"
-                            Command="{Binding #Screen.((local:WorldScreenViewModel)DataContext).FinishStackCommand}">
-                      <local:IconVisual Moniker="Check" />
-                    </Button>
-                    <local:AnchorPanel Classes="world-caption-anchor" IsVisible="{Binding #FinishButton.IsPointerOver}">
-                      <StackPanel Classes="world-caption">
-                        <local:OutlinedTextBlock Classes="world-caption" Text="{local:Text 'Done'}" />
-                        <Border Classes="keycap">
-                          <TextBlock Text="{local:Text 'Enter'}" />
-                        </Border>
-                      </StackPanel>
-                    </local:AnchorPanel>
-                  </Panel>
+                <StackPanel Classes="world-stack-card-actions"
+                            Classes.stack-actions="{Binding #Screen.((local:WorldScreenViewModel)DataContext).StackActions.HasItems, FallbackValue=False}"
+                            IsVisible="{Binding IsSelected}">
+                  <ItemsControl Classes="world-stack-card-stack-actions"
+                                IsVisible="{Binding #Screen.((local:WorldScreenViewModel)DataContext).StackActions.HasItems, FallbackValue=False}"
+                                ItemsSource="{Binding #Screen.((local:WorldScreenViewModel)DataContext).StackActions.Items}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <StackPanel Classes="world-stack-card-action-row" />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="local:WorldStackActionItemViewModel">
+                        <Panel x:Name="ActionSlot" Background="Transparent">
+                          <Button Classes="socket world card"
+                                  Classes.highlighted="{Binding IsHighlighted}"
+                                  Command="{Binding #Screen.((local:WorldScreenViewModel)DataContext).ActivateStackActionCommand}"
+                                  CommandParameter="{Binding Action}">
+                            <local:IconVisual Moniker="{Binding Icon}" />
+                          </Button>
+                          <local:AnchorPanel Classes="world-caption-anchor" IsVisible="{Binding #ActionSlot.IsPointerOver}">
+                            <StackPanel Classes="world-caption">
+                              <local:OutlinedTextBlock Classes="world-caption" Text="{Binding Label}" />
+                              <Border Classes="keycap">
+                                <TextBlock Text="{Binding Hotkey}" />
+                              </Border>
+                            </StackPanel>
+                          </local:AnchorPanel>
+                        </Panel>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                  <StackPanel Classes="world-stack-card-action-row">
+                    <Panel>
+                      <Button x:Name="InspectButton"
+                              Classes="socket world card"
+                              Command="{Binding #Screen.((local:WorldScreenViewModel)DataContext).InspectStackCommand}">
+                        <local:IconVisual Moniker="Stack" />
+                      </Button>
+                      <local:AnchorPanel Classes="world-caption-anchor" IsVisible="{Binding #InspectButton.IsPointerOver}">
+                        <StackPanel Classes="world-caption">
+                          <local:OutlinedTextBlock Classes="world-caption" Text="{local:Text 'Inspect'}" />
+                          <Border Classes="keycap">
+                            <TextBlock Text="{local:Text 'T'}" />
+                          </Border>
+                        </StackPanel>
+                      </local:AnchorPanel>
+                    </Panel>
+                    <Panel>
+                      <Button x:Name="ContinueButton"
+                              Classes="socket world card"
+                              Command="{Binding #Screen.((local:WorldScreenViewModel)DataContext).ContinuePathCommand}">
+                        <local:IconVisual Moniker="ChevronsRight" />
+                      </Button>
+                      <local:AnchorPanel Classes="world-caption-anchor" IsVisible="{Binding #ContinueButton.IsPointerOver}">
+                        <StackPanel Classes="world-caption">
+                          <local:OutlinedTextBlock Classes="world-caption" Text="{local:Text 'Continue'}" />
+                          <Border Classes="keycap">
+                            <TextBlock Text="{local:Text 'M'}" />
+                          </Border>
+                        </StackPanel>
+                      </local:AnchorPanel>
+                    </Panel>
+                    <Panel>
+                      <Button x:Name="ExploreButton"
+                              Classes="socket world card"
+                              Classes.active="{Binding IsExploring}"
+                              Command="{Binding #Screen.((local:WorldScreenViewModel)DataContext).ToggleAutoExploreCommand}">
+                        <local:IconVisual Moniker="Vision" />
+                      </Button>
+                      <local:AnchorPanel Classes="world-caption-anchor" IsVisible="{Binding #ExploreButton.IsPointerOver}">
+                        <StackPanel Classes="world-caption">
+                          <local:OutlinedTextBlock Classes="world-caption" Text="{local:Text 'Explore'}" IsVisible="{Binding #ExploreButton.IsEnabled}" />
+                          <local:OutlinedTextBlock Classes="world-caption" Text="{local:Text 'No more land this army can reach'}" IsVisible="{Binding !#ExploreButton.IsEnabled}" />
+                          <Border Classes="keycap">
+                            <TextBlock Text="{local:Text 'L'}" />
+                          </Border>
+                        </StackPanel>
+                      </local:AnchorPanel>
+                    </Panel>
+                    <!-- Gallean Upgrade: auto rod (docs/auto-rod.md), rod planters only. -->
+                    <Panel IsVisible="{Binding IsRodPlanter}">
+                      <Button x:Name="AutoRodButton"
+                              Classes="socket world card"
+                              Classes.active="{Binding IsAutoRodding}"
+                              Command="{Binding #Screen.((local:WorldScreenViewModel)DataContext).ToggleAutoRodCommand}">
+                        <local:IconVisual Moniker="PlantRod" />
+                      </Button>
+                      <local:AnchorPanel Classes="world-caption-anchor" IsVisible="{Binding #AutoRodButton.IsPointerOver}">
+                        <StackPanel Classes="world-caption">
+                          <local:OutlinedTextBlock Classes="world-caption" Text="{local:Text 'Auto rod'}" IsVisible="{Binding #AutoRodButton.IsEnabled}" />
+                          <local:OutlinedTextBlock Classes="world-caption" Text="{local:Text 'No rod jobs or land left'}" IsVisible="{Binding !#AutoRodButton.IsEnabled}" />
+                          <Border Classes="keycap">
+                            <TextBlock Text="{local:Text 'R'}" />
+                          </Border>
+                        </StackPanel>
+                      </local:AnchorPanel>
+                    </Panel>
+                    <Panel IsVisible="{Binding HasMoveOrder}">
+                      <Button x:Name="CancelOrderButton"
+                              Classes="socket world card"
+                              Command="{Binding #Screen.((local:WorldScreenViewModel)DataContext).CancelMoveOrderCommand}">
+                        <local:IconVisual Moniker="Close" />
+                      </Button>
+                      <local:AnchorPanel Classes="world-caption-anchor" IsVisible="{Binding #CancelOrderButton.IsPointerOver}">
+                        <StackPanel Classes="world-caption">
+                          <local:OutlinedTextBlock Classes="world-caption" Text="{local:Text 'Cancel order'}" />
+                          <Border Classes="keycap">
+                            <TextBlock Text="{local:Text 'X'}" />
+                          </Border>
+                        </StackPanel>
+                      </local:AnchorPanel>
+                    </Panel>
+                    <Panel>
+                      <Button x:Name="FinishButton"
+                              Classes="socket world card"
+                              Command="{Binding #Screen.((local:WorldScreenViewModel)DataContext).FinishStackCommand}">
+                        <local:IconVisual Moniker="Check" />
+                      </Button>
+                      <local:AnchorPanel Classes="world-caption-anchor" IsVisible="{Binding #FinishButton.IsPointerOver}">
+                        <StackPanel Classes="world-caption">
+                          <local:OutlinedTextBlock Classes="world-caption" Text="{local:Text 'Done'}" />
+                          <Border Classes="keycap">
+                            <TextBlock Text="{local:Text 'Enter'}" />
+                          </Border>
+                        </StackPanel>
+                      </local:AnchorPanel>
+                    </Panel>
+                  </StackPanel>
                 </StackPanel>
               </Panel>
             </DataTemplate>
@@ -507,6 +547,20 @@
             <Border Classes="keycap">
               <TextBlock Text="{local:Text 'Ctrl+Enter'}" />
             </Border>
+          </StackPanel>
+        </local:AnchorPanel>
+        <local:AnchorPanel Classes="world-caption-anchor medallion delayed"
+                           Classes.shown="{Binding !IsViewPlayerTurn}"
+                           IsVisible="{Binding !IsViewPlayerTurn}">
+          <StackPanel Classes="world-caption" IsVisible="{Binding !IsFastForward}">
+            <local:OutlinedTextBlock Classes="world-caption" Text="{local:Text 'Speed up'}" />
+            <Border Classes="keycap">
+              <TextBlock Text="{local:Text 'Space'}" />
+            </Border>
+          </StackPanel>
+          <StackPanel Classes="world-caption" IsVisible="{Binding IsFastForward}">
+            <local:IconVisual Moniker="ChevronsRight" />
+            <local:OutlinedTextBlock Classes="world-caption" Text="{local:Text 'Fast forward'}" />
           </StackPanel>
         </local:AnchorPanel>
       </Panel>

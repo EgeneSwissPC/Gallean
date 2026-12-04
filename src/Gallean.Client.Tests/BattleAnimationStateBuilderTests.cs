@@ -289,6 +289,7 @@ public sealed class BattleAnimationStateBuilderTests
     {
         return new UnitAttackDefinition(
             Id: new UnitAttackDefinitionId(id),
+            NameTextId: new GlobalTextId("attack"),
             Type: type,
             Source: UnitAttackSource.Life,
             Initiative: 50,
@@ -386,12 +387,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -468,12 +471,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -550,12 +555,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -634,12 +641,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -717,12 +726,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -800,12 +811,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -882,12 +895,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -952,12 +967,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -1022,12 +1039,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -1103,12 +1122,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -1192,12 +1213,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -1281,12 +1304,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -1357,12 +1382,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [summoner, summon],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -1471,12 +1498,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [summoner, enemy, summon],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -1587,12 +1616,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, veteran],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -1687,12 +1718,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -1790,12 +1823,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -1880,12 +1915,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -1980,12 +2017,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, transformed],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -2055,12 +2094,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [healer, transformed],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -2132,12 +2173,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [reduced],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -2187,12 +2230,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [doppelganger],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -2259,12 +2304,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -2338,12 +2385,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [booster, ally],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -2419,12 +2468,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [protector, ally],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -2506,12 +2557,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [alchemist, ally],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -2581,12 +2634,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -2675,12 +2730,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -2767,12 +2824,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -2855,12 +2914,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [healer, ally],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -2931,12 +2992,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -3023,12 +3086,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [healer, ally],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -3098,12 +3163,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [healer, ally],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -3165,12 +3232,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [leader],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -3246,12 +3315,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [leader, ally],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -3314,12 +3385,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [leader],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -3403,12 +3476,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [leader, ally],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -3493,12 +3568,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [leader, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -3569,12 +3646,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [leader, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -3676,12 +3755,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [leader, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -3750,12 +3831,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [unit],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         BattleAnimationStateBuilder builder = new(
@@ -3800,12 +3883,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [unit],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         BattleAnimationStateBuilder builder = new(
@@ -3866,12 +3951,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [target, caster],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -3925,12 +4012,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [unit],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -3986,12 +4075,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [unit],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         BattleAnimationStateBuilder builder = new(
@@ -4032,12 +4123,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [unit],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         BattleAnimationStateBuilder builder = new(
@@ -4081,12 +4174,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [unit],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         BattleAnimationStateBuilder builder = new(
@@ -4130,12 +4225,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [unit],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         BattleAnimationStateBuilder builder = new(
@@ -4179,12 +4276,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [unit],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         BattleAnimationStateBuilder builder = new(
@@ -4244,12 +4343,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -4334,12 +4435,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -4427,12 +4530,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -4511,12 +4616,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [unit],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -4603,12 +4710,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -4698,12 +4807,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -4796,12 +4907,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [leader, summon],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IGameDefinitionProvider definitions = new TestGameDefinitionProviderBuilder()
@@ -4873,12 +4986,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [unit, ally],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -4949,12 +5064,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -5035,12 +5152,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -5145,12 +5264,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -5270,12 +5391,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -5362,12 +5485,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -5469,12 +5594,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -5552,12 +5679,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -5643,12 +5772,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, summon],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -5717,12 +5848,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [summon],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -5801,12 +5934,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, firstDefender, secondDefender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -5916,12 +6051,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, firstDefender, secondDefender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -6025,12 +6162,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -6103,12 +6242,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -6180,12 +6321,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -6262,12 +6405,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -6343,12 +6488,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -6420,12 +6567,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -6498,12 +6647,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -6577,12 +6728,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -6662,12 +6815,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -6740,12 +6895,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -6817,12 +6974,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -6892,12 +7051,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -6970,12 +7131,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -7041,12 +7204,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -7157,12 +7322,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender, neighbor],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -7264,12 +7431,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -7341,12 +7510,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -7416,12 +7587,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [leader, ally],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -7504,12 +7677,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -7615,12 +7790,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender, neighbor],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -7699,12 +7876,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [squire],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -7785,12 +7964,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [squire, archer, acolyte],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -7880,12 +8061,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [healer, ally, secondAlly],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()
@@ -7959,12 +8142,14 @@ public sealed class BattleAnimationStateBuilderTests
 
         BattleRenderState baseState = new(
             new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0),
+            new BattleMarkerConfiguration(0.5, 0.5),
             [attacker, defender],
             Placeholders: [],
             HitTargets: [],
             BattleLightConfiguration.MakeMidday([]),
             FluidConfigurations: [],
             RainConfiguration: null,
+            SnowConfiguration: null,
             AnimationRate.Sprites);
 
         IAssetMetadataProvider assets = new TestMetadataProviderBuilder()

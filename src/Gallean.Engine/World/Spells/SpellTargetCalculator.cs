@@ -12,11 +12,26 @@ internal static class SpellTargetCalculator
         {
             return target is null;
         }
+
+        if (target is null)
+        {
+            return false;
+        }
+
+        if (!state.Map.IsValidPosition(target.Center))
+        {
+            return false;
+        }
+
+        bool revealed = player.FogOfWar.Get(target.Center.X, target.Center.Y);
+
+        if (spell.Effect is WorldUnfogSpellEffect)
+        {
+            return !revealed;
+        }
         else
         {
-            return target is not null &&
-                   state.Map.IsValidPosition(target.Center) &&
-                   player.FogOfWar.Get(target.Center.X, target.Center.Y);
+            return revealed;
         }
     }
 
@@ -41,7 +56,8 @@ internal static class SpellTargetCalculator
             unit.IsWaterOnly,
             IsLeaderDead: false,
             IsThief: false,
-            IsIllusion: unit.Category == UnitCategory.Illusion);
+            IsIllusion: unit.Category == UnitCategory.Illusion,
+            IsRodPlanter: false);
 
         foreach (WorldPosition position in EnumerateTarget(state, target))
         {

@@ -33,7 +33,7 @@ public sealed class MemorySoakTests
         using Sandbox sb = Sandbox.Create();
 
         GameLoader loader = new(new RandomProvider(0));
-        (GameSession session, _) = loader.LoadScenario("S107SC0000", worldState: null, Language.English);
+        (GameSession session, _) = loader.LoadScenario("S107SC0000", customScenario: null, worldState: null, Language.English);
         GameSaveMetadata metadata = new("Soak", GameSaveType.Manual, "S107SC0000", "Soak", 1, DateTimeOffset.UnixEpoch, "0.1.0+2d40300");
         GameSaveStore saveStore = new(sb.GetPath("saves"), 10);
         await saveStore.SaveAsync(new GameSaveId(1), metadata, session.World.State);
@@ -71,7 +71,7 @@ public sealed class MemorySoakTests
         for (int cycle = 1; cycle <= cycles; cycle++)
         {
             // 1. Start a scenario that opens with a briefing, then leave the briefing.
-            await game.StartGameCommand.ExecuteAsync(new GameConfiguration("S137SC0000", Configuration: null));
+            await game.StartGameCommand.ExecuteAsync(new GameConfiguration("S137SC0000", Configuration: null, CustomScenarioId: null));
             await SkipFramesAsync(10);
             await game.ShowMainMenuCommand.ExecuteAsync(null);
             await SkipFramesAsync(5);
@@ -93,7 +93,7 @@ public sealed class MemorySoakTests
             GameModel gameModel = world.GameModel;
             await StartBattleAsync(gameModel);
             BattleModel battle = Assert.NotNull(gameModel.ActiveBattle);
-            game.ShowScreen(new BattleScreenViewModel(gameModel, battle, game, assets, NullAssetPreloader.Instance, new RandomProvider(cycle)));
+            game.ShowScreen(new BattleScreenViewModel(gameModel, battle, game, assets, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(cycle)));
             await WaitForBattleAsync(window);
             await SkipFramesAsync(60);
 

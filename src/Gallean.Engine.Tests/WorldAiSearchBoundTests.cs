@@ -76,12 +76,12 @@ public sealed class WorldAiSearchBoundTests
     [Test]
     public void ExploreFrontierSkipsBattleTest()
     {
-        // An enemy army stands on the best-ranked frontier cell (9,1). Its cell, the cell next to it (9,2) and (9,3), whose
-        // path passes beside it, all end in a battle, so the frontier is (9,4) with two hidden cells: the cell a scan of
-        // every cell picks (checked against the scan before it was replaced).
+        // An enemy army stands on the best-ranked frontier cell (9,1). Its cell and the cell next to it (9,2) end in a
+        // battle. Since upstream 0.20 the AI first plans with battle-avoiding paths, which reach (9,3) around the army,
+        // so (9,3) is the frontier (before, its direct path passed beside the army and (9,4) won).
         (WorldState state, IEngineContext context) = BuildExploreState(enemyAt: new WorldPosition(9, 1));
 
-        Assert.That(DecideExploreTarget(state, context), Is.EqualTo(new WorldPosition(9, 4)));
+        Assert.That(DecideExploreTarget(state, context), Is.EqualTo(new WorldPosition(9, 3)));
     }
 
     private static WorldStackOrder DecideOrder((WorldState State, IEngineContext Context) world)
@@ -99,6 +99,7 @@ public sealed class WorldAiSearchBoundTests
         WorldPlayer humanPlayer = TestHelpers.SimplePlayer(new WorldPlayerId(2), WorldRace.Heretic, map);
 
         TestWorldEngineBuilder builder = new TestWorldEngineBuilder()
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithMap(map)
             .WithDefinition(LeaderDefinition)
             .WithDefinition(SoldierDefinition)
@@ -154,6 +155,7 @@ public sealed class WorldAiSearchBoundTests
         WorldPlayer humanPlayer = TestHelpers.SimplePlayer(new WorldPlayerId(2), WorldRace.Heretic, map);
 
         TestWorldEngineBuilder builder = new TestWorldEngineBuilder()
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithMap(map)
             .WithDefinition(LeaderDefinition)
             .WithDefinition(MonsterDefinition)
@@ -161,7 +163,9 @@ public sealed class WorldAiSearchBoundTests
             .WithPlayer(aiPlayer)
             .WithDefinition(TestHelpers.SimpleLord(humanPlayer.LordId, humanPlayer.Race, LordCategory.Warrior))
             .WithPlayer(humanPlayer)
-            .WithStack(LeaderStack("Stack1", aiPlayer.Id, new WorldPosition(0, 2)));
+            // An explicit explore order: since upstream 0.20 an army on a Normal order also weighs the threat of enemy
+            // armies (upstream skips a frontier the enemy could reach); these tests check the frontier ranking only.
+            .WithStack(LeaderStack("Stack1", aiPlayer.Id, new WorldPosition(0, 2)) with { Order = WorldStackOrder.Explore.Instance });
 
         if (enemyAt is not null)
         {

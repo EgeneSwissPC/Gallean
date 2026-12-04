@@ -42,11 +42,12 @@ public sealed class BattleSessionTests
             .WithPlayer(human)
             .WithDefinition(TestHelpers.SimpleLord(ai.LordId, ai.Race, LordCategory.Warrior))
             .WithPlayer(ai)
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithStack(attackerStack)
             .WithStack(defenderStack)
             .BuildSession();
 
-        WorldCommandResult moveResult = session.World.DispatchCommand(new WorldMoveStackCommand(attackerStack.Id, defenderStack.Position));
+        WorldCommandResult moveResult = session.World.DispatchCommand(new WorldMoveStackCommand(attackerStack.Id, defenderStack.Position, AvoidBattles: false));
         Assert.That(moveResult.Error, Is.Null);
 
         BattleSession battle = Assert.NotNull(session.Battle);
@@ -94,11 +95,12 @@ public sealed class BattleSessionTests
             .WithPlayer(human)
             .WithDefinition(TestHelpers.SimpleLord(ai.LordId, ai.Race, LordCategory.Warrior))
             .WithPlayer(ai)
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithStack(attackerStack)
             .WithStack(defenderStack)
             .BuildSession();
 
-        WorldCommandResult moveResult = session.World.DispatchCommand(new WorldMoveStackCommand(attackerStack.Id, defenderStack.Position));
+        WorldCommandResult moveResult = session.World.DispatchCommand(new WorldMoveStackCommand(attackerStack.Id, defenderStack.Position, AvoidBattles: false));
         Assert.That(moveResult.Error, Is.Null);
 
         BattleUnitId attackerUnitId = new(0);

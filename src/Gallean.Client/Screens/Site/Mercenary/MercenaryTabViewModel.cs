@@ -168,14 +168,28 @@ internal sealed partial class MercenaryTabViewModel
 
         WorldGetMercenaryInfoCommand.Result info = ResolveMercenaryInfo();
 
-        if (selectedMercenary is { } mercenary && FindMercenary(info, mercenary) is null)
+        if (selectedMercenary is { } selected)
         {
-            selectedMercenary = null;
+            if (FindMercenary(info, selected) is null)
+            {
+                selectedMercenary = null;
+            }
         }
 
         SiteTitle = GameModel.Texts.GetScenarioText(site.TitleTextId);
         SiteGreeting = GameModel.Texts.GetScenarioText(site.GreetingTextId);
-        Stack.Update(stack, ResolveStackInfo(), showsPurchaseHints: true, BuildUnitHighlight(stack));
+
+        bool showsPurchaseHints = false;
+
+        foreach (WorldGetMercenaryInfoCommand.Mercenary mercenary in info.Mercenaries)
+        {
+            if (mercenary.Error is null)
+            {
+                showsPurchaseHints = true;
+            }
+        }
+
+        Stack.Update(stack, ResolveStackInfo(), showsPurchaseHints, BuildUnitHighlight(stack));
 
         Mercenaries = BuildMercenaries(info);
         Offer = BuildOffer(info);
@@ -197,9 +211,9 @@ internal sealed partial class MercenaryTabViewModel
                 continue;
             }
 
-            WorldCommandResult result = GameModel.World.DryRunCommand(command);
+            WorldCommandResult commandResult = GameModel.World.DryRunCommand(command);
 
-            if (!result.Failed)
+            if (!commandResult.Failed)
             {
                 positions.Add(position);
             }
@@ -237,9 +251,9 @@ internal sealed partial class MercenaryTabViewModel
         foreach (GridPosition position in GridPosition.All)
         {
             WorldPurchaseMercenaryCommand command = new(stackId, siteId, mercenary.UnitDefinitionId, mercenary.Level, position);
-            WorldCommandResult result = GameModel.World.DryRunCommand(command);
+            WorldCommandResult commandResult = GameModel.World.DryRunCommand(command);
 
-            if (!result.Failed)
+            if (!commandResult.Failed)
             {
                 return position;
             }
@@ -250,31 +264,31 @@ internal sealed partial class MercenaryTabViewModel
 
     private WorldGetStackInfoCommand.Result ResolveStackInfo()
     {
-        ICommandResult<WorldCommandError, WorldEvent, WorldGetStackInfoCommand.Result> result =
+        ICommandResult<WorldCommandError, WorldEvent, WorldGetStackInfoCommand.Result> commandResult =
             GameModel.World.DryRunCommand(new WorldGetStackInfoCommand(stackId));
 
-        if (result.Failed)
+        if (commandResult.Failed)
         {
             return new WorldGetStackInfoCommand.Result([], OccupiedLeadership: 0, TotalLeadership: 0);
         }
         else
         {
-            return result.Data;
+            return commandResult.Data;
         }
     }
 
     private WorldGetMercenaryInfoCommand.Result ResolveMercenaryInfo()
     {
-        ICommandResult<WorldCommandError, WorldEvent, WorldGetMercenaryInfoCommand.Result> result =
+        ICommandResult<WorldCommandError, WorldEvent, WorldGetMercenaryInfoCommand.Result> commandResult =
             GameModel.World.DryRunCommand(new WorldGetMercenaryInfoCommand(stackId, siteId));
 
-        if (result.Failed)
+        if (commandResult.Failed)
         {
             return new WorldGetMercenaryInfoCommand.Result([]);
         }
         else
         {
-            return result.Data;
+            return commandResult.Data;
         }
     }
 

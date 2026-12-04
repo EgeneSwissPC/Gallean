@@ -140,7 +140,7 @@ internal sealed partial class WorldAiPlanner
             }
 
             WorldState state = context.State;
-            WorldPathMap? pathMap = Context.Pathfinding.GetPathMap(state, stack);
+            WorldPathMap? pathMap = Context.Pathfinding.GetPathMap(state, stack, context.AvoidBattles);
 
             if (pathMap is null)
             {
@@ -156,7 +156,7 @@ internal sealed partial class WorldAiPlanner
                 .Where(city => worldPlan.GetStackAt(city.Entrance) is null)
                 .Select(city => new WorldAiTarget.Fortification(city.Id));
 
-            IReadOnlyList<WorldAiPathfinding.TargetPath> paths = Context.Pathfinding.GetTargetPaths(state, pathMap, cityTargets);
+            IReadOnlyList<WorldAiPathfinding.TargetPath> paths = Context.Pathfinding.GetTargetPaths(state, stack, pathMap, cityTargets);
 
             foreach (WorldAiPathfinding.TargetPath path in paths.OrderBy(path => stack.Position.GetDistance(path.Position)))
             {
@@ -218,13 +218,13 @@ internal sealed partial class WorldAiPlanner
         private WorldAiActionPlan? PlanMoveToward(ActionContext context, WorldPathMap pathMap, WorldPosition targetPosition)
         {
             WorldStack stack = context.Stack;
-            WorldPosition? movePosition = Context.Pathfinding.FindMoveTowardCell(context.State, stack, pathMap, targetPosition);
+            WorldPosition? movePosition = Context.Pathfinding.FindMoveTowardCell(context.State, stack, pathMap, targetPosition, context.AvoidBattles);
 
             if (movePosition is not null)
             {
                 int score = UtilityScore.InverseRatio(stack.Position.GetDistance(targetPosition), MaxDistance).Score;
 
-                return MakePlan(score, new WorldAiMoveStackCommand(stack.Id, movePosition.Value), context.Memory);
+                return MakePlan(score, new WorldAiMoveStackCommand(stack.Id, movePosition.Value, context.AvoidBattles), context.Memory);
             }
             else
             {

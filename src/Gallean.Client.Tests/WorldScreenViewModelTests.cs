@@ -1,4 +1,6 @@
-﻿using Gallean.Common;
+﻿using System.Text;
+using Gallean.Configuration;
+using Gallean.Common;
 using Gallean.Engine;
 using Gallean.Engine.Tests;
 using Gallean.Tests.Common;
@@ -107,6 +109,37 @@ public sealed class WorldScreenViewModelTests
         return rows;
     }
 
+    private static List<string> FormatReach(WorldMap map, WorldRenderState.ReachOverlay overlay)
+    {
+        List<string> rows = [];
+
+        for (int y = 0; y < map.Height; y++)
+        {
+            StringBuilder row = new();
+
+            for (int x = 0; x < map.Width; x++)
+            {
+                row.Append(overlay.Tiles.Contains(new WorldPosition(x, y)) ? '*' : '.');
+            }
+
+            rows.Add(row.ToString());
+        }
+
+        return rows;
+    }
+
+    private static List<string> FormatHighlights(WorldRenderState.HighlightOverlay overlay)
+    {
+        List<string> rows = [];
+
+        foreach (WorldRenderState.Highlight highlight in overlay.Items)
+        {
+            rows.Add($"{highlight.Target.GetType().Name} {highlight.Target.Position.X},{highlight.Target.Position.Y} | {highlight.Color}");
+        }
+
+        return rows;
+    }
+
     private static WorldRenderState BuildWorldState(WorldScreenViewModel world)
     {
         IAssetMetadataProvider metadata = new TestMetadataProviderBuilder()
@@ -185,9 +218,9 @@ public sealed class WorldScreenViewModelTests
             new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null),
             [unitSprite]);
         using TestAssetProvider assets = assetBuilder
-            .ResolveSprite(_ => unitSprite)
-            .ResolveAnimation(_ => unitAnimation)
-            .ResolveSound(_ => null)
+            .ResolveSprite(_ => unitSprite, long.MaxValue)
+            .ResolveAnimation(_ => unitAnimation, long.MaxValue)
+            .ResolveSound(_ => null, long.MaxValue)
             .Build();
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).WithAssetPreloader(preloader).Build();
@@ -231,7 +264,7 @@ public sealed class WorldScreenViewModelTests
             SelectedPath = new WorldRenderState.PathOverlay(new WorldPosition(0, 0),
             [
                 new WorldRenderState.PathStep(new WorldPosition(1, 0), Theme.World.Path.AttackInnerColor, Theme.World.Path.AttackOuterColor, "2"),
-                new WorldRenderState.PathStep(new WorldPosition(2, 0), Theme.World.Path.AttackInnerColor, Theme.World.Path.AttackOuterColor, "4")
+                new WorldRenderState.PathStep(new WorldPosition(2, 0), Theme.World.Path.AttackInnerColor, Theme.World.Path.AttackOuterColor, "5")
             ])
         }));
         Assert.That(gameModel.Snapshot.BattleState, Is.Null);
@@ -264,7 +297,7 @@ public sealed class WorldScreenViewModelTests
             Cursors = [new WorldRenderState.Cursor(new WorldPosition(2, 0), 1054, Theme.World.Path.AttackInnerColor, Theme.World.Path.AttackOuterColor, 1.0)],
             SelectedPath = new WorldRenderState.PathOverlay(new WorldPosition(1, 0),
             [
-                new WorldRenderState.PathStep(new WorldPosition(2, 0), Theme.World.Path.AttackInnerColor, Theme.World.Path.AttackOuterColor, "2")
+                new WorldRenderState.PathStep(new WorldPosition(2, 0), Theme.World.Path.AttackInnerColor, Theme.World.Path.AttackOuterColor, "1")
             ]),
             Animation = new WorldRenderState.StackMove(
                 stack1.Id,
@@ -427,9 +460,9 @@ public sealed class WorldScreenViewModelTests
             new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null),
             [unitSprite]);
         using TestAssetProvider assets = assetBuilder
-            .ResolveSprite(_ => unitSprite)
-            .ResolveAnimation(_ => unitAnimation)
-            .ResolveSound(_ => null)
+            .ResolveSprite(_ => unitSprite, long.MaxValue)
+            .ResolveAnimation(_ => unitAnimation, long.MaxValue)
+            .ResolveSound(_ => null, long.MaxValue)
             .Build();
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
@@ -561,9 +594,9 @@ public sealed class WorldScreenViewModelTests
             new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null),
             [unitSprite]);
         using TestAssetProvider assets = assetBuilder
-            .ResolveSprite(_ => unitSprite)
-            .ResolveAnimation(_ => unitAnimation)
-            .ResolveSound(_ => null)
+            .ResolveSprite(_ => unitSprite, long.MaxValue)
+            .ResolveAnimation(_ => unitAnimation, long.MaxValue)
+            .ResolveSound(_ => null, long.MaxValue)
             .Build();
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
@@ -685,9 +718,9 @@ public sealed class WorldScreenViewModelTests
             new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null),
             [unitSprite]);
         using TestAssetProvider assets = assetBuilder
-            .ResolveSprite(_ => unitSprite)
-            .ResolveAnimation(_ => unitAnimation)
-            .ResolveSound(_ => null)
+            .ResolveSprite(_ => unitSprite, long.MaxValue)
+            .ResolveAnimation(_ => unitAnimation, long.MaxValue)
+            .ResolveSound(_ => null, long.MaxValue)
             .Build();
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
@@ -796,9 +829,9 @@ public sealed class WorldScreenViewModelTests
             new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null),
             [unitSprite]);
         using TestAssetProvider assets = assetBuilder
-            .ResolveSprite(_ => unitSprite)
-            .ResolveAnimation(_ => unitAnimation)
-            .ResolveSound(_ => null)
+            .ResolveSprite(_ => unitSprite, long.MaxValue)
+            .ResolveAnimation(_ => unitAnimation, long.MaxValue)
+            .ResolveSound(_ => null, long.MaxValue)
             .Build();
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
@@ -981,7 +1014,7 @@ public sealed class WorldScreenViewModelTests
         world.CompleteGameStart();
 
         await gameModel.World.DispatchCommandAsync(new WorldStartGameCommand());
-        await gameModel.World.DispatchCommandAsync(new WorldMoveStackCommand(stack.Id, zone.Position));
+        await gameModel.World.DispatchCommandAsync(new WorldMoveStackCommand(stack.Id, zone.Position, AvoidBattles: false));
 
         Assert.That(gameViewModel.TopScreen, Is.SameAs(world));
 
@@ -2486,7 +2519,7 @@ public sealed class WorldScreenViewModelTests
         Assert.That(world.CursorType, Is.EqualTo(AssetAnimationKey.CursorType.Wait));
         Assert.That(state, Is.EqualTo(state with { Cursors = [] }));
 
-        await gameModel.World.DispatchCommandAsync(new WorldMoveStackCommand(aiStack.Id, new WorldPosition(2, 1)));
+        await gameModel.World.DispatchCommandAsync(new WorldMoveStackCommand(aiStack.Id, new WorldPosition(2, 1), AvoidBattles: false));
 
         Assert.That(gameModel.Snapshot.WorldState.Stacks[aiStack.Id].Position, Is.EqualTo(new WorldPosition(2, 1)));
         Assert.That(world.IsFastForward, Is.True);
@@ -2775,6 +2808,7 @@ public sealed class WorldScreenViewModelTests
 
         WorldPlayer player1 = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Undead, map);
         WorldPlayer player2 = TestHelpers.SimplePlayer(new WorldPlayerId(2), WorldRace.Heretic, map);
+        WorldSubrace subrace = new(new WorldSubraceId("undead"), player1.Id, WorldSubraceType.Undead, new WorldObjectVariant(1));
 
         UnitDefinition leader = TestHelpers.SimpleLeaderDefinition(
             TestHelpers.SimpleUnitDefinition("Leader", maxHitpoints: 100, initiative: 50, damage: 10),
@@ -2784,22 +2818,28 @@ public sealed class WorldScreenViewModelTests
             .Build();
 
         WorldStack stack = TestHelpers.SimpleStack(
-            new WorldStackId("Stack1"),
-            player1.Id,
-            new WorldPosition(0, 0),
-            TestHelpers.StackUnitGrid(
-                stackDefinitions,
-                [(new WorldUnit(new WorldUnitId("leader"), leader.Id, 100, 0, 1, [], null, false), GridPosition.FrontBottom)]),
-            movementPoints: 24);
+                new WorldStackId("Stack1"),
+                player1.Id,
+                new WorldPosition(0, 0),
+                TestHelpers.StackUnitGrid(
+                    stackDefinitions,
+                    [(new WorldUnit(new WorldUnitId("leader"), leader.Id, 100, 0, 1, [], null, false), GridPosition.FrontBottom)]),
+                movementPoints: 24) with
+            {
+                SubraceId = subrace.Id
+            };
 
         WorldStack other = TestHelpers.SimpleStack(
-            new WorldStackId("Other"),
-            player1.Id,
-            new WorldPosition(5, 1),
-            TestHelpers.StackUnitGrid(
-                stackDefinitions,
-                [(new WorldUnit(new WorldUnitId("leader2"), leader.Id, 100, 0, 1, [], null, false), GridPosition.FrontBottom)]),
-            movementPoints: 24);
+                new WorldStackId("Other"),
+                player1.Id,
+                new WorldPosition(5, 1),
+                TestHelpers.StackUnitGrid(
+                    stackDefinitions,
+                    [(new WorldUnit(new WorldUnitId("leader2"), leader.Id, 100, 0, 1, [], null, false), GridPosition.FrontBottom)]),
+                movementPoints: 24) with
+            {
+                SubraceId = subrace.Id
+            };
 
         (GameSession session, _) = new TestWorldEngineBuilder()
             .WithMap(map)
@@ -2809,7 +2849,7 @@ public sealed class WorldScreenViewModelTests
             .WithDefinition(TestHelpers.SimpleLord(player2.LordId, player2.Race, LordCategory.Warrior))
             .WithPlayer(player2)
             .WithStack(stack)
-            .WithSubrace(TestHelpers.NeutralSubrace)
+            .WithSubrace(subrace)
             .WithStack(other)
             .BuildSession();
 
@@ -2836,7 +2876,7 @@ public sealed class WorldScreenViewModelTests
             ])
         }));
 
-        await gameModel.World.DispatchCommandAsync(new WorldMoveStackCommand(other.Id, new WorldPosition(2, 0)));
+        await gameModel.World.DispatchCommandAsync(new WorldMoveStackCommand(other.Id, new WorldPosition(2, 0), AvoidBattles: false));
         world.CompleteAnimation();
         world.CompleteAnimation();
         world.CompleteAnimation();
@@ -2853,7 +2893,7 @@ public sealed class WorldScreenViewModelTests
                     AssetKey: new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Stop, 7),
                     ShadowKey: null,
                     AuraKey: null,
-                    BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value),
+                    BannerKey: new AssetSpriteKey.StackBanner(subrace.BannerVariant.Value),
                     Opacity: 1.0),
                 new WorldRenderState.Stack(
                     Position: new WorldPosition(2, 0),
@@ -2861,7 +2901,7 @@ public sealed class WorldScreenViewModelTests
                     AssetKey: new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Stop, 2),
                     ShadowKey: null,
                     AuraKey: null,
-                    BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value),
+                    BannerKey: new AssetSpriteKey.StackBanner(subrace.BannerVariant.Value),
                     Opacity: 1.0)
             ],
             Minimap = renderState.Minimap with
@@ -3412,7 +3452,11 @@ public sealed class WorldScreenViewModelTests
             new WorldIncomeViewModel(new WorldGetPlayerInfoCommand.Result(
                 TotalIncome: new WorldResourceSet(100, 25, 0, 0, 0, 0),
                 CapitalIncome: new WorldResourceSet(100, 25, 0, 0, 0, 0),
-                ResourceNodesIncome: WorldResourceSet.Empty)) { Treasury = new WorldResourceSet(350, 26, 2, 3, 4, 5) });
+                ResourceNodesIncome: WorldResourceSet.Empty)) { Treasury = new WorldResourceSet(350, 26, 2, 3, 4, 5) },
+            new WorldTerrainViewModel([
+                new WorldTerrainRowViewModel(new AssetSpriteKey.CityShield(WorldRace.Undead, IsCapital: true), "Undead Hordes", 0, IsViewPlayer: true),
+                new WorldTerrainRowViewModel(new AssetSpriteKey.CityShield(WorldRace.Heretic, IsCapital: true), "Legions of the Damned", 0, IsViewPlayer: false)
+            ]));
 
         Assert.That(world.Status, Is.EqualTo(expectedStatus));
     }
@@ -3491,9 +3535,9 @@ public sealed class WorldScreenViewModelTests
             new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null),
             [unitSprite]);
         using TestAssetProvider assets = assetBuilder
-            .ResolveSprite(_ => unitSprite)
-            .ResolveAnimation(_ => unitAnimation)
-            .ResolveSound(_ => null)
+            .ResolveSprite(_ => unitSprite, long.MaxValue)
+            .ResolveAnimation(_ => unitAnimation, long.MaxValue)
+            .ResolveSound(_ => null, long.MaxValue)
             .Build();
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
@@ -3505,7 +3549,7 @@ public sealed class WorldScreenViewModelTests
         Assert.That(gameModel.Snapshot.ViewPlayerId, Is.EqualTo(human.Id));
         Assert.That(world.CameraFocus, Is.EqualTo(new WorldPosition(4, 4)));
 
-        await gameModel.World.DispatchCommandAsync(new WorldMoveStackCommand(aiStack.Id, humanStack.Position));
+        await gameModel.World.DispatchCommandAsync(new WorldMoveStackCommand(aiStack.Id, humanStack.Position, AvoidBattles: false));
 
         Assert.That(gameModel.Snapshot.BattleState, Is.Not.Null);
         Assert.That(world.CameraFocus, Is.EqualTo(new WorldPosition(9, 8)));
@@ -3568,7 +3612,7 @@ public sealed class WorldScreenViewModelTests
         Assert.That(gameModel.Snapshot.ViewPlayerId, Is.EqualTo(human.Id));
         Assert.That(world.CameraFocus, Is.EqualTo(new WorldPosition(4, 4)));
 
-        await gameModel.World.DispatchCommandAsync(new WorldMoveStackCommand(aiStack.Id, humanCity.Entrance));
+        await gameModel.World.DispatchCommandAsync(new WorldMoveStackCommand(aiStack.Id, humanCity.Entrance, AvoidBattles: false));
 
         Assert.That(world.CameraFocus, Is.EqualTo(new WorldPosition(6, 9)));
 
@@ -3645,7 +3689,7 @@ public sealed class WorldScreenViewModelTests
         Assert.That(world.CameraFocus, Is.EqualTo(new WorldPosition(4, 4)));
 
         await gameModel.World.DispatchCommandAsync(new WorldStartGameCommand());
-        await gameModel.World.DispatchCommandAsync(new WorldMoveStackCommand(stack.Id, zone.Position));
+        await gameModel.World.DispatchCommandAsync(new WorldMoveStackCommand(stack.Id, zone.Position, AvoidBattles: false));
 
         Assert.That(gameViewModel.TopScreen, Is.SameAs(world));
         Assert.That(world.CameraFocus, Is.EqualTo(new WorldPosition(7, 7)));
@@ -3742,7 +3786,7 @@ public sealed class WorldScreenViewModelTests
         world.CompleteGameStart();
 
         await gameModel.World.DispatchCommandAsync(new WorldStartGameCommand());
-        await gameModel.World.DispatchCommandAsync(new WorldMoveStackCommand(stack.Id, zone.Position));
+        await gameModel.World.DispatchCommandAsync(new WorldMoveStackCommand(stack.Id, zone.Position, AvoidBattles: false));
 
         world.CompleteAnimation();
         world.CompleteAnimation();
@@ -3829,9 +3873,11 @@ public sealed class WorldScreenViewModelTests
     {
         WorldMap map = TestHelpers.SimpleMap(3, 1);
         WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Undead, map);
+        WorldSpellDefinition restore = TestHelpers.SimpleSpellDefinition(new WorldSpellDefinitionId("restore"), new WorldRestoreMovementSpellEffect(50));
 
         (GameSession session, _) = new TestWorldEngineBuilder()
             .WithMap(map)
+            .WithDefinition(restore)
             .WithDefinition(TestHelpers.SimpleLord(player.LordId, player.Race, LordCategory.Warrior))
             .WithPlayer(player)
             .BuildSession();
@@ -3857,7 +3903,8 @@ public sealed class WorldScreenViewModelTests
             Cursors =
             [
                 new WorldRenderState.Cursor(new WorldPosition(2, 0), 1344, Theme.World.SpellCursorInnerColor, Theme.World.SpellCursorOuterColor, 1.0)
-            ]
+            ],
+            Reach = new WorldRenderState.ReachOverlay([new WorldPosition(2, 0)])
         }));
 
         world.CancelSelectedActionCommand.Execute(null);
@@ -4486,13 +4533,13 @@ public sealed class WorldScreenViewModelTests
         await world.HandleMapClickAsync(new WorldPosition(1, 1), null, 1);
         world.SelectStackItemCommand.Execute(stack.Id);
 
-        Assert.That(audioPlayer.Actions, Is.EqualTo(["Sound:stack-unit-response/leader/3"]));
+        Assert.That(audioPlayer.Actions, Is.EqualTo(["Sound:stack-unit-response/leader/2"]));
 
         audioPlayer.Actions.Clear();
         world.Update(TimeSpan.FromSeconds(180), TimeSpan.Zero);
         world.Update(TimeSpan.FromSeconds(180), TimeSpan.Zero);
 
-        Assert.That(audioPlayer.Actions, Is.EqualTo(["Sound:stack-unit-idle/leader/0", "Sound:stack-unit-idle/leader/1"]));
+        Assert.That(audioPlayer.Actions, Is.EqualTo(["Sound:stack-unit-idle/leader/1", "Sound:stack-unit-idle/leader/0"]));
     }
 
     [Test]
@@ -4625,9 +4672,9 @@ public sealed class WorldScreenViewModelTests
             new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null),
             [unitSprite]);
         using TestAssetProvider assets = assetBuilder
-            .ResolveSprite(_ => unitSprite)
-            .ResolveAnimation(_ => unitAnimation)
-            .ResolveSound(_ => null)
+            .ResolveSprite(_ => unitSprite, long.MaxValue)
+            .ResolveAnimation(_ => unitAnimation, long.MaxValue)
+            .ResolveSound(_ => null, long.MaxValue)
             .Build();
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder()
@@ -4659,7 +4706,7 @@ public sealed class WorldScreenViewModelTests
         Assert.That(gameViewModel.TopScreen, Is.InstanceOf<BattleScreenViewModel>());
         Assert.That(audioPlayer.Actions, Is.EqualTo([
             "Stop:ambient-music/3,world-music/7,ambient-music/5,world-music/9,ambient-music/7,world-music/8,ambient-music/6,world-music/0,ambient-music/10,world-music/5,ambient-music/1,world-music/2,ambient-music/4,world-music/10,ambient-music/0,world-music/4,ambient-music/2,world-music/6,ambient-music/9,world-music/1,ambient-music/8,world-music/3",
-            "Music:battle-music/2,battle-music/3,battle-music/1,battle-music/0"
+            "Music:battle-music/5,battle-music/0,battle-music/2,battle-music/1,battle-music/3,battle-music/4"
         ]));
     }
 
@@ -5136,6 +5183,7 @@ public sealed class WorldScreenViewModelTests
             .WithPlayer(human)
             .WithDefinition(TestHelpers.SimpleLord(enemy.LordId, enemy.Race, LordCategory.Warrior))
             .WithPlayer(enemy)
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithStack(escortStack)
             .WithStack(slayerStack)
             .WithScenarioEvent(scenarioEvent)
@@ -5149,9 +5197,9 @@ public sealed class WorldScreenViewModelTests
             new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null),
             [unitSprite]);
         using TestAssetProvider assets = assetBuilder
-            .ResolveSprite(_ => unitSprite)
-            .ResolveAnimation(_ => unitAnimation)
-            .ResolveSound(_ => null)
+            .ResolveSprite(_ => unitSprite, long.MaxValue)
+            .ResolveAnimation(_ => unitAnimation, long.MaxValue)
+            .ResolveSound(_ => null, long.MaxValue)
             .Build();
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
@@ -5471,7 +5519,7 @@ public sealed class WorldScreenViewModelTests
         gameViewModel.ShowScreen(world);
         world.CompleteGameStart();
 
-        world.ShowPositionInfo(new WorldPosition(0, 0), null);
+        world.HandleMapRightClick(new WorldPosition(0, 0), null);
 
         WorldFortificationInfoViewModel info = Assert.IsOfType<WorldFortificationInfoViewModel>(world.PositionInfo);
 
@@ -5521,7 +5569,7 @@ public sealed class WorldScreenViewModelTests
         gameViewModel.ShowScreen(world);
         world.CompleteGameStart();
 
-        world.ShowPositionInfo(new WorldPosition(0, 0), null);
+        world.HandleMapRightClick(new WorldPosition(0, 0), null);
 
         Assert.That(world.PositionInfo, Is.Null);
     }
@@ -5558,7 +5606,7 @@ public sealed class WorldScreenViewModelTests
         gameViewModel.ShowScreen(world);
         world.CompleteGameStart();
 
-        world.ShowPositionInfo(new WorldPosition(0, 1), null);
+        world.HandleMapRightClick(new WorldPosition(0, 1), null);
 
         WorldTileInfoViewModel info = Assert.IsOfType<WorldTileInfoViewModel>(world.PositionInfo);
 
@@ -5613,7 +5661,7 @@ public sealed class WorldScreenViewModelTests
         gameViewModel.ShowScreen(world);
         world.CompleteGameStart();
 
-        world.ShowPositionInfo(new WorldPosition(3, 3), null);
+        world.HandleMapRightClick(new WorldPosition(3, 3), null);
 
         WorldFortificationInfoViewModel info = Assert.IsOfType<WorldFortificationInfoViewModel>(world.PositionInfo);
 
@@ -5625,12 +5673,12 @@ public sealed class WorldScreenViewModelTests
             Assert.That(info.VisitingStackTitle, Is.EqualTo("name's party"));
             Assert.That(info.VisitingStack.Units, Is.EqualTo(new WorldUnitGroupInfoUnitViewModel[]
             {
-                new(new AssetSpriteKey.UnitFace(leader.Id), "name", 100, 100, IsAlive: true, Row: 2, Column: 1, ColumnSpan: 1, Statuses: [])
+                new(new AssetSpriteKey.UnitFace(leader.Id), "name", 100, 100, IsAlive: true, HighLevelRank: 0, Row: 2, Column: 1, ColumnSpan: 1, Statuses: [])
             }));
             Assert.That(info.VisitingStack.IsFacingLeft, Is.False);
             Assert.That(info.Defenses.Units, Is.EqualTo(new WorldUnitGroupInfoUnitViewModel[]
             {
-                new(new AssetSpriteKey.UnitFace(guard.Id), "name", 50, 50, IsAlive: true, Row: 2, Column: 0, ColumnSpan: 1, Statuses: [])
+                new(new AssetSpriteKey.UnitFace(guard.Id), "name", 50, 50, IsAlive: true, HighLevelRank: 0, Row: 2, Column: 0, ColumnSpan: 1, Statuses: [])
             }));
             Assert.That(info.Defenses.IsFacingLeft, Is.True);
         }
@@ -6177,9 +6225,9 @@ public sealed class WorldScreenViewModelTests
             new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null),
             [unitSprite]);
         using TestAssetProvider assets = assetBuilder
-            .ResolveSprite(_ => unitSprite)
-            .ResolveAnimation(_ => unitAnimation)
-            .ResolveSound(_ => null)
+            .ResolveSprite(_ => unitSprite, long.MaxValue)
+            .ResolveAnimation(_ => unitAnimation, long.MaxValue)
+            .ResolveSound(_ => null, long.MaxValue)
             .Build();
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
@@ -6257,7 +6305,7 @@ public sealed class WorldScreenViewModelTests
         gameViewModel.ShowScreen(world);
         world.CompleteGameStart();
 
-        world.ShowPositionInfo(new WorldPosition(1, 1), new WorldPosition(3, 1));
+        world.HandleMapRightClick(new WorldPosition(1, 1), new WorldPosition(3, 1));
 
         WorldStackInfoViewModel info = Assert.IsOfType<WorldStackInfoViewModel>(world.PositionInfo);
 
@@ -6298,7 +6346,7 @@ public sealed class WorldScreenViewModelTests
         gameViewModel.ShowScreen(world);
         world.CompleteGameStart();
 
-        world.ShowPositionInfo(new WorldPosition(2, 1), new WorldPosition(3, 1));
+        world.HandleMapRightClick(new WorldPosition(2, 1), new WorldPosition(3, 1));
 
         WorldStackInfoViewModel info = Assert.IsOfType<WorldStackInfoViewModel>(world.PositionInfo);
 
@@ -6682,7 +6730,131 @@ public sealed class WorldScreenViewModelTests
     }
 
     [Test]
-    public async Task ActionWheelTest()
+    public async Task SpyDiscoveryMineTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(3, 3);
+
+        WorldPlayer human = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Undead, map) with { SpiedPlayers = [new WorldPlayerId(2)] };
+        WorldPlayer ai = TestHelpers.SimplePlayer(new WorldPlayerId(2), WorldRace.Heretic, map) with { IsAi = true };
+
+        UnitDefinition leader = TestHelpers.SimpleLeaderDefinition(
+            TestHelpers.SimpleUnitDefinition("leader", maxHitpoints: 100, initiative: 50, damage: 10),
+            movementPoints: 6, leadership: 6);
+
+        WorldStack humanStack = TestHelpers.SimpleStack(
+            new WorldStackId("human"),
+            human.Id,
+            new WorldPosition(0, 0),
+            TestHelpers.SingleUnitGrid(new WorldUnitId("human"), leader),
+            movementPoints: 6);
+
+        WorldStack aiStack = TestHelpers.SimpleStack(
+            new WorldStackId("ai"),
+            ai.Id,
+            new WorldPosition(2, 2),
+            TestHelpers.SingleUnitGrid(new WorldUnitId("ai"), leader),
+            movementPoints: 6);
+
+        (GameSession session, _) = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithTurnInfo(new WorldTurnInfo(1, ai.Id))
+            .WithRandom(new TestSequenceRandomProvider(0))
+            .WithDefinition(leader)
+            .WithDefinition(TestHelpers.SimpleThiefActionDefinition(WorldThiefActionType.Spy, 90))
+            .WithDefinition(TestHelpers.SimpleLord(human.LordId, human.Race, LordCategory.Warrior))
+            .WithPlayer(human)
+            .WithDefinition(TestHelpers.SimpleLord(ai.LordId, ai.Race, LordCategory.Warrior))
+            .WithPlayer(ai)
+            .WithStack(humanStack)
+            .WithStack(aiStack)
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .BuildSession();
+
+        GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
+        GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
+        WorldScreenViewModel world = new(gameModel, gameViewModel, new RandomProvider(0));
+        gameViewModel.ShowScreen(world);
+        world.CompleteGameStart();
+
+        await gameModel.World.DispatchCommandAsync(new WorldEndTurnCommand());
+
+        ThiefActionResultScreenViewModel result = Assert.IsOfType<ThiefActionResultScreenViewModel>(gameViewModel.TopScreen);
+
+        Assert.That(result.Title, Is.EqualTo(new TextSpans([new TextSpan("Thief actions", TextStyle.None)])));
+        Assert.That(result.Text, Is.EqualTo("Player2, Lord of the Legions of the Damned, has discovered the spy you infiltrated in their army. The spy has been captured and executed!"));
+        Assert.That(result.ActionName, Is.EqualTo("Spy-name"));
+        Assert.That(result.ActionIcon, Is.EqualTo(IconMoniker.ThiefSpy));
+        Assert.That(result.IsSuccess, Is.False);
+
+        gameViewModel.EscapeCommand.Execute(null);
+
+        Assert.That(gameViewModel.TopScreen, Is.SameAs(world));
+    }
+
+    [Test]
+    public async Task SpyDiscoveryTheirTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(3, 3);
+
+        WorldPlayer human = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Undead, map);
+        WorldPlayer ai = TestHelpers.SimplePlayer(new WorldPlayerId(2), WorldRace.Heretic, map) with { IsAi = true, SpiedPlayers = [new WorldPlayerId(1)] };
+
+        UnitDefinition leader = TestHelpers.SimpleLeaderDefinition(
+            TestHelpers.SimpleUnitDefinition("leader", maxHitpoints: 100, initiative: 50, damage: 10),
+            movementPoints: 6, leadership: 6);
+
+        WorldStack humanStack = TestHelpers.SimpleStack(
+            new WorldStackId("human"),
+            human.Id,
+            new WorldPosition(0, 0),
+            TestHelpers.SingleUnitGrid(new WorldUnitId("human"), leader),
+            movementPoints: 6);
+
+        WorldStack aiStack = TestHelpers.SimpleStack(
+            new WorldStackId("ai"),
+            ai.Id,
+            new WorldPosition(2, 2),
+            TestHelpers.SingleUnitGrid(new WorldUnitId("ai"), leader),
+            movementPoints: 6);
+
+        (GameSession session, _) = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithTurnInfo(new WorldTurnInfo(1, human.Id))
+            .WithRandom(new TestSequenceRandomProvider(0))
+            .WithDefinition(leader)
+            .WithDefinition(TestHelpers.SimpleThiefActionDefinition(WorldThiefActionType.Spy, 90))
+            .WithDefinition(TestHelpers.SimpleLord(human.LordId, human.Race, LordCategory.Warrior))
+            .WithPlayer(human)
+            .WithDefinition(TestHelpers.SimpleLord(ai.LordId, ai.Race, LordCategory.Warrior))
+            .WithPlayer(ai)
+            .WithStack(humanStack)
+            .WithStack(aiStack)
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .BuildSession();
+
+        GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
+        GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
+        WorldScreenViewModel world = new(gameModel, gameViewModel, new RandomProvider(0));
+        gameViewModel.ShowScreen(world);
+        world.CompleteGameStart();
+
+        await gameModel.World.DispatchCommandAsync(new WorldEndTurnCommand());
+
+        ThiefActionResultScreenViewModel result = Assert.IsOfType<ThiefActionResultScreenViewModel>(gameViewModel.TopScreen);
+
+        Assert.That(result.Title, Is.EqualTo(new TextSpans([new TextSpan("Thief actions", TextStyle.None)])));
+        Assert.That(result.Text, Is.EqualTo("Player2, Lord of the Legions of the Damned, had infiltrated a spy in your army. The spy has been captured and executed!"));
+        Assert.That(result.ActionName, Is.EqualTo("Spy-name"));
+        Assert.That(result.ActionIcon, Is.EqualTo(IconMoniker.ThiefSpy));
+        Assert.That(result.IsSuccess, Is.False);
+
+        gameViewModel.EscapeCommand.Execute(null);
+
+        Assert.That(gameViewModel.TopScreen, Is.SameAs(world));
+    }
+
+    [Test]
+    public async Task StackActionsTest()
     {
         WorldMap map = TestHelpers.SimpleMap(8, 8);
 
@@ -6692,62 +6864,13 @@ public sealed class WorldScreenViewModelTests
                 TestHelpers.SimpleUnitDefinition("leader", maxHitpoints: 100, initiative: 50, damage: 10),
                 movementPoints: 20, leadership: 3) with
             {
-                LeaderAbilities = LeaderAbility.Rod | LeaderAbility.WandScrollUse
+                LeaderAbilities = LeaderAbility.Rod
             };
         UnitDefinition soldierDefinition = TestHelpers.SimpleUnitDefinition("soldier", maxHitpoints: 35, initiative: 50, damage: 10);
         IGameDefinitionProvider stackDefinitions = new TestGameDefinitionProviderBuilder()
             .AddUnit(leaderDefinition)
             .AddUnit(soldierDefinition)
             .Build();
-
-        WorldSpellDefinition healSpell = new(
-            new WorldSpellDefinitionId("heal"),
-            new GlobalTextId("heal-name"),
-            new GlobalTextId("heal-description"),
-            new GlobalTextId("heal-effect"),
-            WorldRace.Human,
-            Level: 1,
-            CastingCost: WorldResourceSet.Empty,
-            PurchaseCost: WorldResourceSet.Empty,
-            AreaRadius: null,
-            new WorldHealSpellEffect(5),
-            AiType: WorldAiSpellType.All);
-        WorldSpellDefinition areaSpell = new(
-            new WorldSpellDefinitionId("area-heal"),
-            new GlobalTextId("area-heal-name"),
-            new GlobalTextId("area-heal-description"),
-            new GlobalTextId("area-heal-effect"),
-            WorldRace.Human,
-            Level: 1,
-            CastingCost: WorldResourceSet.Empty,
-            PurchaseCost: WorldResourceSet.Empty,
-            AreaRadius: 1,
-            new WorldHealSpellEffect(5),
-            AiType: WorldAiSpellType.All);
-
-        ItemDefinition scroll = new(
-            new ItemDefinitionId("scroll"),
-            new GlobalTextId("scroll-name"),
-            new GlobalTextId("scroll-description"),
-            ItemCategory.Scroll,
-            WorldResourceSet.Empty,
-            EquipmentModifierId: null,
-            EquipmentAttackId: null,
-            Effect: new SpellItemEffect(healSpell.Id, WorldResourceSet.Empty),
-            AnimationUnitId: null);
-        ItemDefinition wand = new(
-            new ItemDefinitionId("wand"),
-            new GlobalTextId("wand-name"),
-            new GlobalTextId("wand-description"),
-            ItemCategory.Wand,
-            WorldResourceSet.Empty,
-            EquipmentModifierId: null,
-            EquipmentAttackId: null,
-            Effect: new SpellItemEffect(areaSpell.Id, WorldResourceSet.Empty),
-            AnimationUnitId: null);
-
-        WorldItem scrollItem = new(new WorldItemId("Scroll"), scroll.Id, Charges: null);
-        WorldItem wandItem = new(new WorldItemId("Wand"), wand.Id, Charges: 3);
 
         WorldCityDefinition cityDefinition = TestHelpers.SimpleCityDefinition(
             new WorldCityDefinitionId(WorldRace.Human, 1),
@@ -6775,7 +6898,6 @@ public sealed class WorldScreenViewModelTests
                     ]),
                 movementPoints: 20) with
             {
-                Equipment = LeaderEquipment.Empty.With(LeaderEquipmentSlot.Battle1, scrollItem).With(LeaderEquipmentSlot.Battle2, wandItem),
                 PendingLeaderUpgrades = 1
             };
 
@@ -6783,10 +6905,6 @@ public sealed class WorldScreenViewModelTests
             .WithMap(map)
             .WithDefinition(leaderDefinition)
             .WithDefinition(soldierDefinition)
-            .WithDefinition(healSpell)
-            .WithDefinition(areaSpell)
-            .WithDefinition(scroll)
-            .WithDefinition(wand)
             .WithDefinition(cityDefinition)
             .WithDefinition(TestHelpers.SimpleLord(player.LordId, player.Race, LordCategory.Warrior))
             .WithPlayer(player)
@@ -6801,43 +6919,17 @@ public sealed class WorldScreenViewModelTests
         gameViewModel.ShowScreen(world);
         world.CompleteGameStart();
 
-        Assert.That(world.ActionWheel, Is.Null);
+        Assert.That(world.StackActions, Is.Null);
 
         await world.HandleMapClickAsync(new WorldPosition(5, 5), null, 1);
 
-        Assert.That(world.ActionWheel, Is.EqualTo(new WorldActionWheelViewModel(
-            new WorldPosition(5, 5),
+        Assert.That(world.StackActions, Is.EqualTo(new WorldStackActionsViewModel(
             [
-                new WorldActionWheelItemViewModel("Learn a new ability (1)", IconMoniker.LearnAbility, ItemIconKey: null, IsHighlighted: true, new WorldStackAction.LearnAbility(stack.Id)),
-                new WorldActionWheelItemViewModel("Use scroll-name", Icon: null, new AssetSpriteKey.ItemIcon(new AssetSpriteKey.ItemIconSource.Scroll(WorldRace.Human)), IsHighlighted: false, new WorldStackAction.UseItem(stack.Id, scrollItem.Id)),
-                new WorldActionWheelItemViewModel("Use wand-name (3)", Icon: null, new AssetSpriteKey.ItemIcon(new AssetSpriteKey.ItemIconSource.Item(wand.Id)), IsHighlighted: false, new WorldStackAction.UseItem(stack.Id, wandItem.Id))
+                new WorldStackActionItemViewModel("Learn a new ability (1)", IconMoniker.LearnAbility, "L", IsAvailable: true, IsHighlighted: true, new WorldStackAction.LearnAbility(stack.Id)),
+                new WorldStackActionItemViewModel("Plant rod", IconMoniker.PlantRod, "R", IsAvailable: false, IsHighlighted: false, new WorldStackAction.CreateRod(stack.Id)),
+                new WorldStackActionItemViewModel("Destroy rod", IconMoniker.DestroyRod, "Shift+R", IsAvailable: false, IsHighlighted: false, new WorldStackAction.DestroyRod(stack.Id))
             ])));
-        Assert.That(world.IsActionWheelVisible, Is.True);
         Assert.That(world.InspectStackCommand.CanExecute(null), Is.True);
-
-        await world.ActivateStackActionCommand.ExecuteAsync(new WorldStackAction.UseItem(stack.Id, scrollItem.Id));
-
-        Assert.That(gameModel.Snapshot.WorldState.Stacks[stack.Id], Is.EqualTo(stack with
-        {
-            Equipment = LeaderEquipment.Empty.With(LeaderEquipmentSlot.Battle2, wandItem),
-            Units = TestHelpers.StackUnitGrid(
-                stackDefinitions,
-                [
-                    (leader, GridPosition.FrontBottom),
-                    (soldier with { Hitpoints = 35 }, GridPosition.FrontCenter)
-                ])
-        }));
-        Assert.That(world.Game.Alert.Current, Is.Null);
-        Assert.That(world.ActionWheel, Is.EqualTo(new WorldActionWheelViewModel(
-            new WorldPosition(5, 5),
-            [
-                new WorldActionWheelItemViewModel("Learn a new ability (1)", IconMoniker.LearnAbility, ItemIconKey: null, IsHighlighted: true, new WorldStackAction.LearnAbility(stack.Id)),
-                new WorldActionWheelItemViewModel("Use wand-name (3)", Icon: null, new AssetSpriteKey.ItemIcon(new AssetSpriteKey.ItemIconSource.Item(wand.Id)), IsHighlighted: false, new WorldStackAction.UseItem(stack.Id, wandItem.Id))
-            ])));
-
-        await world.ActivateStackActionCommand.ExecuteAsync(new WorldStackAction.UseItem(stack.Id, wandItem.Id));
-
-        Assert.That(world.ActionPromptText, Is.EqualTo("Select a target for the item on the map."));
 
         await world.ActivateStackActionCommand.ExecuteAsync(new WorldStackAction.CreateRod(stack.Id));
 
@@ -6856,11 +6948,7 @@ public sealed class WorldScreenViewModelTests
 
         LeaderUpgradeViewModel upgradeScreen = Assert.IsOfType<LeaderUpgradeViewModel>(gameViewModel.TopScreen);
 
-        Assert.That(world.IsActionWheelVisible, Is.False);
-
         gameViewModel.CloseScreen(upgradeScreen);
-
-        Assert.That(world.IsActionWheelVisible, Is.True);
 
         world.InspectStackCommand.Execute(null);
 
@@ -6873,11 +6961,15 @@ public sealed class WorldScreenViewModelTests
     }
 
     [Test]
-    public async Task ActionWheelRodTest()
+    public async Task StackActionsRodTest()
     {
         WorldMap map = TestHelpers.SimpleMap(8, 8);
 
-        WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Human, map);
+        WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Human, map) with
+        {
+            Resources = new WorldResourceSet(150, 0, 0, 0, 0, 0)
+        };
+        WorldPlayer enemy = TestHelpers.SimplePlayer(new WorldPlayerId(2), WorldRace.Undead, map);
 
         UnitDefinition leaderDefinition = TestHelpers.SimpleLeaderDefinition(
                 TestHelpers.SimpleUnitDefinition("leader", maxHitpoints: 100, initiative: 50, damage: 10),
@@ -6908,6 +7000,14 @@ public sealed class WorldScreenViewModelTests
                 stackDefinitions,
                 [(new WorldUnit(new WorldUnitId("outside-leader"), leaderDefinition.Id, 100, 0, leaderDefinition.Level, [], null, false), GridPosition.FrontBottom)]),
             movementPoints: 20);
+        WorldStack nearRod = TestHelpers.SimpleStack(
+            new WorldStackId("NearRod"),
+            player.Id,
+            new WorldPosition(6, 2),
+            TestHelpers.StackUnitGrid(
+                stackDefinitions,
+                [(new WorldUnit(new WorldUnitId("rod-leader"), leaderDefinition.Id, 100, 0, leaderDefinition.Level, [], null, false), GridPosition.FrontBottom)]),
+            movementPoints: 20);
         WorldStack inCity = TestHelpers.SimpleStack(
             new WorldStackId("InCity"),
             player.Id,
@@ -6922,10 +7022,14 @@ public sealed class WorldScreenViewModelTests
             .WithDefinition(leaderDefinition)
             .WithDefinition(cityDefinition)
             .WithDefinition(TestHelpers.SimpleLord(player.LordId, player.Race, LordCategory.Warrior))
+            .WithDefinition(TestHelpers.SimpleLord(enemy.LordId, enemy.Race, LordCategory.Warrior))
             .WithPlayer(player)
+            .WithPlayer(enemy)
             .WithCity(city)
+            .WithRod(new WorldRod(new WorldRodId("rod"), enemy.Id, new WorldPosition(6, 1)))
             .WithSubrace(TestHelpers.NeutralSubrace)
             .WithStack(outside)
+            .WithStack(nearRod)
             .WithStack(inCity)
             .BuildSession();
 
@@ -6937,20 +7041,34 @@ public sealed class WorldScreenViewModelTests
 
         await world.HandleMapClickAsync(new WorldPosition(1, 1), null, 1);
 
-        Assert.That(world.ActionWheel, Is.EqualTo(new WorldActionWheelViewModel(
-            new WorldPosition(1, 1),
+        Assert.That(world.StackActions, Is.EqualTo(new WorldStackActionsViewModel(
             [
-                new WorldActionWheelItemViewModel("Plant rod", IconMoniker.PlantRod, ItemIconKey: null, IsHighlighted: false, new WorldStackAction.CreateRod(outside.Id)),
-                new WorldActionWheelItemViewModel("Destroy rod", IconMoniker.DestroyRod, ItemIconKey: null, IsHighlighted: false, new WorldStackAction.DestroyRod(outside.Id))
+                new WorldStackActionItemViewModel("Plant rod", IconMoniker.PlantRod, "R", IsAvailable: true, IsHighlighted: false, new WorldStackAction.CreateRod(outside.Id)),
+                new WorldStackActionItemViewModel("Destroy rod", IconMoniker.DestroyRod, "Shift+R", IsAvailable: false, IsHighlighted: false, new WorldStackAction.DestroyRod(outside.Id))
+            ])));
+        Assert.That(world.ActivateStackActionCommand.CanExecute(new WorldStackAction.CreateRod(outside.Id)), Is.True);
+        Assert.That(world.ActivateStackActionCommand.CanExecute(new WorldStackAction.DestroyRod(outside.Id)), Is.False);
+        Assert.That(world.ActivateStackActionCommand.CanExecute(new WorldStackAction.Exchange(outside.Id)), Is.False);
+
+        await world.HandleMapClickAsync(new WorldPosition(6, 2), null, 1);
+
+        Assert.That(world.StackActions, Is.EqualTo(new WorldStackActionsViewModel(
+            [
+                new WorldStackActionItemViewModel("Plant rod", IconMoniker.PlantRod, "R", IsAvailable: false, IsHighlighted: false, new WorldStackAction.CreateRod(nearRod.Id)),
+                new WorldStackActionItemViewModel("Destroy rod", IconMoniker.DestroyRod, "Shift+R", IsAvailable: true, IsHighlighted: true, new WorldStackAction.DestroyRod(nearRod.Id))
             ])));
 
         await world.HandleMapClickAsync(new WorldPosition(5, 5), null, 1);
 
-        Assert.That(world.ActionWheel, Is.Null);
+        Assert.That(world.StackActions, Is.EqualTo(new WorldStackActionsViewModel(
+            [
+                new WorldStackActionItemViewModel("Plant rod", IconMoniker.PlantRod, "R", IsAvailable: false, IsHighlighted: false, new WorldStackAction.CreateRod(inCity.Id)),
+                new WorldStackActionItemViewModel("Destroy rod", IconMoniker.DestroyRod, "Shift+R", IsAvailable: false, IsHighlighted: false, new WorldStackAction.DestroyRod(inCity.Id))
+            ])));
     }
 
     [Test]
-    public async Task ActionWheelThiefTest()
+    public async Task StackActionsThiefTest()
     {
         WorldMap map = TestHelpers.SimpleMap(3, 3);
 
@@ -6982,8 +7100,7 @@ public sealed class WorldScreenViewModelTests
 
         await world.HandleMapClickAsync(thiefStack.Position, null, 1);
 
-        Assert.That(world.ActionWheel, Is.Null);
-        Assert.That(world.IsActionWheelVisible, Is.False);
+        Assert.That(world.StackActions, Is.EqualTo(new WorldStackActionsViewModel([])));
         Assert.That(world.InspectStackCommand.CanExecute(null), Is.True);
     }
 
@@ -6993,6 +7110,7 @@ public sealed class WorldScreenViewModelTests
         WorldMap map = TestHelpers.SimpleMap(3, 1);
 
         WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Undead, map);
+        WorldSubrace subrace = new(new WorldSubraceId("undead"), player.Id, WorldSubraceType.Undead, new WorldObjectVariant(1));
 
         UnitDefinition leader = TestHelpers.SimpleLeaderDefinition(
             TestHelpers.SimpleUnitDefinition("Leader", maxHitpoints: 100, initiative: 50, damage: 10),
@@ -7002,22 +7120,28 @@ public sealed class WorldScreenViewModelTests
             .Build();
 
         WorldStack ready = TestHelpers.SimpleStack(
-            new WorldStackId("Ready"),
-            player.Id,
-            new WorldPosition(0, 0),
-            TestHelpers.StackUnitGrid(
-                stackDefinitions,
-                [(new WorldUnit(new WorldUnitId("leader"), leader.Id, 100, 0, 1, [], null, false), GridPosition.FrontBottom)]),
-            movementPoints: 2);
+                new WorldStackId("Ready"),
+                player.Id,
+                new WorldPosition(0, 0),
+                TestHelpers.StackUnitGrid(
+                    stackDefinitions,
+                    [(new WorldUnit(new WorldUnitId("leader"), leader.Id, 100, 0, 1, [], null, false), GridPosition.FrontBottom)]),
+                movementPoints: 2) with
+            {
+                SubraceId = subrace.Id
+            };
 
         WorldStack exhausted = TestHelpers.SimpleStack(
-            new WorldStackId("Exhausted"),
-            player.Id,
-            new WorldPosition(2, 0),
-            TestHelpers.StackUnitGrid(
-                stackDefinitions,
-                [(new WorldUnit(new WorldUnitId("leader2"), leader.Id, 100, 0, 1, [], null, false), GridPosition.FrontBottom)]),
-            movementPoints: 0);
+                new WorldStackId("Exhausted"),
+                player.Id,
+                new WorldPosition(2, 0),
+                TestHelpers.StackUnitGrid(
+                    stackDefinitions,
+                    [(new WorldUnit(new WorldUnitId("leader2"), leader.Id, 100, 0, 1, [], null, false), GridPosition.FrontBottom)]),
+                movementPoints: 0) with
+            {
+                SubraceId = subrace.Id
+            };
 
         (GameSession session, _) = new TestWorldEngineBuilder()
             .WithMap(map)
@@ -7026,7 +7150,7 @@ public sealed class WorldScreenViewModelTests
             .WithPlayer(player)
             .WithStack(ready)
             .WithStack(exhausted)
-            .WithSubrace(TestHelpers.NeutralSubrace)
+            .WithSubrace(subrace)
             .BuildSession();
 
         GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
@@ -7046,7 +7170,7 @@ public sealed class WorldScreenViewModelTests
 
         world.SelectStackItemCommand.Execute(ready.Id);
 
-        Assert.That(world.ActionWheel, Is.Null);
+        Assert.That(world.StackActions, Is.EqualTo(new WorldStackActionsViewModel([])));
 
         await world.HandleMapClickAsync(new WorldPosition(1, 0), null, 1);
         await world.HandleMapClickAsync(new WorldPosition(1, 0), null, 1);
@@ -7055,19 +7179,18 @@ public sealed class WorldScreenViewModelTests
             "Exhausted | unit-event-portrait/leader | name | level 1 | 0 / 2 | - | - | -",
             "Ready | unit-event-portrait/leader | name | level 1 | 0 / 2 | selected | - | -"
         ]));
-        Assert.That(world.ActionWheel, Is.EqualTo(new WorldActionWheelViewModel(
-            new WorldPosition(1, 0),
+        Assert.That(world.StackActions, Is.EqualTo(new WorldStackActionsViewModel(
             [
-                new WorldActionWheelItemViewModel("Exchange", IconMoniker.Exchange, ItemIconKey: null, IsHighlighted: false, new WorldStackAction.Exchange(ready.Id))
+                new WorldStackActionItemViewModel("Exchange", IconMoniker.Exchange, "X", IsAvailable: true, IsHighlighted: true, new WorldStackAction.Exchange(ready.Id))
             ])));
-        Assert.That(world.IsActionWheelVisible, Is.False);
+        Assert.That(world.ActivateStackActionCommand.CanExecute(new WorldStackAction.Exchange(ready.Id)), Is.False);
         Assert.That(world.StackItems, Is.EqualTo(items).Using<WorldStackItemViewModel>(ReferenceEquals));
         Assert.That(world.IsEndTurnHighlighted, Is.False);
 
         world.CompleteAnimation();
 
         Assert.That(world.IsEndTurnHighlighted, Is.True);
-        Assert.That(world.IsActionWheelVisible, Is.True);
+        Assert.That(world.ActivateStackActionCommand.CanExecute(new WorldStackAction.Exchange(ready.Id)), Is.True);
     }
 
     [Test]
@@ -7351,7 +7474,7 @@ public sealed class WorldScreenViewModelTests
 
         world.SelectStackItemCommand.Execute(stack.Id);
 
-        Assert.That(world.ActionWheel, Is.Null);
+        Assert.That(world.StackActions, Is.EqualTo(new WorldStackActionsViewModel([])));
 
         world.InspectStackCommand.Execute(null);
 
@@ -7983,28 +8106,38 @@ public sealed class WorldScreenViewModelTests
     {
         WorldMap map = TestHelpers.SimpleMap(5, 1);
         WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Undead, map);
+        WorldSubrace subrace = new(new WorldSubraceId("undead"), player.Id, WorldSubraceType.Undead, new WorldObjectVariant(1));
 
         UnitDefinition leader = TestHelpers.SimpleLeaderDefinition(
             TestHelpers.SimpleUnitDefinition("Leader", maxHitpoints: 100, initiative: 50, damage: 10),
             movementPoints: 6, leadership: 6);
         WorldStack alpha = TestHelpers.SimpleStack(
-            new WorldStackId("Alpha"),
-            player.Id,
-            new WorldPosition(0, 0),
-            TestHelpers.SingleUnitGrid(new WorldUnitId("leader"), leader),
-            movementPoints: 6);
+                new WorldStackId("Alpha"),
+                player.Id,
+                new WorldPosition(0, 0),
+                TestHelpers.SingleUnitGrid(new WorldUnitId("leader"), leader),
+                movementPoints: 6) with
+            {
+                SubraceId = subrace.Id
+            };
         WorldStack bravo = TestHelpers.SimpleStack(
-            new WorldStackId("Bravo"),
-            player.Id,
-            new WorldPosition(2, 0),
-            TestHelpers.SingleUnitGrid(new WorldUnitId("leader2"), leader),
-            movementPoints: 0);
+                new WorldStackId("Bravo"),
+                player.Id,
+                new WorldPosition(2, 0),
+                TestHelpers.SingleUnitGrid(new WorldUnitId("leader2"), leader),
+                movementPoints: 0) with
+            {
+                SubraceId = subrace.Id
+            };
         WorldStack charlie = TestHelpers.SimpleStack(
-            new WorldStackId("Charlie"),
-            player.Id,
-            new WorldPosition(4, 0),
-            TestHelpers.SingleUnitGrid(new WorldUnitId("leader3"), leader),
-            movementPoints: 6);
+                new WorldStackId("Charlie"),
+                player.Id,
+                new WorldPosition(4, 0),
+                TestHelpers.SingleUnitGrid(new WorldUnitId("leader3"), leader),
+                movementPoints: 6) with
+            {
+                SubraceId = subrace.Id
+            };
 
         (GameSession session, _) = new TestWorldEngineBuilder()
             .WithMap(map)
@@ -8014,7 +8147,7 @@ public sealed class WorldScreenViewModelTests
             .WithStack(alpha)
             .WithStack(bravo)
             .WithStack(charlie)
-            .WithSubrace(TestHelpers.NeutralSubrace)
+            .WithSubrace(subrace)
             .BuildSession();
 
         GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
@@ -8287,7 +8420,7 @@ public sealed class WorldScreenViewModelTests
         world.SelectStackItemCommand.Execute(second.Id);
         await world.HandleMapClickAsync(new WorldPosition(1, 1), null, 1);
 
-        Assert.That(audioPlayer.Actions, Is.EqualTo(["Sound:stack-unit-response/leader/3", "Sound:stack-unit-response/leader/0"]));
+        Assert.That(audioPlayer.Actions, Is.EqualTo(["Sound:stack-unit-response/leader/2", "Sound:stack-unit-response/leader/2"]));
     }
 
     [Test]
@@ -8782,7 +8915,7 @@ public sealed class WorldScreenViewModelTests
         world.CompleteGameStart();
 
         await gameModel.World.DispatchCommandAsync(new WorldStartGameCommand());
-        await gameModel.World.DispatchCommandAsync(new WorldMoveStackCommand(stack.Id, capital.Entrance));
+        await gameModel.World.DispatchCommandAsync(new WorldMoveStackCommand(stack.Id, capital.Entrance, AvoidBattles: false));
 
         world.CompleteAnimation();
 
@@ -8946,7 +9079,7 @@ public sealed class WorldScreenViewModelTests
         gameViewModel.ShowScreen(world);
         world.CompleteGameStart();
 
-        await gameModel.World.DispatchCommandAsync(new WorldMoveStackCommand(stack.Id, city.Entrance));
+        await gameModel.World.DispatchCommandAsync(new WorldMoveStackCommand(stack.Id, city.Entrance, AvoidBattles: false));
 
         world.CompleteAnimation();
 
@@ -9495,5 +9628,975 @@ public sealed class WorldScreenViewModelTests
             "Resting | unit-event-portrait/leader | name | level 2 | 6 / 6 | - | - | fortification",
             "Roaming | unit-event-portrait/leader | name | level 1 | 6 / 6 | - | - | -"
         ]));
+    }
+
+    [Test]
+    public async Task SelectStackDuringSpellCastTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(3, 1);
+        WorldSpellDefinitionId restoreId = new("restore");
+
+        WorldSpellDefinition restore = new(
+            restoreId,
+            new GlobalTextId("Restoration"),
+            new GlobalTextId("description"),
+            new GlobalTextId("effect"),
+            WorldRace.Undead,
+            Level: 1,
+            WorldResourceSet.Empty,
+            PurchaseCost: WorldResourceSet.Empty,
+            AreaRadius: 0,
+            new WorldRestoreMovementSpellEffect(10),
+            AiType: WorldAiSpellType.All);
+
+        UnitDefinition leaderDefinition = TestHelpers.SimpleLeaderDefinition(
+            TestHelpers.SimpleUnitDefinition("leader", maxHitpoints: 100, initiative: 50, damage: 10),
+            movementPoints: 10, leadership: 3);
+
+        WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Undead, map) with
+        {
+            Spellbook = new WorldPlayerSpellbook([], [restoreId])
+        };
+
+        WorldStack alpha = TestHelpers.SimpleStack(
+            new WorldStackId("Alpha"),
+            player.Id,
+            new WorldPosition(0, 0),
+            TestHelpers.SingleUnitGrid(new WorldUnitId("leader"), leaderDefinition),
+            movementPoints: 2);
+        WorldStack bravo = TestHelpers.SimpleStack(
+            new WorldStackId("Bravo"),
+            player.Id,
+            new WorldPosition(2, 0),
+            TestHelpers.SingleUnitGrid(new WorldUnitId("leader2"), leaderDefinition),
+            movementPoints: 10);
+
+        (GameSession session, _) = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(TestHelpers.SimpleLord(player.LordId, player.Race, LordCategory.Warrior))
+            .WithPlayer(player)
+            .WithDefinition(leaderDefinition)
+            .WithDefinition(restore)
+            .WithStack(alpha)
+            .WithStack(bravo)
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .BuildSession();
+
+        session.World.DispatchCommand(new WorldStartGameCommand());
+
+        GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
+        using GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
+        WorldScreenViewModel world = new(gameModel, gameViewModel, new RandomProvider(0));
+        gameViewModel.ShowScreen(world);
+        world.CompleteGameStart();
+
+        world.SelectAction(new WorldCursorAction.CastSpell(restoreId));
+        await world.HandleMapClickAsync(new WorldPosition(0, 0), null, 1);
+
+        Assert.That(world.SelectStackItemCommand.CanExecute(bravo.Id), Is.True);
+        Assert.That(world.SelectPreviousStackCommand.CanExecute(null), Is.True);
+        Assert.That(world.SelectNextStackCommand.CanExecute(null), Is.True);
+        Assert.That(world.EndTurnCommand.CanExecute(null), Is.False);
+
+        world.SelectStackItemCommand.Execute(bravo.Id);
+
+        Assert.That(FormatStackItems(world.StackItems), Is.EqualTo([
+            "Alpha | unit-event-portrait/leader | name | level 1 | 10 / 10 | - | - | -",
+            "Bravo | unit-event-portrait/leader | name | level 1 | 10 / 10 | selected | - | -"
+        ]));
+
+        world.SelectPreviousStackCommand.Execute(null);
+
+        Assert.That(FormatStackItems(world.StackItems), Is.EqualTo([
+            "Alpha | unit-event-portrait/leader | name | level 1 | 10 / 10 | selected | - | -",
+            "Bravo | unit-event-portrait/leader | name | level 1 | 10 / 10 | - | - | -"
+        ]));
+
+        world.CompleteAnimation();
+
+        Assert.That(world.EndTurnCommand.CanExecute(null), Is.True);
+        Assert.That(FormatStackItems(world.StackItems), Is.EqualTo([
+            "Alpha | unit-event-portrait/leader | name | level 1 | 10 / 10 | selected | - | -",
+            "Bravo | unit-event-portrait/leader | name | level 1 | 10 / 10 | - | - | -"
+        ]));
+    }
+
+    [Test]
+    public void CastSpellOnStackItemTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(3, 1);
+        WorldSpellDefinitionId restoreId = new("restore");
+
+        WorldSpellDefinition restore = new(
+            restoreId,
+            new GlobalTextId("Restoration"),
+            new GlobalTextId("description"),
+            new GlobalTextId("effect"),
+            WorldRace.Undead,
+            Level: 1,
+            WorldResourceSet.Empty,
+            PurchaseCost: WorldResourceSet.Empty,
+            AreaRadius: 0,
+            new WorldRestoreMovementSpellEffect(10),
+            AiType: WorldAiSpellType.All);
+
+        UnitDefinition leaderDefinition = TestHelpers.SimpleLeaderDefinition(
+            TestHelpers.SimpleUnitDefinition("leader", maxHitpoints: 100, initiative: 50, damage: 10),
+            movementPoints: 10, leadership: 3);
+
+        WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Undead, map) with
+        {
+            Spellbook = new WorldPlayerSpellbook([], [restoreId])
+        };
+
+        WorldStack alpha = TestHelpers.SimpleStack(
+            new WorldStackId("Alpha"),
+            player.Id,
+            new WorldPosition(0, 0),
+            TestHelpers.SingleUnitGrid(new WorldUnitId("leader"), leaderDefinition),
+            movementPoints: 2);
+        WorldStack bravo = TestHelpers.SimpleStack(
+            new WorldStackId("Bravo"),
+            player.Id,
+            new WorldPosition(2, 0),
+            TestHelpers.SingleUnitGrid(new WorldUnitId("leader2"), leaderDefinition),
+            movementPoints: 2);
+
+        (GameSession session, _) = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(TestHelpers.SimpleLord(player.LordId, player.Race, LordCategory.Warrior))
+            .WithPlayer(player)
+            .WithDefinition(leaderDefinition)
+            .WithDefinition(restore)
+            .WithStack(alpha)
+            .WithStack(bravo)
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .BuildSession();
+
+        GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
+        using GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
+        WorldScreenViewModel world = new(gameModel, gameViewModel, new RandomProvider(0));
+        gameViewModel.ShowScreen(world);
+        world.CompleteGameStart();
+
+        world.SelectAction(new WorldCursorAction.CastSpell(restoreId));
+        world.SelectStackItemCommand.Execute(bravo.Id);
+
+        Assert.That(world.CameraFocus, Is.EqualTo(new WorldPosition(2, 0)));
+        Assert.That(world.HasSelectedAction, Is.False);
+        Assert.That(FormatStackItems(world.StackItems), Is.EqualTo([
+            "Alpha | unit-event-portrait/leader | name | level 1 | 2 / 10 | - | - | -",
+            "Bravo | unit-event-portrait/leader | name | level 1 | 3 / 10 | - | - | -"
+        ]));
+    }
+
+    [Test]
+    public void ReachHighlightSettingTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(3, 1);
+
+        WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Undead, map);
+
+        UnitDefinition leader = TestHelpers.SimpleLeaderDefinition(
+            TestHelpers.SimpleUnitDefinition("Leader", maxHitpoints: 100, initiative: 50, damage: 10),
+            movementPoints: 6, leadership: 6);
+        IGameDefinitionProvider stackDefinitions = new TestGameDefinitionProviderBuilder()
+            .AddUnit(leader)
+            .Build();
+
+        WorldStack stack = TestHelpers.SimpleStack(
+            new WorldStackId("Stack"),
+            player.Id,
+            new WorldPosition(0, 0),
+            TestHelpers.StackUnitGrid(
+                stackDefinitions,
+                [(new WorldUnit(new WorldUnitId("leader"), leader.Id, 100, 0, 1, [], null, false), GridPosition.FrontBottom)]),
+            movementPoints: 6);
+
+        (GameSession session, _) = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(leader)
+            .WithDefinition(TestHelpers.SimpleLord(player.LordId, player.Race, LordCategory.Warrior))
+            .WithPlayer(player)
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .WithStack(stack)
+            .BuildSession();
+
+        GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
+        using GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
+        WorldScreenViewModel world = new(gameModel, gameViewModel, new RandomProvider(0));
+        gameViewModel.ShowScreen(world);
+        world.CompleteGameStart();
+
+        world.SelectStackItemCommand.Execute(stack.Id);
+
+        WorldRenderState highlighted = BuildWorldState(world);
+
+        Assert.That(highlighted.Reach, Is.EqualTo(new WorldRenderState.ReachOverlay([new WorldPosition(0, 0), new WorldPosition(1, 0), new WorldPosition(2, 0)])));
+        Assert.That(FormatHighlights(highlighted.Highlights), Is.EqualTo(["Stack 0,0 | #ff74b0ff"]));
+
+        gameViewModel.UpdateSettings(GameSettings.Create(70, 70, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, false, true));
+
+        Assert.That(BuildWorldState(world), Is.EqualTo(highlighted with { Reach = null }));
+
+        gameViewModel.UpdateSettings(GameSettings.Create(70, 70, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true));
+
+        Assert.That(BuildWorldState(world), Is.EqualTo(highlighted));
+    }
+
+    [Test]
+    public async Task MoveAvoidBattlesTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(5, 4);
+        WorldPlayer player1 = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Undead, map);
+        WorldPlayer player2 = TestHelpers.SimplePlayer(new WorldPlayerId(2), WorldRace.Heretic, map);
+
+        UnitDefinition leader = TestHelpers.SimpleLeaderDefinition(
+            TestHelpers.SimpleUnitDefinition("Leader", maxHitpoints: 10, initiative: 50, damage: 5),
+            movementPoints: 20, leadership: 6);
+        WorldStack stack = TestHelpers.SimpleStack(
+            new WorldStackId("Stack"),
+            player1.Id,
+            new WorldPosition(0, 0),
+            TestHelpers.SingleUnitGrid(new WorldUnitId("leader"), leader),
+            movementPoints: 20);
+        WorldStack enemy = TestHelpers.SimpleStack(
+            new WorldStackId("Enemy"),
+            player2.Id,
+            new WorldPosition(2, 0),
+            TestHelpers.SingleUnitGrid(new WorldUnitId("leader2"), leader),
+            movementPoints: 20);
+
+        (GameSession session, _) = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(leader)
+            .WithDefinition(TestHelpers.SimpleLord(player1.LordId, player1.Race, LordCategory.Warrior))
+            .WithPlayer(player1)
+            .WithDefinition(TestHelpers.SimpleLord(player2.LordId, player2.Race, LordCategory.Warrior))
+            .WithPlayer(player2)
+            .WithStack(stack)
+            .WithStack(enemy)
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .BuildSession();
+
+        GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
+        GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
+        WorldScreenViewModel world = new(gameModel, gameViewModel, new RandomProvider(0));
+        gameViewModel.ShowScreen(world);
+        world.CompleteGameStart();
+
+        await world.HandleMapClickAsync(new WorldPosition(0, 0), null, 1);
+        await world.HandleMapClickAsync(new WorldPosition(4, 0), null, 1);
+        world.UpdateAlternatePathing(true);
+        await world.HandleMapClickAsync(new WorldPosition(4, 0), null, 1);
+
+        Assert.That(gameViewModel.Screens, Is.EqualTo([world]));
+        Assert.That(gameModel.Snapshot.WorldState.Stacks[stack.Id].Position, Is.EqualTo(new WorldPosition(0, 0)));
+
+        world.UpdateAlternatePathing(false);
+        await world.HandleMapClickAsync(new WorldPosition(4, 0), null, 1);
+        world.CompleteAnimation();
+        world.CompleteAnimation();
+        world.CompleteAnimation();
+        world.CompleteAnimation();
+        world.CompleteAnimation();
+        world.CompleteAnimation();
+        world.CompleteAnimation();
+
+        Assert.That(gameViewModel.Screens, Is.EqualTo([world]));
+        Assert.That(gameModel.Snapshot.WorldState.Stacks[stack.Id].Position, Is.EqualTo(new WorldPosition(4, 0)));
+        Assert.That(gameModel.ActiveBattle, Is.Null);
+    }
+
+    [Test]
+    public async Task AllowPathBattlesSettingTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(5, 4);
+        WorldPlayer player1 = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Undead, map);
+        WorldPlayer player2 = TestHelpers.SimplePlayer(new WorldPlayerId(2), WorldRace.Heretic, map);
+
+        UnitDefinition leader = TestHelpers.SimpleLeaderDefinition(
+            TestHelpers.SimpleUnitDefinition("Leader", maxHitpoints: 10, initiative: 50, damage: 5),
+            movementPoints: 20, leadership: 6);
+        WorldStack stack = TestHelpers.SimpleStack(
+            new WorldStackId("Stack"),
+            player1.Id,
+            new WorldPosition(0, 0),
+            TestHelpers.SingleUnitGrid(new WorldUnitId("leader"), leader),
+            movementPoints: 20);
+        WorldStack enemy = TestHelpers.SimpleStack(
+            new WorldStackId("Enemy"),
+            player2.Id,
+            new WorldPosition(2, 0),
+            TestHelpers.SingleUnitGrid(new WorldUnitId("leader2"), leader),
+            movementPoints: 20);
+
+        (GameSession session, _) = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(leader)
+            .WithDefinition(TestHelpers.SimpleLord(player1.LordId, player1.Race, LordCategory.Warrior))
+            .WithPlayer(player1)
+            .WithDefinition(TestHelpers.SimpleLord(player2.LordId, player2.Race, LordCategory.Warrior))
+            .WithPlayer(player2)
+            .WithStack(stack)
+            .WithStack(enemy)
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .BuildSession();
+
+        GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
+        using GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
+        WorldScreenViewModel world = new(gameModel, gameViewModel, new RandomProvider(0));
+        gameViewModel.ShowScreen(world);
+        world.CompleteGameStart();
+
+        gameViewModel.UpdateSettings(GameSettings.Create(70, 70, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, false));
+
+        await world.HandleMapClickAsync(new WorldPosition(0, 0), null, 1);
+        await world.HandleMapClickAsync(new WorldPosition(4, 0), null, 1);
+        await world.HandleMapClickAsync(new WorldPosition(4, 0), null, 1);
+        world.CompleteAnimation();
+        world.CompleteAnimation();
+        world.CompleteAnimation();
+        world.CompleteAnimation();
+        world.CompleteAnimation();
+        world.CompleteAnimation();
+        world.CompleteAnimation();
+
+        Assert.That(gameViewModel.Screens, Is.EqualTo([world]));
+        Assert.That(gameModel.Snapshot.WorldState.Stacks[stack.Id].Position, Is.EqualTo(new WorldPosition(4, 0)));
+        Assert.That(gameModel.ActiveBattle, Is.Null);
+    }
+
+    [Test]
+    public void ReachAvoidBattlesTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(5, 2);
+        WorldPlayer player1 = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Undead, map);
+        WorldPlayer player2 = TestHelpers.SimplePlayer(new WorldPlayerId(2), WorldRace.Heretic, map);
+
+        UnitDefinition leader = TestHelpers.SimpleLeaderDefinition(
+            TestHelpers.SimpleUnitDefinition("Leader", maxHitpoints: 10, initiative: 50, damage: 5),
+            movementPoints: 20, leadership: 6);
+        WorldStack stack = TestHelpers.SimpleStack(
+            new WorldStackId("Stack"),
+            player1.Id,
+            new WorldPosition(0, 0),
+            TestHelpers.SingleUnitGrid(new WorldUnitId("leader"), leader),
+            movementPoints: 20);
+        WorldStack enemy = TestHelpers.SimpleStack(
+            new WorldStackId("Enemy"),
+            player2.Id,
+            new WorldPosition(2, 0),
+            TestHelpers.SingleUnitGrid(new WorldUnitId("leader2"), leader),
+            movementPoints: 20);
+
+        (GameSession session, _) = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(leader)
+            .WithDefinition(TestHelpers.SimpleLord(player1.LordId, player1.Race, LordCategory.Warrior))
+            .WithPlayer(player1)
+            .WithDefinition(TestHelpers.SimpleLord(player2.LordId, player2.Race, LordCategory.Warrior))
+            .WithPlayer(player2)
+            .WithStack(stack)
+            .WithStack(enemy)
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .BuildSession();
+
+        GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
+        using GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
+        WorldScreenViewModel world = new(gameModel, gameViewModel, new RandomProvider(0));
+        gameViewModel.ShowScreen(world);
+        world.CompleteGameStart();
+
+        world.SelectStackItemCommand.Execute(stack.Id);
+
+        Assert.That(FormatReach(map, Assert.NotNull(BuildWorldState(world).Reach)), Is.EqualTo(["*****", "*****"]));
+
+        world.UpdateAlternatePathing(true);
+
+        Assert.That(FormatReach(map, Assert.NotNull(BuildWorldState(world).Reach)), Is.EqualTo(["***..", "**..."]));
+
+        world.UpdateAlternatePathing(false);
+
+        Assert.That(FormatReach(map, Assert.NotNull(BuildWorldState(world).Reach)), Is.EqualTo(["*****", "*****"]));
+
+        gameViewModel.UpdateSettings(GameSettings.Create(70, 70, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, false));
+
+        Assert.That(FormatReach(map, Assert.NotNull(BuildWorldState(world).Reach)), Is.EqualTo(["***..", "**..."]));
+
+        world.UpdateAlternatePathing(true);
+
+        Assert.That(FormatReach(map, Assert.NotNull(BuildWorldState(world).Reach)), Is.EqualTo(["*****", "*****"]));
+    }
+
+    [Test]
+    public void SpellAreaTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(5, 3);
+        WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Undead, map);
+        WorldSpellDefinition fog = TestHelpers.SimpleSpellDefinition(new WorldSpellDefinitionId("fog"), new WorldFogSpellEffect()) with
+        {
+            AreaRadius = 1
+        };
+
+        (GameSession session, _) = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(fog)
+            .WithDefinition(TestHelpers.SimpleLord(player.LordId, player.Race, LordCategory.Warrior))
+            .WithPlayer(player)
+            .BuildSession();
+
+        GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
+        GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
+        WorldScreenViewModel world = new(gameModel, gameViewModel, new RandomProvider(0));
+        gameViewModel.ShowScreen(world);
+        world.CompleteGameStart();
+
+        world.UpdateHover(new WorldPosition(2, 1), null);
+
+        Assert.That(BuildWorldState(world).Reach, Is.Null);
+
+        world.SelectAction(new WorldCursorAction.CastSpell(fog.Id));
+
+        Assert.That(FormatReach(map, Assert.NotNull(BuildWorldState(world).Reach)), Is.EqualTo([
+            ".***.",
+            ".***.",
+            ".***."
+        ]));
+
+        world.UpdateHover(new WorldPosition(0, 0), null);
+
+        Assert.That(FormatReach(map, Assert.NotNull(BuildWorldState(world).Reach)), Is.EqualTo([
+            "**...",
+            "**...",
+            "....."
+        ]));
+
+        world.ClearHover();
+
+        Assert.That(BuildWorldState(world).Reach, Is.Null);
+
+        world.UpdateHover(new WorldPosition(4, 2), null);
+
+        Assert.That(FormatReach(map, Assert.NotNull(BuildWorldState(world).Reach)), Is.EqualTo([
+            ".....",
+            "...**",
+            "...**"
+        ]));
+
+        world.CancelSelectedActionCommand.Execute(null);
+
+        Assert.That(BuildWorldState(world).Reach, Is.Null);
+    }
+
+    [Test]
+    public void SpellItemAreaTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(5, 3);
+        WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Undead, map);
+        UnitDefinition leader = TestHelpers.SimpleLeaderDefinition(
+            TestHelpers.SimpleUnitDefinition("leader", maxHitpoints: 100, initiative: 50, damage: 10),
+            movementPoints: 6, leadership: 6);
+        WorldSpellDefinition fog = TestHelpers.SimpleSpellDefinition(new WorldSpellDefinitionId("fog"), new WorldFogSpellEffect()) with
+        {
+            AreaRadius = 1
+        };
+        ItemDefinition scroll = TestHelpers.SimpleItemDefinition(new ItemDefinitionId("scroll"), ItemCategory.Scroll) with
+        {
+            Effect = new SpellItemEffect(fog.Id, WorldResourceSet.Empty)
+        };
+        WorldItem scrollItem = new(new WorldItemId("Scroll"), scroll.Id, Charges: null);
+
+        WorldStack stack = TestHelpers.SimpleStack(
+                new WorldStackId("Stack1"),
+                player.Id,
+                new WorldPosition(0, 0),
+                TestHelpers.SingleUnitGrid(new WorldUnitId("leader"), leader),
+                movementPoints: 6) with
+            {
+                Inventory = new WorldInventory([scrollItem])
+            };
+
+        (GameSession session, _) = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(leader)
+            .WithDefinition(fog)
+            .WithDefinition(scroll)
+            .WithDefinition(TestHelpers.SimpleLord(player.LordId, player.Race, LordCategory.Warrior))
+            .WithPlayer(player)
+            .WithStack(stack)
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .BuildSession();
+
+        GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
+        GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
+        WorldScreenViewModel world = new(gameModel, gameViewModel, new RandomProvider(0));
+        gameViewModel.ShowScreen(world);
+        world.CompleteGameStart();
+
+        world.SelectAction(new WorldCursorAction.UseItem(stack.Id, scrollItem.Id));
+        world.UpdateHover(new WorldPosition(3, 1), null);
+
+        Assert.That(FormatReach(map, Assert.NotNull(BuildWorldState(world).Reach)), Is.EqualTo([
+            "..***",
+            "..***",
+            "..***"
+        ]));
+    }
+
+    [Test]
+    public async Task PickUpEmptyBagTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(3, 1);
+        WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Undead, map);
+
+        UnitDefinition leader = TestHelpers.SimpleLeaderDefinition(
+            TestHelpers.SimpleUnitDefinition("Leader", maxHitpoints: 100, initiative: 50, damage: 10),
+            movementPoints: 6, leadership: 6);
+        IGameDefinitionProvider stackDefinitions = new TestGameDefinitionProviderBuilder()
+            .AddUnit(leader)
+            .Build();
+
+        WorldStack stack = TestHelpers.SimpleStack(
+            new WorldStackId("Stack1"),
+            player.Id,
+            new WorldPosition(0, 0),
+            TestHelpers.StackUnitGrid(
+                stackDefinitions,
+                [(new WorldUnit(new WorldUnitId("leader"), leader.Id, 100, 0, 1, [], null, false), GridPosition.FrontBottom)]),
+            movementPoints: 6);
+
+        WorldBag bag = new(
+            new WorldBagId("Bag1"),
+            new WorldPosition(1, 0),
+            new WorldObjectVariant(0),
+            WorldInventory.Empty,
+            AiPriority: 3);
+
+        (GameSession session, _) = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(leader)
+            .WithDefinition(TestHelpers.SimpleLord(player.LordId, player.Race, LordCategory.Warrior))
+            .WithPlayer(player)
+            .WithStack(stack)
+            .WithBag(bag)
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .BuildSession();
+
+        GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
+        GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
+        WorldScreenViewModel world = new(gameModel, gameViewModel, new RandomProvider(0));
+        gameViewModel.ShowScreen(world);
+        world.CompleteGameStart();
+
+        await world.HandleMapClickAsync(new WorldPosition(0, 0), null, 1);
+        await world.HandleMapClickAsync(new WorldPosition(1, 0), null, 1);
+        await world.HandleMapClickAsync(new WorldPosition(1, 0), null, 1);
+
+        Assert.That(gameModel.Snapshot.WorldState.Stacks[stack.Id].Inventory, Is.EqualTo(WorldInventory.Empty));
+        Assert.That(gameModel.Snapshot.WorldState.Bags, Is.Empty);
+
+        LootScreenViewModel loot = Assert.IsOfType<LootScreenViewModel>(gameViewModel.TopScreen);
+
+        Assert.That(loot.Title, Is.EqualTo(new TextSpans([new TextSpan("Treasure", TextStyle.None)])));
+        Assert.That(loot.Text, Is.EqualTo("You found nothing."));
+        Assert.That(loot.Items, Is.Empty);
+    }
+
+    [Test]
+    public async Task HotseatAiBattleTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(3, 1);
+
+        UnitDefinition attackerDefinition = TestHelpers.SimpleUnitDefinition("attacker", maxHitpoints: 100, initiative: 50, damage: 50) with
+        {
+            Category = UnitCategory.Leader,
+            LeaderCategory = UnitLeaderCategory.Fighter,
+            Leadership = 6,
+            MovementPoints = 6
+        };
+        UnitDefinition defenderDefinition = TestHelpers.SimpleUnitDefinition("defender", maxHitpoints: 10, initiative: 60, damage: 5) with
+        {
+            Category = UnitCategory.Leader,
+            LeaderCategory = UnitLeaderCategory.Fighter,
+            Leadership = 6,
+            MovementPoints = 6
+        };
+        GlobalVariables globals = new() { BattleInitiativeVariance = 0, BattleDamageVariance = 0 };
+
+        WorldPlayer first = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Human, map);
+        WorldPlayer second = TestHelpers.SimplePlayer(new WorldPlayerId(2), WorldRace.Heretic, map);
+        WorldPlayer ai = TestHelpers.SimplePlayer(new WorldPlayerId(3), WorldRace.Undead, map) with { IsAi = true };
+
+        WorldStack aiStack = TestHelpers.SimpleStack(
+            new WorldStackId("AiStack"),
+            ai.Id,
+            new WorldPosition(1, 0),
+            new UnitGrid<WorldUnit>.Builder().Place(TestHelpers.SimpleUnit(new WorldUnitId("attacker"), attackerDefinition), GridPosition.FrontBottom, false).Build(),
+            movementPoints: 6);
+
+        WorldStack firstStack = TestHelpers.SimpleStack(
+            new WorldStackId("FirstStack"),
+            first.Id,
+            new WorldPosition(2, 0),
+            new UnitGrid<WorldUnit>.Builder().Place(TestHelpers.SimpleUnit(new WorldUnitId("defender"), defenderDefinition), GridPosition.FrontBottom, false).Build(),
+            movementPoints: 6);
+
+        (GameSession session, _) = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithGlobals(globals)
+            .WithTurnInfo(new WorldTurnInfo(1, second.Id))
+            .WithDefinition(attackerDefinition)
+            .WithDefinition(defenderDefinition)
+            .WithDefinition(TestHelpers.SimpleLord(first.LordId, first.Race, LordCategory.Warrior))
+            .WithPlayer(first)
+            .WithDefinition(TestHelpers.SimpleLord(second.LordId, second.Race, LordCategory.Warrior))
+            .WithPlayer(second)
+            .WithDefinition(TestHelpers.SimpleLord(ai.LordId, ai.Race, LordCategory.Warrior))
+            .WithPlayer(ai)
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .WithStack(aiStack)
+            .WithStack(firstStack)
+            .BuildSession();
+
+        GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
+
+        TestAssetProviderBuilder assetBuilder = new();
+        Sprite sprite = assetBuilder.CreateSprite(SKColors.Transparent, 80, 120);
+        Animation animation = assetBuilder.CreateAnimation(
+            new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null),
+            [sprite]);
+        using TestAssetProvider assets = assetBuilder
+            .ResolveSprite(_ => sprite, long.MaxValue)
+            .ResolveAnimation(_ => animation, long.MaxValue)
+            .ResolveSound(_ => null, long.MaxValue)
+            .Build();
+
+        GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
+        WorldScreenViewModel world = new(gameModel, gameViewModel, new RandomProvider(0));
+        gameViewModel.ShowScreen(world);
+        world.CompleteGameStart();
+
+        Assert.That(gameModel.Snapshot.ViewPlayerId, Is.EqualTo(second.Id));
+
+        Task endTurn = world.EndTurnCommand.ExecuteAsync(null);
+
+        HotseatTurnScreenViewModel defenderTurn = Assert.IsOfType<HotseatTurnScreenViewModel>(gameViewModel.TopScreen);
+
+        Assert.That(defenderTurn.Title, Is.EqualTo(new TextSpans([new TextSpan("Player1", TextStyle.None)])));
+        Assert.That(gameModel.Snapshot.ViewPlayerId, Is.EqualTo(second.Id));
+
+        defenderTurn.Close();
+
+        BattleScreenViewModel battleScreen = Assert.IsOfType<BattleScreenViewModel>(gameViewModel.TopScreen);
+
+        Assert.That(gameModel.Snapshot.ViewPlayerId, Is.EqualTo(first.Id));
+
+        await battleScreen.CompleteTransitionAsync();
+        battleScreen.AutoResolveCommand.Execute(null);
+
+        ConfirmPromptViewModel autoResolvePrompt = Assert.IsOfType<ConfirmPromptViewModel>(gameViewModel.TopScreen);
+        await autoResolvePrompt.ConfirmCommand.ExecuteAsync(null);
+
+        battleScreen.ExitBattleCommand.Execute(null);
+        await battleScreen.CompleteTransitionAsync();
+        world.CompleteAnimation();
+        world.CompleteAnimation();
+
+        HotseatTurnScreenViewModel turn = Assert.IsOfType<HotseatTurnScreenViewModel>(gameViewModel.TopScreen);
+
+        Assert.That(turn.Title, Is.EqualTo(new TextSpans([new TextSpan("Player1", TextStyle.None)])));
+        Assert.That(endTurn.IsCompleted, Is.True);
+        Assert.That(gameModel.Snapshot.ViewPlayerId, Is.EqualTo(first.Id));
+    }
+
+    [Test]
+    public async Task HotseatAiBattleSeatedTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(3, 1);
+
+        UnitDefinition attackerDefinition = TestHelpers.SimpleUnitDefinition("attacker", maxHitpoints: 100, initiative: 50, damage: 50) with
+        {
+            Category = UnitCategory.Leader,
+            LeaderCategory = UnitLeaderCategory.Fighter,
+            Leadership = 6,
+            MovementPoints = 6
+        };
+        UnitDefinition defenderDefinition = TestHelpers.SimpleUnitDefinition("defender", maxHitpoints: 10, initiative: 60, damage: 5) with
+        {
+            Category = UnitCategory.Leader,
+            LeaderCategory = UnitLeaderCategory.Fighter,
+            Leadership = 6,
+            MovementPoints = 6
+        };
+        GlobalVariables globals = new() { BattleInitiativeVariance = 0, BattleDamageVariance = 0 };
+
+        WorldPlayer first = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Human, map);
+        WorldPlayer second = TestHelpers.SimplePlayer(new WorldPlayerId(2), WorldRace.Heretic, map);
+        WorldPlayer ai = TestHelpers.SimplePlayer(new WorldPlayerId(3), WorldRace.Undead, map) with { IsAi = true };
+
+        WorldStack aiStack = TestHelpers.SimpleStack(
+            new WorldStackId("AiStack"),
+            ai.Id,
+            new WorldPosition(1, 0),
+            new UnitGrid<WorldUnit>.Builder().Place(TestHelpers.SimpleUnit(new WorldUnitId("attacker"), attackerDefinition), GridPosition.FrontBottom, false).Build(),
+            movementPoints: 6);
+
+        WorldStack secondStack = TestHelpers.SimpleStack(
+            new WorldStackId("SecondStack"),
+            second.Id,
+            new WorldPosition(2, 0),
+            new UnitGrid<WorldUnit>.Builder().Place(TestHelpers.SimpleUnit(new WorldUnitId("defender"), defenderDefinition), GridPosition.FrontBottom, false).Build(),
+            movementPoints: 6);
+
+        (GameSession session, _) = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithGlobals(globals)
+            .WithTurnInfo(new WorldTurnInfo(1, second.Id))
+            .WithDefinition(attackerDefinition)
+            .WithDefinition(defenderDefinition)
+            .WithDefinition(TestHelpers.SimpleLord(first.LordId, first.Race, LordCategory.Warrior))
+            .WithPlayer(first)
+            .WithDefinition(TestHelpers.SimpleLord(second.LordId, second.Race, LordCategory.Warrior))
+            .WithPlayer(second)
+            .WithDefinition(TestHelpers.SimpleLord(ai.LordId, ai.Race, LordCategory.Warrior))
+            .WithPlayer(ai)
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .WithStack(aiStack)
+            .WithStack(secondStack)
+            .BuildSession();
+
+        GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
+
+        TestAssetProviderBuilder assetBuilder = new();
+        Sprite sprite = assetBuilder.CreateSprite(SKColors.Transparent, 80, 120);
+        Animation animation = assetBuilder.CreateAnimation(
+            new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null),
+            [sprite]);
+        using TestAssetProvider assets = assetBuilder
+            .ResolveSprite(_ => sprite, long.MaxValue)
+            .ResolveAnimation(_ => animation, long.MaxValue)
+            .ResolveSound(_ => null, long.MaxValue)
+            .Build();
+
+        GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
+        WorldScreenViewModel world = new(gameModel, gameViewModel, new RandomProvider(0));
+        gameViewModel.ShowScreen(world);
+        world.CompleteGameStart();
+
+        Assert.That(gameModel.Snapshot.ViewPlayerId, Is.EqualTo(second.Id));
+
+        Task endTurn = world.EndTurnCommand.ExecuteAsync(null);
+
+        BattleScreenViewModel battleScreen = Assert.IsOfType<BattleScreenViewModel>(gameViewModel.TopScreen);
+
+        Assert.That(gameModel.Snapshot.ViewPlayerId, Is.EqualTo(second.Id));
+
+        await battleScreen.CompleteTransitionAsync();
+        battleScreen.AutoResolveCommand.Execute(null);
+
+        ConfirmPromptViewModel autoResolvePrompt = Assert.IsOfType<ConfirmPromptViewModel>(gameViewModel.TopScreen);
+        await autoResolvePrompt.ConfirmCommand.ExecuteAsync(null);
+
+        battleScreen.ExitBattleCommand.Execute(null);
+        await battleScreen.CompleteTransitionAsync();
+        world.CompleteAnimation();
+        world.CompleteAnimation();
+
+        HotseatTurnScreenViewModel turn = Assert.IsOfType<HotseatTurnScreenViewModel>(gameViewModel.TopScreen);
+
+        Assert.That(turn.Title, Is.EqualTo(new TextSpans([new TextSpan("Player1", TextStyle.None)])));
+        Assert.That(endTurn.IsCompleted, Is.True);
+        Assert.That(gameModel.Snapshot.ViewPlayerId, Is.EqualTo(first.Id));
+    }
+
+    [Test]
+    public async Task CapturedCapitalCursorTypeTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(16, 10);
+
+        WorldPlayer player1 = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Undead, map);
+        WorldPlayer player2 = TestHelpers.SimplePlayer(new WorldPlayerId(2), WorldRace.Heretic, map);
+        WorldPlayer player3 = TestHelpers.SimplePlayer(new WorldPlayerId(3), WorldRace.Human, map);
+
+        UnitDefinition leader = TestHelpers.SimpleLeaderDefinition(
+            TestHelpers.SimpleUnitDefinition("leader", maxHitpoints: 100, initiative: 50, damage: 10),
+            movementPoints: 20,
+            leadership: 3);
+
+        WorldStack stack = TestHelpers.SimpleStack(
+            new WorldStackId("Stack"),
+            player1.Id,
+            new WorldPosition(8, 8),
+            TestHelpers.SingleUnitGrid(new WorldUnitId("leader"), leader),
+            movementPoints: 20);
+
+        WorldCapital capturedCapital = TestHelpers.SimpleCapital(
+            new WorldFortificationId("Captured"),
+            player2.Id,
+            new WorldPosition(4, 4),
+            UnitGrid<WorldUnit>.Empty) with { CapturedById = player1.Id };
+
+        WorldCapital capital = TestHelpers.SimpleCapital(
+            new WorldFortificationId("Capital"),
+            player3.Id,
+            new WorldPosition(12, 4),
+            UnitGrid<WorldUnit>.Empty);
+
+        (GameSession session, _) = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(leader)
+            .WithDefinition(TestHelpers.SimpleLord(player1.LordId, player1.Race, LordCategory.Warrior))
+            .WithDefinition(TestHelpers.SimpleLord(player2.LordId, player2.Race, LordCategory.Warrior))
+            .WithDefinition(TestHelpers.SimpleLord(player3.LordId, player3.Race, LordCategory.Warrior))
+            .WithPlayer(player1)
+            .WithPlayer(player2)
+            .WithPlayer(player3)
+            .WithStack(stack)
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .WithCapital(capturedCapital)
+            .WithCapital(capital)
+            .BuildSession();
+
+        GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
+        GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
+        WorldScreenViewModel world = new(gameModel, gameViewModel, new RandomProvider(0));
+        gameViewModel.ShowScreen(world);
+        world.CompleteGameStart();
+
+        await world.HandleMapClickAsync(stack.Position, null, 1);
+        world.UpdateHover(new WorldPosition(4, 4), null);
+
+        Assert.That(world.CursorType, Is.EqualTo(AssetAnimationKey.CursorType.Default));
+
+        world.UpdateHover(new WorldPosition(12, 4), null);
+
+        Assert.That(world.CursorType, Is.EqualTo(AssetAnimationKey.CursorType.CastSpell));
+    }
+
+    [Test]
+    public async Task DestroyRodPromptTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(5, 1);
+        WorldPlayer player1 = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Undead, map);
+        WorldPlayer player2 = TestHelpers.SimplePlayer(new WorldPlayerId(2), WorldRace.Heretic, map);
+
+        UnitDefinition leader = TestHelpers.SimpleLeaderDefinition(
+                TestHelpers.SimpleUnitDefinition("Leader", maxHitpoints: 10, initiative: 50, damage: 5),
+                movementPoints: 10, leadership: 6) with
+            {
+                LeaderAbilities = LeaderAbility.Rod
+            };
+        WorldStack stack = TestHelpers.SimpleStack(
+            new WorldStackId("Stack"),
+            player1.Id,
+            new WorldPosition(0, 0),
+            TestHelpers.SingleUnitGrid(new WorldUnitId("leader"), leader),
+            movementPoints: 10);
+        WorldRod rod = new(new WorldRodId("Rod"), player2.Id, new WorldPosition(3, 0));
+
+        (GameSession session, _) = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(leader)
+            .WithDefinition(TestHelpers.SimpleLord(player1.LordId, player1.Race, LordCategory.Warrior))
+            .WithPlayer(player1)
+            .WithDefinition(TestHelpers.SimpleLord(player2.LordId, player2.Race, LordCategory.Warrior))
+            .WithPlayer(player2)
+            .WithStack(stack)
+            .WithRod(rod)
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .BuildSession();
+
+        GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
+        GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
+        WorldScreenViewModel world = new(gameModel, gameViewModel, new RandomProvider(0));
+        gameViewModel.ShowScreen(world);
+        world.CompleteGameStart();
+
+        await world.HandleMapClickAsync(new WorldPosition(0, 0), null, 1);
+        await world.HandleMapClickAsync(new WorldPosition(3, 0), null, 1);
+        await world.HandleMapClickAsync(new WorldPosition(3, 0), null, 1);
+
+        ConfirmPromptViewModel prompt = Assert.IsOfType<ConfirmPromptViewModel>(gameViewModel.TopScreen);
+
+        Assert.That(prompt.Message.Text, Is.EqualTo("Do you want to destroy this rod?"));
+
+        prompt.CloseCommand.Execute(null);
+
+        Assert.That(gameViewModel.Screens, Is.EqualTo([world]));
+        Assert.That(gameModel.Snapshot.WorldState.Stacks[stack.Id].Position, Is.EqualTo(new WorldPosition(0, 0)));
+
+        await world.HandleMapClickAsync(new WorldPosition(3, 0), null, 1);
+
+        ConfirmPromptViewModel reopenedPrompt = Assert.IsOfType<ConfirmPromptViewModel>(gameViewModel.TopScreen);
+
+        await reopenedPrompt.ConfirmCommand.ExecuteAsync(null);
+        world.CompleteAnimation();
+        world.CompleteAnimation();
+
+        Assert.That(gameViewModel.Screens, Is.EqualTo([world]));
+        Assert.That(gameModel.Snapshot.WorldState.Stacks[stack.Id].Position, Is.EqualTo(new WorldPosition(2, 0)));
+        Assert.That(gameModel.Snapshot.WorldState.Rods, Is.Empty);
+    }
+
+    [Test]
+    public async Task RodCursorTypeTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(5, 3);
+        WorldPlayer player1 = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Undead, map);
+        WorldPlayer player2 = TestHelpers.SimplePlayer(new WorldPlayerId(2), WorldRace.Heretic, map);
+
+        UnitDefinition rodLeader = TestHelpers.SimpleLeaderDefinition(
+                TestHelpers.SimpleUnitDefinition("RodLeader", maxHitpoints: 10, initiative: 50, damage: 5),
+                movementPoints: 10, leadership: 6) with
+            {
+                LeaderAbilities = LeaderAbility.Rod
+            };
+        UnitDefinition leader = TestHelpers.SimpleLeaderDefinition(
+            TestHelpers.SimpleUnitDefinition("Leader", maxHitpoints: 10, initiative: 50, damage: 5),
+            movementPoints: 10, leadership: 6);
+        WorldStack rodStack = TestHelpers.SimpleStack(
+            new WorldStackId("RodStack"),
+            player1.Id,
+            new WorldPosition(0, 0),
+            TestHelpers.SingleUnitGrid(new WorldUnitId("rodLeader"), rodLeader),
+            movementPoints: 10);
+        WorldStack stack = TestHelpers.SimpleStack(
+            new WorldStackId("Stack"),
+            player1.Id,
+            new WorldPosition(0, 2),
+            TestHelpers.SingleUnitGrid(new WorldUnitId("leader"), leader),
+            movementPoints: 10);
+        WorldRod rod = new(new WorldRodId("Rod"), player2.Id, new WorldPosition(3, 1));
+
+        (GameSession session, _) = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(rodLeader)
+            .WithDefinition(leader)
+            .WithDefinition(TestHelpers.SimpleLord(player1.LordId, player1.Race, LordCategory.Warrior))
+            .WithPlayer(player1)
+            .WithDefinition(TestHelpers.SimpleLord(player2.LordId, player2.Race, LordCategory.Warrior))
+            .WithPlayer(player2)
+            .WithStack(rodStack)
+            .WithStack(stack)
+            .WithRod(rod)
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .BuildSession();
+
+        GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
+        GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
+        WorldScreenViewModel world = new(gameModel, gameViewModel, new RandomProvider(0));
+        gameViewModel.ShowScreen(world);
+        world.CompleteGameStart();
+
+        await world.HandleMapClickAsync(new WorldPosition(0, 0), null, 1);
+        world.UpdateHover(new WorldPosition(3, 1), null);
+
+        Assert.That(world.CursorType, Is.EqualTo(AssetAnimationKey.CursorType.DestroyRod));
+
+        await world.HandleMapClickAsync(new WorldPosition(0, 2), null, 1);
+        world.UpdateHover(new WorldPosition(3, 1), null);
+
+        Assert.That(world.CursorType, Is.EqualTo(AssetAnimationKey.CursorType.Default));
     }
 }

@@ -13,7 +13,18 @@ internal sealed partial class WorldAiPlanner
             WorldAiMemory Memory,
             ImmutableHashSet<WorldAiTarget> ObjectiveTargets,
             ImmutableHashSet<WorldAiTarget> BlockedTargets,
-            bool IsStackVital);
+            bool IsStackVital,
+            Lazy<WorldAiEstimator.ThreatEstimate> Threat,
+            bool AvoidBattles);
+
+        protected enum BattleScoringType
+        {
+            Ordered,
+            Roaming,
+            Prefiltered,
+            Simulated,
+            Summon
+        }
 
         protected sealed record BattleInfo(
             WorldAiTarget Target,
@@ -23,7 +34,8 @@ internal sealed partial class WorldAiPlanner
             BattleState BattleState,
             WorldPlayerId? DefenderId,
             WorldAiEstimator.PowerEstimate Power,
-            int RequiredPowerPercent);
+            int RequiredPowerPercent,
+            BattleScoringType ScoringType);
 
         private sealed class BattleStateVisitor : PathTraversalCalculator.IEncounterVisitor<BattleStateVisitor.Context, BattleStateVisitor.Battle?>
         {
@@ -44,6 +56,11 @@ internal sealed partial class WorldAiPlanner
             }
 
             public Battle? Visit(PathTraversalCalculator.Encounter.Site encounter, Context context)
+            {
+                return null;
+            }
+
+            public Battle? Visit(PathTraversalCalculator.Encounter.Rod encounter, Context context)
             {
                 return null;
             }
@@ -80,18 +97,6 @@ internal sealed partial class WorldAiPlanner
         public abstract WorldAiActionPlan? Visit(WorldStackOrder.Heal order, ActionContext context);
         public abstract WorldAiActionPlan? Visit(WorldStackOrder.Reinforce order, ActionContext context);
 
-        public WorldAiActionPlan? Plan(
-            WorldState state,
-            WorldStack stack,
-            WorldStackOrder order,
-            WorldAiMemory memory,
-            ImmutableHashSet<WorldAiTarget> objectiveTargets,
-            ImmutableHashSet<WorldAiTarget> blockedTargets,
-            bool isVital)
-        {
-            return order.Accept(this, new ActionContext(state, stack, memory, objectiveTargets, blockedTargets, isVital));
-        }
-
         protected static BattleInfo? GetBattleInfo(
             WorldAiContext aiContext,
             WorldState state,
@@ -117,6 +122,7 @@ internal sealed partial class WorldAiPlanner
             WorldAiEstimator.PowerEstimate power = aiContext.Estimator.EstimatePower(battle.State);
             WorldAiAttackPowerPercent attackPowerPercent = GetAttackPowerPercent(state.Difficulty, aiContext.Engine.Globals);
             int requiredPowerPercent = IsHumanPlayer(state, battle.DefenderId) ? attackPowerPercent.HumanTarget : attackPowerPercent.OtherTarget;
+            BattleScoringType scoringType = GetScoringType(state, stack, leaderDefinition, battle.DefenderId);
 
             // Gallean Upgrade: personalities want more or less advantage (Classic = 100, unchanged).
             if (aiContext.Profile.AttackPowerPercent != 100)
@@ -124,18 +130,34 @@ internal sealed partial class WorldAiPlanner
                 requiredPowerPercent = requiredPowerPercent * aiContext.Profile.AttackPowerPercent / 100;
             }
 
-            return new BattleInfo(target, targetPosition, encounter.Position, battle.Target, battle.State, battle.DefenderId, power, requiredPowerPercent);
+            return new BattleInfo(target, targetPosition, encounter.Position, battle.Target, battle.State, battle.DefenderId, power, requiredPowerPercent, scoringType);
         }
 
-        private static WorldAiAttackPowerPercent GetAttackPowerPercent(WorldDifficulty difficulty, GlobalVariables globals)
+        private static BattleScoringType GetScoringType(WorldState state, WorldStack stack, UnitDefinition leaderDefinition, WorldPlayerId? defenderId)
         {
-            return difficulty switch
+            WorldPlayer owner = state.Players[stack.OwnerId];
+            BattleSideInfo defender = WorldBattleSideInfoCalculator.GetInfo(state, defenderId);
+
+            if (leaderDefinition.Category is UnitCategory.Summon)
             {
-                WorldDifficulty.Easy => globals.AiAttackPowerPercentEasy,
-                WorldDifficulty.Average => globals.AiAttackPowerPercentAverage,
-                WorldDifficulty.Hard => globals.AiAttackPowerPercentHard,
-                WorldDifficulty.VeryHard => globals.AiAttackPowerPercentVeryHard
-            };
+                return BattleScoringType.Summon;
+            }
+            else if (!WorldHelpers.IsRacePlayable(owner.Race))
+            {
+                return BattleScoringType.Roaming;
+            }
+            else if (defender.IsNeutral)
+            {
+                return BattleScoringType.Simulated;
+            }
+            else if (state.Difficulty is WorldDifficulty.Hard or WorldDifficulty.VeryHard)
+            {
+                return BattleScoringType.Simulated;
+            }
+            else
+            {
+                return BattleScoringType.Prefiltered;
+            }
         }
 
         private static bool IsHumanPlayer(WorldState state, WorldPlayerId? playerId)

@@ -47,6 +47,7 @@ public sealed class WorldEngineDiplomacyAllianceTests
             .WithDefinition(TestHelpers.SimpleLord(otherPlayer.LordId, otherPlayer.Race, LordCategory.Warrior))
             .WithPlayer(otherPlayer)
             .WithRelation(BuildRelation(allied: true, current: 100))
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithStack(stack)
             .WithStack(otherStack)
             .Build();
@@ -54,8 +55,8 @@ public sealed class WorldEngineDiplomacyAllianceTests
         _ = engine.DispatchCommand(new WorldStartGameCommand());
 
         engine.CheckCommandError(
-            new WorldMoveStackCommand(stack.Id, new WorldPosition(1, 0)),
-            WorldCommandError.TargetOccupied);
+            new WorldMoveStackCommand(stack.Id, new WorldPosition(1, 0), AvoidBattles: false),
+            WorldCommandError.StackAllied);
     }
 
     [Test]
@@ -91,6 +92,7 @@ public sealed class WorldEngineDiplomacyAllianceTests
             .WithDefinition(TestHelpers.SimpleLord(otherPlayer.LordId, otherPlayer.Race, LordCategory.Warrior))
             .WithPlayer(otherPlayer)
             .WithRelation(BuildRelation(allied: true, current: 100))
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithStack(stack)
             .WithStack(otherStack)
             .Build();
@@ -98,7 +100,7 @@ public sealed class WorldEngineDiplomacyAllianceTests
         _ = engine.DispatchCommand(new WorldStartGameCommand());
 
         engine.CheckCommand(
-            new WorldMoveStackCommand(stack.Id, new WorldPosition(2, 0)),
+            new WorldMoveStackCommand(stack.Id, new WorldPosition(2, 0), AvoidBattles: false),
             [
                 new WorldStackMovingEvent(
                     StackId: stack.Id,
@@ -164,6 +166,7 @@ public sealed class WorldEngineDiplomacyAllianceTests
             .WithDefinition(TestHelpers.SimpleLord(otherPlayer.LordId, otherPlayer.Race, LordCategory.Warrior))
             .WithPlayer(otherPlayer)
             .WithRelation(BuildRelation(allied: false, current: 49))
+            .WithSubrace(TestHelpers.NeutralSubrace)
             .WithStack(stack)
             .WithStack(otherStack)
             .Build();
@@ -187,7 +190,7 @@ public sealed class WorldEngineDiplomacyAllianceTests
             Info: TestHelpers.SimpleBattleInfo());
 
         engine.CheckCommand(
-            new WorldMoveStackCommand(stack.Id, new WorldPosition(1, 0)),
+            new WorldMoveStackCommand(stack.Id, new WorldPosition(1, 0), AvoidBattles: false),
             [
                 new WorldStackMovementConsumedEvent(stack.Id, 3),
                 new WorldStackBattleStartedEvent(stack.Id, otherStack.Id, otherStack.Position, expectedBattleState, IsDuel: false),
@@ -239,7 +242,7 @@ public sealed class WorldEngineDiplomacyAllianceTests
         _ = engine.DispatchCommand(new WorldStartGameCommand());
 
         engine.CheckCommand(
-            new WorldMoveStackCommand(stack.Id, city.Entrance),
+            new WorldMoveStackCommand(stack.Id, city.Entrance, AvoidBattles: false),
             [
                 new WorldStackMovingEvent(
                     StackId: stack.Id,
@@ -317,7 +320,7 @@ public sealed class WorldEngineDiplomacyAllianceTests
         _ = engine.DispatchCommand(new WorldStartGameCommand());
 
         engine.CheckCommand(
-            new WorldMoveStackCommand(stack.Id, city.Entrance),
+            new WorldMoveStackCommand(stack.Id, city.Entrance, AvoidBattles: false),
             [
                 new WorldStackMovingEvent(
                     StackId: stack.Id,

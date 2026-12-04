@@ -15,6 +15,7 @@ internal sealed partial class UnitGridSlotViewModel(
     int maxHitpoints,
     bool isAlive,
     bool isPendingUpgrade,
+    int highLevelRank,
     bool isVisible,
     bool isSelected,
     bool isHighlighted,
@@ -85,6 +86,9 @@ internal sealed partial class UnitGridSlotViewModel(
     [ObservableProperty]
     public partial bool IsUpgradeBlocked { get; internal set; }
 
+    [ObservableProperty]
+    public partial int HighLevelRank { get; private set; } = highLevelRank;
+
     public bool HasUnit => FaceKey is not null;
 
     [ObservableProperty]
@@ -118,6 +122,7 @@ internal sealed partial class UnitGridSlotViewModel(
         IsAlive = other.IsAlive;
         IsPendingUpgrade = other.IsPendingUpgrade;
         IsUpgradeBlocked = other.IsUpgradeBlocked;
+        HighLevelRank = other.HighLevelRank;
         IsVisible = other.IsVisible;
         IsSelected = other.IsSelected;
         IsHighlighted = other.IsHighlighted;
@@ -155,6 +160,7 @@ internal sealed partial class UnitGridSlotViewModel(
                IsAlive == other.IsAlive &&
                IsPendingUpgrade == other.IsPendingUpgrade &&
                IsUpgradeBlocked == other.IsUpgradeBlocked &&
+               HighLevelRank == other.HighLevelRank &&
                IsVisible == other.IsVisible &&
                IsSelected == other.IsSelected &&
                IsHighlighted == other.IsHighlighted &&
@@ -183,6 +189,7 @@ internal sealed partial class UnitGridSlotViewModel(
         hash.Add(IsAlive);
         hash.Add(IsPendingUpgrade);
         hash.Add(IsUpgradeBlocked);
+        hash.Add(HighLevelRank);
         hash.Add(IsVisible);
         hash.Add(IsSelected);
         hash.Add(IsHighlighted);

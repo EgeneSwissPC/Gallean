@@ -88,11 +88,24 @@ public sealed record WorldCreateRodCommand(
             return WorldCommandError.TargetUnpassable;
         }
 
+        if (cell.Feature is WorldMapFeature.Forest or WorldMapFeature.Road)
+        {
+            return WorldCommandError.RodInvalidLocation;
+        }
+
         if (plan.HasStructureAt(target) ||
             plan.GetStackAt(target) is not null ||
             plan.GetBagAt(target) is not null)
         {
             return WorldCommandError.TargetOccupied;
+        }
+
+        foreach (WorldPosition position in ScenarioLocationCalculator.EnumerateTiles(target, 1, state.Map))
+        {
+            if (plan.GetFortificationAt(position) is WorldCity or WorldCapital)
+            {
+                return WorldCommandError.RodInvalidLocation;
+            }
         }
 
         WorldPlayerId? landOwnerId = plan.GetLandOwner(target);

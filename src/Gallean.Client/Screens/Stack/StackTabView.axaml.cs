@@ -13,6 +13,7 @@ internal sealed partial class StackTabView : UserControl
 
         DragDropBehavior.Attach(this);
         AddHandler(PointerPressedEvent, OnTargetingPointerPressed, RoutingStrategies.Bubble);
+        AddHandler(PointerReleasedEvent, OnItemPointerReleased, RoutingStrategies.Bubble, true);
     }
 
     private StackTabViewModel ViewModel => (StackTabViewModel)DataContext!;
@@ -34,6 +35,40 @@ internal sealed partial class StackTabView : UserControl
             e.Handled = true;
 
             item.InvokeAsync().FileAndForget();
+        }
+    }
+
+    private void OnInventoryFilterKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (sender is ComboBox { IsDropDownOpen: true } comboBox && IsFilterHotkey(e.Key))
+        {
+            comboBox.IsDropDownOpen = false;
+        }
+    }
+
+    private static bool IsFilterHotkey(Key key)
+    {
+        return key is Key.OemTilde or >= Key.D1 and <= Key.D9 or >= Key.NumPad1 and <= Key.NumPad9;
+    }
+
+    private void OnItemPointerReleased(object? sender, PointerReleasedEventArgs e)
+    {
+        if (e.InitialPressMouseButton == MouseButton.Left &&
+            e.KeyModifiers.HasFlag(KeyModifiers.Control) &&
+            e.Source is StyledElement element)
+        {
+            switch (element.DataContext)
+            {
+                case InventoryItemViewModel item:
+                    e.Handled = true;
+                    ViewModel.EquipItemAsync(item.Reference).FileAndForget();
+                    break;
+
+                case LeaderEquipmentSlotViewModel slot:
+                    e.Handled = true;
+                    ViewModel.UnequipItemAsync(slot.Reference).FileAndForget();
+                    break;
+            }
         }
     }
 }
