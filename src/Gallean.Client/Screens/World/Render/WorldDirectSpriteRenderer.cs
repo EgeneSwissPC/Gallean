@@ -21,6 +21,10 @@ internal static class WorldDirectSpriteRenderer
                 }
                 break;
 
+            case WorldRenderContent.DirectSprite.ResourceGrowth growth:
+                ResourceGrowthRenderer.Draw(canvas, assets, growth, frameIndex);
+                break;
+
             case WorldRenderContent.DirectSprite.Sprite sprite:
                 using (AssetCache<Sprite>.Lease lease = assets.GetRequiredSprite(sprite.Key))
                 {

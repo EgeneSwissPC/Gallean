@@ -396,8 +396,9 @@ public closed record AssetAnimationKey : AssetImageKey, IParsable<AssetAnimation
         }
     }
 
-    // Gallean Upgrade (docs/mine-level-art.md): an optional mine level (crystal/gold/<level>, 1-5) and the
-    // "upgrading" sprite shown while the mine is upgraded from that level (crystal/gold/<level>/upgrading).
+    // Gallean Upgrade (docs/mine-level-art.md): an optional resource level (crystal/<type>/<level>, 1-5, every
+    // resource type) and, for gold mines only, the "upgrading" sprite shown while the mine is upgraded from that level
+    // (crystal/gold/<level>/upgrading; mana sources get a client-drawn growth effect instead).
     // Without a level the key is the original crystal/<type>, which every pack has.
     public sealed record Crystal(WorldResourceType ResourceType, int? Level = null, bool IsUpgrading = false) : AssetAnimationKey
     {
@@ -409,7 +410,7 @@ public closed record AssetAnimationKey : AssetImageKey, IParsable<AssetAnimation
 
         public int? Level { get; } = Level is null ? null : Math.Clamp(Level.Value, MinLevel, MaxLevel);
 
-        public bool IsUpgrading { get; } = Level is not null && IsUpgrading;
+        public bool IsUpgrading { get; } = Level is not null && IsUpgrading && ResourceType == WorldResourceType.Gold;
 
         // The original, level-less key: the fallback when a pack has no level art.
         public Crystal Base => new(ResourceType);
@@ -427,7 +428,8 @@ public closed record AssetAnimationKey : AssetImageKey, IParsable<AssetAnimation
             {
                 [string resourceType] => new Crystal(ParseEnum<WorldResourceType>(resourceType)),
                 [string resourceType, string level] => new Crystal(ParseEnum<WorldResourceType>(resourceType), ParseInt(level)),
-                [string resourceType, string level, UpgradingToken] => new Crystal(ParseEnum<WorldResourceType>(resourceType), ParseInt(level), IsUpgrading: true),
+                [string resourceType, string level, UpgradingToken] when ParseEnum<WorldResourceType>(resourceType) == WorldResourceType.Gold
+                    => new Crystal(WorldResourceType.Gold, ParseInt(level), IsUpgrading: true),
                 _ => null
             };
         }

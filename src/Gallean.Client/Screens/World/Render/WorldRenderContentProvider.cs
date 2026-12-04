@@ -658,6 +658,18 @@ internal sealed partial class WorldRenderContentProvider
                 yield return MakeStatic(feature.AssetKey, leases.Add(assets.GetRequiredSprite(feature.AssetKey)).Value, center);
                 break;
 
+            case ResourceNode { Growth: { } growth } resource:
+                Animation growingAnimation = leases.Add(assets.GetRequiredAnimation(resource.AssetKey)).Value;
+                AssetAnimationMetadata? nextMetadata = growth.NextKey is { } nextKey ? leases.Add(assets.GetRequiredAnimation(nextKey)).Value.Metadata : null;
+                yield return new ObjectSprite.Direct(new DirectSprite.ResourceGrowth(
+                    resource.AssetKey,
+                    growth,
+                    Seed: (resource.Position.X * 73856093) ^ (resource.Position.Y * 19349663),
+                    center,
+                    item.Depth,
+                    ResourceGrowthRenderer.GetBounds(center, growingAnimation.Metadata, nextMetadata)) { FogFootprint = WorldObjectFog.GetFootprint(item) });
+                break;
+
             case ResourceNode resource:
                 Animation resourceAnimation = leases.Add(assets.GetRequiredAnimation(resource.AssetKey)).Value;
                 yield return MakeAnimated(resource.AssetKey, resourceAnimation, Tile.GetAnchor(resource.Position, resourceAnimation.Metadata));

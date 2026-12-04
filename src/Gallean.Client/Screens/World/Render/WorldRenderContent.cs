@@ -84,5 +84,10 @@ internal sealed record WorldRenderContent(
 
         public sealed record Sprite(AssetSpriteKey Key, Point Anchor, int Depth, Rect Bounds, double Opacity)
             : DirectSprite(Anchor, Depth, Bounds, Opacity);
+
+        // Gallean Upgrade (docs/mine-level-art.md): a mana source being upgraded, drawn with its growth effect
+        // (rune ring, ghost of the next level, pulse, sparkles) by ResourceGrowthRenderer. Anchor = the tile centre.
+        public sealed record ResourceGrowth(AssetAnimationKey Key, ResourceNodeArt.Growth Growth, int Seed, Point Anchor, int Depth, Rect Bounds)
+            : DirectSprite(Anchor, Depth, Bounds, Opacity: 1.0);
     }
 }

@@ -14,7 +14,11 @@ internal sealed partial record WorldRenderState
     public sealed record ResourceNode(
         WorldPosition Position,
         int Depth,
-        AssetAnimationKey AssetKey) : MapObject(Position, Depth);
+        AssetAnimationKey AssetKey) : MapObject(Position, Depth)
+    {
+        // Gallean Upgrade (docs/mine-level-art.md): set while a mana source is being upgraded (drawn by ResourceGrowthRenderer).
+        public ResourceNodeArt.Growth? Growth { get; init; }
+    }
 
     public sealed record Fortification(
         WorldPosition Position,

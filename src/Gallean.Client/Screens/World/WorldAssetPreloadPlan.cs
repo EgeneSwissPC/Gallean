@@ -97,6 +97,12 @@ internal static partial class WorldAssetPreloadPlan
 
                 case ResourceNode resource:
                     required.Add(new AssetPreloadItem.Animation(resource.AssetKey));
+
+                    if (resource.Growth?.NextKey is { } nextKey)
+                    {
+                        required.Add(new AssetPreloadItem.Animation(nextKey));
+                    }
+
                     break;
 
                 case Bag bag:
