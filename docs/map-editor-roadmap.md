@@ -69,6 +69,11 @@ water and sea creatures (2026-11-20, see "Task: water armies"). Each section is 
   `ScenarioFileWriterTests` (GreywaterCrossing.sg round trip, Cyrillic), `CustomMapTests.ExportAsSgRoundTripsThroughImporterTest`,
   `MapEditorScreenViewModelTests.ExportSgTest`. The minimap box is 140 px high instead of 170 to make room (its 2:1
   diamond keeps its size; the view frame clips at the top when the camera looks far past the map's top corner).
+  Layering (decision 6): the editor folder is the library's optional `ScenarioLibraryConfiguration.CustomMapsDirectory`
+  (`ScenarioLibrary.CustomMaps.cs`: editor maps listed, loaded and translated from it); the map store, AI tournament,
+  battle bench and editor preview are made by `ScenarioLibrary` (`CreateMapStore`, `CreateAiTournament`,
+  `CreateBattleBench`, `BuildEditorPreview`) on its one copy of the game tables, so `Gallean.Client` doesn't reference
+  `Gallean.Entities` (as upstream) and `CustomMapStore.List` returns `CustomMapInfo`.
 - **Sea creatures keep their water**: the Land brush leaves a sea creature's 3x3 alone and villages, capitals, ruins and
   sites can't cover it (they turn water into land); landmarks may stand next to it (they keep the water). The Water
   brush now paints under any army (it sails).

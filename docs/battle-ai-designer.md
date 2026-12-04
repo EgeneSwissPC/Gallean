@@ -353,7 +353,8 @@ Merged in 02b9fe2b (feature b4e0bfaa). Pure engine and tool work, nothing visibl
 suite; the real-client check moves to phase 3.
 
 ### What was built
-- `AiBattleBench.CreateWithGeneratedHost`: builds a 48x48 custom map with the map editor's code (`CustomMap` +
+- `AiBattleBench.CreateWithGeneratedHost` (reached through `ScenarioLibrary.CreateBattleBench`, which owns the game
+  tables): builds a 48x48 custom map with the map editor's code (`CustomMap` +
   `CustomMapStore`, in a temporary folder deleted right after loading): all five races with their capitals, the
   neutral player, a level 1 neutral city and a neutral army to copy. Every race (Elves included) and the neutrals
   can own an army; every race's capital works. `tools/AiTournament --battle` uses it by default; `--map` keeps a
