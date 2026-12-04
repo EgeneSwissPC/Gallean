@@ -19,7 +19,7 @@ public sealed class MineScreenViewModelTests
     // Player 1 (Undead) owns the whole map unless the mine's tile is given to player 2 (Heretic). No armies, so a
     // click on the mine has no army selected.
     private static Setup CreateWorld(
-        int mapSize = LargeMapRules.MinMapSize,
+        int mapSize = 256,
         int gold = 1000,
         WorldResourceNodeUpgrade? upgrade = null,
         int level = 1,
@@ -138,7 +138,7 @@ public sealed class MineScreenViewModelTests
     [Test]
     public async Task NoPanelOnSmallMapOrEnemyLandTest()
     {
-        Assert.That(await ClickMineAsync(CreateWorld(mapSize: LargeMapRules.MinMapSize - 1)), Is.Null);
+        Assert.That(await ClickMineAsync(CreateWorld(mapSize: LargeMapRules.MaxClassicMapSize)), Is.Null);
         Assert.That(await ClickMineAsync(CreateWorld(enemyLand: true)), Is.Null);
     }
 

@@ -1,23 +1,24 @@
 namespace Gallean.Engine;
 
 /// <summary>
-/// Gallean Upgrade: rules that apply only to large maps (256x256 and bigger), so the original
-/// campaigns and scenarios (144x144 at most) play exactly as before.
+/// Gallean Upgrade: rules that apply only to large maps (bigger than 192x192), so the original
+/// campaigns (144x144 at most) and maps up to 192x192, the largest upstream's editor makes, play exactly as before.
 /// Used by own-land vision (<see cref="OwnLandVisionCalculator"/>), summon upkeep, the resource cap and mine
 /// upgrades (docs/large-map-economy.md).
 /// </summary>
 internal static class LargeMapRules
 {
-    public const int MinMapSize = 256;
+    // The largest map size that plays by the classic rules; the rules apply to maps bigger than this.
+    public const int MaxClassicMapSize = 192;
 
     public static bool AppliesTo(WorldMap map)
     {
-        return map.Width >= MinMapSize && map.Height >= MinMapSize;
+        return map.Width > MaxClassicMapSize && map.Height > MaxClassicMapSize;
     }
 
     public static bool AppliesTo(int mapSize)
     {
-        return mapSize >= MinMapSize;
+        return mapSize > MaxClassicMapSize;
     }
 
     // The most gold or mana of one kind a player can hold: int.MaxValue on large maps, the game's 9999

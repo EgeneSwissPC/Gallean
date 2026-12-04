@@ -19,7 +19,7 @@ public sealed partial class VisualTests
         Func<WorldState, WorldState> setup)
     {
         (GameViewModel gameViewModel, GameView window, GameLoader loader) = InitializeMapEditor(sb);
-        CustomMap map = CustomMap.Create("S600SC0000", "Mines", LargeMapRules.MinMapSize, WorldMapTerrain.Neutral, [WorldRace.Human, WorldRace.Undead]);
+        CustomMap map = CustomMap.Create("S600SC0000", "Mines", 256, WorldMapTerrain.Neutral, [WorldRace.Human, WorldRace.Undead]);
         Random random = new(3);
         map.Paint(LargeMapCapital, 8, CustomMapBrush.Land, WorldMapTerrain.Human, random);
         map.Paint(new WorldPosition(200, 200), 6, CustomMapBrush.Land, WorldMapTerrain.Undead, random);

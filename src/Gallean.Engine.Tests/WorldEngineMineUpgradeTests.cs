@@ -24,7 +24,7 @@ public sealed class WorldEngineMineUpgradeTests
 
     // Player 1 (Undead) owns the whole map; the mine's tile can be given to player 2 (Heretic) instead.
     private static (WorldEngine Engine, IEngineContext Context) CreateEngine(
-        int mapSize = LargeMapRules.MinMapSize,
+        int mapSize = 256,
         int gold1 = 0,
         int gold2 = 0,
         WorldResourceNode? mine = null,
@@ -98,7 +98,7 @@ public sealed class WorldEngineMineUpgradeTests
     public void LargeMapHasNoResourceCapTest()
     {
         (WorldEngine large, _) = CreateEngine(gold1: 9990);
-        (WorldEngine small, _) = CreateEngine(mapSize: LargeMapRules.MinMapSize - 1, gold1: 9990);
+        (WorldEngine small, _) = CreateEngine(mapSize: LargeMapRules.MaxClassicMapSize, gold1: 9990);
 
         PlayRound(large);
         PlayRound(small);
@@ -188,7 +188,7 @@ public sealed class WorldEngineMineUpgradeTests
     [Test]
     public void RefusedTest()
     {
-        (WorldEngine small, _) = CreateEngine(mapSize: LargeMapRules.MinMapSize - 1, gold1: 5000);
+        (WorldEngine small, _) = CreateEngine(mapSize: LargeMapRules.MaxClassicMapSize, gold1: 5000);
         small.CheckCommandError(new WorldUpgradeResourceNodeCommand(MineId), WorldCommandError.ResourceNodeUpgradeNotAvailable);
 
         (WorldEngine foreign, _) = CreateEngine(gold1: 5000, mineOnPlayer2Land: true);
@@ -279,7 +279,7 @@ public sealed class WorldEngineMineUpgradeTests
     [Test]
     public void SeveralMinesUpgradeAtOnceTest()
     {
-        WorldMap map = TestHelpers.SimpleMap(LargeMapRules.MinMapSize, LargeMapRules.MinMapSize, 'U');
+        WorldMap map = TestHelpers.SimpleMap(256, 256, 'U');
         WorldPlayer player1 = TestHelpers.SimplePlayer(Player1, WorldRace.Undead, map) with { Resources = WorldResourceSet.Empty with { Gold = 1000 } };
         WorldEngine engine = new TestWorldEngineBuilder()
             .WithMap(map)

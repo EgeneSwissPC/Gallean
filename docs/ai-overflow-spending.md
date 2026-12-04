@@ -88,7 +88,7 @@ Findings:
 
 What it means for phase 2:
 - A race can only spend its mana on level 1-2 spells on this map. Casting costs 25-100 (level 1) and 50-200 (level 2), and a Warrior lord casts each spell once per turn, while income is about 775 (Human) to about 960 grove (Elf) per turn. Casting every known spell every turn barely keeps up, so casting alone may not stop the cap.
-- The biggest continuous sink is summons: on maps 256 and up our summon-upkeep rule charges the casting cost again every turn, so each summon kept alive keeps draining mana.
+- The biggest continuous sink is summons: on maps bigger than 192x192 our summon-upkeep rule charges the casting cost again every turn, so each summon kept alive keeps draining mana.
 - Lasting fix for levels 3-4: the AI must own other mana sources (capture or rod foreign mana crystals). That is an expansion change, proposed as phase 2b below.
 
 Proposed phase 2 scope (spending mode only): research every turn including boosts and restore movement (still skipping `AI_CAT` None), several casts per turn on any visible enemy, summons as the main sink, boosts on armies about to attack. Proposed phase 2b (~1 day, after measuring phase 2): in spending mode, foreign mana crystals get extra weight as rod and capture targets.

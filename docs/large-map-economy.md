@@ -3,7 +3,7 @@
 Status: all phases done (spec agreed 2026-12-02). Phase 1 (engine), phase 2 (client) and phase 3 (AI) built, see
 "Phase 1 — done", "Phase 2 — done" and "Phase 3 — done".
 
-Applies only on large maps (`LargeMapRules.AppliesTo`, 256x256 and bigger), like own-land vision and
+Applies only on large maps (`LargeMapRules.AppliesTo`, bigger than 192x192: maps up to 192x192, the largest upstream's editor makes, play like upstream), like own-land vision and
 summon upkeep. Campaigns and original scenarios (144x144 at most) are unchanged.
 
 ## Decisions
@@ -58,7 +58,7 @@ summon upkeep. Campaigns and original scenarios (144x144 at most) are unchanged.
 Engine only (no client, no AI). Classic AI and all AI code untouched; `WorldAiSpending`, `NeutralEconomyPlanner` and
 `VisitSiteAction` still use `MaxResourceAmount` (decision 3).
 
-- Cap: `LargeMapRules.GetResourceCap(map | mapSize, globals)` (`int.MaxValue` on 256x256+, else 9999), used in every
+- Cap: `LargeMapRules.GetResourceCap(map | mapSize, globals)` (`int.MaxValue` on maps bigger than 192x192, else 9999), used in every
   clamp: `WorldEngine.Events.PlayerResourcesGenerated/ResourcesCaptured/ResourcesGiven/ResourcesStolen/RuinLooted/
   ItemSold/DiplomacyItemTraded.cs` and `ScenarioLoader` (starting bank). `ResourceSetCalculator.Add` and `ScalePercent`
   compute in `long` and clamp to the int range.
@@ -129,7 +129,7 @@ expectation), branch `upgrade/large-map-economy`.
 - Editor: "Mines" block in the economy panel after "Towns" (`MapEditorScreenViewModel.Economy.cs` `MineRuleRows`,
   `MapEditorMineRuleRowViewModel`, `MapEditorMineFieldViewModel`): Level 1-5 captions, rows "Income per turn" (5 boxes),
   "Upgrade cost (gold)" and "Upgrade time (turns)" (levels 2-5, a dash under level 1), and a note that it applies on
-  256x256 and bigger. Boxes show the engine defaults while the map has no table (`CustomMap.GetDefaultMineIncome(globals)`,
+  maps bigger than 192x192. Boxes show the engine defaults while the map has no table (`CustomMap.GetDefaultMineIncome(globals)`,
   `DefaultMineUpgradeCost`, `DefaultMineUpgradeTurns`); changing a box saves the whole table; one undo step per box
   while typing; limits from `CustomMap.MaxMine*` (clamped).
 - Strings: 20 new keys via `Tr`, Russian translated, English in the other 6 catalogs.

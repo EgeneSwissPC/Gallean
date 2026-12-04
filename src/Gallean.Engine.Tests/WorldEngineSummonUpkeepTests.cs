@@ -84,7 +84,7 @@ public sealed class WorldEngineSummonUpkeepTests
     public void CastOnLargeMapSetsUpkeepInsteadOfLifetimeTest(UnitCategory category, int lifetime)
     {
         UnitDefinition unit = SpellUnit("spellunit", category, lifetime);
-        (WorldEngine engine, _) = CreateEngine(LargeMapRules.MinMapSize, unit, new WorldResourceSet(0, 100, 0, 0, 0, 0));
+        (WorldEngine engine, _) = CreateEngine(256, unit, new WorldResourceSet(0, 100, 0, 0, 0, 0));
 
         engine.DispatchCommand(new WorldCastSpellCommand(SummonSpellId, new WorldSpellTarget(new WorldPosition(1, 1), Radius: 0)), dryRun: false);
 
@@ -97,7 +97,7 @@ public sealed class WorldEngineSummonUpkeepTests
     public void CastOnSmallMapKeepsLifetimeTest()
     {
         UnitDefinition unit = SpellUnit("spellunit", UnitCategory.Summon, 1);
-        (WorldEngine engine, _) = CreateEngine(LargeMapRules.MinMapSize - 1, unit, new WorldResourceSet(0, 100, 0, 0, 0, 0));
+        (WorldEngine engine, _) = CreateEngine(LargeMapRules.MaxClassicMapSize, unit, new WorldResourceSet(0, 100, 0, 0, 0, 0));
 
         engine.DispatchCommand(new WorldCastSpellCommand(SummonSpellId, new WorldSpellTarget(new WorldPosition(1, 1), Radius: 0)), dryRun: false);
 
@@ -112,7 +112,7 @@ public sealed class WorldEngineSummonUpkeepTests
     {
         UnitDefinition unit = SpellUnit("spellunit", category, lifetime);
         WorldStack summon = UpkeepStack("Stack0001", new WorldPlayerId(1), unit, new WorldPosition(1, 1));
-        (WorldEngine engine, WorldPlayer player1) = CreateEngine(LargeMapRules.MinMapSize, unit, new WorldResourceSet(0, 100, 0, 0, 0, 0), summon);
+        (WorldEngine engine, WorldPlayer player1) = CreateEngine(256, unit, new WorldResourceSet(0, 100, 0, 0, 0, 0), summon);
 
         for (int round = 1; round <= 3; round++)
         {
@@ -136,7 +136,7 @@ public sealed class WorldEngineSummonUpkeepTests
             UpkeepStack("Stack0003", new WorldPlayerId(1), unit, new WorldPosition(3, 3))
         ];
         // 70 + 25 income = 95: pays two summons (80), the third one is dismissed.
-        (WorldEngine engine, WorldPlayer player1) = CreateEngine(LargeMapRules.MinMapSize, unit, new WorldResourceSet(0, 70, 0, 0, 0, 0), summons);
+        (WorldEngine engine, WorldPlayer player1) = CreateEngine(256, unit, new WorldResourceSet(0, 70, 0, 0, 0, 0), summons);
 
         List<WorldEvent> events = PlayRound(engine);
 
@@ -170,7 +170,7 @@ public sealed class WorldEngineSummonUpkeepTests
     private static (WorldEngine Engine, WorldPlayer Player1) CreateEngineWithSeed(int seed, UnitDefinition unit, WorldStack[] stacks)
     {
         // 30 + 25 income = 55: pays exactly one of the two summons.
-        WorldMap map = TestHelpers.SimpleMap(LargeMapRules.MinMapSize, LargeMapRules.MinMapSize);
+        WorldMap map = TestHelpers.SimpleMap(256, 256);
         WorldPlayer player1 = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Undead, map) with { Resources = new WorldResourceSet(0, 30, 0, 0, 0, 0) };
         WorldPlayer player2 = TestHelpers.SimplePlayer(new WorldPlayerId(2), WorldRace.Heretic, map);
 
@@ -197,7 +197,7 @@ public sealed class WorldEngineSummonUpkeepTests
     {
         UnitDefinition unit = SpellUnit("spellunit", UnitCategory.Summon, 1);
         WorldStack placed = UpkeepStack("Stack0001", new WorldPlayerId(1), unit, new WorldPosition(1, 1)) with { SummonUpkeep = null };
-        (WorldEngine engine, WorldPlayer player1) = CreateEngine(LargeMapRules.MinMapSize, unit, new WorldResourceSet(0, 0, 0, 0, 0, 0), placed);
+        (WorldEngine engine, WorldPlayer player1) = CreateEngine(256, unit, new WorldResourceSet(0, 0, 0, 0, 0, 0), placed);
 
         List<WorldEvent> events = PlayRound(engine);
 
@@ -237,7 +237,7 @@ public sealed class WorldEngineSummonUpkeepTests
         {
             CapturedById = new WorldPlayerId(2)
         };
-        WorldMap map = TestHelpers.SimpleMap(LargeMapRules.MinMapSize, LargeMapRules.MinMapSize);
+        WorldMap map = TestHelpers.SimpleMap(256, 256);
         WorldPlayer player1 = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Undead, map) with
         {
             IsAi = true,

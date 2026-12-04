@@ -21,7 +21,7 @@ Status: questions A-F answered (2026-11-22); all five phases done; follow-ups li
 - **Items:** on the world map the AI only uses revive and heal items from the army's bag (`UseItemAction`) and never equips anything: no AI code calls `WorldEquipItemCommand`. Banners, artifacts, boots and tomes it picks up stay in the bag.
 - **Area spells:** `CastSpellAction` only looks at single-target spells (`AreaRadius` 0) and global ones; spells with a radius are never cast. There are 19 of them (`Gspells.json`): attack 6, lower 3, fog 3, unfog 2, heal 2, change terrain 2, boost 1.
 - **Spells marked "not for the AI":** research and casting skip `AI_CAT` None. 36 of 120 spells are marked so: Elf 11, Human 8, Heretic 7, Undead 5, Dwarf 5. By effect: boost 11, lower 10, restore movement 3, summon 3, fog 3, unfog 1, invisibility 1, heal 1, attack 1, remove rod 1, change terrain 1. 30 of the 36 have effects the AI already knows how to cast.
-- **Summon upkeep:** on maps 256 and up our summon-upkeep rule charges a summon's casting cost again every turn and dismisses summons it can't pay. The AI summons without counting that, so it can summon more than it can keep.
+- **Summon upkeep:** on maps bigger than 192x192 our summon-upkeep rule charges a summon's casting cost again every turn and dismisses summons it can't pay. The AI summons without counting that, so it can summon more than it can keep.
 
 War of the Ring has 23 sites: 8 merchants, 6 mage towers, 6 mercenary camps, 3 trainers.
 

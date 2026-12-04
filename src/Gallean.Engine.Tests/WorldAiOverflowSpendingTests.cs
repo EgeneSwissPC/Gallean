@@ -264,7 +264,7 @@ public sealed class WorldAiOverflowSpendingTests
     // docs/ai-unused-features.md phase 1: summon upkeep awareness on large maps. Income 300 death mana, limit 50 %.
     private static (GameSession Session, IEngineContext Context, WorldPlayer Player) SummonGame(int runningUpkeep, int deathMana = 9000)
     {
-        WorldMap map = TestHelpers.SimpleMap(LargeMapRules.MinMapSize, LargeMapRules.MinMapSize);
+        WorldMap map = TestHelpers.SimpleMap(256, 256);
         WorldSpellDefinitionId summonId = new("summon");
         UnitDefinition leader = Leader();
         UnitDefinition summoned = TestHelpers.SimpleUnitDefinition("summoned", maxHitpoints: 50, initiative: 40, damage: 10) with

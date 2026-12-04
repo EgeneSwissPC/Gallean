@@ -46,8 +46,8 @@ internal sealed partial class WorldAiPathfinding(IEngineContext context)
         }
 
         // Normal orders aim at every enemy, so the search would settle most of the map, and their move action needs the
-        // whole map right after; on maps below the large-map size a full search is cheap. Both share one full map.
-        if (stack.Order is WorldStackOrder.Normal || state.Map.Width * state.Map.Height < LargeMapRules.MinMapSize * LargeMapRules.MinMapSize)
+        // whole map right after; on maps up to 192x192 (below the large-map rules) a full search is cheap. Both share one full map.
+        if (stack.Order is WorldStackOrder.Normal || state.Map.Width * state.Map.Height <= LargeMapRules.MaxClassicMapSize * LargeMapRules.MaxClassicMapSize)
         {
             return GetPathMap(state, stack, avoidBattles);
         }
