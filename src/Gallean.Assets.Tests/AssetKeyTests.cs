@@ -79,6 +79,10 @@ public sealed class AssetKeyTests
             Assert.That(new Crystal(WorldResourceType.Gold, 2, IsUpgrading: true).CanonicalId, Is.EqualTo("crystal/gold/2/upgrading"));
             Assert.That(new Crystal(WorldResourceType.Gold, IsUpgrading: true).CanonicalId, Is.EqualTo("crystal/gold"));
             Assert.That(new Crystal(WorldResourceType.Gold, 4, IsUpgrading: true).Base, Is.EqualTo(new Crystal(WorldResourceType.Gold)));
+            Assert.That(new Crystal(WorldResourceType.RuneMana, 2).CanonicalId, Is.EqualTo("crystal/rune-mana/2"));
+            Assert.That(new Crystal(WorldResourceType.GroveMana, 5).CanonicalId, Is.EqualTo("crystal/grove-mana/5"));
+            // Mana sources have no upgrading sprite.
+            Assert.That(new Crystal(WorldResourceType.DeathMana, 3, IsUpgrading: true).CanonicalId, Is.EqualTo("crystal/death-mana/3"));
             Assert.That(new City(2).CanonicalId, Is.EqualTo("city/2"));
             Assert.That(new City(0).CanonicalId, Is.EqualTo("city/1"));
             Assert.That(new City(9).CanonicalId, Is.EqualTo("city/5"));
@@ -326,6 +330,16 @@ public sealed class AssetKeyTests
             Assert.That(AssetAnimationKey.Parse("crystal/gold/4", null), Is.EqualTo(new Crystal(WorldResourceType.Gold, 4)));
             Assert.That(AssetAnimationKey.Parse("crystal/gold/1/upgrading", null), Is.EqualTo(new Crystal(WorldResourceType.Gold, 1, IsUpgrading: true)));
             Assert.That(AssetAnimationKey.Parse(new Crystal(WorldResourceType.Gold, 3, IsUpgrading: true).CanonicalId, null), Is.EqualTo(new Crystal(WorldResourceType.Gold, 3, IsUpgrading: true)));
+
+            foreach (WorldResourceType mana in new[] { WorldResourceType.RuneMana, WorldResourceType.DeathMana, WorldResourceType.InfernalMana, WorldResourceType.LifeMana, WorldResourceType.GroveMana })
+            {
+                for (int level = 1; level <= 5; level++)
+                {
+                    Assert.That(AssetAnimationKey.Parse(new Crystal(mana, level).CanonicalId, null), Is.EqualTo(new Crystal(mana, level)));
+                }
+            }
+
+            Assert.That(AssetAnimationKey.Parse("crystal/infernal-mana/3", null), Is.EqualTo(new Crystal(WorldResourceType.InfernalMana, 3)));
             Assert.That(AssetAnimationKey.Parse("city-shadow/2", null), Is.EqualTo(new CityShadow(2)));
             Assert.That(AssetAnimationKey.Parse("capital/dwarf", null), Is.EqualTo(new Capital(WorldRace.Dwarf, IsCaptured: false)));
             Assert.That(AssetAnimationKey.Parse("capital/captured/dwarf", null), Is.EqualTo(new Capital(WorldRace.Dwarf, IsCaptured: true)));
