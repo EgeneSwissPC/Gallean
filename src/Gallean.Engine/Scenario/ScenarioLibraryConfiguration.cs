@@ -7,5 +7,6 @@ public sealed record ScenarioLibraryConfiguration(
     string ScenarioDatabasePath,
     string CampaignDatabasePath,
     ImmutableDictionary<Language, ScenarioLibraryLanguageConfiguration> Languages,
-    // The map editor's maps folder (S600-S899), a second scenario source next to the game's; null = none.
+    // The editor's maps folder (S600-S899, per-map translations), a second scenario
+    // source next to the game's; null = none.
     string? CustomMapsDirectory = null);

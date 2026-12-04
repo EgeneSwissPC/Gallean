@@ -164,7 +164,7 @@ public sealed partial class ScenarioLibrary(IRandomProvider random, ScenarioLibr
         ScenarioLibraryLanguageConfiguration languageConfiguration = configuration.Languages[language];
         LanguageDatabase languageDatabase = LanguageDatabaseLoader.Load(
             languageConfiguration.GlobalDatabasePath,
-            languageConfiguration.ScenarioDatabasePath,
+            GetLanguageScenarioDatabasePath(languageConfiguration, scenarioId, language),
             scenarioId.Value);
 
         return new GameTextProvider(globalDatabase.Value, scenarioDatabase, scenarioDatabase.TextScenarios, languageDatabase);

@@ -76,15 +76,17 @@ public sealed class CustomMapWriter
         WriteTable(stagingDirectory, "SLmark.json", BuildLandmarks(map, scenarioId, prefix));
         WriteTable(stagingDirectory, "SMapEl.json", BuildMapElements(map, scenarioId, prefix));
         WriteTable(stagingDirectory, "SRod.json", BuildRods(map, scenarioId, prefix));
-        // The scenario's script tables, empty: the game expects them in every scenario.
-        WriteTable(stagingDirectory, "SLoc.json", new List<Db.ScenarioLocation>());
-        WriteTable(stagingDirectory, "SEvent.json", new List<Db.ScenarioEvent>());
-        WriteTable(stagingDirectory, "SEvCond.json", new List<Db.ScenarioEventCondition>());
-        WriteTable(stagingDirectory, "SEvEffec.json", new List<Db.ScenarioEventEffect>());
-        WriteTable(stagingDirectory, "SEvUnfog.json", new List<Db.ScenarioEventUnfog>());
+        WriteTable(stagingDirectory, "SLoc.json", BuildLocations(map, scenarioId, prefix, rows.Texts));
+        EventRows events = BuildEvents(map, scenarioId, prefix, rows.Texts);
+        WriteTable(stagingDirectory, "SEvent.json", events.Events);
+        WriteTable(stagingDirectory, "SEvCond.json", events.Conditions);
+        WriteTable(stagingDirectory, "SEvEffec.json", events.Effects);
+        WriteTable(stagingDirectory, "SEvUnfog.json", events.Unfogs);
+        List<Db.ScenarioStackTemplate> templates = BuildTemplates(map, scenarioId, prefix, rows.Texts);
         WriteTable(stagingDirectory, "Tscen.json", rows.Texts);
-        WriteTable(stagingDirectory, "SVars.json", new List<Db.ScenarioVariable>());
-        WriteTable(stagingDirectory, "SStkTemp.json", new List<Db.ScenarioStackTemplate>());
+        CustomMapEventsFile.Write(Path.Combine(stagingDirectory, CustomMapEventsFile.FileName), map.Events, map.Templates, map.Variables);
+        WriteTable(stagingDirectory, "SVars.json", BuildVariables(map, scenarioId));
+        WriteTable(stagingDirectory, "SStkTemp.json", templates);
 
         if (Directory.Exists(scenarioDirectory))
         {
@@ -92,6 +94,7 @@ public sealed class CustomMapWriter
         }
 
         Directory.Move(stagingDirectory, scenarioDirectory);
+        WriteTranslations(mapsDirectory, map.Id, events.Translations);
 
         string indexPath = Path.Combine(mapsDirectory, IndexFileName);
         List<Db.ScenarioInfo> index = File.Exists(indexPath) ? DbTableFile.Read<Db.ScenarioInfo>(indexPath) : [];
@@ -144,6 +147,12 @@ public sealed class CustomMapWriter
         return MakeId(mapId[..4], "RO", rodId).Value;
     }
 
+    // The scenario location ID (SLoc LOC_ID) a location gets; events and army orders point at it.
+    public static string GetLocationId(string mapId, int locationId)
+    {
+        return MakeId(mapId[..4], "LO", locationId).Value;
+    }
+
     public static void Delete(string mapsDirectory, string mapId)
     {
         string indexPath = Path.Combine(mapsDirectory, IndexFileName);
@@ -161,6 +170,15 @@ public sealed class CustomMapWriter
         {
             Directory.Delete(scenarioDirectory, recursive: true);
         }
+
+        WriteTranslations(mapsDirectory, mapId, new Dictionary<string, List<Db.TextScenario>>());
+    }
+
+    // The folder whose <map id>/Tscen.json holds a language's translated texts (the game's text provider lays them
+    // over the scenario's own texts, like the bundled Languages/<code>/Scens folders).
+    public static string GetLanguageDirectory(string mapsDirectory, string languageCode)
+    {
+        return Path.Combine(mapsDirectory, "Languages", languageCode);
     }
 
     internal static IReadOnlyList<Db.ScenarioInfo> ReadIndex(string mapsDirectory)
@@ -733,6 +751,21 @@ public sealed class CustomMapWriter
         return elements;
     }
 
+    // One SLoc row per location (LO + id), with its name as the Tscen NAME_TXT of that ID, as in the original maps.
+    private static List<Db.ScenarioLocation> BuildLocations(CustomMap map, Db.ScenarioId scenarioId, string prefix, List<Db.TextScenario> texts)
+    {
+        List<Db.ScenarioLocation> rows = [];
+
+        foreach (CustomMapLocation location in map.Locations.OrderBy(location => location.Id))
+        {
+            Db.Id locationId = MakeId(prefix, "LO", location.Id);
+            rows.Add(new Db.ScenarioLocation(scenarioId, locationId, location.Center.X, location.Center.Y, location.Radius));
+            texts.Add(Text(scenarioId, locationId, Db.TextScenario.NameTextId, location.Name));
+        }
+
+        return rows;
+    }
+
     // One SRod row per rod; the owner is the race's player. (None of the original scenarios has rods.)
     private static List<Db.ScenarioRod> BuildRods(CustomMap map, Db.ScenarioId scenarioId, string prefix)
     {
@@ -865,6 +898,559 @@ public sealed class CustomMapWriter
         return new Db.ScenarioUnitGroup(
             scenarioId, groupId, unitId, null, null, null, null, null,
             positions[0], positions[1], positions[2], positions[3], positions[4], positions[5]);
+    }
+
+    private sealed record EventRows(
+        List<Db.ScenarioEvent> Events,
+        List<Db.ScenarioEventCondition> Conditions,
+        List<Db.ScenarioEventEffect> Effects,
+        List<Db.ScenarioEventUnfog> Unfogs,
+        Dictionary<string, List<Db.TextScenario>> Translations);
+
+    // Events: each saveable editor event becomes one game event per condition group ("or"), all with the same
+    // effects; game IDs EV + running number. A copy whose group has a "turn N" block occurs once. When the editor
+    // event occurs once and has several copies, each copy first switches the others off, so it fires once in all.
+    // Win/lose effects go last (the game counts an event as a win event only when Win is its last effect).
+    private static EventRows BuildEvents(CustomMap map, Db.ScenarioId scenarioId, string prefix, List<Db.TextScenario> texts)
+    {
+        EventRows rows = new([], [], [], [], []);
+        IReadOnlyList<CustomMapEvent> events = map.GetSaveableEvents();
+        Dictionary<int, List<Db.Id>> gameIds = [];
+        int number = 1;
+
+        foreach (CustomMapEvent ev in events.OrderBy(ev => ev.Id))
+        {
+            List<Db.Id> ids = [];
+
+            foreach (ImmutableArray<CustomMapCondition> group in ev.Groups.Where(group => !group.IsEmpty))
+            {
+                ids.Add(MakeId(prefix, "EV", number++));
+            }
+
+            gameIds[ev.Id] = ids;
+        }
+
+        foreach (CustomMapEvent ev in events.OrderBy(ev => ev.Id))
+        {
+            List<Db.Id> ids = gameIds[ev.Id];
+            ImmutableArray<WorldRace> races = map.GetEventRaces(ev.Races);
+            ImmutableArray<WorldRace> concerns = map.GetEventRaces(ev.Concerns);
+            List<ImmutableArray<CustomMapCondition>> groups = [.. ev.Groups.Where(group => !group.IsEmpty)];
+            List<CustomMapEffect> effects =
+            [
+                .. ev.Effects.Where(effect => effect is not (CustomMapWinEffect or CustomMapLoseEffect)),
+                .. ev.Effects.Where(effect => effect is CustomMapWinEffect or CustomMapLoseEffect)
+            ];
+            ImmutableArray<WorldRace> revealRaces =
+            [
+                .. ev.Effects.OfType<CustomMapRevealZoneEffect>()
+                    .SelectMany(reveal => reveal.Races.IsEmpty ? races : map.GetEventRaces(reveal.Races))
+                    .Distinct()
+            ];
+
+            for (int g = 0; g < groups.Count; g++)
+            {
+                Db.Id eventId = ids[g];
+                List<Db.ScenarioEventEffect> eventEffects = [];
+                bool turnOnce = groups[g].Any(condition => condition is CustomMapTurnCondition { Repeat: false });
+
+                // Switch-offs first, so a Win effect stays last.
+                foreach (Db.Id sibling in ev.Once ? ids.Where(id => id != eventId) : [])
+                {
+                    eventEffects.Add(Effect(scenarioId, eventId, 0, Db.ScenarioEventEffectType.EnableEvent) with { IdEvent = sibling, Enable = false });
+                }
+
+                foreach (CustomMapEffect effect in effects)
+                {
+                    eventEffects.AddRange(BuildEffect(map, effect, scenarioId, prefix, eventId, gameIds, rows.Translations, texts, eventEffects.Count));
+                }
+
+                for (int i = 0; i < eventEffects.Count; i++)
+                {
+                    eventEffects[i] = eventEffects[i] with { Number = i };
+                }
+
+                foreach (Db.ScenarioEventCondition condition in groups[g].Select(condition => BuildCondition(map, condition, scenarioId, prefix, eventId)))
+                {
+                    rows.Conditions.Add(condition);
+                }
+
+                rows.Effects.AddRange(eventEffects);
+                texts.Add(Text(scenarioId, eventId, Db.TextScenario.NameTextId, ev.Name));
+
+                foreach (WorldRace race in revealRaces)
+                {
+                    rows.Unfogs.Add(new Db.ScenarioEventUnfog(scenarioId, eventId, MakeId(prefix, "PL", GetPlayerIndex(map, race))));
+                }
+
+                rows.Events.Add(new Db.ScenarioEvent(
+                    scenarioId,
+                    eventId.Value,
+                    Human: concerns.Contains(WorldRace.Human),
+                    Dwarf: concerns.Contains(WorldRace.Dwarf),
+                    Undead: concerns.Contains(WorldRace.Undead),
+                    Heretic: concerns.Contains(WorldRace.Heretic),
+                    Neutral: concerns.Contains(WorldRace.Neutral),
+                    Elf: concerns.Contains(WorldRace.Elf),
+                    Enabled: ev.Enabled,
+                    OccurOnce: ev.Once || turnOnce,
+                    Chance: Math.Clamp(ev.Chance, 0, CustomMap.MaxEventChance),
+                    CondQuantity: groups[g].Length,
+                    EffectQuantity: eventEffects.Count,
+                    VerifiedHuman: races.Contains(WorldRace.Human),
+                    VerifiedDwarf: races.Contains(WorldRace.Dwarf),
+                    VerifiedUndead: races.Contains(WorldRace.Undead),
+                    VerifiedHeretic: races.Contains(WorldRace.Heretic),
+                    VerifiedNeutral: races.Contains(WorldRace.Neutral),
+                    VerifiedElf: races.Contains(WorldRace.Elf),
+                    Order: ev.Order));
+            }
+        }
+
+        return rows;
+    }
+
+    private static Db.ScenarioEventCondition BuildCondition(CustomMap map, CustomMapCondition condition, Db.ScenarioId scenarioId, string prefix, Db.Id eventId)
+    {
+        Db.ScenarioEventCondition Make(Db.ScenarioEventConditionType category)
+        {
+            return new Db.ScenarioEventCondition(
+                scenarioId, eventId, null, category, null, null, null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null);
+        }
+
+        return condition switch
+        {
+            CustomMapTurnCondition turn => Make(Db.ScenarioEventConditionType.Frequency) with { Frequency = turn.Turn },
+            CustomMapEnterZoneCondition zone => Make(Db.ScenarioEventConditionType.EnteringZone) with { IdLocation = MakeId(prefix, "LO", zone.LocationId) },
+            CustomMapOwnCityCondition own => Make(Db.ScenarioEventConditionType.OwningCity) with { IdCity = GetCityId(map, prefix, own.City) },
+            CustomMapEnterCityCondition enter => Make(Db.ScenarioEventConditionType.EnteringCity) with { IdCity = GetCityId(map, prefix, enter.City) },
+            CustomMapLootRuinCondition loot => Make(Db.ScenarioEventConditionType.LootingRuin) with { IdRuin = MakeId(prefix, "RU", loot.RuinId) },
+            CustomMapDestroyArmyCondition destroy => Make(Db.ScenarioEventConditionType.DestroyingStack) with { IdStack = ArmyRefId(prefix, destroy.Army) },
+            // The game's MISC_INT: 0 = the army must exist, 1 = it must not.
+            CustomMapArmyExistsCondition exists => Make(Db.ScenarioEventConditionType.StackExistence) with
+            {
+                IdStack = ArmyRefId(prefix, exists.Army),
+                MiscInt = exists.Exists ? 0 : 1
+            },
+            CustomMapOwnItemCondition own => Make(Db.ScenarioEventConditionType.OwningItem) with { TypeItem = new Db.Id(own.Item.Value) },
+            CustomMapLeaderItemCondition leader => Make(Db.ScenarioEventConditionType.LeaderOwningItem) with { IdStack = ArmyRefId(prefix, leader.Army), TypeItem = new Db.Id(leader.Item.Value) },
+            CustomMapRelationCondition relation => Make(Db.ScenarioEventConditionType.DiplomacyRelations) with
+            {
+                IdPlayer1 = PlayerId(map, prefix, relation.Race1),
+                IdPlayer2 = PlayerId(map, prefix, relation.Race2),
+                Diplomacy = RelationValue(relation.Level)
+            },
+            CustomMapAllianceCondition alliance => Make(Db.ScenarioEventConditionType.Alliance) with { IdPlayer1 = PlayerId(map, prefix, alliance.Race1), IdPlayer2 = PlayerId(map, prefix, alliance.Race2) },
+            CustomMapLandCondition land => Make(Db.ScenarioEventConditionType.TransformingLand) with { PercentLand = land.Percent },
+            CustomMapVisitSiteCondition visit => Make(Db.ScenarioEventConditionType.VisitingSite) with { IdSite = MakeId(prefix, "SI", visit.SiteId) },
+            CustomMapArmyToZoneCondition toZone => Make(Db.ScenarioEventConditionType.StackToLocation) with { IdStack = ArmyRefId(prefix, toZone.Army), IdLocation = MakeId(prefix, "LO", toZone.LocationId) },
+            CustomMapArmyToCityCondition toCity => Make(Db.ScenarioEventConditionType.StackToCity) with { IdStack = ArmyRefId(prefix, toCity.Army), IdCity = GetCityId(map, prefix, toCity.City) },
+            CustomMapItemToZoneCondition item => Make(Db.ScenarioEventConditionType.ItemToLocation) with { TypeItem = new Db.Id(item.Item.Value), IdLocation = MakeId(prefix, "LO", item.LocationId) },
+            CustomMapVariableCondition variable => Make(Db.ScenarioEventConditionType.VariableInRange) with
+            {
+                MiscInt = variable.VariableId,
+                MiscInt2 = variable.Minimum,
+                MiscInt3 = variable.Maximum,
+                MiscInt7 = (int)variable.Join,
+                MiscInt4 = variable.Join == CustomMapVariableJoin.None ? null : variable.SecondVariableId,
+                MiscInt5 = variable.Join == CustomMapVariableJoin.None ? null : variable.SecondMinimum,
+                MiscInt6 = variable.Join == CustomMapVariableJoin.None ? null : variable.SecondMaximum
+            },
+            _ => throw new ArgumentOutOfRangeException(nameof(condition), condition, null)
+        };
+    }
+
+    private static IEnumerable<Db.ScenarioEventEffect> BuildEffect(
+        CustomMap map,
+        CustomMapEffect effect,
+        Db.ScenarioId scenarioId,
+        string prefix,
+        Db.Id eventId,
+        Dictionary<int, List<Db.Id>> gameIds,
+        Dictionary<string, List<Db.TextScenario>> translations,
+        List<Db.TextScenario> texts,
+        int number)
+    {
+        switch (effect)
+        {
+            case CustomMapMessageEffect message:
+                AddText(scenarioId, eventId, Db.TextScenario.PopupTextId, number, message.Text, texts, translations);
+                yield return Effect(scenarioId, eventId, number, Db.ScenarioEventEffectType.Popup) with
+                {
+                    Image = message.Portrait,
+                    LeftSide = message.PortraitLeft,
+                    BoolValue = false,
+                    PopupShow = message.Audience switch
+                    {
+                        CustomMapMessageAudience.AllPlayers => "ALL",
+                        CustomMapMessageAudience.ConcernedRaces => "AFF",
+                        _ => "TRI"
+                    }
+                };
+                break;
+            case CustomMapWinEffect win:
+                yield return Effect(scenarioId, eventId, number, Db.ScenarioEventEffectType.Win) with
+                {
+                    WinScenario = true,
+                    IdPlayer1 = MakeId(prefix, "PL", GetPlayerIndex(map, win.Winner))
+                };
+                break;
+            case CustomMapLoseEffect:
+                yield return Effect(scenarioId, eventId, number, Db.ScenarioEventEffectType.Win) with { WinScenario = false };
+                break;
+            case CustomMapSwitchEventEffect switchEvent:
+                // An "or" event is several game events: switch them all.
+                foreach (Db.Id target in gameIds[switchEvent.EventId])
+                {
+                    yield return Effect(scenarioId, eventId, number, Db.ScenarioEventEffectType.EnableEvent) with { IdEvent = target, Enable = switchEvent.On };
+                }
+
+                break;
+            case CustomMapRevealZoneEffect reveal:
+                yield return Effect(scenarioId, eventId, number, Db.ScenarioEventEffectType.Unfog) with
+                {
+                    IdLocation = MakeId(prefix, "LO", reveal.LocationId),
+                    Enable = true
+                };
+                break;
+            case CustomMapGiveItemEffect give:
+                yield return Effect(scenarioId, eventId, number, Db.ScenarioEventEffectType.GiveItem) with
+                {
+                    TypeItem = new Db.Id(give.Item.Value),
+                    GiveTo = give.ToCapital ? 1 : 0
+                };
+                break;
+            case CustomMapCreateArmyEffect create:
+                yield return Effect(scenarioId, eventId, number, Db.ScenarioEventEffectType.CreateStack) with
+                {
+                    IdStackTemplate = MakeId(prefix, "TM", create.TemplateId),
+                    IdLocation = MakeId(prefix, "LO", create.LocationId)
+                };
+                break;
+            case CustomMapRemoveArmyEffect remove:
+                yield return WithArmy(Effect(scenarioId, eventId, number, Db.ScenarioEventEffectType.RemoveStack), remove.Army, prefix) with { FirstOnly = false };
+                break;
+            case CustomMapMoveArmyEffect move:
+                yield return WithArmy(Effect(scenarioId, eventId, number, Db.ScenarioEventEffectType.MoveStack), move.Army, prefix) with
+                {
+                    IdLocation = MakeId(prefix, "LO", move.LocationId),
+                    BoolValue = move.Army is CustomMapArmyRef.Triggerer
+                };
+                break;
+            case CustomMapMoveBesideEffect beside:
+                yield return WithArmy(Effect(scenarioId, eventId, number, Db.ScenarioEventEffectType.MoveBeside), beside.Army, prefix);
+                break;
+            case CustomMapChangeOwnerEffect owner:
+                // The game's new owner is a subrace (SR + player slot); none = the player who fired the event.
+                yield return WithArmy(Effect(scenarioId, eventId, number, Db.ScenarioEventEffectType.ChangeOwner), owner.Army, prefix) with
+                {
+                    IdPlayer1 = owner.NewOwner is { } race ? MakeId(prefix, "SR", GetPlayerIndex(map, race)) : default(Db.Id?),
+                    FirstOnly = false,
+                    PlayAnim = true
+                };
+                break;
+            case CustomMapChangeOrderEffect order:
+                yield return WithArmy(Effect(scenarioId, eventId, number, Db.ScenarioEventEffectType.ChangeOrder), order.Army, prefix) with
+                {
+                    Order = ToOrderType(order.Order.Kind),
+                    OrderTarget = GetOrderTarget(map, prefix, order.Order),
+                    FirstOnly = false
+                };
+                break;
+            case CustomMapBattleEffect battle:
+                yield return WithArmy(Effect(scenarioId, eventId, number, Db.ScenarioEventEffectType.Battle), battle.Army, prefix);
+                break;
+            case CustomMapCastSpellEffect cast:
+                yield return Effect(scenarioId, eventId, number, Db.ScenarioEventEffectType.CastSpell) with
+                {
+                    TypeSpell = new Db.Id(cast.Spell.Value),
+                    IdPlayer1 = cast.Caster is { } caster ? PlayerId(map, prefix, caster) : default(Db.Id?)
+                };
+                break;
+            case CustomMapCastSpellZoneEffect cast:
+                yield return Effect(scenarioId, eventId, number, Db.ScenarioEventEffectType.CastSpellMap) with
+                {
+                    TypeSpell = new Db.Id(cast.Spell.Value),
+                    IdLocation = MakeId(prefix, "LO", cast.LocationId),
+                    IdPlayer1 = cast.Caster is { } zoneCaster ? PlayerId(map, prefix, zoneCaster) : default(Db.Id?)
+                };
+                break;
+            case CustomMapGiveSpellEffect give:
+                yield return Effect(scenarioId, eventId, number, Db.ScenarioEventEffectType.GiveSpell) with { TypeSpell = new Db.Id(give.Spell.Value) };
+                break;
+            case CustomMapAllyEffect ally:
+                yield return Effect(scenarioId, eventId, number, Db.ScenarioEventEffectType.Ally) with
+                {
+                    IdPlayer1 = PlayerId(map, prefix, ally.Race1),
+                    IdPlayer2 = PlayerId(map, prefix, ally.Race2),
+                    PermanentAlliance = ally.Permanent
+                };
+                break;
+            case CustomMapRelationEffect relation:
+                yield return Effect(scenarioId, eventId, number, Db.ScenarioEventEffectType.Diplomacy) with
+                {
+                    IdPlayer1 = PlayerId(map, prefix, relation.Race1),
+                    IdPlayer2 = PlayerId(map, prefix, relation.Race2),
+                    Diplomacy = RelationValue(relation.Level)
+                };
+                break;
+            case CustomMapRemoveMountainsEffect mountains:
+                yield return Effect(scenarioId, eventId, number, Db.ScenarioEventEffectType.RemoveMountain) with { IdLocation = MakeId(prefix, "LO", mountains.LocationId) };
+                break;
+            case CustomMapRemoveLandmarkEffect remove:
+                yield return Effect(scenarioId, eventId, number, Db.ScenarioEventEffectType.RemoveLandmark) with { IdLandmark = MakeId(prefix, "MM", remove.LandmarkId) };
+                break;
+            case CustomMapChangeLandmarkEffect change:
+                yield return Effect(scenarioId, eventId, number, Db.ScenarioEventEffectType.ChangeLandmark) with
+                {
+                    IdLandmark = MakeId(prefix, "MM", change.LandmarkId),
+                    TypeLandmark = new Db.Id(change.Type.Value)
+                };
+                break;
+            case CustomMapChangeTerrainEffect terrain:
+                yield return Effect(scenarioId, eventId, number, Db.ScenarioEventEffectType.ChangeTerrain) with
+                {
+                    IdLocation = MakeId(prefix, "LO", terrain.LocationId),
+                    Lookup = TerrainLookup(terrain.Terrain),
+                    NumValue = terrain.Size
+                };
+                break;
+            case CustomMapVariableEffect variable:
+                yield return Effect(scenarioId, eventId, number, Db.ScenarioEventEffectType.ModifyVariable) with
+                {
+                    NumValue2 = variable.VariableId,
+                    Lookup = variable.Operation switch
+                    {
+                        ScenarioVariableOperation.Add => 0,
+                        ScenarioVariableOperation.Subtract => 1,
+                        ScenarioVariableOperation.Multiply => 2,
+                        ScenarioVariableOperation.Divide => 3,
+                        _ => 4
+                    },
+                    NumValue = variable.Value
+                };
+                break;
+            case CustomMapDestroyItemEffect destroy:
+                yield return Effect(scenarioId, eventId, number, Db.ScenarioEventEffectType.DestroyItem) with
+                {
+                    TypeItem = new Db.Id(destroy.Item.Value),
+                    TriggerOnly = destroy.TriggererOnly
+                };
+                break;
+            case CustomMapObjectiveEffect objective:
+                AddText(scenarioId, eventId, Db.TextScenario.ObjectiveTextId, 0, objective.Text, texts, translations);
+                yield return Effect(scenarioId, eventId, number, Db.ScenarioEventEffectType.ChangeObjective);
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(effect), effect, null);
+        }
+    }
+
+    private static Db.Id ArmyRefId(string prefix, CustomMapArmyRef army)
+    {
+        return army switch
+        {
+            CustomMapArmyRef.Template template => MakeId(prefix, "TM", template.Id),
+            CustomMapArmyRef.Army placed => MakeId(prefix, "KC", FirstArmyNumber + placed.Id),
+            _ => throw new ArgumentOutOfRangeException(nameof(army), army, null)
+        };
+    }
+
+    private static Db.Id PlayerId(CustomMap map, string prefix, WorldRace race)
+    {
+        return MakeId(prefix, "PL", GetPlayerIndex(map, race));
+    }
+
+    // War, neutral and peace as the original maps write them (0, 49, 100).
+    private static int RelationValue(CustomMapRelation level)
+    {
+        return level switch
+        {
+            CustomMapRelation.War => 0,
+            CustomMapRelation.Neutral => 49,
+            _ => 100
+        };
+    }
+
+    // Inverse of ScenarioLoader.MapTerrain.
+    private static int TerrainLookup(WorldMapTerrain terrain)
+    {
+        return terrain switch
+        {
+            WorldMapTerrain.Human => 1,
+            WorldMapTerrain.Dwarf => 2,
+            WorldMapTerrain.Heretic => 3,
+            WorldMapTerrain.Undead => 4,
+            WorldMapTerrain.Elf => 6,
+            _ => 5
+        };
+    }
+
+    private static List<Db.ScenarioVariable> BuildVariables(CustomMap map, Db.ScenarioId scenarioId)
+    {
+        return [.. map.Variables.OrderBy(variable => variable.Id).Select(variable => new Db.ScenarioVariable(scenarioId, variable.Id, variable.Name, variable.Initial))];
+    }
+
+    private static Db.ScenarioEventEffect WithArmy(Db.ScenarioEventEffect effect, CustomMapArmyRef army, string prefix)
+    {
+        return army switch
+        {
+            CustomMapArmyRef.Army placed => effect with { IdStack = MakeId(prefix, "KC", FirstArmyNumber + placed.Id) },
+            CustomMapArmyRef.Template template => effect with { IdStackTemplate = MakeId(prefix, "TM", template.Id) },
+            _ => effect
+        };
+    }
+
+    // Templates: SStkTemp rows TM + id, slots laid out like an army's unit group (POS p = line p % 2, flank p / 2).
+    // A template's leader name is its NAME_TXT text (the game reads it for armies events create).
+    private static List<Db.ScenarioStackTemplate> BuildTemplates(CustomMap map, Db.ScenarioId scenarioId, string prefix, List<Db.TextScenario> texts)
+    {
+        List<Db.ScenarioStackTemplate> rows = [];
+
+        foreach (CustomMapArmyTemplate template in map.Templates.Where(map.IsTemplateSaveable).OrderBy(template => template.Id))
+        {
+            List<CustomMapUnit> units = [.. template.Slots.OfType<CustomMapUnit>()];
+            int[] positions = new int[GridPosition.Count];
+
+            for (int p = 0; p < GridPosition.Count; p++)
+            {
+                GridPosition position = new(p % GridPosition.LineCount, p / GridPosition.LineCount);
+                CustomMapUnit? unit = template.Slots[position.ToIndex()];
+
+                if (unit is null && position.IsBackLine && template.Slots[GridPosition.AtFrontLine(position.Flank).ToIndex()] is { IsLarge: true } large)
+                {
+                    unit = large;
+                }
+
+                positions[p] = unit is not null ? units.FindIndex(candidate => ReferenceEquals(candidate, unit)) : -1;
+            }
+
+            CustomMapUnit leader = units.First(unit => unit.Leadership > 0 && !unit.IsGuardian);
+            Db.Id? Unit(int index) => index < units.Count ? new Db.Id(units[index].TypeId.Value) : default(Db.Id?);
+            int Level(int index) => index < units.Count ? units[index].Level : 0;
+            int playerIndex = GetPlayerIndex(map, template.Owner);
+
+            if (!string.IsNullOrWhiteSpace(template.LeaderName))
+            {
+                texts.Add(Text(scenarioId, MakeId(prefix, "TM", template.Id), Db.TextScenario.NameTextId, template.LeaderName.Trim()));
+            }
+
+            rows.Add(new Db.ScenarioStackTemplate(
+                scenarioId,
+                MakeId(prefix, "TM", template.Id),
+                new Db.Id(leader.TypeId.Value),
+                leader.Level,
+                MakeId(prefix, "PL", playerIndex),
+                MakeId(prefix, "SR", playerIndex),
+                Unit(0)!.Value, Level(0),
+                Unit(1), Level(1),
+                Unit(2), Level(2),
+                Unit(3), Level(3),
+                Unit(4), Level(4),
+                Unit(5), Level(5),
+                positions[0], positions[1], positions[2], positions[3], positions[4], positions[5],
+                ToOrderType(template.Order.Kind),
+                GetOrderTarget(map, prefix, template.Order),
+                UseFacing: false,
+                Facing: 0,
+                AiPriority: 3));
+        }
+
+        return rows;
+    }
+
+    private static Db.OrderType ToOrderType(CustomMapOrderKind kind)
+    {
+        return kind switch
+        {
+            CustomMapOrderKind.Normal => Db.OrderType.Normal,
+            CustomMapOrderKind.Stand => Db.OrderType.Stand,
+            CustomMapOrderKind.Guard => Db.OrderType.Guard,
+            CustomMapOrderKind.Roam => Db.OrderType.Roam,
+            CustomMapOrderKind.Berserk => Db.OrderType.Berserk,
+            CustomMapOrderKind.Explore => Db.OrderType.Explore,
+            CustomMapOrderKind.MoveToZone => Db.OrderType.MoveToLocation,
+            CustomMapOrderKind.DefendZone => Db.OrderType.DefendLocation,
+            CustomMapOrderKind.DefendCity => Db.OrderType.DefendCity,
+            CustomMapOrderKind.AttackArmy => Db.OrderType.AttackStack,
+            CustomMapOrderKind.SecureCity => Db.OrderType.SecureCity,
+            _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null)
+        };
+    }
+
+    private static Db.Id? GetOrderTarget(CustomMap map, string prefix, CustomMapArmyOrder order)
+    {
+        return order.Kind switch
+        {
+            CustomMapOrderKind.MoveToZone or CustomMapOrderKind.DefendZone => MakeId(prefix, "LO", order.LocationId),
+            CustomMapOrderKind.DefendCity or CustomMapOrderKind.SecureCity => GetCityId(map, prefix, order.City!),
+            CustomMapOrderKind.AttackArmy => MakeId(prefix, "KC", FirstArmyNumber + order.ArmyId),
+            _ => default(Db.Id?)
+        };
+    }
+
+    private static Db.ScenarioEventEffect Effect(Db.ScenarioId scenarioId, Db.Id eventId, int number, Db.ScenarioEventEffectType category)
+    {
+        return new Db.ScenarioEventEffect(
+            scenarioId, eventId, number, category, null, null, null, null, null, null, null, null, null, null, null, null, null,
+            null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+    }
+
+    // The default text goes into the scenario's Tscen; each translation into that language's Tscen.
+    private static void AddText(
+        Db.ScenarioId scenarioId,
+        Db.Id objectId,
+        string textId,
+        int sequence,
+        CustomMapText text,
+        List<Db.TextScenario> texts,
+        Dictionary<string, List<Db.TextScenario>> translations)
+    {
+        texts.Add(new Db.TextScenario(scenarioId, objectId, textId, text.Default, sequence));
+
+        foreach ((string language, string translated) in text.Translations)
+        {
+            if (!string.IsNullOrWhiteSpace(translated))
+            {
+                if (!translations.TryGetValue(language, out List<Db.TextScenario>? rows))
+                {
+                    translations[language] = rows = [];
+                }
+
+                rows.Add(new Db.TextScenario(scenarioId, objectId, textId, translated, sequence));
+            }
+        }
+    }
+
+    // Writes <maps>/Languages/<code>/<map id>/Tscen.json for every language with translations and removes the
+    // folders of languages that have none (any more).
+    private static void WriteTranslations(string mapsDirectory, string mapId, Dictionary<string, List<Db.TextScenario>> translations)
+    {
+        foreach (string language in CustomMapText.Languages)
+        {
+            string directory = Path.Combine(GetLanguageDirectory(mapsDirectory, language), mapId);
+
+            if (translations.TryGetValue(language, out List<Db.TextScenario>? rows) && rows.Count > 0)
+            {
+                Directory.CreateDirectory(directory);
+                WriteTable(directory, "Tscen.json", rows);
+            }
+            else if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+    }
+
+    private static Db.Id GetCityId(CustomMap map, string prefix, CustomMapCity city)
+    {
+        return city switch
+        {
+            CustomMapCity.Village village => MakeId(prefix, "FT", FirstVillageNumber + village.Id),
+            CustomMapCity.Capital capital => MakeId(prefix, "FT", GetPlayerIndex(map, capital.Race)),
+            _ => throw new ArgumentOutOfRangeException(nameof(city), city, null)
+        };
     }
 
     private static Db.TextScenario Text(Db.ScenarioId scenarioId, Db.Id objectId, string textId, string text)
