@@ -1,6 +1,6 @@
 # Large-map mage tower restock with tower types
 
-Status: phase 1 (engine) merged into gallean-upgrade (9398800e); phase 2 (map editor) next. Branch `upgrade/tower-restock` (from gallean-upgrade b4331121).
+Status: phase 1 (engine) merged into gallean-upgrade (9398800e); phase 2 (map editor) done on the topic branch (fee35973), not merged yet. Branch `upgrade/tower-restock` (from gallean-upgrade b4331121).
 
 ## Decisions
 
@@ -21,6 +21,11 @@ Taken while building phase 1:
 10. **Neutral spells never drawn.** The pool is spells of the five playable races, levels 1-5 (all 120 in the real data); a spell with race Neutral can't fit any type.
 11. **Editor model now.** `CustomMapSite.TowerRaces`, `CustomMap.SetSiteTowerRaces`, `TowerRestockWeights`/`TowerRestockInterval` + setters (interval 1-50, weights 0-100), writer and read-back were done in phase 1 so the round trip is tested; phase 2 only adds the UI.
 
+Taken while building phase 2:
+
+12. **Race boxes live in the mage tower screen, applied with Save site.** The tick boxes sit under the spell list in the existing site screen (the game's object-screen layout the editor already uses), so the type is part of the same Save site / Cancel as the name and spells: Cancel keeps the old type, and one undo step covers the whole screen. The spell list is 196 px high for towers (330 for merchants and camps) so the screen still fits 1366x768.
+13. **Labels.** Race names are the game's own strings (`MapEditorLabels.Race`: Empire, Mountain Clans, Legions of the Damned, Undead Hordes, Elven Alliance) in the race-select order. The hint under the boxes says "Gains spells of every race on maps bigger than 192x192." when none or all five are ticked, else "... of the ticked races ...". Ticking all five saves no type and reopens unticked (Decision 9). The level boxes are labelled with the existing "Level {0}" string.
+
 ## How it works today
 
 - `WorldMageSite` (Engine.Contracts) has a fixed `Spells` list from `SMage.json`, a look (`Variant`, `IMG_ISO` 0-3) and no type. A spell's race comes from the research lists (`GspellR` via `Glord`), not from the tower.
@@ -39,7 +44,7 @@ Taken while building phase 1:
 ## Phases
 
 1. ~~Engine: type field + derivation, restock rule, SRules settings, tests (~1 day).~~ Done.
-2. Map editor: type picker on towers, settings in the Shops block, visual tests (~0.5-1 day).
+2. ~~Map editor: type picker on towers, settings in the Shops block, visual tests (~0.5-1 day).~~ Done.
 
 ## Phase 1 — done
 
@@ -49,6 +54,15 @@ Taken while building phase 1:
 - Full non-visual suite green: 6101 passed in 13 assemblies (Engine 3413 = 3396 + 17, Client 1807, Scenarios 99 unchanged, Umbra 247 + 7 skipped). S099 and the other shipped maps are below the threshold, so the unchanged Scenarios tests prove them untouched; no AI code changed, so no CSV diff.
 - Headless real check: S600 "Middle-earth" 320x320 (old files, no `TOWER_RACES` column, loaded fine), tower S600SI0003 set to Elves through the editor model and saved, seeded random, 3 rounds: S600SI0003 (Elf) gained g000ss0101 (Elf L1), g000ss0118 (Elf L5), g000ss0109 (Elf L3); untyped S600SI0004 gained g000ss0083 (Human L4), g000ss0085 (Dwarf L3), g000ss0010 (Human L2); both 5 -> 8 spells.
 - Not checked: the real client (no visible change in this phase; the AOT run moves to phase 2). No message when a tower gains a spell.
+
+## Phase 2 — done
+
+- Commit: fee35973 on `upgrade/tower-restock` (gallean-upgrade 5cf0b314 merged in first, a fast-forward); not merged into gallean-upgrade yet.
+- Built: in the economy panel's Shops block, below the merchant settings, the tower interval slider ("A new spell every turn" / "every N turns", own setting, default 1) and five level weight boxes (levels 1-5, defaults 35/25/20/12/8 shown while the map has no table) with each level's chance in % under the box, plus a one-line hint (`MapEditorScreenViewModel.TowerRestock.cs`, reusing `MapEditorShopWeightFieldViewModel`; one undo step per drag or per box, like the merchant block). In the mage tower screen, five race tick boxes with the hint (`MapEditorSiteScreenViewModel.TowerRaces`, `MapEditorTowerRaceViewModel`), applied by Save site through `CustomMap.SetSiteTowerRaces` (Decisions 12-13). 7 new strings in all 7 catalogs (ru translated).
+- Tests (3 new): `MapEditorScreenViewModelTests.TowerRestockTest` (defaults and chances, drag = one undo step, typed weight saves the whole table and moves the chances, 999 clamps to 100, merchant settings untouched, undo x3, save + reopen), `TowerRacesTest` (unticked + "every race" hint, tick Empire + Elves -> saved as Human, Elf; reopen shows the ticks; Cancel keeps the type; all five -> no type and reopens unticked; undo restores Empire + Elves; Undead only survives save + reopen), visual `VisualTests.MapEditorTowerRestockTest` (shots `map-editor-tower-restock-1-defaults`, `-2-edited`, `-3-tower`, `-4-tower-ticked`, `-5-tower-russian`, `-6-russian`, reviewed: no ellipsis in English or Russian, Save site row visible). Also reviewed `map-editor-ruins-and-sites-5-merchant` / `-7-mage` (merchant list unchanged, tower with spells + boxes fits).
+- Full non-visual suite green: 6125 passed in 13 assemblies (Client 1818 = 1816 + 2, Engine 3413 unchanged, Umbra 247 + 7 skipped). All map editor visual tests: 18 passed (11 min 35 s).
+- Real-client check (AOT publish in the Debian 12 image, Xvfb 1366x768, S600 "Middle-earth" 320x320): the editor's mage tower screen for Orthanc (S600SI0003, 181,184) showed the five boxes and hint; ticking Elven Alliance + Save site + Save wrote `"TOWER_RACES": "Elf"` for S600SI0003 only. Save and play, three End turns to turn 4: the save shows S600SI0003 at 8 spells (5 + g000ss0111, g000ss0116, g000ss0107, all Elf) with `towerRaces: ["Elf"]`, while the untyped S600SI0004 gained spells of mixed races. With the leader moved next to the tower in the save, the game's Mage tower screen for Orthanc lists the 8 spells: the original five plus Gallean's Boon, Distraction and Create Grove (elven).
+- Known limits: no message when a tower gains a spell (as in phase 1); the restock settings show on every map size, with the 192x192 rule only in the hint text.
 
 ## Open questions
 
