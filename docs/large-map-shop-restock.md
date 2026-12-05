@@ -1,6 +1,6 @@
 # Large-map shop restock with item rarity
 
-Status: phases 1 (engine) and 2 (map editor) being built on `upgrade/shop-restock` (branch point a2b02332).
+Status: phases 1 (engine) and 2 (map editor) done and merged into gallean-upgrade (cf3fe524).
 
 ## Decisions
 
@@ -45,8 +45,15 @@ Engine: `WorldEngineShopRestockTests` (large map restocks once per round, small 
 
 ## Phases
 
-1. Engine: table, calculator, rule, map rules (~1 day).
-2. Map editor: settings + Shops block + visual test (~0.5 day).
+1. ~~Engine: table, calculator, rule, map rules (~1 day).~~ Done.
+2. ~~Map editor: settings + Shops block + visual test (~0.5 day).~~ Done.
+
+## Phases 1 and 2 — done
+
+- Commits: spec 31363e2c, engine 5cf7a9af, map editor 8b77445e, merge cf3fe524 (branch `upgrade/shop-restock`).
+- Tests: `WorldEngineShopRestockTests` + the `CustomMapTests` restock case (19 engine tests), `MapEditorScreenViewModelTests` shop settings test; full non-visual suite green (Engine 3396, Client 1807, Scenarios 99, Entities 42, Packer 186, Umbra 247 + 7 skipped); all 17 map editor visual tests pass (3 first failed only because the disk was full, rerun green after freeing space). Shops block shots (defaults, edited, Russian) reviewed: no clipped labels.
+- Real client (AOT publish, large map S600): turn 1 -> turn 2, both merchants gained exactly one item (13 -> 14 and 10 -> 11): Call to arms scroll (Uncommon, 800 gold) and Incantare Avenger scroll (Rare, 1000 gold).
+- Known limits: no message when a shop restocks (open question B); AI unchanged (open question A).
 
 ## Open questions
 
