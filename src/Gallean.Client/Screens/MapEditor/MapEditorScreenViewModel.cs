@@ -623,7 +623,16 @@ internal sealed partial class MapEditorScreenViewModel : AbstractScreenViewModel
                 editorGame,
                 library,
                 existing,
-                (variant, name, greeting, items, spells, siteUnits) => Commit(current => current.UpdateSite(existing.Id, variant, name, greeting, items, spells, siteUnits)),
+                (variant, name, greeting, items, spells, siteUnits, races) => Commit(current =>
+                {
+                    CustomMapPlacementError? error = current.UpdateSite(existing.Id, variant, name, greeting, items, spells, siteUnits);
+                    if (error is null)
+                    {
+                        current.SetSiteTowerRaces(existing.Id, races);
+                    }
+
+                    return error;
+                }),
                 () => CommitRemoval(current => current.RemoveSite(existing.Id))));
             return;
         }

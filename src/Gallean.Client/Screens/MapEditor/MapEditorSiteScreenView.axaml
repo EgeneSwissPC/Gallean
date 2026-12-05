@@ -59,7 +59,7 @@
               <local:OutlinedTextBlock Text="{Binding GoodsTitle}" Classes="object-name row" />
               <local:OutlinedTextBlock Text="{Binding CountText}" Classes="object-name row" Foreground="{StaticResource SecondaryTextBrush}" />
             </StackPanel>
-            <ScrollViewer Height="330" Width="380" Classes="list">
+            <ScrollViewer Height="{Binding GoodsListHeight}" Width="380" Classes="list">
               <ItemsControl x:Name="StockList" Classes="focus-group" ItemsSource="{Binding Goods}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="local:MapEditorStockRowViewModel">
@@ -78,6 +78,23 @@
               </ItemsControl>
             </ScrollViewer>
             <Button x:Name="AddButton" Classes="pill" HorizontalAlignment="Center" Content="{Binding AddLabel}" Command="{Binding AddCommand}" />
+            <!-- Tower type (docs/large-map-tower-restock.md): the races whose spells the tower gains on large maps. -->
+            <StackPanel Spacing="2" Width="380" IsVisible="{Binding IsMageTower}">
+              <local:OutlinedTextBlock Text="{local:Text 'New spells from'}" Classes="caption" />
+              <ItemsControl x:Name="TowerRacesList" ItemsSource="{Binding TowerRaces}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <UniformGrid Columns="2" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="local:MapEditorTowerRaceViewModel">
+                    <CheckBox IsChecked="{Binding IsChecked}" Content="{Binding Label}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Text="{Binding TowerHint}" Classes="caption" TextWrapping="Wrap" Foreground="{StaticResource SecondaryTextBrush}" />
+            </StackPanel>
           </StackPanel>
 
           <TextBlock Grid.Column="1"

@@ -40,5 +40,21 @@ internal static class WorldMerchantSiteExtensions
 
             throw new InvalidOperationException($"Merchant has no item '{itemId}'.");
         }
+
+        // Gallean Upgrade (shop restock): one more of the item; a new item goes to the end of the list.
+        public WorldMerchantSite Add(ItemDefinitionId itemId)
+        {
+            for (int index = 0; index < site.Items.Length; index++)
+            {
+                WorldMerchantItem merchantItem = site.Items[index];
+
+                if (merchantItem.ItemId == itemId)
+                {
+                    return site with { Items = site.Items.SetItem(index, merchantItem with { Count = merchantItem.Count + 1 }) };
+                }
+            }
+
+            return site with { Items = site.Items.Add(new WorldMerchantItem(itemId, 1)) };
+        }
     }
 }

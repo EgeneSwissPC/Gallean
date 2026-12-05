@@ -1053,6 +1053,18 @@ internal sealed partial class WorldScreenViewModel :
         }
     }
 
+    // Gallean Upgrade: plain Enter ends the turn only when every army is done (same rule as the End turn highlight).
+    [RelayCommand(CanExecute = nameof(CanEndTurnWhenDone))]
+    private Task EndTurnWhenDoneAsync()
+    {
+        return EndTurnCommand.ExecuteAsync(null);
+    }
+
+    private bool CanEndTurnWhenDone()
+    {
+        return EndTurnCommand.CanExecute(null) && Snapshot.IsViewPlayerTurn && eventQueue.IsIdle && !HasAvailableStack();
+    }
+
     [RelayCommand(CanExecute = nameof(CanDispatchCommand))]
     private async Task EndTurnAsync()
     {
@@ -1791,7 +1803,7 @@ internal sealed partial class WorldScreenViewModel :
 
         int index = 0;
 
-        foreach (CollectionJoin.Item<WorldStackItemViewModel> item in CollectionJoin.Make(StackItems, newItems, item => (item.HasMoveOrder, -item.Level, item.StackId)))
+        foreach (CollectionJoin.Item<WorldStackItemViewModel> item in CollectionJoin.Make(StackItems, newItems, item => (item.HasMoveOrder, item.LeaderTypeOrder, -item.Level, -item.Experience, item.StackId)))
         {
             if (item.Right is null)
             {

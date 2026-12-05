@@ -16,7 +16,7 @@ internal sealed partial class MapEditorSiteScreenViewModel : AbstractScreenViewM
 
     private readonly GameModel editorGame;
     private readonly MapEditorLibrary library;
-    private readonly Func<int, string, string, CustomMapMerchantItem[], WorldSpellDefinitionId[], CustomMapMercenary[], string?> onConfirm;
+    private readonly Func<int, string, string, CustomMapMerchantItem[], WorldSpellDefinitionId[], CustomMapMercenary[], WorldRace[], string?> onConfirm;
     private readonly Action onDelete;
 
     public MapEditorSiteScreenViewModel(
@@ -24,7 +24,7 @@ internal sealed partial class MapEditorSiteScreenViewModel : AbstractScreenViewM
         GameModel editorGame,
         MapEditorLibrary library,
         CustomMapSite site,
-        Func<int, string, string, CustomMapMerchantItem[], WorldSpellDefinitionId[], CustomMapMercenary[], string?> onConfirm,
+        Func<int, string, string, CustomMapMerchantItem[], WorldSpellDefinitionId[], CustomMapMercenary[], WorldRace[], string?> onConfirm,
         Action onDelete)
     {
         Game = game;
@@ -54,10 +54,24 @@ internal sealed partial class MapEditorSiteScreenViewModel : AbstractScreenViewM
             AddUnitRow(unit.Unit, unit.Level);
         }
 
+        // Tower type (docs/large-map-tower-restock.md, phase 2): the races whose spells the tower gains on large maps;
+        // none ticked = all five.
+        if (Type == CustomMapSiteType.MageTower)
+        {
+            TowerRaces = [.. TowerRaceOrder.Select(race => new MapEditorTowerRaceViewModel(MapEditorLabels.Race(race), race, site.TowerRaces.Contains(race), UpdateTowerHint))];
+        }
+
+        UpdateTowerHint();
         UpdateCount();
     }
 
+    // The game's race order (race select screen): Empire, Clans, Legions, Undead, Elves.
+    public static readonly WorldRace[] TowerRaceOrder = [WorldRace.Human, WorldRace.Dwarf, WorldRace.Heretic, WorldRace.Undead, WorldRace.Elf];
+
     public GameViewModel Game { get; }
+    public IReadOnlyList<MapEditorTowerRaceViewModel> TowerRaces { get; } = [];
+    public bool IsMageTower => Type == CustomMapSiteType.MageTower;
+    public double GoodsListHeight => IsMageTower ? 196 : 330;
     public CustomMapSiteType Type { get; }
     public string Title { get; }
     public IReadOnlyList<MapEditorOption<int>> Looks { get; }
@@ -96,6 +110,9 @@ internal sealed partial class MapEditorSiteScreenViewModel : AbstractScreenViewM
 
     [ObservableProperty]
     public partial string CountText { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial string TowerHint { get; private set; } = string.Empty;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(AddCommand))]
@@ -173,7 +190,9 @@ internal sealed partial class MapEditorSiteScreenViewModel : AbstractScreenViewM
             ? [.. Goods.Select(row => new CustomMapMercenary((UnitDefinitionId)row.Value, row.Amount ?? 1))]
             : [];
 
-        if (onConfirm(SelectedLook.Value, Name.Trim(), Greeting.Trim(), items, spells, units) is { } error)
+        WorldRace[] races = [.. TowerRaces.Where(race => race.IsChecked).Select(race => race.Race)];
+
+        if (onConfirm(SelectedLook.Value, Name.Trim(), Greeting.Trim(), items, spells, units, races) is { } error)
         {
             Game.ShowError(error);
             return;
@@ -260,6 +279,14 @@ internal sealed partial class MapEditorSiteScreenViewModel : AbstractScreenViewM
         CanAdd = HasGoods && Goods.Count < CustomMapSite.MaxGoods;
     }
 
+    private void UpdateTowerHint()
+    {
+        int count = TowerRaces.Count(race => race.IsChecked);
+        TowerHint = count is 0 or 5
+            ? Tr("Gains spells of every race on maps bigger than 192x192.")
+            : Tr("Gains spells of the ticked races on maps bigger than 192x192.");
+    }
+
     private static AssetAnimationKey.SiteType ToAssetType(CustomMapSiteType type)
     {
         return type switch
@@ -269,5 +296,30 @@ internal sealed partial class MapEditorSiteScreenViewModel : AbstractScreenViewM
             CustomMapSiteType.Mercenaries => AssetAnimationKey.SiteType.Mercenary,
             _ => AssetAnimationKey.SiteType.Trainer
         };
+    }
+}
+
+// One race tick box of a mage tower's type.
+internal sealed partial class MapEditorTowerRaceViewModel : ObservableObject
+{
+    private readonly Action changed;
+
+    public MapEditorTowerRaceViewModel(string label, WorldRace race, bool isChecked, Action changed)
+    {
+        Label = label;
+        Race = race;
+        IsChecked = isChecked;
+        this.changed = changed;
+    }
+
+    public string Label { get; }
+    public WorldRace Race { get; }
+
+    [ObservableProperty]
+    public partial bool IsChecked { get; set; }
+
+    partial void OnIsCheckedChanged(bool value)
+    {
+        changed?.Invoke();
     }
 }

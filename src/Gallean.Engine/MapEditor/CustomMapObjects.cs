@@ -117,6 +117,10 @@ public sealed record CustomMapSite(
     public const int Size = FortificationCalculator.SiteFootprint;
     public const int MaxGoods = 30;
 
+    // Mage tower type (docs/large-map-tower-restock.md): races whose spells the tower gains on large maps; empty = all
+    // five. Saved as SSite TOWER_RACES.
+    public ImmutableArray<WorldRace> TowerRaces { get; init; } = [];
+
     public WorldFootprint Footprint => new(TopLeft, Size, Size);
 
     public static int GetVariantCount(CustomMapSiteType type)
@@ -140,7 +144,8 @@ public sealed record CustomMapSite(
                Greeting == other.Greeting &&
                Items.SequenceEqual(other.Items) &&
                Spells.SequenceEqual(other.Spells) &&
-               Units.SequenceEqual(other.Units);
+               Units.SequenceEqual(other.Units) &&
+               TowerRaces.SequenceEqual(other.TowerRaces);
     }
 
     public override int GetHashCode()
@@ -156,6 +161,7 @@ public sealed record CustomMapSite(
         hash.Add(Items.Length);
         hash.Add(Spells.Length);
         hash.Add(Units.Length);
+        hash.Add(TowerRaces.Length);
 
         return hash.ToHashCode();
     }

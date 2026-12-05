@@ -250,9 +250,9 @@ internal sealed partial class WorldVisual : AbstractAnimatedVisual
             (Key.O, KeyModifiers.None) => [ViewModel.SelectNextOrderedStackCommand],
             (Key.O, KeyModifiers.Shift) => [ViewModel.SelectPreviousOrderedStackCommand],
             (Key.Space, KeyModifiers.None) => [ViewModel.FastForwardCommand],
-            (Key.Enter, KeyModifiers.None) => [ViewModel.FastForwardCommand, ViewModel.FinishStackCommand, ViewModel.SelectNextStackCommand],
+            // Gallean Upgrade: Enter ends the turn once no army has moves left; E no longer ends the turn (too easy to hit next to WASD).
+            (Key.Enter, KeyModifiers.None) => [ViewModel.FastForwardCommand, ViewModel.FinishStackCommand, ViewModel.EndTurnWhenDoneCommand, ViewModel.SelectNextStackCommand],
             (Key.Enter, KeyModifiers.Control) => [ViewModel.EndTurnCommand],
-            (Key.E, KeyModifiers.None) => [ViewModel.EndTurnCommand],
             (Key.C, KeyModifiers.None) => [ViewModel.OpenCapitalCommand],
             (Key.B, KeyModifiers.None) => [ViewModel.OpenSpellbookCommand],
             (Key.U or Key.J, KeyModifiers.None) => [ViewModel.OpenQuestCommand],

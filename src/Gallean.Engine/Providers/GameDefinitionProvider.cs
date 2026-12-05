@@ -58,6 +58,22 @@ public sealed class GameDefinitionProvider : IGameDefinitionProvider
 
     private ImmutableArray<UnitDefinition>? neutralUnits;
 
+    // Gallean Upgrade (shop restock): every item in item ID order.
+    public ImmutableArray<ItemDefinition> GetItems()
+    {
+        return allItems ??= [.. items.Values.OrderBy(item => item.Id.Value, StringComparer.OrdinalIgnoreCase)];
+    }
+
+    private ImmutableArray<ItemDefinition>? allItems;
+
+    // Gallean Upgrade (tower restock): every spell in spell ID order.
+    public ImmutableArray<WorldSpellDefinition> GetSpells()
+    {
+        return allSpells ??= [.. spells.Values.OrderBy(spell => spell.Id.Value, StringComparer.OrdinalIgnoreCase)];
+    }
+
+    private ImmutableArray<WorldSpellDefinition>? allSpells;
+
     public UnitDefinition GetUnit(UnitDefinitionId id)
     {
         if (units.TryGetValue(id, out UnitDefinition? definition))

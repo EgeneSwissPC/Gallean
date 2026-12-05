@@ -141,6 +141,9 @@ water and sea creatures (2026-11-20, see "Task: water armies"). Each section is 
     events that can never fire in orange)
 - Map rules (new), in the economy panel: "Mage towers: spells of other races cost more by N %" and "Each kind of
   neutral is its own side"; saved in `SRules.json`
+- Mage tower restock (new, maps bigger than 192x192, `docs/large-map-tower-restock.md`): the Shops block of the
+  economy panel has the tower interval slider and five spell level weights with chances; the mage tower screen has
+  five race tick boxes (none = every race)
 - Army orders: "capture a city" (the game's SecureCity) for templates and the order block, next to defend a city
 - Armies on water (new): any army on water sails in a boat; the sea creatures (Mermaid, Sea Serpent, Kraken) lead
   armies on open water (the tile and the 8 around it water); the Army hover line says "open water" or "near the
@@ -381,6 +384,11 @@ boats on any water, and add `spawners` (bands in a zone of their own). "The War 
 (Himling, Tol Fuin, Meneltarma, Tol Morwen, Tolfalas, the Isle of Osse, Gull Rock), ~90 sea creature armies, sea and
 corsair patrols, and an island quest chain (free four isles, Ulmo's kraken joins you). Round time on the 1024 map:
 9 s on turn 1, 15 s by turn 14 (Release engine, all AI).
+
+Mage tower restock (`docs/large-map-tower-restock.md`, phase 2, fee35973): towers gain one spell every N rounds on
+maps bigger than 192x192, from the races ticked in the tower screen (none = all five), drawn by per-map level weights
+(default 35/25/20/12/8) set in the economy panel's Shops block. Checked in the real client on the 320x320 Middle-earth
+map (an Elves tower went from 5 to 8 spells, all elven, by turn 4).
 
 ## Task: water armies — done
 

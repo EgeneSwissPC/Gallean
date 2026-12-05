@@ -224,6 +224,32 @@ thieves, summons and illusions are ignored and don't count):
   turns 5853 calls / 3.0 s -> 1794 / 0.66 s. The rest of the 1024-map gap (~24 ms) is outside the battle estimates
   (upstream's two-pass battle-avoiding planning and threat checks): not touched, Classic = upstream. Not done: caching
   estimates per (attacker, defender) across actions (<= ~6 ms per race turn left to gain).
+- AI time, avoid-battles planning (branch upgrade/ai-avoid-battles-speedup, exact, every AI incl. Classic, no knob).
+  Profiled first (dotnet-trace + per-method inclusive diff, and timers per action/order on S601 8 turns): the second
+  pass (`AvoidBattles = false` in `WorldAiPlanner.DecideStackAction`) runs for ~90 % of decisions but never finds a
+  plan there and costs ~3 % (it mostly reuses cached maps), and threat estimates cost < 1 %. The cost sat in pass 1:
+  path searches with intercepting cells (~55 %; `FindInterceptingCell`'s 8 bitmap lookups per settled cell alone
+  ~10 %), map-wide bitmap rebuilds (`BuildBlockedCells` ~12 %: `StaticCells` is rebuilt whenever a garrison changes a
+  fortification's layout, the map itself at every turn start) and `WorldAiScenario.GetBlockedTargets` per army (~12 %).
+  Changes, all giving the same bits/order as the code they replace: `PathMapCalculator.GetNearIntercepting` (dilated
+  intercepting bitmap, cached per bitmap instance; one bit test per cell, the full neighbour scan only where it is set);
+  a long min-heap (`PathMapCalculator.OpenSet`, cell index = low half of the priority) instead of
+  `PriorityQueue<WorldPosition, long>` (priorities are unique per (cost, cell)); `WorldPlan.MapCells`: mountains,
+  impassable cells and a byte cost table per movement profile, shared by maps whose per-cell "water + feature" layout
+  is byte-equal (hash picks candidates, full compare decides), used by `BuildObstacleCells`, `BuildObstaclesAndImpassable`
+  and the searches' step cost (`CreateStepCost`); `WorldAiScenario` keeps the objective/blocked target sets of the last
+  state per player (state compared by reference; an AttackStack order's target is removed per army). Proof: switch
+  `WorldAiSpeedupVerification.Enabled` / env `GALLEAN_AI_VERIFY_AVOID_SPEEDUP=1` recomputes every shortcut the old way
+  and throws (clean: S601 8 turns Classic + Classic+, S099 4x50, S100 4x60 vs Classic+/Aggressive/Builder/Expansionist;
+  a planted dilation bug throws on S601 turn 1); `WorldAiAvoidSpeedupTests` (dilation vs brute force, heap vs
+  PriorityQueue on duplicate-heavy input, verified in-game turns = unverified); tourn.sh CSVs cols 1-13 identical (all 8);
+  S601 20-turn CSVs identical for all five profiles; CustomMapTurnBenchTests War of the Ring 20 turns: every turn line
+  and the end-state hash identical. Same host, back to back, 3 runs each, median ms per race turn (max turn), S601 20
+  turns, load 1.4-9.8 (median 4.8): Classic pre-merge 131 (645) / base b4331121 173 (906) / branch 137 (710), -21 %;
+  Classic+ 165 (686) / 217 (974) / 178 (733), -18 %; Aggressive 218 (1077) -> 176 (849), -19 %; Builder 208 (869) ->
+  167 (662), -20 %; Expansionist 233 (1039) -> 204 (887), -13 %. Not done (no exact win found or too small): skipping
+  pass 2 (it would need proof that no intercepting cell influenced pass 1, and it costs ~3 %); caching intercepting
+  cells per owner instead of per army (~2.5 %); the full-map path map arrays (2 x 4 MB per unbounded search).
 
 ---
 

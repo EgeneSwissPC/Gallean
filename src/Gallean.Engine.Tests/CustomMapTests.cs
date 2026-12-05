@@ -2907,6 +2907,81 @@ public sealed class CustomMapTests
         Assert.That(loaded.MineIncome, Is.EqualTo(new[] { 10, 20, 30, 40, 0 }));
     }
 
+    // Large-map shop restock (docs/large-map-shop-restock.md): rarity weights and interval go through SRules.json into
+    // the loaded scenario definition; maps without them (and original scenarios, old saves) get the defaults.
+    [Test]
+    public void ShopRestockRulesTest()
+    {
+        CustomMap map = CreateMap();
+        CustomMapStore store = new(mapsDirectory, globalDb, campaignDb);
+        Assert.That((map.ShopRestockWeights.Length, map.ShopRestockInterval), Is.EqualTo((0, 1)));
+        store.Save(map);
+        ScenarioDefinition defaults = ScenarioLoader.Load(globalDb, store.LoadDatabase(map.Id), campaignDb, new ScenarioId(map.Id), definitions, new GlobalVariables()).Provider.Definition;
+        Assert.That((defaults.ShopRestockWeights.Length, defaults.ShopRestockInterval), Is.EqualTo((0, 1)));
+        Assert.That(ShopRestockCalculator.GetWeights(defaults), Is.EqualTo(new[] { 50, 25, 15, 7, 3 }));
+
+        Assert.That(map.SetShopRestockWeights([60, 20, 10, 500, -1]), Is.True);
+        Assert.That(map.SetShopRestockInterval(0), Is.False, "The interval clamps to at least 1, which it already is.");
+        Assert.That(map.SetShopRestockInterval(4), Is.True);
+        Assert.That(map.SetShopRestockInterval(99), Is.True);
+        Assert.That(map.ShopRestockInterval, Is.EqualTo(CustomMap.MaxShopRestockInterval));
+        Assert.That(map.SetShopRestockInterval(4), Is.True);
+        Assert.Throws<ArgumentException>(() => map.SetShopRestockWeights([1, 2]));
+        Assert.That(map.Clone().ShopRestockWeights, Is.EqualTo(new[] { 60, 20, 10, CustomMap.MaxShopRestockWeight, 0 }));
+        Assert.That(map.Clone().ShopRestockInterval, Is.EqualTo(4));
+        store.Save(map);
+
+        CustomMap reopened = store.Open(map.Id, definitions);
+        Assert.That((reopened.ShopRestockWeights, reopened.ShopRestockInterval), Is.EqualTo((ImmutableArray.Create(60, 20, 10, 100, 0), 4)));
+        ScenarioDefinition loaded = ScenarioLoader.Load(globalDb, store.LoadDatabase(map.Id), campaignDb, new ScenarioId(map.Id), definitions, new GlobalVariables()).Provider.Definition;
+        Assert.That(loaded.ShopRestockWeights, Is.EqualTo(new[] { 60, 20, 10, 100, 0 }));
+        Assert.That(loaded.ShopRestockInterval, Is.EqualTo(4));
+    }
+
+    // Large-map tower restock (docs/large-map-tower-restock.md): level weights and interval go through SRules.json, the
+    // tower type through the site row's TOWER_RACES; maps without them (original scenarios, old maps) get the defaults
+    // and towers without a type.
+    [Test]
+    public void TowerRestockRulesTest()
+    {
+        CustomMap map = CreateMap();
+        CustomMapStore store = new(mapsDirectory, globalDb, campaignDb);
+        Assert.That((map.TowerRestockWeights.Length, map.TowerRestockInterval), Is.EqualTo((0, 1)));
+        int typed = map.PlaceSite(new WorldPosition(26, 6), CustomMapSiteType.MageTower, 1, "Typed", "").Site!.Id;
+        int untyped = map.PlaceSite(new WorldPosition(18, 6), CustomMapSiteType.MageTower, 0, "Untyped", "").Site!.Id;
+        int merchant = map.PlaceSite(new WorldPosition(10, 20), CustomMapSiteType.Merchant, 0, "Shop", "").Site!.Id;
+        store.Save(map);
+        Scenario defaults = ScenarioLoader.Load(globalDb, store.LoadDatabase(map.Id), campaignDb, new ScenarioId(map.Id), definitions, new GlobalVariables());
+        Assert.That((defaults.Provider.Definition.TowerRestockWeights.Length, defaults.Provider.Definition.TowerRestockInterval), Is.EqualTo((0, 1)));
+        Assert.That(TowerRestockCalculator.GetWeights(defaults.Provider.Definition), Is.EqualTo(new[] { 35, 25, 20, 12, 8 }));
+        Assert.That(defaults.State.Sites.Values.OfType<WorldMageSite>().Select(site => site.TowerRaces.Length), Is.All.EqualTo(0));
+
+        Assert.That(map.SetSiteTowerRaces(typed, [WorldRace.Elf, WorldRace.Human, WorldRace.Elf]), Is.True);
+        Assert.That(map.SetSiteTowerRaces(typed, [WorldRace.Human, WorldRace.Elf]), Is.False, "Same set.");
+        Assert.That(map.SetSiteTowerRaces(merchant, [WorldRace.Human]), Is.False, "Only mage towers have a type.");
+        Assert.That(map.SetSiteTowerRaces(untyped, TowerRestockCalculator.PlayableRaces), Is.False, "All five = no type, which it already is.");
+        Assert.That(map.SetTowerRestockWeights([60, 20, 10, 500, -1]), Is.True);
+        Assert.That(map.SetTowerRestockInterval(0), Is.False, "The interval clamps to at least 1, which it already is.");
+        Assert.That(map.SetTowerRestockInterval(99), Is.True);
+        Assert.That(map.TowerRestockInterval, Is.EqualTo(CustomMap.MaxTowerRestockInterval));
+        Assert.That(map.SetTowerRestockInterval(4), Is.True);
+        Assert.Throws<ArgumentException>(() => map.SetTowerRestockWeights([1, 2]));
+        CustomMap clone = map.Clone();
+        Assert.That((clone.TowerRestockWeights, clone.TowerRestockInterval), Is.EqualTo((ImmutableArray.Create(60, 20, 10, 100, 0), 4)));
+        Assert.That(clone.Sites.Single(site => site.Id == typed).TowerRaces, Is.EqualTo(new[] { WorldRace.Human, WorldRace.Elf }));
+        Assert.That(map.ShopRestockInterval, Is.EqualTo(1), "The shop interval is separate.");
+        store.Save(map);
+
+        CustomMap reopened = store.Open(map.Id, definitions);
+        Assert.That((reopened.TowerRestockWeights, reopened.TowerRestockInterval), Is.EqualTo((ImmutableArray.Create(60, 20, 10, 100, 0), 4)));
+        Assert.That(reopened.Sites, Is.EquivalentTo(map.Sites));
+        Scenario loaded = ScenarioLoader.Load(globalDb, store.LoadDatabase(map.Id), campaignDb, new ScenarioId(map.Id), definitions, new GlobalVariables());
+        Assert.That(loaded.Provider.Definition.TowerRestockWeights, Is.EqualTo(new[] { 60, 20, 10, 100, 0 }));
+        Assert.That(loaded.Provider.Definition.TowerRestockInterval, Is.EqualTo(4));
+        Assert.That(loaded.State.Sites.Values.OfType<WorldMageSite>().Single(site => site.Footprint.TopLeft == new WorldPosition(26, 6)).TowerRaces, Is.EqualTo(new[] { WorldRace.Human, WorldRace.Elf }));
+        Assert.That(loaded.State.Sites.Values.OfType<WorldMageSite>().Single(site => site.Footprint.TopLeft == new WorldPosition(18, 6)).TowerRaces, Is.Empty);
+    }
+
     // Neutral armies (town income phase 5): a bought army that is full hunts beatable hostile armies within the army
     // radius of its home, else takes a beatable hostile town within the town radius; one that isn't full stays or goes
     // home; a captured town becomes its home; placed armies are left alone; plain neutrals may take towns too.
