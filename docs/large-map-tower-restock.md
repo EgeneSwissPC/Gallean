@@ -1,6 +1,6 @@
 # Large-map mage tower restock with tower types
 
-Status: spec only, nothing built; all open questions answered, ready for phase 1. Branch `upgrade/tower-restock` (from gallean-upgrade b4331121).
+Status: phase 1 (engine) done on the topic branch, not merged yet; phase 2 (map editor) next. Branch `upgrade/tower-restock` (from gallean-upgrade b4331121).
 
 ## Decisions
 
@@ -14,6 +14,12 @@ User's wishes (Egene, voice):
 6. **Own interval (Q4: option B).** Towers have their own "every N rounds" slider in the Shops block, below the merchant one, default 1 (every round). With the default type (all five races, 120 spells) a tower fills in at most 120 rounds; a one-race tower in at most 24.
 7. **No buyer check (Q5: option A).** Any spell that fits the tower's type and isn't in the tower yet can be drawn, even one every remaining player already knows (user: simple and luck-based, which is fun). "Full" stays "sells every spell of its races" (Decision 5).
 8. **Where:** the same large-map rule as the shop restock (`LargeMapRules.AppliesTo`, maps bigger than 192x192). Campaigns and small maps stay original.
+
+Taken while building phase 1:
+
+9. **Type storage.** `WorldMageSite.TowerRaces` (init property, saved in game saves as `towerRaces`; missing = empty) and SSite column `TOWER_RACES` ("Human,Elf", enum names; null = no type). Empty and "all five" mean the same, so both are normalised to empty (no column written).
+10. **Neutral spells never drawn.** The pool is spells of the five playable races, levels 1-5 (all 120 in the real data); a spell with race Neutral can't fit any type.
+11. **Editor model now.** `CustomMapSite.TowerRaces`, `CustomMap.SetSiteTowerRaces`, `TowerRestockWeights`/`TowerRestockInterval` + setters (interval 1-50, weights 0-100), writer and read-back were done in phase 1 so the round trip is tested; phase 2 only adds the UI.
 
 ## How it works today
 
@@ -32,8 +38,17 @@ User's wishes (Egene, voice):
 
 ## Phases
 
-1. Engine: type field + derivation, restock rule, SRules settings, tests (~1 day).
+1. ~~Engine: type field + derivation, restock rule, SRules settings, tests (~1 day).~~ Done.
 2. Map editor: type picker on towers, settings in the Shops block, visual tests (~0.5-1 day).
+
+## Phase 1 — done
+
+- Commit: engine f6d79cba (branch `upgrade/tower-restock`, pushed, not merged).
+- Built: `TowerRestockCalculator` (pool cached per definition provider, level draw with empty levels skipped and the rest renormalised, parse/format of weights and races), rule `RoundStartedTowerRestockRule` after the shop rule (`WorldRoundStartedEvent`, `Context.Random`), `WorldMageSpellRestockedEvent` (adds the spell; a duplicate is ignored), `IGameDefinitionProvider.GetSpells()`, `ScenarioDefinition.TowerRestockWeights/TowerRestockInterval` from SRules `TOWER_RESTOCK_WEIGHTS` / `TOWER_RESTOCK_INTERVAL`, SSite `TOWER_RACES`, editor model + writer + read-back (Decision 11). Buying and the AI are untouched.
+- Tests (17): `WorldEngineTowerRestockTests` (16: one spell per tower per round, Human tower gains only Human spells, classic-size map never restocks, interval 3 -> turns 3 and 6, Dwarf+Elf tower stops when full, untyped tower fills with all five races and no Neutral spell, all-zero weights = off, map weights pick the level, default-weight draw boundaries 6 cases incl. renormalised range 63, races/weights parsing, save round trip incl. an old save without `towerRaces`, real data 120 spells = 24 per race at 5/5/5/5/4) and `CustomMapTests.TowerRestockRulesTest` (save/open/load of type, weights, interval). Mutation check: dropping the "not sold yet" filter fails 3 tests.
+- Full non-visual suite green: 6101 passed in 13 assemblies (Engine 3413 = 3396 + 17, Client 1807, Scenarios 99 unchanged, Umbra 247 + 7 skipped). S099 and the other shipped maps are below the threshold, so the unchanged Scenarios tests prove them untouched; no AI code changed, so no CSV diff.
+- Headless real check: S600 "Middle-earth" 320x320 (old files, no `TOWER_RACES` column, loaded fine), tower S600SI0003 set to Elves through the editor model and saved, seeded random, 3 rounds: S600SI0003 (Elf) gained g000ss0101 (Elf L1), g000ss0118 (Elf L5), g000ss0109 (Elf L3); untyped S600SI0004 gained g000ss0083 (Human L4), g000ss0085 (Dwarf L3), g000ss0010 (Human L2); both 5 -> 8 spells.
+- Not checked: the real client (no visible change in this phase; the AOT run moves to phase 2). No message when a tower gains a spell.
 
 ## Open questions
 
