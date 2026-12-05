@@ -1,6 +1,6 @@
 # Large-map mage tower restock with tower types
 
-Status: phase 1 (engine) merged into gallean-upgrade (9398800e); phase 2 (map editor) done on the topic branch (fee35973), not merged yet. Branch `upgrade/tower-restock` (from gallean-upgrade b4331121).
+Status: phase 1 (engine) merged into gallean-upgrade (9398800e); phase 2 (map editor) merged (41038eb4). Feature complete. Branch `upgrade/tower-restock` (from gallean-upgrade b4331121).
 
 ## Decisions
 
@@ -57,7 +57,7 @@ Taken while building phase 2:
 
 ## Phase 2 — done
 
-- Commit: fee35973 on `upgrade/tower-restock` (gallean-upgrade 5cf0b314 merged in first, a fast-forward); not merged into gallean-upgrade yet.
+- Commits: fee35973, merge 41038eb4 (gallean-upgrade 3ae3b1a8 merged into the topic first as e3f73f35; full non-visual suite rerun there, all green: Client 1818, Engine 3413).
 - Built: in the economy panel's Shops block, below the merchant settings, the tower interval slider ("A new spell every turn" / "every N turns", own setting, default 1) and five level weight boxes (levels 1-5, defaults 35/25/20/12/8 shown while the map has no table) with each level's chance in % under the box, plus a one-line hint (`MapEditorScreenViewModel.TowerRestock.cs`, reusing `MapEditorShopWeightFieldViewModel`; one undo step per drag or per box, like the merchant block). In the mage tower screen, five race tick boxes with the hint (`MapEditorSiteScreenViewModel.TowerRaces`, `MapEditorTowerRaceViewModel`), applied by Save site through `CustomMap.SetSiteTowerRaces` (Decisions 12-13). 7 new strings in all 7 catalogs (ru translated).
 - Tests (3 new): `MapEditorScreenViewModelTests.TowerRestockTest` (defaults and chances, drag = one undo step, typed weight saves the whole table and moves the chances, 999 clamps to 100, merchant settings untouched, undo x3, save + reopen), `TowerRacesTest` (unticked + "every race" hint, tick Empire + Elves -> saved as Human, Elf; reopen shows the ticks; Cancel keeps the type; all five -> no type and reopens unticked; undo restores Empire + Elves; Undead only survives save + reopen), visual `VisualTests.MapEditorTowerRestockTest` (shots `map-editor-tower-restock-1-defaults`, `-2-edited`, `-3-tower`, `-4-tower-ticked`, `-5-tower-russian`, `-6-russian`, reviewed: no ellipsis in English or Russian, Save site row visible). Also reviewed `map-editor-ruins-and-sites-5-merchant` / `-7-mage` (merchant list unchanged, tower with spells + boxes fits).
 - Full non-visual suite green: 6125 passed in 13 assemblies (Client 1818 = 1816 + 2, Engine 3413 unchanged, Umbra 247 + 7 skipped). All map editor visual tests: 18 passed (11 min 35 s).
