@@ -1008,6 +1008,12 @@ internal sealed partial class WorldScreenViewModel :
 
     protected override bool TryClose()
     {
+        // Gallean Upgrade: Esc closes the world map first.
+        if (TryCloseWorldMap())
+        {
+            return true;
+        }
+
         if (activeMove is not null)
         {
             StopMove();

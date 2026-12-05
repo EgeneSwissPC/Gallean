@@ -1151,7 +1151,6 @@
     "Click the map to place a named zone (+ and - change its size), then type its name. Click a zone to select it, drag it to move it, Ctrl+click to place a zone inside it, Shift+click to remove it. Zones may overlap; near the edge they move inside the map.": "Щёлкните по карте, чтобы поставить именованную зону (+ и - меняют размер), затем введите её имя. Щелчок по зоне выбирает её, перетаскивание двигает, Ctrl+щелчок ставит зону внутри неё, Shift+щелчок удаляет. Зоны могут перекрываться; у края карты они сдвигаются внутрь.",
     "{0}: {1}, {2} -> {3}, {4} (snapped to the map edge) · Esc puts it back": "{0}: {1}, {2} -> {3}, {4} (прижата к краю карты) · Esc возвращает её",
     "{0}: {1}, {2} -> {3}, {4} · Esc puts it back": "{0}: {1}, {2} -> {3}, {4} · Esc возвращает её",
-    "X": "X",
     "Y": "Y",
     "(choose)": "(выбрать)",
     "(empty message)": "(пустое сообщение)",
@@ -1835,7 +1834,6 @@
     "Previous city": "Предыдущий город",
     "Next city": "Следующий город",
     "A": "A",
-    "L": "L",
     "No more land this army can reach": "Этой армии больше некуда идти",
     "No more land to explore": "Больше нечего исследовать",
     "{0} has no more land it can reach.": "{0}: больше нет земель, до которых можно дойти.",
@@ -1880,6 +1878,9 @@
     "Exported as .sg": "Экспортировано в .sg",
     "Exported to {0}": "Экспортировано: {0}",
     "Failed to export map: {0}": "Не удалось экспортировать карту: {0}",
-    "Saved as {0}. Map rules, event extras and translations don't fit the .sg format and stay with the editor map.": "Сохранено как {0}. Правила карты, дополнения событий и переводы не помещаются в формат .sg и остаются только в карте редактора."
+    "Saved as {0}. Map rules, event extras and translations don't fit the .sg format and stay with the editor map.": "Сохранено как {0}. Правила карты, дополнения событий и переводы не помещаются в формат .sg и остаются только в карте редактора.",
+    "G": "G",
+    "World map": "Карта мира",
+    "Wheel zooms, right-drag moves the map, a click takes the camera there": "Колесо — масштаб, правая кнопка — сдвиг карты, щелчок переносит туда камеру"
   }
 }

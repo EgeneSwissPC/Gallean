@@ -587,6 +587,44 @@
     <Setter Property="Width" Value="22" />
     <Setter Property="Height" Value="22" />
   </Style>
+  <!-- Gallean Upgrade: world map overlay (docs/world-map-overlay.md). -->
+  <Style Selector="Panel.world-map-overlay">
+    <Setter Property="Background" Value="{StaticResource ModalBackdropBrush}" />
+  </Style>
+  <Style Selector="Panel.world-map-overlay Panel.world-map-frame">
+    <Setter Property="Margin" Value="20,16" />
+  </Style>
+  <Style Selector="Panel.world-map-overlay local|PlateChrome.world-map-border">
+    <Setter Property="Shape" Value="Square" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+    <Setter Property="StrokeThickness" Value="14" />
+  </Style>
+  <Style Selector="Panel.world-map-overlay local|WorldMapVisual.world-map">
+    <Setter Property="Margin" Value="14" />
+  </Style>
+  <Style Selector="Panel.world-map-overlay Border.world-map-label">
+    <Setter Property="Background" Value="{StaticResource ModalBackdropBrush}" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="12,4" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+  </Style>
+  <Style Selector="Panel.world-map-overlay Border.world-map-label StackPanel.world-caption">
+    <Setter Property="Margin" Value="0" />
+  </Style>
+  <Style Selector="Panel.world-map-overlay Border.world-map-title">
+    <Setter Property="Margin" Value="0,20,0,0" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+  </Style>
+  <Style Selector="Panel.world-map-overlay Border.world-map-hint">
+    <Setter Property="Margin" Value="0,0,0,20" />
+    <Setter Property="VerticalAlignment" Value="Bottom" />
+  </Style>
+  <Style Selector="Panel.world-map-overlay Border.world-map-hint local|OutlinedTextBlock.world-caption">
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="FontSize" Value="{StaticResource FontSizeSm}" />
+  </Style>
+
   <Style Selector="local|OutlinedTextBlock.world-turn">
     <Setter Property="Margin" Value="0,14,8,0" />
     <Setter Property="VerticalAlignment" Value="Top" />

@@ -1151,7 +1151,6 @@
     "Click the map to place a named zone (+ and - change its size), then type its name. Click a zone to select it, drag it to move it, Ctrl+click to place a zone inside it, Shift+click to remove it. Zones may overlap; near the edge they move inside the map.": "Click the map to place a named zone (+ and - change its size), then type its name. Click a zone to select it, drag it to move it, Ctrl+click to place a zone inside it, Shift+click to remove it. Zones may overlap; near the edge they move inside the map.",
     "{0}: {1}, {2} -> {3}, {4} (snapped to the map edge) · Esc puts it back": "{0}: {1}, {2} -> {3}, {4} (snapped to the map edge) · Esc puts it back",
     "{0}: {1}, {2} -> {3}, {4} · Esc puts it back": "{0}: {1}, {2} -> {3}, {4} · Esc puts it back",
-    "X": "X",
     "Y": "Y",
     "(choose)": "(choose)",
     "(empty message)": "(empty message)",
@@ -1835,7 +1834,6 @@
     "Previous city": "Previous city",
     "Next city": "Next city",
     "A": "A",
-    "L": "L",
     "No more land this army can reach": "No more land this army can reach",
     "No more land to explore": "No more land to explore",
     "{0} has no more land it can reach.": "{0} has no more land it can reach.",
@@ -1880,6 +1878,9 @@
     "Exported as .sg": "Exportado como .sg",
     "Exported to {0}": "Exportado a {0}",
     "Failed to export map: {0}": "No se pudo exportar el mapa: {0}",
-    "Saved as {0}. Map rules, event extras and translations don't fit the .sg format and stay with the editor map.": "Guardado como {0}. Las reglas del mapa, los extras de eventos y las traducciones no caben en el formato .sg y se quedan en el mapa del editor."
+    "Saved as {0}. Map rules, event extras and translations don't fit the .sg format and stay with the editor map.": "Guardado como {0}. Las reglas del mapa, los extras de eventos y las traducciones no caben en el formato .sg y se quedan en el mapa del editor.",
+    "G": "G",
+    "World map": "World map",
+    "Wheel zooms, right-drag moves the map, a click takes the camera there": "Wheel zooms, right-drag moves the map, a click takes the camera there"
   }
 }

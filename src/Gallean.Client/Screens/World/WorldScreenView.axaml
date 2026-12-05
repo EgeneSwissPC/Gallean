@@ -433,7 +433,7 @@
                         <StackPanel Classes="world-caption">
                           <local:OutlinedTextBlock Classes="world-caption" Text="{local:Text 'Continue'}" />
                           <Border Classes="keycap">
-                            <TextBlock Text="{local:Text 'M'}" />
+                            <TextBlock Text="{local:Text 'G'}" />
                           </Border>
                         </StackPanel>
                       </local:AnchorPanel>
@@ -710,6 +710,25 @@
         </ContentControl.DataTemplates>
       </ContentControl>
     </Popup>
+
+    <!-- Gallean Upgrade: full-screen world map, M / Esc (docs/world-map-overlay.md). -->
+    <Panel x:Name="WorldMapOverlay" Classes="world-map-overlay" IsVisible="{Binding IsWorldMapOpen}">
+      <Panel Classes="world-map-frame">
+        <local:PlateChrome Classes="socket world-map-border" local:PlateChrome.TextureSeed="4" />
+        <local:WorldMapVisual x:Name="WorldMap" Classes="world-map" />
+        <Border Classes="world-map-label world-map-title">
+          <StackPanel Classes="world-caption">
+            <local:OutlinedTextBlock Classes="world-caption" Text="{local:Text 'World map'}" />
+            <Border Classes="keycap">
+              <TextBlock Text="{local:Text 'M'}" />
+            </Border>
+          </StackPanel>
+        </Border>
+        <Border Classes="world-map-label world-map-hint">
+          <local:OutlinedTextBlock Classes="world-caption" Text="{local:Text 'Wheel zooms, right-drag moves the map, a click takes the camera there'}" />
+        </Border>
+      </Panel>
+    </Panel>
   </Grid>
 
 </UserControl>
