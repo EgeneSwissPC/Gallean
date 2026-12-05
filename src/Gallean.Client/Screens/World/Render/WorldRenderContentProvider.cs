@@ -65,7 +65,8 @@ internal sealed partial class WorldRenderContentProvider
     // Keying on the hidden tiles list instead of the whole MinimapState keeps a moving stack from rebuilding it.
     private readonly Part<MinimapContent, (SKImage, int, int, IReadOnlyList<WorldPosition>), SKImage> minimapImagePart =
         new(static content => (content.ObjectsImage, content.Minimap.MapWidth, content.Minimap.MapHeight, content.Minimap.HiddenPositions));
-    private readonly MinimapObjects minimapObjects = new();
+    private readonly MinimapObjects minimapObjects = new(GetMinimapLayout);
+    private WorldRenderState? lastBuiltState;
     private readonly Part<MapTerrain, SKImage> minimapTerrainPart = new();
     private readonly OverlayPart<IReadOnlyList<MapObject>, AssetSpriteKey> mountainCloudMaskPart = new();
     private readonly Part<IReadOnlyList<MapObject>, IReadOnlyList<MountainCloudSprite>> mountainCloudsPart = new();
@@ -184,9 +185,10 @@ internal sealed partial class WorldRenderContentProvider
         ReachContent reach = reachPart.Resolve(state, source => Reach.Build(source.Reach));
         IReadOnlyList<HighlightLayer> highlights = highlightsPart.Resolve(state, source => Highlights.Build(source.Highlights, assets));
         SKPath mapClip = mapClipPart.Resolve(state.Terrain, terrain => BuildMapClip(terrain.Map));
-        SKImage minimapTerrainImage = minimapTerrainPart.Resolve(state.Terrain, terrain => BuildMinimapTerrainImage(terrain, groundLayers, water.Layer, coastAtlas, borderAtlas, roadAtlas));
+        SKImage minimapTerrainImage = minimapTerrainPart.Resolve(state.Terrain, terrain => BuildMinimapTerrainImage(terrain, groundLayers, water.Layer, coastAtlas, borderAtlas, roadAtlas, GetMinimapLayout(terrain.Map.Width, terrain.Map.Height)));
         SKImage minimapObjectsImage = minimapObjects.Resolve(minimapTerrainImage, objectLayer, state.ObjectFog, state.Minimap.MapWidth, state.Minimap.MapHeight, assets);
-        SKImage minimapImage = minimapImagePart.Resolve(new MinimapContent(minimapObjectsImage, state.Minimap), BuildMinimapImage);
+        SKImage minimapImage = minimapImagePart.Resolve(new MinimapContent(minimapObjectsImage, state.Minimap), content => BuildMinimapImage(content, GetMinimapLayout(content.Minimap.MapWidth, content.Minimap.MapHeight)));
+        lastBuiltState = state;
         IReadOnlyList<HitTarget> hitTargets = hitTargetsPart.Resolve(state.Stacks, objects => BuildHitTargets(objects, assets));
 
         return new WorldRenderContent(
@@ -940,9 +942,9 @@ internal sealed partial class WorldRenderContentProvider
         WaterLayer? water,
         SpriteAtlas coastAtlas,
         SpriteAtlas borderAtlas,
-        SpriteAtlas roadAtlas)
+        SpriteAtlas roadAtlas,
+        MinimapLayout layout)
     {
-        MinimapLayout layout = GetMinimapLayout(terrain.Map.Width, terrain.Map.Height);
         int width = Math.Max(1, (int)Math.Ceiling(layout.Box.Width));
         int height = Math.Max(1, (int)Math.Ceiling(layout.Box.Height));
 
@@ -977,9 +979,8 @@ internal sealed partial class WorldRenderContentProvider
         return surface.CreateRasterImage();
     }
 
-    private static SKImage BuildMinimapImage(MinimapContent content)
+    private static SKImage BuildMinimapImage(MinimapContent content, MinimapLayout layout)
     {
-        MinimapLayout layout = GetMinimapLayout(content.Minimap.MapWidth, content.Minimap.MapHeight);
         SKImageInfo info = new(content.ObjectsImage.Width, content.ObjectsImage.Height, SKColorType.Bgra8888, SKAlphaType.Premul);
         using SKSurface surface = SKSurface.Create(info);
         SKCanvas canvas = surface.Canvas;
@@ -1055,14 +1056,23 @@ internal sealed partial class WorldRenderContentProvider
 
     private static MinimapLayout GetMinimapLayout(int mapWidth, int mapHeight)
     {
-        double width = GetMinimapNativeWidth(mapWidth, mapHeight);
+        return GetNativeLayout(mapWidth, mapHeight, GetMinimapNativeWidth(mapWidth, mapHeight));
+    }
 
+    // The layout of a minimap-style image (the minimap's, or the world map overlay's bigger one) of the given width.
+    internal static MinimapLayout GetNativeLayout(int mapWidth, int mapHeight, double width)
+    {
         return MinimapLayout.Create(mapWidth, mapHeight, new Rect(0, 0, width, width / 2.0));
     }
 
     internal static double GetMinimapNativeWidth(int mapWidth, int mapHeight)
     {
-        return Math.Max(2, Math.Min((mapWidth + mapHeight + 2) * MinimapNativeHalfWidth, MinimapMaxNativeWidth));
+        return GetNativeWidth(mapWidth, mapHeight, MinimapNativeHalfWidth, MinimapMaxNativeWidth);
+    }
+
+    internal static double GetNativeWidth(int mapWidth, int mapHeight, double halfTileWidth, double maxWidth)
+    {
+        return Math.Max(2, Math.Min((mapWidth + mapHeight + 2) * halfTileWidth, maxWidth));
     }
 
     private static Rect GetMinimapBounds(int mapWidth, int mapHeight)

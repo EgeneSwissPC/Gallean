@@ -1895,6 +1895,23 @@
     "Every mage tower gets one random spell of its races (ticked in the tower), higher levels less often. All weights 0 = no new spells.": "Каждая башня магов получает одно случайное заклинание своих рас (отмечены в башне), высокие уровни реже. Все веса 0 = новых заклинаний нет.",
     "New spells from": "Новые заклинания рас",
     "Gains spells of every race on maps bigger than 192x192.": "На картах больше 192x192 получает заклинания всех рас.",
-    "Gains spells of the ticked races on maps bigger than 192x192.": "На картах больше 192x192 получает заклинания отмеченных рас."
+    "Gains spells of the ticked races on maps bigger than 192x192.": "На картах больше 192x192 получает заклинания отмеченных рас.",
+    "G": "G",
+    "World map": "Карта мира",
+    "Wheel zooms, right-drag moves the map, a click takes the camera there": "Колесо — масштаб, правая кнопка — сдвиг карты, щелчок переносит туда камеру",
+    "Army – {0}": "Армия – {0}",
+    "Colour = owner": "Цвет = владелец",
+    "Land owners": "Владельцы земель",
+    "Leadership used / leader leadership": "Занятое лидерство / лидерство предводителя",
+    "Merchant, mage, camp or trainer": "Торговец, маг, лагерь или наставник",
+    "Mine or mana crystal": "Шахта или кристалл маны",
+    "O": "O",
+    "Units alive / units in the army": "Живые воины / воины в армии",
+    "Value of the items the army carries": "Стоимость предметов армии",
+    "Your armies": "Ваши армии",
+    "{0} – capital, {1}": "{0} – столица, {1}",
+    "{0} – plundered ruin": "{0} – разграбленные руины",
+    "{0} – ruin": "{0} – руины",
+    "{0} – your army": "{0} – ваша армия"
   }
 }

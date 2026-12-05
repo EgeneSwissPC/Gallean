@@ -32,12 +32,83 @@ internal sealed class MinimapRenderer
         using SKPaint image = SkiaHelpers.MakeImagePaint();
         canvas.DrawImage(content.MinimapImage, destination, RenderSamplingOptions.Linear, image);
 
-        DrawMarkers(canvas, minimap, layout);
-        DrawViewport(canvas, layout, viewportCells);
+        DrawMarkers(canvas, minimap, layout, 1.0);
+        DrawViewport(canvas, layout, viewportCells, 1.5);
     }
 
-    private static void DrawMarkers(SKCanvas canvas, MinimapState minimap, MinimapLayout layout)
+    // Gallean Upgrade: the world map overlay (docs/world-map-overlay.md) draws a minimap-style image at its own zoom
+    // and pan, with bigger markers. imageLayout is the image's own layout; its box maps onto layout.Box.
+    public static void RenderWorldMap(
+        SKCanvas canvas,
+        SKImage image,
+        MinimapLayout imageLayout,
+        MinimapState minimap,
+        MinimapLayout layout,
+        IReadOnlyList<Point> viewportCells,
+        double markerScale,
+        SKImage? detail = null,
+        MinimapLayout detailLayout = default,
+        SKImage? ownership = null,
+        WorldPosition? highlight = null)
     {
+        SKRect source = new(0, 0, (float)imageLayout.Box.Width, (float)imageLayout.Box.Height);
+        SKRect destination = new((float)layout.Box.X, (float)layout.Box.Y, (float)layout.Box.Right, (float)layout.Box.Bottom);
+
+        using SKPaint paint = SkiaHelpers.MakeImagePaint();
+        canvas.DrawImage(image, source, destination, RenderSamplingOptions.Linear, paint);
+
+        // A sharper picture of the part the zoomed map showed when it was drawn, moved to where that part is now.
+        if (detail is not null && detailLayout.HalfWidth > 0)
+        {
+            double scale = layout.HalfWidth / detailLayout.HalfWidth;
+            Point origin = layout.CellToScreen(0, 0);
+            Point detailOrigin = detailLayout.CellToScreen(0, 0);
+            float left = (float)(origin.X - detailOrigin.X * scale);
+            float top = (float)(origin.Y - detailOrigin.Y * scale);
+            SKRect detailDestination = new(left, top, left + (float)(detail.Width * scale), top + (float)(detail.Height * scale));
+
+            canvas.DrawImage(detail, detailDestination, RenderSamplingOptions.Linear, paint);
+        }
+
+        // Phase 2: the land ownership layer, one pixel per tile, laid onto the diamond (tile x,y covers x-0.5..x+0.5).
+        if (ownership is not null)
+        {
+            Point origin = layout.CellToScreen(-0.5, -0.5);
+            SKMatrix matrix = new(
+                (float)layout.HalfWidth, (float)-layout.HalfWidth, (float)origin.X,
+                (float)layout.HalfHeight, (float)layout.HalfHeight, (float)origin.Y,
+                0, 0, 1);
+
+            canvas.Save();
+            canvas.Concat(in matrix);
+            canvas.DrawImage(ownership, 0, 0, new SKSamplingOptions(SKFilterMode.Nearest), paint);
+            canvas.Restore();
+        }
+
+        DrawMarkers(canvas, minimap, layout, markerScale);
+        DrawViewport(canvas, layout, viewportCells, 2.0);
+
+        // Phase 2: a ring around the army picked in the army list.
+        if (highlight is { } cell)
+        {
+            Point center = layout.CellToScreen(cell.X, cell.Y);
+            float radius = (float)Math.Max(StackRadius * markerScale + 6, layout.HalfWidth * 1.2);
+            using SKPaint ring = SkiaHelpers.MakeAntialiasStrokePaint(Theme.Minimap.ViewportColor, 2.0);
+            canvas.DrawCircle((float)center.X, (float)center.Y, radius, ring);
+        }
+    }
+
+    // Phase 2: one marker for the world map's legend, drawn exactly like on the map.
+    public static void DrawLegendMarker(SKCanvas canvas, MinimapState.MarkerType type, Point center, Avalonia.Media.Color color, double scale)
+    {
+        DrawMarkers(canvas, new MinimapState(1, 1, [], [new MinimapState.Marker(new WorldPosition(0, 0), color, type)]), new MinimapLayout(new Rect(center, new Size(1, 1)), 1, 1, center.X, center.Y, 1, 0.5), scale);
+    }
+
+    private static void DrawMarkers(SKCanvas canvas, MinimapState minimap, MinimapLayout layout, double scale)
+    {
+        SKRect clip = canvas.LocalClipBounds;
+        float reach = (float)(CapitalHalfWidth * scale + OutlineWidth * scale);
+
         using SKPaint fill = SkiaHelpers.MakeAntialiasFillPaint(Theme.Minimap.MarkerOutlineColor);
         using SKPaint outline = SkiaHelpers.MakeAntialiasStrokePaint(Theme.Minimap.MarkerOutlineColor, OutlineWidth);
         using SKPaint inset = SkiaHelpers.MakeAntialiasStrokePaint(Theme.Minimap.CapitalInsetColor, InsetWidth);
@@ -45,7 +116,23 @@ internal sealed class MinimapRenderer
         foreach (MinimapState.Marker marker in minimap.Markers)
         {
             Point center = layout.CellToScreen(marker.Position.X, marker.Position.Y);
+
+            // The zoomed world map shows a part of the map: skip markers outside it.
+            if (center.X < clip.Left - reach || center.X > clip.Right + reach || center.Y < clip.Top - reach || center.Y > clip.Bottom + reach)
+            {
+                continue;
+            }
+
             fill.Color = marker.Color.ToSKColor();
+            bool scaled = scale != 1.0;
+
+            if (scaled)
+            {
+                canvas.Save();
+                canvas.Translate((float)center.X, (float)center.Y);
+                canvas.Scale((float)scale);
+                center = default;
+            }
 
             switch (marker.Type)
             {
@@ -72,6 +159,11 @@ internal sealed class MinimapRenderer
                 case MinimapState.MarkerType.Stack:
                     DrawStack(canvas, center, fill, outline);
                     break;
+            }
+
+            if (scaled)
+            {
+                canvas.Restore();
             }
         }
     }
@@ -176,14 +268,14 @@ internal sealed class MinimapRenderer
         return builder.Detach();
     }
 
-    private static void DrawViewport(SKCanvas canvas, MinimapLayout layout, IReadOnlyList<Point> viewportCells)
+    private static void DrawViewport(SKCanvas canvas, MinimapLayout layout, IReadOnlyList<Point> viewportCells, double width)
     {
         if (viewportCells.Count < 2)
         {
             return;
         }
 
-        using SKPaint paint = SkiaHelpers.MakeStrokePaint(Theme.Minimap.ViewportColor, 1.5);
+        using SKPaint paint = SkiaHelpers.MakeStrokePaint(Theme.Minimap.ViewportColor, width);
 
         for (int index = 0; index < viewportCells.Count; index++)
         {

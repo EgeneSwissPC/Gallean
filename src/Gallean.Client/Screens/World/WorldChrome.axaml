@@ -587,6 +587,166 @@
     <Setter Property="Width" Value="22" />
     <Setter Property="Height" Value="22" />
   </Style>
+  <!-- Gallean Upgrade: world map overlay (docs/world-map-overlay.md). -->
+  <Style Selector="Panel.world-map-overlay">
+    <Setter Property="Background" Value="{StaticResource ModalBackdropBrush}" />
+  </Style>
+  <Style Selector="Panel.world-map-overlay Grid.world-map-frame">
+    <Setter Property="Margin" Value="20,16" />
+  </Style>
+  <Style Selector="Panel.world-map-overlay Border.world-map-label">
+    <Setter Property="Background" Value="{StaticResource ModalBackdropBrush}" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="12,4" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+  </Style>
+  <Style Selector="Panel.world-map-overlay Border.world-map-label StackPanel.world-caption">
+    <Setter Property="Margin" Value="0" />
+  </Style>
+  <Style Selector="Panel.world-map-overlay Border.world-map-title">
+    <Setter Property="Margin" Value="0,20,0,0" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+  </Style>
+  <Style Selector="Panel.world-map-overlay Border.world-map-hint">
+    <Setter Property="Margin" Value="0,0,0,20" />
+    <Setter Property="VerticalAlignment" Value="Bottom" />
+  </Style>
+  <Style Selector="Panel.world-map-overlay Border.world-map-hint local|OutlinedTextBlock.world-caption">
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="FontSize" Value="{StaticResource FontSizeSm}" />
+  </Style>
+
+  <!-- Phase 2: hover label, ownership toggle, legend, army list. -->
+  <Style Selector="Panel.world-map-overlay local|WorldMapHoverPanel.world-map-hover-layer">
+    <Setter Property="Margin" Value="14" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+  </Style>
+  <Style Selector="Panel.world-map-overlay Border.world-map-hover">
+    <Setter Property="Padding" Value="10,3" />
+  </Style>
+  <Style Selector="Panel.world-map-overlay Border.world-map-hover local|OutlinedTextBlock.world-caption">
+    <Setter Property="Margin" Value="0" />
+  </Style>
+  <Style Selector="Panel.world-map-overlay Button.world-map-ownership">
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+    <Setter Property="Margin" Value="30,24,0,0" />
+    <Setter Property="Height" Value="32" />
+    <Setter Property="Padding" Value="14,0" />
+  </Style>
+  <Style Selector="Panel.world-map-overlay Button.world-map-ownership local|IconVisual.world-map-check">
+    <Setter Property="Width" Value="16" />
+    <Setter Property="Height" Value="16" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Panel.world-map-overlay Button.world-map-ownership StackPanel.world-caption">
+    <Setter Property="Margin" Value="0" />
+  </Style>
+  <Style Selector="Panel.world-map-overlay Border.world-map-legend">
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="VerticalAlignment" Value="Top" />
+    <Setter Property="Margin" Value="30,66,0,0" />
+    <Setter Property="Padding" Value="10,6" />
+  </Style>
+  <Style Selector="Panel.world-map-overlay StackPanel.world-map-legend-row">
+    <Setter Property="Orientation" Value="Horizontal" />
+    <Setter Property="Spacing" Value="6" />
+  </Style>
+  <Style Selector="Panel.world-map-overlay local|WorldMapLegendMarker">
+    <Setter Property="Width" Value="26" />
+    <Setter Property="Height" Value="20" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Panel.world-map-overlay Border.world-map-legend local|OutlinedTextBlock.world-caption">
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="FontSize" Value="{StaticResource FontSizeSm}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Panel.world-map-overlay Border.world-map-legend local|OutlinedTextBlock.world-map-legend-note">
+    <Setter Property="Foreground" Value="{StaticResource SecondaryTextBrush}" />
+    <Setter Property="Margin" Value="0,2,0,0" />
+  </Style>
+  <Style Selector="Panel.world-map-overlay Panel.world-map-side">
+    <Setter Property="Width" Value="300" />
+    <Setter Property="Margin" Value="10,0,0,0" />
+  </Style>
+  <Style Selector="Panel.world-map-overlay Panel.world-map-side Grid.world-map-side-content">
+    <Setter Property="Margin" Value="16" />
+  </Style>
+  <Style Selector="Panel.world-map-overlay StackPanel.world-map-side-header">
+    <Setter Property="Orientation" Value="Horizontal" />
+    <Setter Property="Spacing" Value="8" />
+    <Setter Property="Margin" Value="4,0,0,6" />
+  </Style>
+  <Style Selector="Panel.world-map-overlay StackPanel.world-map-side-header local|OutlinedTextBlock.world-map-side-count">
+    <Setter Property="Margin" Value="0" />
+    <Setter Property="Foreground" Value="{StaticResource SecondaryTextBrush}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.world-map-army-row">
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    <Setter Property="Padding" Value="4" />
+    <Setter Property="Margin" Value="0,0,4,4" />
+    <Setter Property="Focusable" Value="False" />
+    <Setter Property="Foreground" Value="{StaticResource PrimaryTextBrush}" />
+    <Setter Property="FontSize" Value="{StaticResource FontSizeSm}" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border x:Name="RowBorder" Background="{StaticResource HudPanelBrush}" BorderBrush="Transparent" BorderThickness="1.5" CornerRadius="6" Padding="{TemplateBinding Padding}">
+          <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" HorizontalContentAlignment="Stretch" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+  </Style>
+  <Style Selector="Button.world-map-army-row:pointerover /template/ Border#RowBorder">
+    <Setter Property="BorderBrush" Value="{StaticResource HudHoverInkBrush}" />
+  </Style>
+  <Style Selector="Button.world-map-army-row.focused /template/ Border#RowBorder">
+    <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}" />
+  </Style>
+  <Style Selector="Button.world-map-army-row local|SpriteVisual.world-map-army-portrait">
+    <Setter Property="Width" Value="54" />
+    <Setter Property="Height" Value="70" />
+    <Setter Property="Stretch" Value="Uniform" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.world-map-army-row StackPanel.world-map-army-stats">
+    <Setter Property="Margin" Value="8,0,0,0" />
+    <Setter Property="Spacing" Value="2" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.world-map-army-row local|OutlinedTextBlock.world-map-army-name">
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+  <Style Selector="Button.world-map-army-row TextBlock.world-map-army-level">
+    <Setter Property="Foreground" Value="{StaticResource SecondaryTextBrush}" />
+  </Style>
+  <Style Selector="Button.world-map-army-row StackPanel.world-map-army-stat">
+    <Setter Property="Orientation" Value="Horizontal" />
+    <Setter Property="Spacing" Value="4" />
+    <Setter Property="Background" Value="Transparent" />
+  </Style>
+  <Style Selector="Button.world-map-army-row StackPanel.world-map-army-stat > local|IconVisual">
+    <Setter Property="Width" Value="16" />
+    <Setter Property="Height" Value="16" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.world-map-army-row StackPanel.world-map-army-stat > TextBlock">
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.world-map-army-row StackPanel.world-map-army-stat > TextBlock.dead">
+    <Setter Property="Foreground" Value="{StaticResource UnitDetailsWarningBrush}" />
+  </Style>
+  <Style Selector="Panel.world-map-overlay local|PlateChrome.world-map-border">
+    <Setter Property="Shape" Value="Square" />
+    <Setter Property="IsHitTestVisible" Value="False" />
+    <Setter Property="StrokeThickness" Value="14" />
+  </Style>
+  <Style Selector="Panel.world-map-overlay local|WorldMapVisual.world-map">
+    <Setter Property="Margin" Value="14" />
+  </Style>
   <Style Selector="local|OutlinedTextBlock.world-turn">
     <Setter Property="Margin" Value="0,14,8,0" />
     <Setter Property="VerticalAlignment" Value="Top" />

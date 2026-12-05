@@ -5,6 +5,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Styling;
+using Avalonia.VisualTree;
 using Gallean.Common;
 using Gallean.Engine;
 using AvaloniaAnimation = Avalonia.Animation.Animation;
@@ -27,6 +28,8 @@ internal sealed partial class WorldScreenView : UserControl
         InitializeComponent();
 
         World.AddHandler(PointerPressedEvent, OnWorldPointerPressed, RoutingStrategies.Tunnel);
+        // Gallean Upgrade: a click beside the world map closes it.
+        WorldMapOverlay.PointerPressed += OnWorldMapOverlayPointerPressed;
         // Gallean Upgrade: keep the resource plate clear of the top-left buttons.
         LayoutUpdated += KeepResourcePlateClearOfNav;
     }
@@ -45,6 +48,22 @@ internal sealed partial class WorldScreenView : UserControl
         {
             Rect cursor = new(point.Position, new Size(1, 1));
             PositionInfoPopup.PlacementRect = cursor.Inflate(new Thickness(24, 0));
+        }
+    }
+
+    private void OnWorldMapOverlayPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        // Phase 2: a click on the army list's empty space or its scroll bar doesn't close the map.
+        if (e.Source is Visual source && (ReferenceEquals(source, WorldMapSide) || WorldMapSide.IsVisualAncestorOf(source)))
+        {
+            e.Handled = true;
+            return;
+        }
+
+        if (!e.Handled)
+        {
+            ViewModel.CloseWorldMap();
+            e.Handled = true;
         }
     }
 
@@ -122,6 +141,8 @@ internal sealed partial class WorldScreenView : UserControl
 
         World.Attach(Camera, SnapshotWorker);
         Minimap.Attach(Camera, SnapshotWorker);
+        // Gallean Upgrade: world map overlay.
+        WorldMap.Attach(Camera, SnapshotWorker);
 
         CleanupList cleanup = new();
         cleanupList = cleanup;

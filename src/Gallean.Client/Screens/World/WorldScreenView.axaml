@@ -433,7 +433,7 @@
                         <StackPanel Classes="world-caption">
                           <local:OutlinedTextBlock Classes="world-caption" Text="{local:Text 'Continue'}" />
                           <Border Classes="keycap">
-                            <TextBlock Text="{local:Text 'M'}" />
+                            <TextBlock Text="{local:Text 'G'}" />
                           </Border>
                         </StackPanel>
                       </local:AnchorPanel>
@@ -710,6 +710,120 @@
         </ContentControl.DataTemplates>
       </ContentControl>
     </Popup>
+
+    <!-- Gallean Upgrade: full-screen world map, M / Esc (docs/world-map-overlay.md). -->
+    <Panel x:Name="WorldMapOverlay" Classes="world-map-overlay" IsVisible="{Binding IsWorldMapOpen}">
+      <Grid Classes="world-map-frame" ColumnDefinitions="*,Auto">
+        <Panel Grid.Column="0">
+          <local:PlateChrome Classes="socket world-map-border" local:PlateChrome.TextureSeed="4" />
+          <local:WorldMapVisual x:Name="WorldMap" Classes="world-map" />
+          <!-- Phase 2: one-line label of the marker under the cursor. -->
+          <local:WorldMapHoverPanel Classes="world-map-hover-layer"
+                                    Point="{Binding WorldMapHoverPoint}"
+                                    IsVisible="{Binding WorldMapHoverText, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <Border Classes="world-map-label world-map-hover">
+              <local:OutlinedTextBlock Classes="world-caption" Text="{Binding WorldMapHoverText}" />
+            </Border>
+          </local:WorldMapHoverPanel>
+          <Border Classes="world-map-label world-map-title">
+            <StackPanel Classes="world-caption">
+              <local:OutlinedTextBlock Classes="world-caption" Text="{local:Text 'World map'}" />
+              <Border Classes="keycap">
+                <TextBlock Text="{local:Text 'M'}" />
+              </Border>
+            </StackPanel>
+          </Border>
+          <!-- Phase 2: land ownership layer toggle (O). -->
+          <Button x:Name="WorldMapOwnershipToggle" Classes="pill world-map-ownership" Classes.primary="{Binding IsOwnershipLayerOn}"
+                  local:PlateChrome.TextureSeed="6" Command="{Binding ToggleOwnershipLayerCommand}">
+            <StackPanel Classes="world-caption">
+              <local:IconVisual Classes="world-map-check" Moniker="Check" IsVisible="{Binding IsOwnershipLayerOn}" />
+              <TextBlock Text="{local:Text 'Land owners'}" VerticalAlignment="Center" />
+              <Border Classes="keycap">
+                <TextBlock Text="{local:Text 'O'}" />
+              </Border>
+            </StackPanel>
+          </Button>
+          <!-- Phase 2: legend of the marker shapes. -->
+          <Border Classes="world-map-label world-map-legend">
+            <StackPanel Spacing="2">
+              <StackPanel Classes="world-map-legend-row">
+                <local:WorldMapLegendMarker Type="Capital" MarkerColor="{Binding WorldMapPlayerColor}" />
+                <local:OutlinedTextBlock Classes="world-caption" Text="{local:Text 'Capital'}" />
+              </StackPanel>
+              <StackPanel Classes="world-map-legend-row">
+                <local:WorldMapLegendMarker Type="City" MarkerColor="{Binding WorldMapPlayerColor}" />
+                <local:OutlinedTextBlock Classes="world-caption" Text="{local:Text 'City'}" />
+              </StackPanel>
+              <StackPanel Classes="world-map-legend-row">
+                <local:WorldMapLegendMarker Type="Stack" MarkerColor="{Binding WorldMapPlayerColor}" />
+                <local:OutlinedTextBlock Classes="world-caption" Text="{local:Text 'Army'}" />
+              </StackPanel>
+              <StackPanel Classes="world-map-legend-row">
+                <local:WorldMapLegendMarker Type="Ruin" />
+                <local:OutlinedTextBlock Classes="world-caption" Text="{local:Text 'Ruin'}" />
+              </StackPanel>
+              <StackPanel Classes="world-map-legend-row">
+                <local:WorldMapLegendMarker Type="Site" />
+                <local:OutlinedTextBlock Classes="world-caption" Text="{local:Text 'Merchant, mage, camp or trainer'}" />
+              </StackPanel>
+              <StackPanel Classes="world-map-legend-row">
+                <local:WorldMapLegendMarker Type="Resource" />
+                <local:OutlinedTextBlock Classes="world-caption" Text="{local:Text 'Mine or mana crystal'}" />
+              </StackPanel>
+              <local:OutlinedTextBlock Classes="world-caption world-map-legend-note" Text="{local:Text 'Colour = owner'}" />
+            </StackPanel>
+          </Border>
+          <Border Classes="world-map-label world-map-hint">
+            <local:OutlinedTextBlock Classes="world-caption" Text="{local:Text 'Wheel zooms, right-drag moves the map, a click takes the camera there'}" />
+          </Border>
+        </Panel>
+
+        <!-- Phase 2: the player's armies, styled after the army bar's cards; a click centres the map on the army. -->
+        <Panel x:Name="WorldMapSide" Grid.Column="1" Classes="world-map-side">
+          <local:PlateChrome Classes="socket world-map-border" local:PlateChrome.TextureSeed="5" />
+          <Grid Classes="world-map-side-content" RowDefinitions="Auto,*">
+            <StackPanel Grid.Row="0" Classes="world-map-side-header">
+              <local:OutlinedTextBlock Classes="object-name compact" Text="{local:Text 'Your armies'}" />
+              <local:OutlinedTextBlock Classes="world-caption world-map-side-count" Text="{Binding WorldMapArmies.Count}" />
+            </StackPanel>
+            <ScrollViewer x:Name="WorldMapArmiesScroll" Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+              <ItemsControl ItemsSource="{Binding WorldMapArmies}">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="local:WorldMapArmyRowViewModel">
+                    <Button Classes="world-map-army-row" Classes.focused="{Binding IsFocused}"
+                            Command="{Binding #Screen.((local:WorldScreenViewModel)DataContext).FocusWorldMapArmyCommand}"
+                            CommandParameter="{Binding StackId}">
+                      <Grid ColumnDefinitions="Auto,*">
+                        <local:SpriteVisual Grid.Column="0" Classes="world-map-army-portrait" SpriteKey="{Binding PortraitKey}" />
+                        <StackPanel Grid.Column="1" Classes="world-map-army-stats">
+                          <local:OutlinedTextBlock Classes="object-name compact world-map-army-name" Text="{Binding LeaderName}" />
+                          <TextBlock Classes="world-map-army-level" Text="{Binding LevelText}" />
+                          <StackPanel Orientation="Horizontal" Spacing="12">
+                            <StackPanel Classes="world-map-army-stat" ToolTip.Tip="{local:Text 'Leadership used / leader leadership'}">
+                              <local:IconVisual Moniker="Leadership" />
+                              <TextBlock Text="{Binding LeadershipText}" />
+                            </StackPanel>
+                            <StackPanel Classes="world-map-army-stat" ToolTip.Tip="{local:Text 'Units alive / units in the army'}">
+                              <local:IconVisual Moniker="Hitpoint" />
+                              <TextBlock Text="{Binding UnitsText}" Classes.dead="{Binding HasDeadUnits}" />
+                            </StackPanel>
+                          </StackPanel>
+                          <StackPanel Classes="world-map-army-stat" ToolTip.Tip="{local:Text 'Value of the items the army carries'}">
+                            <local:IconVisual Moniker="Artifact" />
+                            <ContentControl Classes="world-map-army-value" Content="{Binding ItemValue}" />
+                          </StackPanel>
+                        </StackPanel>
+                      </Grid>
+                    </Button>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </ScrollViewer>
+          </Grid>
+        </Panel>
+      </Grid>
+    </Panel>
   </Grid>
 
 </UserControl>

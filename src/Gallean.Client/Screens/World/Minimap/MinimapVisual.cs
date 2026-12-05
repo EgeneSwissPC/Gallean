@@ -133,7 +133,7 @@ internal sealed partial class MinimapVisual : AbstractAnimatedVisual
             return;
         }
 
-        IReadOnlyList<Point> viewportCells = ComputeViewportCells();
+        IReadOnlyList<Point> viewportCells = ComputeViewportCells(camera);
 
         context.Custom(new MinimapRenderOperation(new Rect(Bounds.Size), snapshot.WorldContent, snapshot.WorldState.Minimap, layout.Value, viewportCells, renderer, contentLease));
     }
@@ -155,7 +155,8 @@ internal sealed partial class MinimapVisual : AbstractAnimatedVisual
         }
     }
 
-    private IReadOnlyList<Point> ComputeViewportCells()
+    // The camera's view as four fractional cells (also drawn by the world map overlay).
+    internal static IReadOnlyList<Point> ComputeViewportCells(WorldCamera? camera)
     {
         if (camera is null)
         {

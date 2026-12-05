@@ -169,6 +169,10 @@ internal sealed partial class WorldVisual : AbstractAnimatedVisual
 
                 e.Handled = true;
             }
+            else if (ViewModel.IsWorldMapOpen)
+            {
+                // Gallean Upgrade: the world map covers the army bar and the cards.
+            }
             else if (GetHotkeyStackIndex(e.Key, e.KeyModifiers) is { } stackIndex)
             {
                 SelectStackItem(stackIndex);
@@ -215,12 +219,33 @@ internal sealed partial class WorldVisual : AbstractAnimatedVisual
 
     private IRelayCommand[] GetHotkeyCommands(Key key, KeyModifiers modifiers)
     {
+        return GetHotkeyCommands(ViewModel, key, modifiers);
+    }
+
+    internal static IRelayCommand[] GetHotkeyCommands(WorldScreenViewModel viewModel, Key key, KeyModifiers modifiers)
+    {
+        // Gallean Upgrade: while the world map is open only M and O work (Esc closes it through TryClose).
+        if (viewModel.IsWorldMapOpen)
+        {
+            return (key, modifiers) switch
+            {
+                (Key.M, KeyModifiers.None) => [viewModel.ToggleWorldMapCommand],
+                // Phase 2: O = land ownership layer (only inside the overlay; outside O stays "next army with an order").
+                (Key.O, KeyModifiers.None) => [viewModel.ToggleOwnershipLayerCommand],
+                _ => []
+            };
+        }
+
+        WorldScreenViewModel ViewModel = viewModel;
+
         return (key, modifiers) switch
         {
             (Key.Tab or Key.N, KeyModifiers.Shift) => [ViewModel.SelectPreviousStackCommand],
             (Key.Tab or Key.N, KeyModifiers.None) => [ViewModel.SelectNextStackCommand],
             (Key.T, KeyModifiers.None) => [ViewModel.InspectStackCommand],
-            (Key.M, KeyModifiers.None) => [ViewModel.ContinuePathCommand],
+            // Gallean Upgrade: M = world map (docs/world-map-overlay.md), continue path moved to G (go).
+            (Key.M, KeyModifiers.None) => [ViewModel.ToggleWorldMapCommand],
+            (Key.G, KeyModifiers.None) => [ViewModel.ContinuePathCommand],
             (Key.X, KeyModifiers.None) => [ViewModel.CancelMoveOrderCommand],
             (Key.O, KeyModifiers.None) => [ViewModel.SelectNextOrderedStackCommand],
             (Key.O, KeyModifiers.Shift) => [ViewModel.SelectPreviousOrderedStackCommand],
@@ -591,6 +616,12 @@ internal sealed partial class WorldVisual : AbstractAnimatedVisual
         if (direction is { X: 0, Y: 0 })
         {
             direction = scrollHelper.GetDirection(Bounds.Size);
+        }
+
+        // Gallean Upgrade: the world map overlay has its own pan; the camera behind it stays put.
+        if (ViewModel.IsWorldMapOpen)
+        {
+            direction = default;
         }
 
         bool moved = false;

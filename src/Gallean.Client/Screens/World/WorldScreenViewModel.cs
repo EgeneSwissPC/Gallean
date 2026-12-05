@@ -1008,6 +1008,12 @@ internal sealed partial class WorldScreenViewModel :
 
     protected override bool TryClose()
     {
+        // Gallean Upgrade: Esc closes the world map first.
+        if (TryCloseWorldMap())
+        {
+            return true;
+        }
+
         if (activeMove is not null)
         {
             StopMove();
@@ -1725,6 +1731,8 @@ internal sealed partial class WorldScreenViewModel :
         }
 
         UpdateStackItems(stacks);
+        // Gallean Upgrade: the world map's army list (docs/world-map-overlay.md).
+        UpdateWorldMapArmies();
     }
 
     private bool CanUseSpellItems(WorldStack stack)

@@ -16,7 +16,7 @@ internal sealed partial class WorldRenderContentProvider
     // FogWindowMask.Padding tiles up and left of the footprint to its bottom-right corner) holds a tile whose fog
     // changed. Inside that pixel-aligned clip every sprite that touches it is drawn again in depth order, so the image
     // is the same as one drawn from scratch.
-    private sealed class MinimapObjects
+    private sealed class MinimapObjects(Func<int, int, MinimapLayout> getLayout)
     {
         // Inclusive tile bounds.
         private readonly record struct TileRect(int MinX, int MinY, int MaxX, int MaxY);
@@ -46,7 +46,7 @@ internal sealed partial class WorldRenderContentProvider
                 {
                     if (changed is { } tiles)
                     {
-                        image = Update(image, terrainImage, objects, fog, mapWidth, mapHeight, tiles, assets);
+                        image = Update(image, terrainImage, objects, fog, mapWidth, mapHeight, tiles, assets, getLayout(mapWidth, mapHeight));
                     }
 
                     this.fog = fog;
@@ -55,7 +55,7 @@ internal sealed partial class WorldRenderContentProvider
                 }
             }
 
-            image = Build(terrainImage, objects, fog, mapWidth, mapHeight, assets);
+            image = Build(terrainImage, objects, fog, mapWidth, mapHeight, assets, getLayout(mapWidth, mapHeight));
             this.terrainImage = terrainImage;
             this.objects = objects;
             this.fog = fog;
@@ -65,9 +65,8 @@ internal sealed partial class WorldRenderContentProvider
             return image;
         }
 
-        private static SKImage Build(SKImage terrainImage, ObjectLayer objects, WorldObjectFog fog, int mapWidth, int mapHeight, IAssetProvider assets)
+        private static SKImage Build(SKImage terrainImage, ObjectLayer objects, WorldObjectFog fog, int mapWidth, int mapHeight, IAssetProvider assets, MinimapLayout layout)
         {
-            MinimapLayout layout = GetMinimapLayout(mapWidth, mapHeight);
             int width = Math.Max(1, (int)Math.Ceiling(layout.Box.Width));
             int height = Math.Max(1, (int)Math.Ceiling(layout.Box.Height));
             Rect bounds = GetMinimapBounds(mapWidth, mapHeight);
@@ -100,7 +99,8 @@ internal sealed partial class WorldRenderContentProvider
             int mapWidth,
             int mapHeight,
             TileRect changed,
-            IAssetProvider assets)
+            IAssetProvider assets,
+            MinimapLayout layout)
         {
             SKRect dirty = GetChangedSpriteBounds(objects, changed);
 
@@ -109,7 +109,6 @@ internal sealed partial class WorldRenderContentProvider
                 return previous;
             }
 
-            MinimapLayout layout = GetMinimapLayout(mapWidth, mapHeight);
             Point origin = layout.CellToScreen(0, 0);
             SKMatrix transform = SKMatrix.CreateScale((float)(layout.HalfWidth / WorldTransform.TileHalfWidth), (float)(layout.HalfHeight / WorldTransform.TileHalfHeight))
                 .PostConcat(SKMatrix.CreateTranslation((float)origin.X, (float)origin.Y));
