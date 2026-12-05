@@ -15,8 +15,10 @@ Status: phase 1 built on branch `upgrade/move-orders-save` (not merged).
 Decisions taken while building (reverse on request):
 - File name `save-N.moves.json` (plain JSON, not gzipped: a few hundred bytes). The hash is SHA-256 of the written `save-N.json.gz` bytes.
 - A save without any planned moves writes no sidecar and deletes an old one with the same number.
-- Pruning also deletes orphan sidecars whose save is gone (e.g. removed by an older build).
+- Pruning removes every sidecar whose save is gone after the prune: the pruned saves' sidecars and orphans (save removed by an older build) in one pass, no separate per-save delete.
 - An explorer's current leg target is not stored (it would be stale); a move-ordered army that is also exploring stores only the flags.
+- Destinations are only path-checked for the player whose turn it is when the save is loaded (the engine's path query only works for the current player). Other hot-seat players' orders are checked for a tile on the map and then by their own walk, like any order that becomes blocked during play.
+- The saved turn number compared on load is the save's metadata turn number.
 - The army's `AvoidBattles` path option is stored with the destination so the recalculated path is the same kind.
 - The game has no copy/rename of saves (only overwrite, delete, prune), so "copy/rename with its save" has nothing to hook into today; a future copy/rename in `GameSaveStore` must move the sidecar too.
 
@@ -34,9 +36,10 @@ Decisions taken while building (reverse on request):
 
 ## Testing
 
-- `GameSaveStoreTests`: sidecar round-trip, no sidecar without orders, mismatched hash (save overwritten without orders by direct write) and mismatched turn ignored, delete removes the sidecar, prune removes it with the pruned save.
-- `WorldMoveOrdersSaveTests` (client): a move order, an explorer and a rod-flagged explorer survive `GetSavedMoveOrders` -> new view model -> `RestoreMoveOrders`; orders for a missing army, an AI-owned army and an unreachable tile are dropped; a full `GameViewModel` save + load restores a move order.
-- Real-client check: not done on this branch (see the phase 1 report).
+- `GameSaveStoreMoveOrdersTests` (Configuration, 13): round-trip, the save file is byte-identical with and without moves, no sidecar without moves, overwrite without moves removes the old sidecar, save replaced by another build (hash) and turn mismatch ignored, unreadable sidecars (empty, not JSON, other format version) ignored, missing save, delete, prune (autosave limit + orphan), sidecars not listed as saves.
+- `WorldMoveOrdersSaveTests` (client, 9): a move order is collected; restored on a fresh world screen it shows on the card (turns label) and End turn walks it on; explorer and auto rod flags restored; missing army, computer-owned army, never-seen tile and the army's own tile dropped without a message; AvoidBattles kept; hot-seat (other human's order kept, off-map dropped); saving from the game writes the sidecar; Load game on the tutorial restores the order and ignores a computer army in the sidecar; a save without sidecar loads with no orders.
+- Mutation check: 13 mutants (drop the restore call, drop the orders on save, hash check, turn check, delete, orphan prune, empty-save delete, human check, path check, map check, rod flag, AvoidBattles), all caught.
+- Full non-visual suite: 6086 passed, 0 failed (13 assemblies).
 
 ## Phases
 
