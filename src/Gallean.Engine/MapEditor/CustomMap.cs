@@ -353,7 +353,9 @@ public sealed partial class CustomMap
             MineUpgradeCost = MineUpgradeCost,
             MineUpgradeTurns = MineUpgradeTurns,
             ShopRestockWeights = ShopRestockWeights,
-            ShopRestockInterval = ShopRestockInterval
+            ShopRestockInterval = ShopRestockInterval,
+            TowerRestockWeights = TowerRestockWeights,
+            TowerRestockInterval = TowerRestockInterval
         };
     }
 
@@ -446,6 +448,58 @@ public sealed partial class CustomMap
         }
 
         ShopRestockInterval = clamped;
+
+        return true;
+    }
+
+    // Map rules for mage tower restock on large maps (SRules.json TOWER_RESTOCK_WEIGHTS / TOWER_RESTOCK_INTERVAL,
+    // docs/large-map-tower-restock.md): spell level weights 1-5 (empty = the defaults 35/25/20/12/8; all 0 = no new
+    // spells) and the rounds between new spells (1-50).
+    public ImmutableArray<int> TowerRestockWeights { get; private set; } = [];
+
+    public int TowerRestockInterval { get; private set; } = TowerRestockCalculator.DefaultInterval;
+
+    public static ImmutableArray<int> DefaultTowerRestockWeights => TowerRestockCalculator.DefaultWeights;
+
+    public const int MaxTowerRestockWeight = TowerRestockCalculator.MaxWeight;
+    public const int MaxTowerRestockInterval = TowerRestockCalculator.MaxInterval;
+
+    public bool SetTowerRestockWeights(IReadOnlyList<int> values) => SetTable(values, TowerRestockCalculator.LevelCount, 0, MaxTowerRestockWeight, TowerRestockWeights, table => TowerRestockWeights = table);
+
+    // Returns false when nothing changed.
+    public bool SetTowerRestockInterval(int rounds)
+    {
+        int clamped = Math.Clamp(rounds, 1, MaxTowerRestockInterval);
+
+        if (clamped == TowerRestockInterval)
+        {
+            return false;
+        }
+
+        TowerRestockInterval = clamped;
+
+        return true;
+    }
+
+    // Sets a mage tower's type (the races whose spells it gains on large maps); all five or none = no type. Returns
+    // false when the site isn't a mage tower or nothing changed.
+    public bool SetSiteTowerRaces(int id, IEnumerable<WorldRace> races)
+    {
+        int index = sites.FindIndex(site => site.Id == id);
+
+        if (index < 0 || sites[index].Type != CustomMapSiteType.MageTower)
+        {
+            return false;
+        }
+
+        ImmutableArray<WorldRace> normalized = TowerRestockCalculator.Normalize(races);
+
+        if (normalized.SequenceEqual(sites[index].TowerRaces))
+        {
+            return false;
+        }
+
+        sites[index] = sites[index] with { TowerRaces = normalized };
 
         return true;
     }

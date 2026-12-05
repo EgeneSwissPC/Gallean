@@ -26,6 +26,9 @@ public static partial class Db
         [property: JsonPropertyName("BUY_WAND")] bool? BuyWand,
         [property: JsonPropertyName("BUY_VALUE")] bool? BuyValue,
         [property: JsonPropertyName("MISSION")] bool? Mission,
-        [property: JsonPropertyName("AIPRIORITY")] int AiPriority
+        [property: JsonPropertyName("AIPRIORITY")] int AiPriority,
+        // Gallean Upgrade (docs/large-map-tower-restock.md): mage tower type, comma-separated race names
+        // (e.g. "Human,Elf"); null = all five playable races.
+        [property: JsonPropertyName("TOWER_RACES")] string? TowerRaces = null
     );
 }

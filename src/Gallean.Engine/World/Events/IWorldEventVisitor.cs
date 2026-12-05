@@ -51,6 +51,7 @@ public interface IWorldEventVisitor<in TContext, out TResult>
     TResult Visit(WorldResourcesStolenEvent ev, TContext context);
     TResult Visit(WorldSummonUpkeepPaidEvent ev, TContext context);
     TResult Visit(WorldMerchantItemRestockedEvent ev, TContext context);
+    TResult Visit(WorldMageSpellRestockedEvent ev, TContext context);
     TResult Visit(WorldResourceNodeUpgradeStartedEvent ev, TContext context);
     TResult Visit(WorldResourceNodeUpgradeResumedEvent ev, TContext context);
     TResult Visit(WorldResourceNodeUpgradeProgressedEvent ev, TContext context);
