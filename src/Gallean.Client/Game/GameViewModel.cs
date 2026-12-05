@@ -28,6 +28,7 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
     private GameModel? activeGame;
     private WorldScreenViewModel? pendingWorldScreen;
     private WorldState? savedState;
+    private WorldScreenViewModel? activeWorldScreen;
 
     public GameViewModel(
         IControlledApplicationLifetime? lifetime,
@@ -860,6 +861,7 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
         OpenScreen(new LoadingScreenViewModel(Tr("Loading saved game…")));
 
         GameModel gameModel;
+        int savedTurnNumber;
 
         try
         {
@@ -878,6 +880,7 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
             (GameSession session, IGameTextProvider texts) = await RunAsync(() => gameLoader.LoadScenario(save.Metadata.ScenarioId, customScenario, save.WorldState, Settings.EffectiveInterfaceLanguage));
 
             gameModel = new GameModel(session, texts, log, scheduler) { CustomScenarioId = customScenarioId };
+            savedTurnNumber = save.Metadata.TurnNumber;
         }
         catch (CustomScenarioNotFoundException ex)
         {
@@ -898,7 +901,36 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
 
         await gameModel.World.DispatchCommandAsync(new WorldResumeGameCommand());
 
+        // Gallean Upgrade: planned moves from the save's sidecar file (docs/move-orders-save.md).
+        await RestoreMoveOrdersAsync(entry.Id, savedTurnNumber, worldScreen);
+
         await PlayAsync(gameModel, worldScreen);
+    }
+
+    private async Task RestoreMoveOrdersAsync(GameSaveId id, int savedTurnNumber, WorldScreenViewModel worldScreen)
+    {
+        try
+        {
+            IReadOnlyList<GameSaveMoveOrder>? orders = await gameSaveStore.TryLoadMoveOrdersAsync(id, savedTurnNumber);
+
+            if (orders is not null)
+            {
+                worldScreen.RestoreMoveOrders(orders);
+            }
+        }
+        catch (Exception ex)
+        {
+            log.Error("Failed to restore the planned moves.", ex);
+        }
+    }
+
+    // The world screen of the game being saved: on the screen stack, or the one StartGame created.
+    private IReadOnlyList<GameSaveMoveOrder> GetMoveOrders(GameModel gameModel)
+    {
+        WorldScreenViewModel? world = Screens.OfType<WorldScreenViewModel>().FirstOrDefault(screen => ReferenceEquals(screen.GameModel, gameModel)) ??
+                                      (ReferenceEquals(gameModel, activeGame) ? activeWorldScreen : null);
+
+        return world?.GetSavedMoveOrders() ?? [];
     }
 
     [RelayCommand]
@@ -965,7 +997,7 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
 
         try
         {
-            GameSaveEntry entry = await gameSaveStore.SaveAsync(id, metadata, state);
+            GameSaveEntry entry = await gameSaveStore.SaveAsync(id, metadata, state, GetMoveOrders(gameModel));
             UpdateSavedState(gameModel, state);
 
             return entry;
@@ -1044,7 +1076,7 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
 
         try
         {
-            await gameSaveStore.SaveAsync(null, metadata, state);
+            await gameSaveStore.SaveAsync(null, metadata, state, GetMoveOrders(gameModel));
             UpdateSavedState(gameModel, state);
 
             return true;
@@ -1171,6 +1203,7 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
         StopGame();
         activeGame = gameModel;
         pendingWorldScreen = new WorldScreenViewModel(gameModel, this, random);
+        activeWorldScreen = pendingWorldScreen;
 
         return pendingWorldScreen;
     }
@@ -1189,6 +1222,7 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
         }
 
         activeGame = null;
+        activeWorldScreen = null;
         savedState = null;
         gameModel.Dispose();
     }
