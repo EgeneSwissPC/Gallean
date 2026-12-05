@@ -1,6 +1,6 @@
 # Finances overview (mines and mana sources list)
 
-Spec for a gallean-upgrade game feature. Status: **spec, questions open.** Branch `upgrade/economy-overview`. Open questions: B, C, D.
+Spec for a gallean-upgrade game feature. Status: **spec, questions open.** Branch `upgrade/economy-overview`. Open questions: C, D.
 
 ## Decisions
 
@@ -17,6 +17,7 @@ User answers (2026-12-06):
 
 - A: the screen is called **Finances** (not Economy) and opens with **F** only, in gallean-upgrade and in any upstream
   offer alike (F is free in both). No E binding.
+- B: clicking a row closes the list and centres the camera on that mine (like the world map's army list).
 
 Decisions taken while writing the spec (change any of them by saying so):
 
@@ -79,8 +80,7 @@ upgrading, which are idle and what each earns.
 ## Open questions
 
 - ~~A. Hotkey~~ Answered: Finances, F (see Decisions).
-- B. Row click: (a) close the list and centre the camera on the mine (like the world map's army list); (b) open the
-  mine's info popup; (c) both (click = jump, button = info). Recommended (a).
+- ~~B. Row click~~ Answered: close the list and centre the camera on the mine.
 - C. Upgrade button on each row with the same confirmation as the mine popup (as the Cities list does). Recommended yes.
 - D. Also list mines you lost while your upgrade was running (paused, progress kept)? Recommended yes, greyed, so you
   see what to recapture.
