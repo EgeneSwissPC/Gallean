@@ -101,3 +101,6 @@ Known limits:
 - The ring and row highlight mark the picked army until the overlay is closed and opened again.
 - Owner names in labels are race names, like the game's tile info ("Owner: Empire"); hotseat players of the same race would look the same.
 - The ownership layer only knows the engine's terrain rule: on maps where one race's land covers everything explored (War of the Ring early on), the whole view is one colour.
+
+## Merged
+- Merged into gallean-upgrade as 9a12b51f after merging gallean-upgrade (e974aace) into the topic (ed5f178: the 7 translation catalogs conflicted, both sides' strings kept). Full non-visual suite on the merged tree: 6155 passed in 13 assemblies = base e974aace 6131 + 24 world map tests.
