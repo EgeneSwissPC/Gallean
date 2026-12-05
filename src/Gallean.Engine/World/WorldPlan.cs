@@ -355,6 +355,45 @@ public sealed class WorldPlan
         return cost;
     }
 
+    // Gallean Upgrade (AI speed): GetStepCost for a whole search, with the cell costs taken from a per-map-layout table
+    // (MapCells) instead of WorldMovementCalculator.GetMovementCost per step. Same costs; searches only ask for valid cells.
+    private Func<WorldPosition, WorldPosition, int> CreateStepCost(WorldMovementCalculator.MovementProfile profile)
+    {
+        byte[] costs = MapCells.For(state.Map).GetCosts(profile);
+        ImmutableBitmap entrances = zeroCostEntrances.Value;
+        int width = state.Map.Width;
+
+        if (WorldAiSpeedupVerification.Enabled)
+        {
+            return (from, to) =>
+            {
+                int cost = GetTableStepCost(from, to, costs, entrances, width);
+                WorldAiSpeedupVerification.Check(cost == GetStepCost(from, to, profile), $"step cost {from} -> {to}");
+
+                return cost;
+            };
+        }
+
+        return (from, to) => GetTableStepCost(from, to, costs, entrances, width);
+    }
+
+    private static int GetTableStepCost(WorldPosition from, WorldPosition to, byte[] costs, ImmutableBitmap entrances, int width)
+    {
+        byte cost = costs[to.Y * width + to.X];
+
+        if (cost == MapCells.Impassable)
+        {
+            return int.MaxValue;
+        }
+
+        if (entrances.Get(from.X, from.Y) || entrances.Get(to.X, to.Y))
+        {
+            return 0;
+        }
+
+        return cost;
+    }
+
     private Dictionary<WorldPosition, WorldStack> BuildStacks()
     {
         Dictionary<WorldPosition, WorldStack> result = [with(state.Stacks.Count)];
@@ -702,7 +741,7 @@ public sealed class WorldPlan
                 GetBlockedCells(profile),
                 terminalCells.Value,
                 interceptingCells,
-                (from, to) => GetStepCost(from, to, profile),
+                CreateStepCost(profile),
                 maxCost);
 
             pathMaps[key] = pathMap;
@@ -741,7 +780,7 @@ public sealed class WorldPlan
             GetBlockedCells(profile),
             terminalCells.Value,
             interceptingCells,
-            (from, to) => GetStepCost(from, to, profile),
+            CreateStepCost(profile),
             int.MaxValue,
             stopTargets);
 
@@ -789,7 +828,7 @@ public sealed class WorldPlan
             GetBlockedCells(profile),
             terminalCells.Value,
             interceptingCells,
-            (from, to) => GetStepCost(from, to, profile),
+            CreateStepCost(profile),
             int.MaxValue,
             stopTargets,
             stopAtFirstTarget: true);
@@ -886,15 +925,18 @@ public sealed class WorldPlan
             }
         }
 
-        for (int y = 0; y < state.Map.Height; y++)
-        {
-            for (int x = 0; x < state.Map.Width; x++)
-            {
-                WorldMapCell cell = state.Map.GetCellAt(new WorldPosition(x, y));
+        cells.UnionWith(MapCells.For(state.Map).Mountains);
 
-                if (cell.Feature == WorldMapFeature.Mountain)
+        if (WorldAiSpeedupVerification.Enabled)
+        {
+            for (int y = 0; y < state.Map.Height; y++)
+            {
+                for (int x = 0; x < state.Map.Width; x++)
                 {
-                    cells.Set(x, y);
+                    if (state.Map.GetCellAt(new WorldPosition(x, y)).Feature == WorldMapFeature.Mountain)
+                    {
+                        WorldAiSpeedupVerification.Check(cells.Get(x, y), $"mountain at {x},{y}");
+                    }
                 }
             }
         }
@@ -953,20 +995,202 @@ public sealed class WorldPlan
     {
         ImmutableBitmap.Builder cells = obstacles.ToBuilder();
 
-        for (int y = 0; y < state.Map.Height; y++)
-        {
-            for (int x = 0; x < state.Map.Width; x++)
-            {
-                WorldPosition position = new(x, y);
+        cells.UnionWith(MapCells.For(state.Map).GetImpassable(profile));
 
-                if (!WorldMovementCalculator.IsPassable(state.Map, position, profile))
+        ImmutableBitmap result = cells.ToImmutable();
+
+        if (WorldAiSpeedupVerification.Enabled)
+        {
+            ImmutableBitmap.Builder scanned = obstacles.ToBuilder();
+
+            for (int y = 0; y < state.Map.Height; y++)
+            {
+                for (int x = 0; x < state.Map.Width; x++)
                 {
-                    cells.Set(x, y);
+                    if (!WorldMovementCalculator.IsPassable(state.Map, new WorldPosition(x, y), profile))
+                    {
+                        scanned.Set(x, y);
+                    }
                 }
+            }
+
+            WorldAiSpeedupVerification.Check(scanned.ToImmutable().Equals(result), "obstacles and impassable cells");
+        }
+
+        return result;
+    }
+
+    // Gallean Upgrade (AI speed): the bitmaps that only read the map's movement layout (mountains, impassable cells per
+    // movement profile). StaticCells is rebuilt whenever a fortification's layout changes (a garrison empties or fills a
+    // city on almost every AI turn on big maps), and every turn start makes a new map (land spread changes terrain
+    // owners), so these were rebuilt by scanning all cells of a 1024 map per profile several times per turn (~10 % of
+    // AI time on War of the Ring). They only read each cell's "is water" and feature (WorldMovementCalculator
+    // .GetMovementCost, IsDeepWater), so maps with the same such layout share them: the layout of a new map is compared
+    // byte for byte with the earlier maps' (a hash only picks the candidates), which gives the same bits as the scans.
+    private sealed class MapCells
+    {
+        private static readonly ConditionalWeakTable<WorldMap, MapCells> Cache = [];
+        private static readonly Dictionary<(int Width, int Height, int Hash), List<WeakReference<MapCells>>> ByLayout = [];
+
+        private readonly WorldMap map;
+        private readonly byte[] layout;
+        private readonly Lazy<ImmutableBitmap> mountains;
+        private readonly Dictionary<WorldMovementCalculator.MovementProfile, ImmutableBitmap> impassable = [];
+        private readonly Dictionary<WorldMovementCalculator.MovementProfile, byte[]> costs = [];
+
+        public const byte Impassable = byte.MaxValue;
+
+        private MapCells(WorldMap map, byte[] layout)
+        {
+            this.map = map;
+            this.layout = layout;
+            mountains = new Lazy<ImmutableBitmap>(() => BuildMountains(map));
+        }
+
+        public ImmutableBitmap Mountains => mountains.Value;
+
+        public static MapCells For(WorldMap map)
+        {
+            lock (ByLayout)
+            {
+                if (Cache.TryGetValue(map, out MapCells? cells))
+                {
+                    return cells;
+                }
+
+                byte[] layout = GetLayout(map);
+                (int, int, int) key = (map.Width, map.Height, GetHash(layout));
+
+                if (!ByLayout.TryGetValue(key, out List<WeakReference<MapCells>>? candidates))
+                {
+                    candidates = [];
+                    ByLayout.Add(key, candidates);
+                }
+
+                candidates.RemoveAll(reference => !reference.TryGetTarget(out _));
+
+                foreach (WeakReference<MapCells> reference in candidates)
+                {
+                    if (reference.TryGetTarget(out MapCells? candidate) && candidate.layout.AsSpan().SequenceEqual(layout))
+                    {
+                        Cache.AddOrUpdate(map, candidate);
+
+                        return candidate;
+                    }
+                }
+
+                cells = new MapCells(map, layout);
+                candidates.Add(new WeakReference<MapCells>(cells));
+                Cache.AddOrUpdate(map, cells);
+
+                return cells;
             }
         }
 
-        return cells.ToImmutable();
+        public ImmutableBitmap GetImpassable(WorldMovementCalculator.MovementProfile profile)
+        {
+            lock (impassable)
+            {
+                if (!impassable.TryGetValue(profile, out ImmutableBitmap? cells))
+                {
+                    cells = BuildImpassable(map, profile);
+                    impassable.Add(profile, cells);
+                }
+
+                return cells;
+            }
+        }
+
+        // WorldMovementCalculator.GetMovementCost of every cell (all costs are below 255), Impassable for int.MaxValue.
+        public byte[] GetCosts(WorldMovementCalculator.MovementProfile profile)
+        {
+            lock (costs)
+            {
+                if (!costs.TryGetValue(profile, out byte[]? cells))
+                {
+                    cells = new byte[map.Width * map.Height];
+
+                    for (int y = 0; y < map.Height; y++)
+                    {
+                        for (int x = 0; x < map.Width; x++)
+                        {
+                            int cost = WorldMovementCalculator.GetMovementCost(map, new WorldPosition(x, y), profile);
+
+                            cells[y * map.Width + x] = cost == int.MaxValue
+                                ? Impassable
+                                : cost < Impassable ? (byte)cost : throw new InvalidOperationException($"Movement cost {cost} does not fit the cost table.");
+                        }
+                    }
+
+                    costs.Add(profile, cells);
+                }
+
+                return cells;
+            }
+        }
+
+        // Per cell: bit 0 = water terrain, bits 1-2 = feature. Everything GetMovementCost reads from the map.
+        private static byte[] GetLayout(WorldMap map)
+        {
+            byte[] layout = new byte[map.Cells.Length];
+            ReadOnlySpan<WorldMapCell> cells = map.Cells.AsSpan();
+
+            for (int i = 0; i < cells.Length; i++)
+            {
+                WorldMapCell cell = cells[i];
+                layout[i] = (byte)((cell.Terrain == WorldMapTerrain.Water ? 1 : 0) | ((int)cell.Feature << 1));
+            }
+
+            return layout;
+        }
+
+        private static int GetHash(byte[] layout)
+        {
+            HashCode hash = new();
+            hash.AddBytes(layout);
+
+            return hash.ToHashCode();
+        }
+
+        private static ImmutableBitmap BuildMountains(WorldMap map)
+        {
+            ImmutableBitmap.Builder cells = ImmutableBitmap.Create(map.Width, map.Height).ToBuilder();
+
+            for (int y = 0; y < map.Height; y++)
+            {
+                for (int x = 0; x < map.Width; x++)
+                {
+                    WorldMapCell cell = map.GetCellAt(new WorldPosition(x, y));
+
+                    if (cell.Feature == WorldMapFeature.Mountain)
+                    {
+                        cells.Set(x, y);
+                    }
+                }
+            }
+
+            return cells.ToImmutable();
+        }
+
+        private static ImmutableBitmap BuildImpassable(WorldMap map, WorldMovementCalculator.MovementProfile profile)
+        {
+            ImmutableBitmap.Builder cells = ImmutableBitmap.Create(map.Width, map.Height).ToBuilder();
+
+            for (int y = 0; y < map.Height; y++)
+            {
+                for (int x = 0; x < map.Width; x++)
+                {
+                    WorldPosition position = new(x, y);
+
+                    if (!WorldMovementCalculator.IsPassable(map, position, profile))
+                    {
+                        cells.Set(x, y);
+                    }
+                }
+            }
+
+            return cells.ToImmutable();
+        }
     }
 
     private static void BlockFootprint(ImmutableBitmap.Builder cells, WorldFootprint footprint, WorldPosition entrance)
