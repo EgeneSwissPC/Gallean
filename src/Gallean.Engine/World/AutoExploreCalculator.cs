@@ -53,7 +53,7 @@ internal static class AutoExploreCalculator
         WorldPlan plan = WorldPlan.For(state);
         WorldMovementCalculator.MovementProfile profile = WorldMovementCalculator.GetMovementProfile(stack, context.Definitions);
 
-        if (!HasReachableHiddenLand(state, plan, seen, stack.Position, profile))
+        if (!HasReachableHiddenLand(state, stack, context))
         {
             return AutoExploreResult.NothingLeft.Instance;
         }
@@ -152,6 +152,13 @@ internal static class AutoExploreCalculator
         {
             return new AutoExploreResult.Target(candidate.Position, candidate.Revealed, candidate.Cost, candidate.RoadIntoFog);
         }
+    }
+
+    public static bool HasReachableHiddenLand(WorldState state, WorldStack stack, IEngineContext context)
+    {
+        WorldMovementCalculator.MovementProfile profile = WorldMovementCalculator.GetMovementProfile(stack, context.Definitions);
+
+        return HasReachableHiddenLand(state, WorldPlan.For(state), state.Players[stack.OwnerId].FogOfWar, stack.Position, profile);
     }
 
     // Can this army ever reach a hidden tile? Flood fill over seen tiles it can walk on, treating every hidden tile as

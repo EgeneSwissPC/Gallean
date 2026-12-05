@@ -722,6 +722,49 @@ public sealed class PathMapCalculatorTests
     }
 
     [Test]
+    public void GetPathStopsAtTargetTest()
+    {
+        // Gallean Upgrade (walk speed): GetPath stops its search at the target, with the path and cost of a full search
+        // to every cell, and a near target doesn't settle the far corner.
+        WorldMap map = TestHelpers.BuildMap([
+            "..++~~..==..",
+            ".^^+~~.==...",
+            "..++..==.^^.",
+            "~~..==...++.",
+            "~~..==...++.",
+            "..=..^^.~~..",
+            ".==.++..^.~~",
+            "=....++...~."
+        ]);
+        WorldPosition start = new(0, 0);
+        ImmutableBitmap fog = CreateFullFog(map);
+        WorldPathMap full = Assert.NotNull(WorldPlan.For(CreateEmptyState(map)).GetPathMap(start, fog, DefaultProfile, interceptingCells: null));
+
+        for (int y = 0; y < map.Height; y++)
+        {
+            for (int x = 0; x < map.Width; x++)
+            {
+                WorldPosition target = new(x, y);
+                bool inFull = full.TryGetPath(target, WorldMovementLimit.Unlimited, out WorldPath? fullPath);
+                WorldPath? path = WorldPlan.For(CreateEmptyState(map)).GetPath(start, target, fog, DefaultProfile, WorldMovementLimit.Unlimited, interceptingCells: null);
+
+                Assert.That(path is not null, Is.EqualTo(inFull), $"{target}");
+
+                if (inFull)
+                {
+                    Assert.That(path!.Positions, Is.EqualTo(fullPath!.Positions), $"{target}");
+                    Assert.That(path.Cost, Is.EqualTo(fullPath.Cost), $"{target}");
+                }
+            }
+        }
+
+        WorldPlan plan = WorldPlan.For(CreateEmptyState(map));
+        Assert.That(plan.GetPath(start, new WorldPosition(1, 0), fog, DefaultProfile, WorldMovementLimit.Unlimited, interceptingCells: null), Is.Not.Null);
+        WorldPathMap cached = Assert.NotNull(plan.GetPathMapToTargets(start, fog, DefaultProfile, interceptingCells: null, [new WorldPosition(1, 0)]));
+        Assert.That(cached.IsSettled(new WorldPosition(11, 6)), Is.False);
+    }
+
+    [Test]
     public void TargetSearchReusesWiderCachedMapTest()
     {
         // Gallean Upgrade (AI speed): a full map cached on the plan answers later target searches, and a narrow target

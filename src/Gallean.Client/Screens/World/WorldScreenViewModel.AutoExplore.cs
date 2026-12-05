@@ -107,9 +107,9 @@ internal sealed partial class WorldScreenViewModel
             return check.CanExplore;
         }
 
-        ICommandResult<WorldCommandError, WorldEvent, AutoExploreResult> result =
-            GameModel.World.DryRunCommand(new WorldGetAutoExploreTargetCommand(stack.Id));
-        bool canExplore = !result.Failed && result.Data is not AutoExploreResult.NothingLeft;
+        // Only "is any reachable land hidden": picking a target is far more work (see WorldCanAutoExploreCommand).
+        ICommandResult<WorldCommandError, WorldEvent, bool> result = GameModel.World.DryRunCommand(new WorldCanAutoExploreCommand(stack.Id));
+        bool canExplore = !result.Failed && result.Data;
 
         exploreCheck = (WorldState, stack.Id, canExplore);
 

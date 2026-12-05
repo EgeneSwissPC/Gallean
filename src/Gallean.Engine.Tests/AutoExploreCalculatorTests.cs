@@ -76,7 +76,13 @@ public sealed class AutoExploreCalculatorTests
 
     private static AutoExploreResult Explore(WorldEngine engine, WorldPosition? previous = null, AutoExploreSettings? settings = null)
     {
-        return engine.CheckCommand(new WorldGetAutoExploreTargetCommand(new WorldStackId("Explorer"), previous, settings), []);
+        AutoExploreResult result = engine.CheckCommand(new WorldGetAutoExploreTargetCommand(new WorldStackId("Explorer"), previous, settings), []);
+
+        // The Explore button's quick check must agree with the full pick in every case these tests set up.
+        bool canExplore = engine.CheckCommand(new WorldCanAutoExploreCommand(new WorldStackId("Explorer")), []);
+        Assert.That(canExplore, Is.EqualTo(result is not AutoExploreResult.NothingLeft), "WorldCanAutoExploreCommand");
+
+        return result;
     }
 
     private static string[] Plain(int width, int height, params (int X, int Y, char Ch)[] tiles)
