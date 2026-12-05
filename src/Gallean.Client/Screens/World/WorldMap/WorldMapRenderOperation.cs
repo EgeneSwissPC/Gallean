@@ -22,6 +22,11 @@ internal sealed class WorldMapRenderOperation(
 
     public MinimapLayout DetailLayout { get; init; }
 
+    // Phase 2: the land ownership tint (one pixel per tile) and the army picked in the army list.
+    public SKImage? Ownership { get; init; }
+
+    public WorldPosition? Highlight { get; init; }
+
     public bool HitTest(Point point)
     {
         return bounds.Contains(point);
@@ -46,7 +51,7 @@ internal sealed class WorldMapRenderOperation(
         canvas.Save();
         canvas.ClipRect(bounds.ToSKRect(), antialias: false);
         canvas.Clear(SKColors.Black);
-        MinimapRenderer.RenderWorldMap(canvas, image, imageLayout, minimap, layout, viewportCells, WorldMapVisual.MarkerScale, Detail, DetailLayout);
+        MinimapRenderer.RenderWorldMap(canvas, image, imageLayout, minimap, layout, viewportCells, WorldMapVisual.MarkerScale, Detail, DetailLayout, Ownership, Highlight);
         canvas.Restore();
     }
 }

@@ -214,7 +214,7 @@ internal sealed record WorldTileInfoViewModel(
         }
     }
 
-    private static string FormatSiteType(WorldSite site)
+    internal static string FormatSiteType(WorldSite site)
     {
         return site switch
         {

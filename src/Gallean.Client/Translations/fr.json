@@ -1881,6 +1881,20 @@
     "Saved as {0}. Map rules, event extras and translations don't fit the .sg format and stay with the editor map.": "Enregistré sous {0}. Les règles de la carte, les compléments d'événements et les traductions n'entrent pas dans le format .sg et restent dans la carte de l'éditeur.",
     "G": "G",
     "World map": "World map",
-    "Wheel zooms, right-drag moves the map, a click takes the camera there": "Wheel zooms, right-drag moves the map, a click takes the camera there"
+    "Wheel zooms, right-drag moves the map, a click takes the camera there": "Wheel zooms, right-drag moves the map, a click takes the camera there",
+    "Army – {0}": "Army – {0}",
+    "Colour = owner": "Colour = owner",
+    "Land owners": "Land owners",
+    "Leadership used / leader leadership": "Leadership used / leader leadership",
+    "Merchant, mage, camp or trainer": "Merchant, mage, camp or trainer",
+    "Mine or mana crystal": "Mine or mana crystal",
+    "O": "O",
+    "Units alive / units in the army": "Units alive / units in the army",
+    "Value of the items the army carries": "Value of the items the army carries",
+    "Your armies": "Your armies",
+    "{0} – capital, {1}": "{0} – capital, {1}",
+    "{0} – plundered ruin": "{0} – plundered ruin",
+    "{0} – ruin": "{0} – ruin",
+    "{0} – your army": "{0} – your army"
   }
 }

@@ -3,6 +3,7 @@ using Avalonia;
 using Avalonia.Input;
 using Avalonia.Media;
 using Avalonia.Threading;
+using Gallean.Common;
 using SkiaSharp;
 
 namespace Gallean.Client;
@@ -39,6 +40,9 @@ internal sealed class WorldMapVisual : AbstractAnimatedVisual
     private (object, object, object)? detailKey;
     private Task? detailTask;
     private long lastLayoutChange;
+    private WorldMapOwnership? ownershipData;
+    private SKImage? ownershipImage;
+    private Point? hoverPoint;
 
     public WorldMapVisual()
     {
@@ -54,6 +58,9 @@ internal sealed class WorldMapVisual : AbstractAnimatedVisual
     internal bool HasWorldMapImage => image is not null;
 
     internal Task? BuildTask => buildTask;
+
+    // For tests: the ownership tint drawn now (null while the layer is off).
+    internal WorldMapOwnership? OwnershipData => ownershipImage is null ? null : ownershipData;
 
     // For tests: a screen-resolution picture of the zoomed-in part is ready for the current zoom and pan.
     internal bool HasCurrentDetail => detail is not null && layout is { } current && detailLayout == current.Current;
@@ -99,6 +106,7 @@ internal sealed class WorldMapVisual : AbstractAnimatedVisual
         {
             ZoomAt(e.GetPosition(this), e.Delta.Y > 0 ? WorldMapLayout.ZoomStepFactor : 1.0 / WorldMapLayout.ZoomStepFactor);
             e.Handled = true;
+            UpdateHover(e.GetPosition(this));
         }
     }
 
@@ -135,7 +143,40 @@ internal sealed class WorldMapVisual : AbstractAnimatedVisual
             PanBy(position - anchor);
             panAnchor = position;
             e.Handled = true;
+            UpdateHover(null);
         }
+        else
+        {
+            UpdateHover(e.GetPosition(this));
+        }
+    }
+
+    protected override void OnPointerExited(PointerEventArgs e)
+    {
+        base.OnPointerExited(e);
+
+        UpdateHover(null);
+    }
+
+    // Phase 2: the label of the marker under the pointer (only explored objects have markers).
+    internal void UpdateHover(Point? point)
+    {
+        hoverPoint = point;
+
+        if (ViewModel is not { } viewModel)
+        {
+            return;
+        }
+
+        string? text = null;
+
+        if (point is { } position && layout is { } current && snapshotWorker?.Current is { } snapshot &&
+            WorldMapHover.HitTest(snapshot.WorldState.Minimap.Markers, current.Current, position, MarkerScale) is { } marker)
+        {
+            text = viewModel.DescribeWorldMapMarker(marker);
+        }
+
+        viewModel.SetWorldMapHover(text, point ?? default);
     }
 
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
@@ -213,11 +254,28 @@ internal sealed class WorldMapVisual : AbstractAnimatedVisual
 
         WorldMap map = snapshot.WorldState.Terrain.Map;
 
+        // Phase 2: the fit needs the real size; right after opening the overlay hasn't been laid out yet.
+        if (Bounds.Width < 2 || Bounds.Height < 2)
+        {
+            return;
+        }
+
         if (layout is not { } current || current.MapWidth != map.Width || current.MapHeight != map.Height)
         {
-            layout = WorldMapLayout.Create(new Rect(Bounds.Size), map.Width, map.Height);
+            // Phase 2: open fitted to the explored land (the whole map when everything is explored or there's no fog).
+            ImmutableBitmap? explored = (snapshot.WorldState.Minimap.HiddenPositions as HiddenPositionList)?.Explored;
+            layout = WorldMapLayout.CreateFitted(new Rect(Bounds.Size), map.Width, map.Height, explored);
             redrawRequested = true;
         }
+
+        if (ViewModel?.TakeWorldMapFocus() is { } focus && layout is { } focusLayout)
+        {
+            layout = focusLayout.CenterOn(focus, WorldScreenViewModel.ArmyRowZoom);
+            lastLayoutChange = Stopwatch.GetTimestamp();
+            redrawRequested = true;
+        }
+
+        UpdateOwnership();
 
         RequestImage(snapshot.WorldState);
         RequestDetail(snapshot.WorldState);
@@ -367,15 +425,62 @@ internal sealed class WorldMapVisual : AbstractAnimatedVisual
         });
     }
 
+    // Phase 2: the land ownership tint while the layer is on; the image is rebuilt when the data changes.
+    private void UpdateOwnership()
+    {
+        if (ViewModel is not { IsOwnershipLayerOn: true } viewModel)
+        {
+            if (ownershipImage is not null)
+            {
+                ownershipImage = null;
+                ownershipData = null;
+                redrawRequested = true;
+            }
+
+            return;
+        }
+
+        WorldMapOwnership data = viewModel.GetWorldMapOwnership();
+
+        if (!ReferenceEquals(data, ownershipData) || ownershipImage is null)
+        {
+            ownershipData = data;
+            ownershipImage = data.ToImage(viewModel.GameModel.Snapshot.WorldState);
+            redrawRequested = true;
+        }
+    }
+
     private void Release()
     {
         generation++;
         image = null;
         detail = null;
         detailKey = null;
+        ownershipImage = null;
+        ownershipData = null;
         requestedState = null;
         panAnchor = null;
         snapshotWorker?.ReleaseWorldMap();
+    }
+
+    // The army picked in the army list, where it stands now (if the player can still see it).
+    private WorldPosition? GetHighlight(WorldRenderState state)
+    {
+        if (ViewModel is not { FocusedWorldMapArmy: { } stackId } viewModel ||
+            !viewModel.GameModel.Snapshot.WorldState.Stacks.TryGetValue(stackId, out WorldStack? stack))
+        {
+            return null;
+        }
+
+        foreach (MinimapState.Marker marker in state.Minimap.Markers)
+        {
+            if (marker.Type == MinimapState.MarkerType.Stack && marker.Position == stack.Position)
+            {
+                return marker.Position;
+            }
+        }
+
+        return null;
     }
 
     public override void Render(DrawingContext context)
@@ -414,7 +519,9 @@ internal sealed class WorldMapVisual : AbstractAnimatedVisual
         context.Custom(new WorldMapRenderOperation(new Rect(Bounds.Size), drawnImage, drawnLayout, snapshot.WorldState.Minimap, current.Current, viewportCells, contentLease)
         {
             Detail = detail,
-            DetailLayout = detailLayout
+            DetailLayout = detailLayout,
+            Ownership = ownershipImage,
+            Highlight = GetHighlight(snapshot.WorldState)
         });
     }
 }

@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Headless;
+using Avalonia.Controls;
 using Avalonia.Headless.NUnit;
 using Avalonia.Input;
 using Avalonia.VisualTree;
@@ -37,12 +38,30 @@ public sealed partial class VisualTests
         await WaitForWorldMapImageAsync(map);
         await CaptureAsync(window, "1-open");
 
+        // Phase 2: it opens fitted to the explored land.
         WorldMapLayout layout = Assert.NotNull(map.Layout);
         WorldState state = gameModel.Snapshot.WorldState;
+        WorldMap worldMap = state.Map;
+        Assert.That(layout, Is.EqualTo(WorldMapLayout.CreateFitted(layout.Viewport, worldMap.Width, worldMap.Height, state.Players[gameModel.Snapshot.ViewPlayerId].FogOfWar)));
+        await TestContext.Out.WriteLineAsync($"S107 opens at zoom {layout.Zoom:F2}");
+
         WorldStack hero = state.Stacks.Values.First(stack => stack.OwnerId == gameModel.Snapshot.ViewPlayerId);
         Point heroPoint = layout.CellToScreen(hero.Position.X, hero.Position.Y);
         map.ZoomAt(heroPoint, 3.0);
         await WaitForWorldMapDetailAsync(map);
+
+        // Phase 2: hovering the hero names it; O tints the owned land.
+        layout = Assert.NotNull(map.Layout);
+        window.MouseMove(Assert.NotNull(map.TranslatePoint(layout.CellToScreen(hero.Position.X, hero.Position.Y), window)));
+        await SkipFramesAsync(5);
+        await TestContext.Out.WriteLineAsync($"hover: {world.WorldMapHoverText}");
+        // The hero stands in the capital's entrance: the label names the capital (cities win over armies inside).
+        Assert.That(world.WorldMapHoverText, Is.Not.Null);
+        window.KeyPress(Key.O, RawInputModifiers.None, PhysicalKey.O, "o");
+        window.KeyRelease(Key.O, RawInputModifiers.None, PhysicalKey.O, "o");
+        await SkipFramesAsync(5);
+        Assert.That(world.IsOwnershipLayerOn, Is.True);
+        Assert.That(map.OwnershipData, Is.Not.Null);
         await CaptureAsync(window, "2-zoomed");
 
         // A click a few tiles from the hero: the overlay closes and the camera goes there.
@@ -136,11 +155,38 @@ public sealed partial class VisualTests
         world.ToggleWorldMapCommand.Execute(null);
         WorldMapVisual map = view.WorldMap;
         await WaitForWorldMapImageAsync(map);
+
+        // Phase 2: it opens fitted to the explored disc, not the whole 1024 map; zooming out still shows everything.
+        WorldMapLayout layout = Assert.NotNull(map.Layout);
+        await TestContext.Out.WriteLineAsync($"1024 map opens at zoom {layout.Zoom:F2}");
+        Assert.That(layout.Zoom, Is.GreaterThan(1.5));
+        await WaitForWorldMapDetailIfZoomedAsync(map);
+        await CaptureAsync(window, "1-fitted");
+
+        map.ZoomAt(layout.Viewport.Center, 1e-6);
+        Assert.That(Assert.NotNull(map.Layout).Zoom, Is.EqualTo(WorldMapLayout.MinZoom));
+        await SkipFramesAsync(5);
         await CaptureAsync(window, "1-whole");
 
-        WorldMapLayout layout = Assert.NotNull(map.Layout);
+        layout = Assert.NotNull(map.Layout);
         map.ZoomAt(layout.CellToScreen(capital.X + 2, capital.Y + 2), 8.0);
         await WaitForWorldMapDetailAsync(map);
+
+        // Phase 2: the ownership layer over the Empire's land; building it on 1024x1024 is timed.
+        WorldState ownershipState = gameModel.Snapshot.WorldState;
+        System.Diagnostics.Stopwatch buildWatch = System.Diagnostics.Stopwatch.StartNew();
+        WorldMapOwnership ownershipData = WorldMapOwnership.Build(ownershipState, ownershipState.Players[gameModel.Snapshot.ViewPlayerId].FogOfWar);
+        long buildMs = buildWatch.ElapsedMilliseconds;
+        using (SkiaSharp.SKImage ownershipImage = ownershipData.ToImage(ownershipState))
+        {
+            await TestContext.Out.WriteLineAsync($"ownership 1024: data {buildMs} ms, data + image {buildWatch.ElapsedMilliseconds} ms");
+        }
+
+        System.Diagnostics.Stopwatch ownershipWatch = System.Diagnostics.Stopwatch.StartNew();
+        world.ToggleOwnershipLayerCommand.Execute(null);
+        await SkipFramesAsync(2);
+        Assert.That(map.OwnershipData, Is.Not.Null);
+        await TestContext.Out.WriteLineAsync($"ownership layer on after {ownershipWatch.ElapsedMilliseconds} ms (incl. 2 frames)");
         await CaptureAsync(window, "2-zoomed");
 
         layout = Assert.NotNull(map.Layout);
@@ -153,6 +199,167 @@ public sealed partial class VisualTests
         world.ToggleWorldMapCommand.Execute(null);
         await SkipFramesAsync(5);
         Assert.That(map.HasWorldMapImage, Is.False);
+    }
+
+    // Phase 2: S107 with 14 more armies (copies of the hero carrying 0-13 potions, some with dead units): the army list
+    // down the side scrolls, a click on a row centres the map on that army, the ownership layer is on.
+    [AvaloniaTest]
+    public async Task WorldMapArmiesTest()
+    {
+        await WorldMapArmiesAsync(russian: false);
+    }
+
+    [AvaloniaTest]
+    public async Task WorldMapRussianTest()
+    {
+        await WorldMapArmiesAsync(russian: true);
+    }
+
+    private async Task WorldMapArmiesAsync(bool russian)
+    {
+        using Sandbox sb = Sandbox.Create();
+
+        GameModel baseModel = LoadScenario(null);
+        WorldState baseState = baseModel.Snapshot.WorldState;
+        WorldPlayerId viewer = baseModel.Snapshot.ViewPlayerId;
+        WorldStack hero = baseState.Stacks.Values.First(stack => stack.OwnerId == viewer);
+        WorldPlan plan = WorldPlan.For(baseState);
+        ItemDefinitionId potion = new("G000IG0005");
+        System.Collections.Immutable.ImmutableSortedDictionary<WorldStackId, WorldStack> stacks = baseState.Stacks;
+        int copies = 0;
+
+        // Free land tiles two apart (every army reveals the land around it when the game starts), nearest to the hero first.
+        IEnumerable<(int X, int Y)> offsets =
+            from dy in Enumerable.Range(-8, 17)
+            from dx in Enumerable.Range(-8, 17)
+            where (dx != 0 || dy != 0) && dx % 2 == 0 && dy % 2 == 0
+            orderby dx * dx + dy * dy, dy, dx
+            select (dx, dy);
+
+        foreach ((int X, int Y) offset in offsets)
+        {
+            WorldPosition position = new(hero.Position.X + offset.X, hero.Position.Y + offset.Y);
+
+            if (copies >= 14 || !baseState.Map.IsValidPosition(position) ||
+                baseState.Map.GetCellAt(position).Terrain == WorldMapTerrain.Water ||
+                plan.GetStackAt(position) is not null || plan.GetFortificationAt(position) is not null)
+            {
+                continue;
+            }
+
+            UnitGrid<WorldUnit> units = hero.Units;
+
+            // Every third copy has two soldiers, one of them dead (dead units stay in the army).
+            if (copies % 3 == 2)
+            {
+                UnitGrid<WorldUnit>.Builder builder = new();
+                List<GridPosition> free = [GridPosition.FrontBottom, GridPosition.FrontCenter, GridPosition.FrontTop, GridPosition.BackBottom, GridPosition.BackCenter, GridPosition.BackTop];
+
+                foreach ((WorldUnit unit, GridPosition gridPosition) in hero.Units.GetUnits())
+                {
+                    builder.Place(unit, gridPosition, baseModel.Definitions.GetUnit(unit.DefinitionId).IsLarge);
+                    free.Remove(gridPosition);
+                }
+
+                UnitDefinitionId soldier = baseModel.Definitions.GetRace(baseState.Players[viewer].Race).Units[0];
+                builder.Place(new WorldUnit(new WorldUnitId($"Copy{copies:D2}Alive"), soldier, 10, 0, 1, [], null, false), free[0], false);
+                builder.Place(new WorldUnit(new WorldUnitId($"Copy{copies:D2}Dead"), soldier, 0, 0, 1, [], null, false), free[1], false);
+                units = builder.Build();
+            }
+
+            WorldStack copy = hero with
+            {
+                Id = new WorldStackId($"Copy{copies:D2}"),
+                Position = position,
+                Units = units,
+                Inventory = new WorldInventory([.. Enumerable.Range(0, copies).Select(i => new WorldItem(new WorldItemId($"Copy{copies:D2}Item{i}"), potion, Charges: null))])
+            };
+
+            stacks = stacks.Add(copy.Id, copy);
+            copies++;
+        }
+
+        Assert.That(copies, Is.EqualTo(14), "not enough free explored tiles near the hero");
+
+        GameModel gameModel = LoadScenario(baseState with { Stacks = stacks });
+        (GameViewModel gameViewModel, GameView window) = Initialize(sb, BaseWidth, BaseHeight);
+        SettingsScreenViewModel? settings = russian ? new(gameViewModel) { InterfaceLanguage = Language.Russian } : null;
+
+        try
+        {
+            await gameModel.World.DispatchCommandAsync(new WorldStartGameCommand());
+            WorldScreenViewModel world = new(gameModel, gameViewModel, new RandomProvider(0));
+            gameViewModel.ShowScreen(world);
+            WorldScreenView view = await WaitForWorldAsync(window);
+
+            world.ToggleWorldMapCommand.Execute(null);
+            world.ToggleOwnershipLayerCommand.Execute(null);
+            WorldMapVisual map = view.WorldMap;
+            await WaitForWorldMapImageAsync(map);
+            await SkipFramesAsync(5);
+
+            Assert.That(world.WorldMapArmies.Count, Is.EqualTo(15));
+            await TestContext.Out.WriteLineAsync(string.Join(Environment.NewLine, world.WorldMapArmies.Select(row => $"{row.StackId}: {row.LeaderName} {row.LeadershipText} {row.UnitsText} {row.ItemValue.Resources.Gold} gold")));
+
+            // A real click on the third row: the map centres on that army, the overlay stays open.
+            Button[] rows = [.. view.GetVisualDescendants().OfType<Button>().Where(button => button.Classes.Contains("world-map-army-row"))];
+            Button third = rows[2];
+            WorldMapArmyRowViewModel thirdRow = (WorldMapArmyRowViewModel)third.DataContext!;
+            Point thirdPoint = Assert.NotNull(third.TranslatePoint(new Point(third.Bounds.Width / 2, third.Bounds.Height / 2), window));
+            window.MouseDown(thirdPoint, MouseButton.Left);
+            window.MouseUp(thirdPoint, MouseButton.Left);
+            await SkipFramesAsync(10);
+            Assert.That(world.IsWorldMapOpen, Is.True);
+            Assert.That(world.FocusedWorldMapArmy, Is.EqualTo(thirdRow.StackId));
+            WorldPosition thirdPosition = gameModel.Snapshot.WorldState.Stacks[thirdRow.StackId].Position;
+            WorldMapLayout layout = Assert.NotNull(map.Layout);
+            Point centred = layout.CellToScreen(thirdPosition.X, thirdPosition.Y);
+            Assert.That(centred.X, Is.EqualTo(layout.Viewport.Center.X).Within(1.0));
+            Assert.That(centred.Y, Is.EqualTo(layout.Viewport.Center.Y).Within(1.0));
+            Assert.That(world.CameraFocus, Is.EqualTo(thirdPosition));
+            await WaitForWorldMapDetailIfZoomedAsync(map);
+
+            // Hover the hero for the label.
+            window.MouseMove(Assert.NotNull(map.TranslatePoint(layout.CellToScreen(hero.Position.X, hero.Position.Y), window)));
+            await SkipFramesAsync(5);
+            await TestContext.Out.WriteLineAsync($"hover: {world.WorldMapHoverText}");
+            Assert.That(world.WorldMapHoverText, Is.Not.Null);
+            await CaptureAsync(window, "1-list");
+
+            // Scrolled to the end, the last row is whole inside the list.
+            ScrollViewer scroll = view.WorldMapArmiesScroll;
+            Assert.That(scroll.Extent.Height, Is.GreaterThan(scroll.Viewport.Height), "15 armies need a scroll bar at 1366x768");
+            scroll.Offset = new Vector(0, scroll.Extent.Height);
+            await SkipFramesAsync(5);
+            Button last = view.GetVisualDescendants().OfType<Button>().Last(button => button.Classes.Contains("world-map-army-row"));
+            Point lastBottom = Assert.NotNull(last.TranslatePoint(new Point(0, last.Bounds.Height), scroll));
+            Point lastTop = Assert.NotNull(last.TranslatePoint(default, scroll));
+            Assert.That(lastTop.Y, Is.GreaterThanOrEqualTo(0));
+            Assert.That(lastBottom.Y, Is.LessThanOrEqualTo(scroll.Viewport.Height + 0.5));
+            await CaptureAsync(window, "2-list-end");
+        }
+        finally
+        {
+            if (settings is not null)
+            {
+                settings.InterfaceLanguage = Language.English;
+            }
+        }
+    }
+
+    private static async Task WaitForWorldMapDetailIfZoomedAsync(WorldMapVisual map)
+    {
+        for (int i = 0; i < 40; i++)
+        {
+            await SkipFramesAsync(5);
+
+            if (map.HasCurrentDetail)
+            {
+                break;
+            }
+        }
+
+        await SkipFramesAsync(5);
     }
 
     private static async Task WaitForWorldMapImageAsync(WorldMapVisual map)

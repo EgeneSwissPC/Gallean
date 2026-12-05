@@ -47,7 +47,9 @@ internal sealed class MinimapRenderer
         IReadOnlyList<Point> viewportCells,
         double markerScale,
         SKImage? detail = null,
-        MinimapLayout detailLayout = default)
+        MinimapLayout detailLayout = default,
+        SKImage? ownership = null,
+        WorldPosition? highlight = null)
     {
         SKRect source = new(0, 0, (float)imageLayout.Box.Width, (float)imageLayout.Box.Height);
         SKRect destination = new((float)layout.Box.X, (float)layout.Box.Y, (float)layout.Box.Right, (float)layout.Box.Bottom);
@@ -68,8 +70,38 @@ internal sealed class MinimapRenderer
             canvas.DrawImage(detail, detailDestination, RenderSamplingOptions.Linear, paint);
         }
 
+        // Phase 2: the land ownership layer, one pixel per tile, laid onto the diamond (tile x,y covers x-0.5..x+0.5).
+        if (ownership is not null)
+        {
+            Point origin = layout.CellToScreen(-0.5, -0.5);
+            SKMatrix matrix = new(
+                (float)layout.HalfWidth, (float)-layout.HalfWidth, (float)origin.X,
+                (float)layout.HalfHeight, (float)layout.HalfHeight, (float)origin.Y,
+                0, 0, 1);
+
+            canvas.Save();
+            canvas.Concat(in matrix);
+            canvas.DrawImage(ownership, 0, 0, new SKSamplingOptions(SKFilterMode.Nearest), paint);
+            canvas.Restore();
+        }
+
         DrawMarkers(canvas, minimap, layout, markerScale);
         DrawViewport(canvas, layout, viewportCells, 2.0);
+
+        // Phase 2: a ring around the army picked in the army list.
+        if (highlight is { } cell)
+        {
+            Point center = layout.CellToScreen(cell.X, cell.Y);
+            float radius = (float)Math.Max(StackRadius * markerScale + 6, layout.HalfWidth * 1.2);
+            using SKPaint ring = SkiaHelpers.MakeAntialiasStrokePaint(Theme.Minimap.ViewportColor, 2.0);
+            canvas.DrawCircle((float)center.X, (float)center.Y, radius, ring);
+        }
+    }
+
+    // Phase 2: one marker for the world map's legend, drawn exactly like on the map.
+    public static void DrawLegendMarker(SKCanvas canvas, MinimapState.MarkerType type, Point center, Avalonia.Media.Color color, double scale)
+    {
+        DrawMarkers(canvas, new MinimapState(1, 1, [], [new MinimapState.Marker(new WorldPosition(0, 0), color, type)]), new MinimapLayout(new Rect(center, new Size(1, 1)), 1, 1, center.X, center.Y, 1, 0.5), scale);
     }
 
     private static void DrawMarkers(SKCanvas canvas, MinimapState minimap, MinimapLayout layout, double scale)

@@ -1719,6 +1719,8 @@ internal sealed partial class WorldScreenViewModel :
         }
 
         UpdateStackItems(stacks);
+        // Gallean Upgrade: the world map's army list (docs/world-map-overlay.md).
+        UpdateWorldMapArmies();
     }
 
     private bool CanUseSpellItems(WorldStack stack)

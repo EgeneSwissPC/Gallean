@@ -224,12 +224,14 @@ internal sealed partial class WorldVisual : AbstractAnimatedVisual
 
     internal static IRelayCommand[] GetHotkeyCommands(WorldScreenViewModel viewModel, Key key, KeyModifiers modifiers)
     {
-        // Gallean Upgrade: while the world map is open only M works (Esc closes it through TryClose).
+        // Gallean Upgrade: while the world map is open only M and O work (Esc closes it through TryClose).
         if (viewModel.IsWorldMapOpen)
         {
             return (key, modifiers) switch
             {
                 (Key.M, KeyModifiers.None) => [viewModel.ToggleWorldMapCommand],
+                // Phase 2: O = land ownership layer (only inside the overlay; outside O stays "next army with an order").
+                (Key.O, KeyModifiers.None) => [viewModel.ToggleOwnershipLayerCommand],
                 _ => []
             };
         }

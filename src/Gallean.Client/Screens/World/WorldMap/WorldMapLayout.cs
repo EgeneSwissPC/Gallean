@@ -1,4 +1,5 @@
 using Avalonia;
+using Gallean.Common;
 
 namespace Gallean.Client;
 
@@ -14,9 +15,95 @@ internal readonly record struct WorldMapLayout(Rect Viewport, int MapWidth, int 
     private const double MaxTileHalfWidth = 14.0;
     private const double MinMaxZoom = 4.0;
 
+    // Margin around the explored land when the overlay opens: this share of its extent, at least this many tiles.
+    private const double FitMarginShare = 0.06;
+    private const double FitMarginTiles = 3.0;
+
     public static WorldMapLayout Create(Rect viewport, int mapWidth, int mapHeight)
     {
         return new WorldMapLayout(viewport, Math.Max(1, mapWidth), Math.Max(1, mapHeight), MinZoom, GetMapCenter(mapWidth, mapHeight));
+    }
+
+    // Gallean Upgrade, phase 2: the overlay opens fitted to the explored land (plus a margin) instead of the whole
+    // map, so a 1024 map early in the game isn't a tiny patch. Everything explored (or no fog) gives the whole map.
+    public static WorldMapLayout CreateFitted(Rect viewport, int mapWidth, int mapHeight, ImmutableBitmap? explored)
+    {
+        WorldMapLayout whole = Create(viewport, mapWidth, mapHeight);
+
+        if (GetExploredBounds(explored) is not { } bounds)
+        {
+            return whole;
+        }
+
+        // A tile reaches one step past its centre in both diagonals; the margin adds a bit of land around it.
+        double minDifference = bounds.MinDifference - 1;
+        double maxDifference = bounds.MaxDifference + 1;
+        double minSum = bounds.MinSum - 1;
+        double maxSum = bounds.MaxSum + 1;
+        double differenceMargin = Math.Max(FitMarginTiles, (maxDifference - minDifference) * FitMarginShare);
+        double sumMargin = Math.Max(FitMarginTiles, (maxSum - minSum) * FitMarginShare);
+        minDifference -= differenceMargin;
+        maxDifference += differenceMargin;
+        minSum -= sumMargin;
+        maxSum += sumMargin;
+
+        MinimapLayout fit = whole.Fit;
+        double zoom = Math.Min(
+            viewport.Width / Math.Max(1e-6, (maxDifference - minDifference) * fit.HalfWidth),
+            viewport.Height / Math.Max(1e-6, (maxSum - minSum) * fit.HalfHeight));
+        zoom = Math.Min(zoom, whole.MaxZoom);
+
+        if (zoom <= MinZoom)
+        {
+            return whole;
+        }
+
+        double difference = (minDifference + maxDifference) / 2.0;
+        double sum = (minSum + maxSum) / 2.0;
+
+        return Clamp(whole with { Zoom = zoom, CenterCell = new Point((sum + difference) / 2.0, (sum - difference) / 2.0) });
+    }
+
+    // The explored tiles' extent along the map's two diagonals (x - y across the screen, x + y down it), or null with
+    // no fog or nothing explored.
+    internal static ExploredBounds? GetExploredBounds(ImmutableBitmap? explored)
+    {
+        if (explored is null)
+        {
+            return null;
+        }
+
+        int width = explored.Width;
+        int minDifference = int.MaxValue, maxDifference = int.MinValue, minSum = int.MaxValue, maxSum = int.MinValue;
+        ReadOnlySpan<ulong> words = explored.GetWords();
+
+        for (int wordIndex = 0; wordIndex < words.Length; wordIndex++)
+        {
+            ulong word = words[wordIndex];
+
+            while (word != 0)
+            {
+                int bit = System.Numerics.BitOperations.TrailingZeroCount(word);
+                word &= word - 1;
+                int index = (wordIndex << 6) + bit;
+                int x = index % width;
+                int y = index / width;
+                minDifference = Math.Min(minDifference, x - y);
+                maxDifference = Math.Max(maxDifference, x - y);
+                minSum = Math.Min(minSum, x + y);
+                maxSum = Math.Max(maxSum, x + y);
+            }
+        }
+
+        return minSum == int.MaxValue ? null : new ExploredBounds(minDifference, maxDifference, minSum, maxSum);
+    }
+
+    // Centres the map on the cell, zooming in to at least the given zoom (at zoom 1 the map can't move).
+    public WorldMapLayout CenterOn(WorldPosition cell, double minimumZoom)
+    {
+        double zoom = Math.Clamp(Math.Max(Zoom, minimumZoom), MinZoom, MaxZoom);
+
+        return Clamp(this with { Zoom = zoom, CenterCell = new Point(cell.X, cell.Y) });
     }
 
     public double MaxZoom
@@ -143,3 +230,5 @@ internal readonly record struct WorldMapLayout(Rect Viewport, int MapWidth, int 
         return new Rect(viewport.Center.X - width / 2.0, viewport.Center.Y - height / 2.0, Math.Max(width, 1), Math.Max(height, 0.5));
     }
 }
+
+internal readonly record struct ExploredBounds(int MinDifference, int MaxDifference, int MinSum, int MaxSum);
