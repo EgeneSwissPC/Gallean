@@ -228,7 +228,9 @@ public static class ScenarioLoader
             MineUpgradeCost = MineUpgradeCalculator.Parse(scenarioDb.ScenarioRulesByScenario[scenarioId].FirstOrDefault()?.MineUpgradeCost, MineUpgradeCalculator.UpgradeCount, "Mine upgrade cost"),
             MineUpgradeTurns = MineUpgradeCalculator.Parse(scenarioDb.ScenarioRulesByScenario[scenarioId].FirstOrDefault()?.MineUpgradeTurns, MineUpgradeCalculator.UpgradeCount, "Mine upgrade turns"),
             ShopRestockWeights = ShopRestockCalculator.ParseWeights(scenarioDb.ScenarioRulesByScenario[scenarioId].FirstOrDefault()?.ShopRestockWeights),
-            ShopRestockInterval = Math.Clamp(scenarioDb.ScenarioRulesByScenario[scenarioId].FirstOrDefault()?.ShopRestockInterval ?? ShopRestockCalculator.DefaultInterval, 1, ShopRestockCalculator.MaxInterval)
+            ShopRestockInterval = Math.Clamp(scenarioDb.ScenarioRulesByScenario[scenarioId].FirstOrDefault()?.ShopRestockInterval ?? ShopRestockCalculator.DefaultInterval, 1, ShopRestockCalculator.MaxInterval),
+            TowerRestockWeights = TowerRestockCalculator.ParseWeights(scenarioDb.ScenarioRulesByScenario[scenarioId].FirstOrDefault()?.TowerRestockWeights),
+            TowerRestockInterval = Math.Clamp(scenarioDb.ScenarioRulesByScenario[scenarioId].FirstOrDefault()?.TowerRestockInterval ?? TowerRestockCalculator.DefaultInterval, 1, TowerRestockCalculator.MaxInterval)
         };
 
         WorldState state = new(
@@ -2407,7 +2409,10 @@ public static class ScenarioLoader
                 greetingTextId,
                 spells,
                 VisitorIds: [],
-                site.AiPriority);
+                site.AiPriority)
+            {
+                TowerRaces = TowerRestockCalculator.ParseRaces(site.TowerRaces)
+            };
         }
         else
         {

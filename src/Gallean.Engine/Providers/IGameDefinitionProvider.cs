@@ -28,4 +28,7 @@ public interface IGameDefinitionProvider
 
     // Gallean Upgrade (shop restock): every item definition, in item ID order. Providers without the data offer none.
     ImmutableArray<ItemDefinition> GetItems() => [];
+
+    // Gallean Upgrade (tower restock): every spell definition, in spell ID order. Providers without the data offer none.
+    ImmutableArray<WorldSpellDefinition> GetSpells() => [];
 }

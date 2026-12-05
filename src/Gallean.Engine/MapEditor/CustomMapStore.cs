@@ -132,6 +132,8 @@ public sealed class CustomMapStore
         map.SetMineUpgradeTurns(scenario.Provider.Definition.MineUpgradeTurns);
         map.SetShopRestockWeights(scenario.Provider.Definition.ShopRestockWeights);
         map.SetShopRestockInterval(scenario.Provider.Definition.ShopRestockInterval);
+        map.SetTowerRestockWeights(scenario.Provider.Definition.TowerRestockWeights);
+        map.SetTowerRestockInterval(scenario.Provider.Definition.TowerRestockInterval);
         map.SetNeutralStartingGold(scenario.State.Players[WorldCommandHelpers.GetNeutralPlayerId(scenario.State)].Resources.Gold);
 
         return map;
@@ -347,7 +349,7 @@ public sealed class CustomMapStore
                 WorldMerchantSite merchant => new CustomMapSite(id, site.Footprint.TopLeft, CustomMapSiteType.Merchant, site.Variant.Value, siteName, greeting,
                     [.. merchant.Items.Select(item => new CustomMapMerchantItem(item.ItemId, item.Count))], [], []),
                 WorldMageSite mage => new CustomMapSite(id, site.Footprint.TopLeft, CustomMapSiteType.MageTower, site.Variant.Value, siteName, greeting,
-                    [], [.. mage.Spells], []),
+                    [], [.. mage.Spells], []) { TowerRaces = TowerRestockCalculator.Normalize(mage.TowerRaces) },
                 WorldMercenarySite camp => new CustomMapSite(id, site.Footprint.TopLeft, CustomMapSiteType.Mercenaries, site.Variant.Value, siteName, greeting,
                     [], [], [.. camp.Units.Select(unit => new CustomMapMercenary(unit.DefinitionId, unit.Level))]),
                 _ => new CustomMapSite(id, site.Footprint.TopLeft, CustomMapSiteType.Trainer, site.Variant.Value, siteName, greeting, [], [], [])

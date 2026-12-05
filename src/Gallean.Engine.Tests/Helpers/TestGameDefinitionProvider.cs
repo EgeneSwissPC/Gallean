@@ -75,6 +75,11 @@ internal sealed class TestGameDefinitionProvider : IGameDefinitionProvider
         return [.. items.Values.OrderBy(item => item.Id)];
     }
 
+    public ImmutableArray<WorldSpellDefinition> GetSpells()
+    {
+        return [.. spells.Values.OrderBy(spell => spell.Id.Value, StringComparer.OrdinalIgnoreCase)];
+    }
+
     public UnitDefinition? TryGetUnit(UnitDefinitionId id)
     {
         return units.GetValueOrDefault(id);
