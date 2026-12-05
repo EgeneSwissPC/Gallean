@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.IO.Compression;
+using System.Security.Cryptography;
 using System.Text.Json;
 using Gallean.Common;
 using Gallean.Engine.Contracts;
@@ -12,6 +13,10 @@ public sealed class GameSaveStore(string saveDirectory, int autoSaveLimit)
     private const string SaveFilePrefix = "save-";
     private const string SaveFileExtension = ".json.gz";
     private const string SaveFilePattern = $"{SaveFilePrefix}*{SaveFileExtension}";
+
+    // Gallean Upgrade: planned moves sidecar (docs/move-orders-save.md).
+    private const string MoveOrdersFileExtension = ".moves.json";
+    private const string MoveOrdersFilePattern = $"{SaveFilePrefix}*{MoveOrdersFileExtension}";
 
     private readonly SemaphoreSlim operationLock = new(1, 1);
 
@@ -30,9 +35,24 @@ public sealed class GameSaveStore(string saveDirectory, int autoSaveLimit)
         WorldState worldState,
         CancellationToken cancellationToken = default)
     {
+        return await SaveAsync(id, metadata, worldState, moveOrders: [], cancellationToken);
+    }
+
+    // Gallean Upgrade: saves with the planned moves written to the save's sidecar file. No moves = no
+    // sidecar (an old one with the same number is removed).
+    public async Task<GameSaveEntry> SaveAsync(
+        GameSaveId? id,
+        GameSaveMetadata metadata,
+        WorldState worldState,
+        IReadOnlyList<GameSaveMoveOrder> moveOrders,
+        CancellationToken cancellationToken = default)
+    {
         using IDisposable operation = await BeginOperationAsync(cancellationToken);
 
-        GameSaveEntry entry = await WriteAsync(id ?? GetNewId(), metadata, worldState, cancellationToken);
+        GameSaveId saveId = id ?? GetNewId();
+        GameSaveEntry entry = await WriteAsync(saveId, metadata, worldState, cancellationToken);
+
+        await WriteMoveOrdersAsync(saveId, metadata.TurnNumber, moveOrders, cancellationToken);
 
         await PruneAsync(cancellationToken);
 
@@ -69,6 +89,53 @@ public sealed class GameSaveStore(string saveDirectory, int autoSaveLimit)
         using IDisposable operation = await BeginOperationAsync(cancellationToken);
 
         File.Delete(GetSavePath(id));
+        File.Delete(GetMoveOrdersPath(id));
+    }
+
+    // Gallean Upgrade: the planned moves stored with a save, or null when there is no sidecar, it
+    // can't be read, or it doesn't belong to the save on disk (turn number or save hash differ:
+    // the save was overwritten by a build without sidecar support).
+    public async Task<IReadOnlyList<GameSaveMoveOrder>?> TryLoadMoveOrdersAsync(
+        GameSaveId id,
+        int turnNumber,
+        CancellationToken cancellationToken = default)
+    {
+        using IDisposable operation = await BeginOperationAsync(cancellationToken);
+
+        string path = GetMoveOrdersPath(id);
+
+        if (!File.Exists(path))
+        {
+            return null;
+        }
+
+        try
+        {
+            GameSaveMoveOrders? orders;
+
+            await using (FileStream stream = OpenRead(path))
+            {
+                orders = await JsonSerializer.DeserializeAsync(
+                    stream,
+                    GameSaveMoveOrdersJsonSerializerContext.Default.GameSaveMoveOrders,
+                    cancellationToken);
+            }
+
+            if (orders is null ||
+                orders.FormatVersion != GameSaveMoveOrders.CurrentFormatVersion ||
+                orders.TurnNumber != turnNumber ||
+                orders.Orders.IsDefault ||
+                orders.SaveHash != await HashFileAsync(GetSavePath(id), cancellationToken))
+            {
+                return null;
+            }
+
+            return orders.Orders;
+        }
+        catch (Exception ex) when (ex is JsonException or IOException or NotSupportedException)
+        {
+            return null;
+        }
     }
 
     private static string GetSaveFileName(GameSaveId id)
@@ -261,6 +328,9 @@ public sealed class GameSaveStore(string saveDirectory, int autoSaveLimit)
             }
         }
 
+        // Gallean Upgrade: sidecars of pruned saves (and orphans) go with them.
+        DeleteOrphanMoveOrders();
+
         static (GameSaveType Type, string? CustomScenarioId, string? ScenarioId) GetGroup(GameSaveMetadata metadata)
         {
             return metadata.Type switch
@@ -317,6 +387,72 @@ public sealed class GameSaveStore(string saveDirectory, int autoSaveLimit)
         await writer.CommitAsync();
 
         return new GameSaveEntry(id, Result<GameSaveMetadata>.FromValue(metadata));
+    }
+
+    private async Task WriteMoveOrdersAsync(
+        GameSaveId id,
+        int turnNumber,
+        IReadOnlyList<GameSaveMoveOrder> moveOrders,
+        CancellationToken cancellationToken)
+    {
+        string path = GetMoveOrdersPath(id);
+
+        if (moveOrders.Count == 0)
+        {
+            File.Delete(path);
+
+            return;
+        }
+
+        GameSaveMoveOrders file = new(
+            GameSaveMoveOrders.CurrentFormatVersion,
+            turnNumber,
+            await HashFileAsync(GetSavePath(id), cancellationToken),
+            [.. moveOrders]);
+
+        using AtomicFileWriter writer = new(path, FileOptions.Asynchronous, BufferSize, flushToDisk: true);
+
+        await JsonSerializer.SerializeAsync(
+            writer.Stream,
+            file,
+            GameSaveMoveOrdersJsonSerializerContext.Default.GameSaveMoveOrders,
+            cancellationToken);
+
+        await writer.CommitAsync();
+    }
+
+    private static async Task<string> HashFileAsync(string path, CancellationToken cancellationToken)
+    {
+        await using FileStream stream = OpenRead(path);
+
+        byte[] hash = await SHA256.HashDataAsync(stream, cancellationToken);
+
+        return Convert.ToHexString(hash);
+    }
+
+    // A sidecar whose save is gone (deleted by an older build) is removed when saves are pruned.
+    private void DeleteOrphanMoveOrders()
+    {
+        if (!Directory.Exists(saveDirectory))
+        {
+            return;
+        }
+
+        foreach (string path in Directory.EnumerateFiles(saveDirectory, MoveOrdersFilePattern))
+        {
+            string fileName = Path.GetFileName(path);
+            string saveFileName = string.Concat(fileName.AsSpan(0, fileName.Length - MoveOrdersFileExtension.Length), SaveFileExtension);
+
+            if (TryParseId(saveFileName) is { } id && !File.Exists(GetSavePath(id)))
+            {
+                File.Delete(path);
+            }
+        }
+    }
+
+    private string GetMoveOrdersPath(GameSaveId id)
+    {
+        return Path.Combine(saveDirectory, $"{SaveFilePrefix}{id.Number}{MoveOrdersFileExtension}");
     }
 
     private IEnumerable<GameSaveId> EnumerateIds()
