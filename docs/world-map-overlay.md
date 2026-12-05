@@ -1,11 +1,12 @@
 # Full-screen world map
 
-Status: spec, nothing built. Open questions: C–E (asked one at a time).
+Status: spec, nothing built. Open questions: D–E (asked one at a time).
 
 ## Decisions
 - User wish: a full-screen map in the game's world view, opened with a key ("M or something"), showing the whole map at once, because the small minimap isn't enough to find your way on big maps.
 - A (key): option C. **M opens and closes the map**; "continue path" moves off M. The user suggested C for it, but C is the capital (`OpenCapitalCommand`), so it moves to **G** ("go", answer to A2). The chevrons button on the army card keeps working; its tooltip/hotkey label changes to G.
 - B (fog): explored land only, exactly like the minimap (same hidden-tile list; unexplored tiles black, hidden armies not shown). No reveal-all setting.
+- C (zoom): zoom (wheel) and pan (right-drag) are in phase 1, so the first version is useful on 1024 maps.
 
 ## The problem today
 - The only overview is the round minimap at the bottom right (`Screens/World/Minimap/MinimapVisual.cs`, drawn by `MinimapRenderer`; the map area is 164x164 px, `WorldChrome.axaml`).
@@ -34,13 +35,13 @@ Status: spec, nothing built. Open questions: C–E (asked one at a time).
 - AOT client check on the 1024 map: open, zoom, click a far city, camera lands there; frame time with the overlay open.
 
 ## Phases
-1. Overlay with the whole map, markers, camera rectangle, click to jump, Esc/key to close (~1 day).
-2. Zoom and pan inside the overlay, hover labels, legend (~1 day).
+1. Overlay with the whole map, markers, camera rectangle, click to jump, M/Esc to close, wheel zoom and right-drag pan, continue path moved to G (~2 days).
+2. Hover labels, legend (~1 day).
 
 ## Open questions
 - ~~A. Which key?~~ Answered: M (see Decisions). Options were: (a) Shift+M, M stays "continue path" (recommended: easy to remember, nothing moves); (b) a free letter (G, F, ...); (c) M opens the map and "continue path" moves to another key.
 - ~~A2. New key for "continue path"~~ Answered: G. Options were: G ("go", recommended), Shift+M, or move the capital off C.
 - ~~B. Show only explored land or everything?~~ Answered: explored only.
-- C. Zoom and pan in phase 1 or 2?
+- ~~C. Zoom and pan in phase 1 or 2?~~ Answered: phase 1.
 - D. Should the game run behind it (enemy turns animating) or is it only openable on your own turn?
 - E. Extra layers: land ownership colours, roads highlighted, a list of your armies at the side?
