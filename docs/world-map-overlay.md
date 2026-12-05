@@ -1,6 +1,6 @@
 # Full-screen world map
 
-Status: spec, nothing built. Open questions: E (asked one at a time).
+Status: spec, nothing built. All questions answered; ready for phase 1.
 
 ## Decisions
 - User wish: a full-screen map in the game's world view, opened with a key ("M or something"), showing the whole map at once, because the small minimap isn't enough to find your way on big maps.
@@ -8,6 +8,7 @@ Status: spec, nothing built. Open questions: E (asked one at a time).
 - B (fog): explored land only, exactly like the minimap (same hidden-tile list; unexplored tiles black, hidden armies not shown). No reveal-all setting.
 - C (zoom): zoom (wheel) and pan (right-drag) are in phase 1, so the first version is useful on 1024 maps.
 - D (when): openable any time, also during other players' turns; armies moving then update live on the map (within your explored land). Adds ~0.5 day to phase 1.
+- E (extra layers): option C plus the user's additions. (1) A switchable land ownership layer tinting each player's land in their colour. (2) A list of your armies down the side of the map; clicking a row jumps the map (and the camera) to that army. Each row shows: leadership used / leader's leadership (e.g. 4/5), units alive / units in the army (e.g. 3/4; dead units stay in the army until resurrected, `WorldUnit.IsAlive`), and the total value of every item the army carries (sum of `Db.Item.Value`, a `WorldResourceSet`, shown with the game's resource icons). The row is styled like the game's army cards/stack bar.
 
 ## The problem today
 - The only overview is the round minimap at the bottom right (`Screens/World/Minimap/MinimapVisual.cs`, drawn by `MinimapRenderer`; the map area is 164x164 px, `WorldChrome.axaml`).
@@ -37,7 +38,7 @@ Status: spec, nothing built. Open questions: E (asked one at a time).
 
 ## Phases
 1. Overlay with the whole map, markers, camera rectangle, click to jump, M/Esc to close, wheel zoom and right-drag pan, continue path moved to G, openable during other turns with live updates (~2.5 days).
-2. Hover labels, legend (~1 day).
+2. Hover labels, legend, land ownership layer, army list with the leadership / alive / item value columns (~2.5 days).
 
 ## Open questions
 - ~~A. Which key?~~ Answered: M (see Decisions). Options were: (a) Shift+M, M stays "continue path" (recommended: easy to remember, nothing moves); (b) a free letter (G, F, ...); (c) M opens the map and "continue path" moves to another key.
@@ -45,4 +46,4 @@ Status: spec, nothing built. Open questions: E (asked one at a time).
 - ~~B. Show only explored land or everything?~~ Answered: explored only.
 - ~~C. Zoom and pan in phase 1 or 2?~~ Answered: phase 1.
 - ~~D. Openable during other turns?~~ Answered: any time, live.
-- E. Extra layers: land ownership colours, roads highlighted, a list of your armies at the side?
+- ~~E. Extra layers?~~ Answered: ownership layer + army list with stats.
