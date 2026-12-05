@@ -1,6 +1,6 @@
 # Large-map mage tower restock with tower types
 
-Status: phase 1 (engine) done on the topic branch, not merged yet; phase 2 (map editor) next. Branch `upgrade/tower-restock` (from gallean-upgrade b4331121).
+Status: phase 1 (engine) merged into gallean-upgrade (9398800e); phase 2 (map editor) next. Branch `upgrade/tower-restock` (from gallean-upgrade b4331121).
 
 ## Decisions
 
@@ -43,7 +43,7 @@ Taken while building phase 1:
 
 ## Phase 1 — done
 
-- Commit: engine f6d79cba (branch `upgrade/tower-restock`, pushed, not merged).
+- Commits: engine f6d79cba, merge 9398800e (branch `upgrade/tower-restock`; gallean-upgrade at 7c1b8aab merged into the topic first as f1a29a83, full non-visual suite rerun there: Engine 3413, Client 1816, all green).
 - Built: `TowerRestockCalculator` (pool cached per definition provider, level draw with empty levels skipped and the rest renormalised, parse/format of weights and races), rule `RoundStartedTowerRestockRule` after the shop rule (`WorldRoundStartedEvent`, `Context.Random`), `WorldMageSpellRestockedEvent` (adds the spell; a duplicate is ignored), `IGameDefinitionProvider.GetSpells()`, `ScenarioDefinition.TowerRestockWeights/TowerRestockInterval` from SRules `TOWER_RESTOCK_WEIGHTS` / `TOWER_RESTOCK_INTERVAL`, SSite `TOWER_RACES`, editor model + writer + read-back (Decision 11). Buying and the AI are untouched.
 - Tests (17): `WorldEngineTowerRestockTests` (16: one spell per tower per round, Human tower gains only Human spells, classic-size map never restocks, interval 3 -> turns 3 and 6, Dwarf+Elf tower stops when full, untyped tower fills with all five races and no Neutral spell, all-zero weights = off, map weights pick the level, default-weight draw boundaries 6 cases incl. renormalised range 63, races/weights parsing, save round trip incl. an old save without `towerRaces`, real data 120 spells = 24 per race at 5/5/5/5/4) and `CustomMapTests.TowerRestockRulesTest` (save/open/load of type, weights, interval). Mutation check: dropping the "not sold yet" filter fails 3 tests.
 - Full non-visual suite green: 6101 passed in 13 assemblies (Engine 3413 = 3396 + 17, Client 1807, Scenarios 99 unchanged, Umbra 247 + 7 skipped). S099 and the other shipped maps are below the threshold, so the unchanged Scenarios tests prove them untouched; no AI code changed, so no CSV diff.
