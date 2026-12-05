@@ -1,0 +1,43 @@
+# Full-screen world map
+
+Status: spec, nothing built. Open questions: A–E (asked one at a time).
+
+## Decisions
+- User wish: a full-screen map in the game's world view, opened with a key ("M or something"), showing the whole map at once, because the small minimap isn't enough to find your way on big maps.
+
+## The problem today
+- The only overview is the round minimap at the bottom right (`Screens/World/Minimap/MinimapVisual.cs`, drawn by `MinimapRenderer`; the map area is 164x164 px, `WorldChrome.axaml`).
+- Its picture is baked at that size (`WorldRenderContentProvider.BuildMinimapImage` makes an image as big as the minimap box). On a 1024x1024 map one pixel covers about 6 tiles across: you see the colours of land, not roads, rivers or where a pass is.
+- It does already know everything a bigger map needs: terrain image with fog (hidden tiles drawn black), markers for capitals, cities, ruins, sites, resources and armies (`MinimapState.MarkerType`), the camera rectangle, and click/drag to move the camera.
+
+## What the player would see
+- Press the key: the world view dims and a large map fills the screen (inside the game's plate frame, same style as the minimap border), with the same markers in player colours and the current camera view as a rectangle.
+- Click a spot: the overlay closes and the camera jumps there (like clicking the minimap). Esc or the same key closes it without moving.
+- Mouse wheel zooms the overlay map and right-drag pans it (needed on big maps: even full screen, a 1024 map gives about 0.7 px per tile).
+- Hovering shows a one-line label (city name and owner, ruin, army owner) under the cursor.
+- A small legend for the marker shapes.
+
+## Key
+`M` is taken: it is "continue path" (`ContinuePathCommand`, `WorldVisual.GetHotkeyCommands`). Free letters in the world view code: F, G, H, K, Q, V, Y, Z (none reserved by another spec's Decisions). See question A.
+
+## Technical approach
+- Client only, no engine or save change.
+- Reuse `MinimapLayout`/`MinimapRenderer` with a bigger box: render the terrain+objects image at the overlay's size (cached per fog version, built only while the overlay is open), markers drawn on top as vectors so they stay sharp when zoomed.
+- An overlay `Panel` in `WorldScreenView.axaml` over the HUD, a `ShowWorldMap` toggle on `WorldScreenViewModel`, a hotkey in `WorldVisual.GetHotkeyCommands`, closed by Esc.
+- Fog: by default the same hidden-tile list the minimap uses, so it shows only what you have explored (question B).
+
+## Testing
+- Unit tests for the overlay layout (cell <-> screen with zoom and pan, click picks the right tile).
+- Visual tests: S107 overlay open, and a 1024 `mapgen` map zoomed out and zoomed in; review the shots.
+- AOT client check on the 1024 map: open, zoom, click a far city, camera lands there; frame time with the overlay open.
+
+## Phases
+1. Overlay with the whole map, markers, camera rectangle, click to jump, Esc/key to close (~1 day).
+2. Zoom and pan inside the overlay, hover labels, legend (~1 day).
+
+## Open questions
+- A. Which key? Options: (a) Shift+M, M stays "continue path" (recommended: easy to remember, nothing moves); (b) a free letter (G, F, ...); (c) M opens the map and "continue path" moves to another key.
+- B. Show only explored land (like the minimap) or everything (a cheat / per-map setting)?
+- C. Zoom and pan in phase 1 or 2?
+- D. Should the game run behind it (enemy turns animating) or is it only openable on your own turn?
+- E. Extra layers: land ownership colours, roads highlighted, a list of your armies at the side?
