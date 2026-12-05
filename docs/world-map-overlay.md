@@ -1,9 +1,10 @@
 # Full-screen world map
 
-Status: spec, nothing built. Open questions: A–E (asked one at a time).
+Status: spec, nothing built. Open questions: A2, B–E (asked one at a time).
 
 ## Decisions
 - User wish: a full-screen map in the game's world view, opened with a key ("M or something"), showing the whole map at once, because the small minimap isn't enough to find your way on big maps.
+- A (key): option C. **M opens and closes the map**; "continue path" moves off M. The user suggested C for it, but C is the capital (`OpenCapitalCommand`), so its new key is question A2.
 
 ## The problem today
 - The only overview is the round minimap at the bottom right (`Screens/World/Minimap/MinimapVisual.cs`, drawn by `MinimapRenderer`; the map area is 164x164 px, `WorldChrome.axaml`).
@@ -36,7 +37,8 @@ Status: spec, nothing built. Open questions: A–E (asked one at a time).
 2. Zoom and pan inside the overlay, hover labels, legend (~1 day).
 
 ## Open questions
-- A. Which key? Options: (a) Shift+M, M stays "continue path" (recommended: easy to remember, nothing moves); (b) a free letter (G, F, ...); (c) M opens the map and "continue path" moves to another key.
+- ~~A. Which key?~~ Answered: M (see Decisions). Options were: (a) Shift+M, M stays "continue path" (recommended: easy to remember, nothing moves); (b) a free letter (G, F, ...); (c) M opens the map and "continue path" moves to another key.
+- A2. New key for "continue path": G ("go", recommended), Shift+M, or move the capital off C.
 - B. Show only explored land (like the minimap) or everything (a cheat / per-map setting)?
 - C. Zoom and pan in phase 1 or 2?
 - D. Should the game run behind it (enemy turns animating) or is it only openable on your own turn?
