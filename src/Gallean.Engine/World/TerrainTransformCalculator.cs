@@ -1,3 +1,5 @@
+using System.Runtime.CompilerServices;
+
 namespace Gallean.Engine;
 
 internal static class TerrainTransformCalculator
@@ -131,23 +133,16 @@ internal static class TerrainTransformCalculator
         return position.Y * map.Width + position.X;
     }
 
+    // Gallean Upgrade (walk speed): the counts are cached per map. The status bar asks on every step of a walk, and a
+    // full scan of a 1024 map was ~7 ms each time; maps are immutable, so a changed map is a new key.
+    private static readonly ConditionalWeakTable<WorldMap, int[]> terrainCounts = [];
+
     public static int GetTransformedPercentage(WorldMap map, WorldMapTerrain terrain)
     {
-        int transformable = 0;
-        int transformed = 0;
-
-        foreach (WorldMapCell cell in map.Cells)
-        {
-            if (IsTransformable(cell))
-            {
-                transformable++;
-
-                if (cell.Terrain == terrain)
-                {
-                    transformed++;
-                }
-            }
-        }
+        // counts[t] = transformable cells of terrain t; the last slot is all transformable cells.
+        int[] counts = terrainCounts.GetValue(map, CountTerrains);
+        int transformable = counts[^1];
+        int transformed = (int)terrain >= 0 && (int)terrain < counts.Length - 1 ? counts[(int)terrain] : 0;
 
         if (transformable > 0)
         {
@@ -157,5 +152,21 @@ internal static class TerrainTransformCalculator
         {
             return 0;
         }
+    }
+
+    private static int[] CountTerrains(WorldMap map)
+    {
+        int[] counts = new int[Enum.GetValues<WorldMapTerrain>().Max(terrain => (int)terrain) + 2];
+
+        foreach (WorldMapCell cell in map.Cells)
+        {
+            if (IsTransformable(cell))
+            {
+                counts[^1]++;
+                counts[(int)cell.Terrain]++;
+            }
+        }
+
+        return counts;
     }
 }

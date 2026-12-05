@@ -668,11 +668,11 @@ public sealed class WorldPlan
         ImmutableBitmap? interceptingCells)
     {
         // A bounded map from an earlier GetPathMap call answers targets within its bound without a full search.
-        if (!pathMaps.TryGetValue(new PathMapKey(start, fogOfWar, profile, interceptingCells), out WorldPathMap? pathMap) ||
-            (pathMap is not null && !pathMap.IsSettled(end)))
-        {
-            pathMap = GetPathMap(start, fogOfWar, profile, interceptingCells);
-        }
+        // Gallean Upgrade (walk speed): otherwise the search stops once the target is settled (same path as a full
+        // search, see GetPathMapToTargets). A full search covered the whole explored map: on a 1024 map late in a game
+        // that was ~150 ms and 16 MB of arrays for every step of a walk (the move command and the selected path both
+        // ask for the path on every step).
+        WorldPathMap? pathMap = GetPathMapToTargets(start, fogOfWar, profile, interceptingCells, [end]);
 
         if (pathMap is null)
         {
