@@ -7165,6 +7165,7 @@ public sealed class WorldScreenViewModelTests
         ]));
         Assert.That(world.IsViewPlayerTurn, Is.True);
         Assert.That(world.IsEndTurnHighlighted, Is.False);
+        Assert.That(world.EndTurnWhenDoneCommand.CanExecute(null), Is.False);
 
         IReadOnlyList<WorldStackItemViewModel> items = [.. world.StackItems];
 
@@ -7190,6 +7191,7 @@ public sealed class WorldScreenViewModelTests
         world.CompleteAnimation();
 
         Assert.That(world.IsEndTurnHighlighted, Is.True);
+        Assert.That(world.EndTurnWhenDoneCommand.CanExecute(null), Is.True);
         Assert.That(world.ActivateStackActionCommand.CanExecute(new WorldStackAction.Exchange(ready.Id)), Is.True);
     }
 
