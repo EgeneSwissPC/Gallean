@@ -1581,6 +1581,124 @@ public sealed class MapEditorScreenViewModelTests
         Assert.That((saved.ShopRestockInterval, saved.ShopRestockWeights), Is.EqualTo((5, System.Collections.Immutable.ImmutableArray.Create(50, 25, 40, 7, 3))));
     }
 
+    // Mage tower restock rules (docs/large-map-tower-restock.md, phase 2): the Shops block shows the tower defaults
+    // (every turn, level weights 35/25/20/12/8 with their chances) while the map has none; the slider and the boxes
+    // edit them with one undo step per drag or per box, and the map saves them.
+    [Test]
+    public async Task TowerRestockTest()
+    {
+        using Sandbox sb = Sandbox.Create();
+        (GameViewModel game, GameLoader loader) = Build(sb);
+        using GameViewModel disposeGame = game;
+
+        MapEditorScreenViewModel editor = PlaceCapitals(await CreateMapAsync(game, WorldRace.Human, WorldRace.Dwarf));
+        editor.ToggleEconomyCommand.Execute(null);
+
+        Assert.That((editor.TowerRestockInterval, editor.TowerRestockIntervalText), Is.EqualTo((1, "A new spell every turn")));
+        Assert.That(editor.TowerWeightFields.Select(field => (field.Label, field.Text, field.ChanceText)),
+            Is.EqualTo(new[] { ("Level 1", "35", "35%"), ("Level 2", "25", "25%"), ("Level 3", "20", "20%"), ("Level 4", "12", "12%"), ("Level 5", "8", "8%") }));
+        Assert.That((editor.Map.TowerRestockWeights.IsEmpty, editor.Map.TowerRestockInterval), Is.EqualTo((true, 1)));
+
+        // Dragging the slider: one undo step; the merchant interval stays.
+        editor.TowerRestockInterval = 2;
+        editor.TowerRestockInterval = 4;
+        Assert.That((editor.Map.TowerRestockInterval, editor.TowerRestockIntervalText, editor.Map.ShopRestockInterval), Is.EqualTo((4, "A new spell every 4 turns", 1)));
+
+        // Typing a weight: the whole table is saved and the chances follow (level 5: 8 -> 58, 58 of 150).
+        editor.TowerWeightFields[4].Text = "10";
+        editor.TowerWeightFields[4].Text = "58";
+        Assert.That(editor.Map.TowerRestockWeights, Is.EqualTo(new[] { 35, 25, 20, 12, 58 }));
+        Assert.That(editor.TowerWeightFields.Select(field => field.ChanceText), Is.EqualTo(new[] { "23%", "17%", "13%", "8%", "39%" }));
+        editor.TowerWeightFields[0].Text = "999";
+        Assert.That(editor.Map.TowerRestockWeights[0], Is.EqualTo(CustomMap.MaxTowerRestockWeight));
+        Assert.That(editor.Map.ShopRestockWeights.IsEmpty, Is.True, "The merchant weights stay.");
+
+        editor.UndoCommand.Execute(null);
+        Assert.That((editor.Map.TowerRestockWeights[0], editor.TowerWeightFields[0].Text), Is.EqualTo((35, "35")));
+        editor.UndoCommand.Execute(null);
+        Assert.That(editor.Map.TowerRestockWeights.IsEmpty, Is.True, "One undo step for the typing.");
+        editor.UndoCommand.Execute(null);
+        Assert.That((editor.Map.TowerRestockInterval, editor.TowerRestockInterval), Is.EqualTo((1, 1)), "One undo step for the drag.");
+
+        editor.TowerRestockInterval = 6;
+        editor.TowerWeightFields[2].Text = "0";
+        editor.SaveCommand.Execute(null);
+        CustomMap saved = loader.CreateMapStore()!.Open(editor.Map.Id, editor.Definitions);
+        Assert.That((saved.TowerRestockInterval, saved.TowerRestockWeights), Is.EqualTo((6, System.Collections.Immutable.ImmutableArray.Create(35, 25, 0, 12, 8))));
+    }
+
+    // Mage tower type (docs/large-map-tower-restock.md, phase 2): five race tick boxes in the tower screen, none ticked
+    // = every race (hint), all five ticked stored as no type; Cancel keeps the old type, undo restores it, and the map
+    // saves it.
+    [Test]
+    public async Task TowerRacesTest()
+    {
+        using Sandbox sb = Sandbox.Create();
+        (GameViewModel game, GameLoader loader) = Build(sb);
+        using GameViewModel disposeGame = game;
+
+        MapEditorScreenViewModel editor = PlaceCapitals(await CreateMapAsync(game, WorldRace.Human, WorldRace.Dwarf));
+        editor.SelectTool(MapEditorTool.Site);
+        editor.SelectedSiteType = editor.SiteTypes.Single(option => option.Value == CustomMapSiteType.MageTower);
+        WorldPosition tile = new(26, 20);
+        editor.BeginStroke(tile);
+        int id = editor.Map.Sites.Single().Id;
+
+        MapEditorSiteScreenViewModel Open()
+        {
+            editor.BeginStroke(tile);
+            return Assert.IsOfType<MapEditorSiteScreenViewModel>(game.TopScreen);
+        }
+
+        MapEditorSiteScreenViewModel mage = Open();
+        Assert.That(mage.TowerRaces.Select(race => (race.Label, race.IsChecked)), Is.EqualTo(new[]
+        {
+            ("Empire", false), ("Mountain Clans", false), ("Legions of the Damned", false), ("Undead Hordes", false), ("Elven Alliance", false)
+        }));
+        Assert.That(mage.TowerHint, Is.EqualTo("Gains spells of every race on maps bigger than 192x192."));
+
+        mage.TowerRaces[0].IsChecked = true;
+        mage.TowerRaces[4].IsChecked = true;
+        Assert.That(mage.TowerHint, Is.EqualTo("Gains spells of the ticked races on maps bigger than 192x192."));
+        mage.ConfirmCommand.Execute(null);
+        Assert.That(editor.Map.Sites.Single().TowerRaces, Is.EqualTo(new[] { WorldRace.Human, WorldRace.Elf }));
+
+        // Reopening shows the ticks; Cancel keeps the type.
+        mage = Open();
+        Assert.That(mage.TowerRaces.Select(race => race.IsChecked), Is.EqualTo(new[] { true, false, false, false, true }));
+        mage.TowerRaces[1].IsChecked = true;
+        mage.CloseCommand.Execute(null);
+        Assert.That(editor.Map.Sites.Single().TowerRaces, Is.EqualTo(new[] { WorldRace.Human, WorldRace.Elf }));
+
+        // All five ticked = no type, shown unticked again.
+        mage = Open();
+        foreach (MapEditorTowerRaceViewModel race in mage.TowerRaces)
+        {
+            race.IsChecked = true;
+        }
+
+        Assert.That(mage.TowerHint, Is.EqualTo("Gains spells of every race on maps bigger than 192x192."));
+        mage.ConfirmCommand.Execute(null);
+        Assert.That(editor.Map.Sites.Single().TowerRaces, Is.Empty);
+        mage = Open();
+        Assert.That(mage.TowerRaces.Any(race => race.IsChecked), Is.False);
+        mage.CloseCommand.Execute(null);
+
+        // Undo brings the Empire + Elves type back in one step.
+        editor.UndoCommand.Execute(null);
+        Assert.That(editor.Map.Sites.Single().TowerRaces, Is.EqualTo(new[] { WorldRace.Human, WorldRace.Elf }));
+
+        // Undead only, saved and opened again.
+        mage = Open();
+        mage.TowerRaces[0].IsChecked = false;
+        mage.TowerRaces[4].IsChecked = false;
+        mage.TowerRaces[3].IsChecked = true;
+        mage.ConfirmCommand.Execute(null);
+        editor.SaveCommand.Execute(null);
+        CustomMap saved = loader.CreateMapStore()!.Open(editor.Map.Id, editor.Definitions);
+        Assert.That(saved.Sites.Single(site => site.Id == id).TowerRaces, Is.EqualTo(new[] { WorldRace.Undead }));
+    }
+
     // Map rule "town income": new maps start with it on (10/25/50/75/100); the economy panel switches it and edits the
     // five amounts (one undo step while typing a box), the income table gets a towns column, and the map saves it.
     [Test]

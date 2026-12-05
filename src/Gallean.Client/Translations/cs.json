@@ -1888,6 +1888,13 @@
     "Rare": "Rare",
     "Epic": "Epic",
     "Legendary": "Legendary",
-    "Used on maps bigger than 192x192: every shop gets one random item, rarer items less often. All weights 0 = no new items.": "Used on maps bigger than 192x192: every shop gets one random item, rarer items less often. All weights 0 = no new items."
+    "Used on maps bigger than 192x192: every shop gets one random item, rarer items less often. All weights 0 = no new items.": "Used on maps bigger than 192x192: every shop gets one random item, rarer items less often. All weights 0 = no new items.",
+    "A new spell every turn": "A new spell every turn",
+    "A new spell every {0} turns": "A new spell every {0} turns",
+    "Spell level weights": "Spell level weights",
+    "Every mage tower gets one random spell of its races (ticked in the tower), higher levels less often. All weights 0 = no new spells.": "Every mage tower gets one random spell of its races (ticked in the tower), higher levels less often. All weights 0 = no new spells.",
+    "New spells from": "New spells from",
+    "Gains spells of every race on maps bigger than 192x192.": "Gains spells of every race on maps bigger than 192x192.",
+    "Gains spells of the ticked races on maps bigger than 192x192.": "Gains spells of the ticked races on maps bigger than 192x192."
   }
 }

@@ -95,6 +95,7 @@ internal sealed partial class MapEditorScreenViewModel
             ShowTownIncome();
             ShowMineRules();
             ShowShopRestock();
+            ShowTowerRestock();
         }
         finally
         {
