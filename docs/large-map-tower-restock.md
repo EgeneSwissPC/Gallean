@@ -1,6 +1,6 @@
 # Large-map mage tower restock with tower types
 
-Status: spec only, nothing built. Branch `upgrade/tower-restock` (from gallean-upgrade b4331121). Open questions: 3-5.
+Status: spec only, nothing built. Branch `upgrade/tower-restock` (from gallean-upgrade b4331121). Open questions: 4-5.
 
 ## Decisions
 
@@ -10,7 +10,8 @@ User's wishes (Egene, voice):
 2. **Tower type.** A tower gets a type that decides which races' spells it can gain, so a new spell always fits the tower.
 3. **Type = a set of races (Q1: option B).** Five tick boxes per tower in the map editor; one race, a mix or all five. **Unset = all five races** (user: "if it's unset, set the default value of all the races"). This replaces the earlier idea of deriving the type from the tower's current spells: towers in existing maps and saves, and new towers, gain spells of every race until a type is ticked.
 4. **Level weights (Q2: option B).** A new spell is drawn by spell level with per-map weights, default 35 / 25 / 20 / 12 / 8 (levels 1-5, sum 100 = percent), five boxes in the Shops block like the item rarity weights. A level with no fitting spell left is skipped and the others renormalised; all five 0 = no new spells on that map. Buy prices by level for reference: 200 / 400 / 600-900 / 800-1600 / 1000-2000 gold.
-5. **Where:** the same large-map rule as the shop restock (`LargeMapRules.AppliesTo`, maps bigger than 192x192). Campaigns and small maps stay original.
+5. **Full tower (Q3: option A).** When a tower already sells every spell of its races (24 per race, 120 for all five), the restock just stops for it. Buying never removes spells, so a full tower offers everything forever. No swapping.
+6. **Where:** the same large-map rule as the shop restock (`LargeMapRules.AppliesTo`, maps bigger than 192x192). Campaigns and small maps stay original.
 
 ## How it works today
 
@@ -36,6 +37,6 @@ User's wishes (Egene, voice):
 
 1. ~~Type shape: one race or "any", or a set of races (tick boxes)?~~ Answered: a set of races, unset = all five (Decision 3).
 2. ~~Which spells come first: weights per spell level (like item rarity), or uniform?~~ Answered: level weights, default 35/25/20/12/8 (Decision 4).
-3. A full tower (it already sells every spell of its races: only 24 per race): stop, or replace a spell?
+3. ~~A full tower (it already sells every spell of its races: only 24 per race): stop, or replace a spell?~~ Answered: stop (Decision 5).
 4. Interval: share the shop interval or a separate tower interval (and its default)?
 5. Should a tower avoid spells every player already knows, or ignore buyers?
