@@ -1,6 +1,6 @@
 # Planned moves kept across save and load (sidecar file)
 
-Status: phase 1 built on branch `upgrade/move-orders-save` (not merged).
+Status: phase 1 merged (see "Phase 1 — done").
 
 ## Decisions (Egene)
 
@@ -40,7 +40,14 @@ Decisions taken while building (reverse on request):
 - `WorldMoveOrdersSaveTests` (client, 9): a move order is collected; restored on a fresh world screen it shows on the card (turns label) and End turn walks it on; explorer and auto rod flags restored; missing army, computer-owned army, never-seen tile and the army's own tile dropped without a message; AvoidBattles kept; hot-seat (other human's order kept, off-map dropped); saving from the game writes the sidecar; Load game on the tutorial restores the order and ignores a computer army in the sidecar; a save without sidecar loads with no orders.
 - Mutation check: 13 mutants (drop the restore call, drop the orders on save, hash check, turn check, delete, orphan prune, empty-save delete, human check, path check, map check, rod flag, AvoidBattles), all caught.
 - Full non-visual suite: 6086 passed, 0 failed (13 assemblies).
+- Real-client check (AOT build, Debian 12 container, 5th Column): Pradesh's move was stopped by the story popup and became a move order (`» 1`); Save game wrote `save-1.json.gz` + `save-1.moves.json` (297 bytes, stack S200KC0000 -> (29,12), hash equal to `sha256sum` of the save); Exit to main menu wrote the exit save with its own sidecar; Load game of the manual save showed Pradesh's card with green MP and `» 1` again. The End turn walk after loading was not watched in the real client (5th Column's story event stops the first step); the client test covers it.
 
 ## Phases
 
 1. Sidecar store + client save/restore + tests (this branch). Size: ~1 day.
+
+## Phase 1 — done
+
+- Built: `GameSaveMoveOrders` + sidecar read/write/delete/prune in `GameSaveStore`; `WorldScreenViewModel.MoveOrdersSave.cs` (collect / restore); `GameViewModel` passes the orders to every save (manual, turn autosave, exit save) and restores them after `WorldResumeGameCommand` on load.
+- Feature commit db31bf5b, merged in 00e45bd6. Tests, mutation and real-client results: see Testing above.
+- Known limits: a save copied by hand outside the game keeps its moves only if its sidecar is copied with it under the same number; the walk of restored orders for other hot-seat players checks their path only when their turn comes.
