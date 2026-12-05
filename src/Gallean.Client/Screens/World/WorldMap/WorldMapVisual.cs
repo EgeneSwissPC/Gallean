@@ -43,6 +43,7 @@ internal sealed class WorldMapVisual : AbstractAnimatedVisual
     private WorldMapOwnership? ownershipData;
     private SKImage? ownershipImage;
     private Point? hoverPoint;
+    private long lastKeyPanTimestamp;
 
     public WorldMapVisual()
     {
@@ -86,6 +87,29 @@ internal sealed class WorldMapVisual : AbstractAnimatedVisual
             lastLayoutChange = Stopwatch.GetTimestamp();
             redrawRequested = true;
         }
+    }
+
+    // W/A/S/D and the arrows move the map while held.
+    private void UpdateKeyPan()
+    {
+        long now = Stopwatch.GetTimestamp();
+        Vector direction = ViewModel?.WorldMapKeyPan ?? default;
+
+        if (direction is not { X: 0, Y: 0 } && layout is { } current && lastKeyPanTimestamp != 0)
+        {
+            // Cap the step so a stalled frame doesn't throw the map across the screen.
+            double seconds = Math.Min(Stopwatch.GetElapsedTime(lastKeyPanTimestamp, now).TotalSeconds, 0.1);
+            WorldMapLayout moved = current.PanByKeys(direction, seconds);
+
+            if (moved != current)
+            {
+                layout = moved;
+                lastLayoutChange = now;
+                redrawRequested = true;
+            }
+        }
+
+        lastKeyPanTimestamp = now;
     }
 
     internal void PanBy(Vector delta)
@@ -274,6 +298,8 @@ internal sealed class WorldMapVisual : AbstractAnimatedVisual
             lastLayoutChange = Stopwatch.GetTimestamp();
             redrawRequested = true;
         }
+
+        UpdateKeyPan();
 
         UpdateOwnership();
 

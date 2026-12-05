@@ -190,6 +190,20 @@ internal readonly record struct WorldMapLayout(Rect Viewport, int MapWidth, int 
         return Clamp(this with { Zoom = zoom, CenterCell = new Point((sum + difference) / 2.0, (sum - difference) / 2.0) });
     }
 
+    // Screen pixels per second the map moves while W/A/S/D or an arrow key is held.
+    public const double KeyPanSpeed = 900.0;
+
+    // Moves the view the way the keys point (left = see more of the left side), like W/A/S/D on the world view.
+    public WorldMapLayout PanByKeys(Vector direction, double seconds)
+    {
+        if (direction is { X: 0, Y: 0 } || seconds <= 0)
+        {
+            return this;
+        }
+
+        return PanBy(-direction.Normalize() * (KeyPanSpeed * seconds));
+    }
+
     // Moves the map with the mouse: the spot under the pointer follows a drag of this many pixels.
     public WorldMapLayout PanBy(Vector delta)
     {

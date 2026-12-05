@@ -81,6 +81,9 @@ internal sealed partial class WorldScreenViewModel
     }
 
     // The overlay visual takes the tile to centre on (set by an army row click).
+    // W/A/S/D and arrow direction held while the world map is open (set by WorldVisual, read by WorldMapVisual).
+    internal Vector WorldMapKeyPan { get; set; }
+
     internal WorldPosition? TakeWorldMapFocus()
     {
         WorldPosition? focus = pendingWorldMapFocus;

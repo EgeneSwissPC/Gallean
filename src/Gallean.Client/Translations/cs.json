@@ -1898,7 +1898,6 @@
     "Gains spells of the ticked races on maps bigger than 192x192.": "Gains spells of the ticked races on maps bigger than 192x192.",
     "G": "G",
     "World map": "World map",
-    "Wheel zooms, right-drag moves the map, a click takes the camera there": "Wheel zooms, right-drag moves the map, a click takes the camera there",
     "Army – {0}": "Army – {0}",
     "Colour = owner": "Colour = owner",
     "Land owners": "Land owners",
@@ -1912,6 +1911,7 @@
     "{0} – capital, {1}": "{0} – capital, {1}",
     "{0} – plundered ruin": "{0} – plundered ruin",
     "{0} – ruin": "{0} – ruin",
-    "{0} – your army": "{0} – your army"
+    "{0} – your army": "{0} – your army",
+    "Wheel zooms, right-drag or W/A/S/D moves the map, a click takes the camera there": "Wheel zooms, right-drag or W/A/S/D moves the map, a click takes the camera there"
   }
 }

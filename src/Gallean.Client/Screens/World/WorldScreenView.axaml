@@ -775,7 +775,7 @@
             </StackPanel>
           </Border>
           <Border Classes="world-map-label world-map-hint">
-            <local:OutlinedTextBlock Classes="world-caption" Text="{local:Text 'Wheel zooms, right-drag moves the map, a click takes the camera there'}" />
+            <local:OutlinedTextBlock Classes="world-caption" Text="{local:Text 'Wheel zooms, right-drag or W/A/S/D moves the map, a click takes the camera there'}" />
           </Border>
         </Panel>
 

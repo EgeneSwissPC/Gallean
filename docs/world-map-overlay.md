@@ -104,3 +104,8 @@ Known limits:
 
 ## Merged
 - Merged into gallean-upgrade as 9a12b51f after merging gallean-upgrade (e974aace) into the topic (ed5f178: the 7 translation catalogs conflicted, both sides' strings kept). Full non-visual suite on the merged tree: 6155 passed in 13 assemblies = base e974aace 6131 + 24 world map tests.
+
+## Follow-up — W/A/S/D and arrows move the map
+- User wish after playing: move the open map with W/A/S/D and the arrow keys, like the world view. Built: `WorldVisual.UpdateCamera` passes the held direction to `WorldScreenViewModel.WorldMapKeyPan` while the map is open (the camera behind still stays put, edge scrolling stays off); `WorldMapVisual` moves the map with `WorldMapLayout.PanByKeys` at 900 screen px/s (step capped at 0.1 s per frame). At zoom 1 (whole map shown) there is nothing to move. The hint line now names W/A/S/D (all 7 catalogs, RU translated).
+- Tests: `WorldMapOverlayTests.KeysPanTest` (direction, speed, diagonals, no key/no time); `VisualTests.WorldMapTest` holds D on the open map through the real key path and checks the map moved right, stops on release, and the camera didn't move. Full non-visual suite 6157 = 6156 + 1.
+- Real client (AOT, Debian 12 image, 5th Column): M, wheel zoom, holding D for 0.8 s moved the view right, holding Down moved it down, overlay stayed open.
