@@ -63,4 +63,11 @@ public sealed record ScenarioDefinition(
     public ImmutableArray<int> MineUpgradeCost { get; init; } = [];
 
     public ImmutableArray<int> MineUpgradeTurns { get; init; } = [];
+
+    // Gallean Upgrade map rules for shop restock on large maps (docs/large-map-shop-restock.md, SRules.json
+    // SHOP_RESTOCK_WEIGHTS / SHOP_RESTOCK_INTERVAL): rarity weights Common..Legendary (empty = 50/25/15/7/3) and the
+    // rounds between new items (1 = every round).
+    public ImmutableArray<int> ShopRestockWeights { get; init; } = [];
+
+    public int ShopRestockInterval { get; init; } = 1;
 }

@@ -130,6 +130,8 @@ public sealed class CustomMapStore
         map.SetMineIncome(scenario.Provider.Definition.MineIncome);
         map.SetMineUpgradeCost(scenario.Provider.Definition.MineUpgradeCost);
         map.SetMineUpgradeTurns(scenario.Provider.Definition.MineUpgradeTurns);
+        map.SetShopRestockWeights(scenario.Provider.Definition.ShopRestockWeights);
+        map.SetShopRestockInterval(scenario.Provider.Definition.ShopRestockInterval);
         map.SetNeutralStartingGold(scenario.State.Players[WorldCommandHelpers.GetNeutralPlayerId(scenario.State)].Resources.Gold);
 
         return map;
