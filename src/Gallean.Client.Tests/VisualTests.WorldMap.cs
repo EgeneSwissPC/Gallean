@@ -82,6 +82,27 @@ public sealed partial class VisualTests
         // Esc closes the map without opening the game menu.
         world.ToggleWorldMapCommand.Execute(null);
         await SkipFramesAsync(5);
+
+        // W/A/S/D move the open map (zoomed in first, at zoom 1 there is nothing to move); the camera behind stays put.
+        map.ZoomAt(new Point(map.Bounds.Width / 2, map.Bounds.Height / 2), 3.0);
+        await SkipFramesAsync(2);
+        WorldMapLayout beforeKeys = Assert.NotNull(map.Layout);
+        Point cameraBefore = view.Camera.Center;
+        window.KeyPress(Key.D, RawInputModifiers.None, PhysicalKey.D, "d");
+        await SkipFramesAsync(2);
+        window.KeyRelease(Key.D, RawInputModifiers.None, PhysicalKey.D, "d");
+        await SkipFramesAsync(2);
+        WorldMapLayout afterKeys = Assert.NotNull(map.Layout);
+        // Headless frames don't run in real time, so check the direction only (the speed is covered by KeysPanTest):
+        // the centre moved towards the screen's right (x - y grows) and the camera behind didn't move.
+        double differenceBefore = beforeKeys.CenterCell.X - beforeKeys.CenterCell.Y;
+        double differenceAfter = afterKeys.CenterCell.X - afterKeys.CenterCell.Y;
+        await TestContext.Out.WriteLineAsync($"D moved the map centre from {beforeKeys.CenterCell} to {afterKeys.CenterCell}");
+        Assert.That(differenceAfter, Is.GreaterThan(differenceBefore));
+        await SkipFramesAsync(5);
+        Assert.That(map.Layout, Is.EqualTo(afterKeys), "the map keeps moving after D is released");
+        Assert.That(view.Camera.Center, Is.EqualTo(cameraBefore));
+        Assert.That(world.IsWorldMapOpen, Is.True);
         window.KeyPress(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
         window.KeyRelease(Key.Escape, RawInputModifiers.None, PhysicalKey.Escape, null);
         await SkipFramesAsync(5);

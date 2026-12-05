@@ -142,6 +142,33 @@ public sealed class WorldMapOverlayTests
     }
 
     [Test]
+    public void KeysPanTest()
+    {
+        WorldMapLayout layout = WorldMapLayout.Create(Viewport, 256, 256).ZoomAt(Viewport.Center, 4.0);
+        double step = WorldMapLayout.KeyPanSpeed * 0.5;
+
+        // D held for half a second: the view moves right, so the spot that was right of the middle comes to the middle.
+        Point right = layout.ToFractionalCell(Viewport.Center + new Vector(step, 0));
+        Point middle = layout.PanByKeys(new Vector(1, 0), 0.5).ToFractionalCell(Viewport.Center);
+        Assert.That(middle.X, Is.EqualTo(right.X).Within(1e-6));
+        Assert.That(middle.Y, Is.EqualTo(right.Y).Within(1e-6));
+
+        // W: the spot above comes down to the middle.
+        Point above = layout.ToFractionalCell(Viewport.Center + new Vector(0, -step));
+        Point middleUp = layout.PanByKeys(new Vector(0, -1), 0.5).ToFractionalCell(Viewport.Center);
+        Assert.That(middleUp.X, Is.EqualTo(above.X).Within(1e-6));
+        Assert.That(middleUp.Y, Is.EqualTo(above.Y).Within(1e-6));
+
+        // Diagonals move at the same speed; no key or no time does nothing.
+        Point diagonal = layout.PanByKeys(new Vector(1, 1), 0.5).ToFractionalCell(Viewport.Center);
+        Point expected = layout.ToFractionalCell(Viewport.Center + new Vector(step, step) / Math.Sqrt(2));
+        Assert.That(diagonal.X, Is.EqualTo(expected.X).Within(1e-6));
+        Assert.That(diagonal.Y, Is.EqualTo(expected.Y).Within(1e-6));
+        Assert.That(layout.PanByKeys(default, 0.5), Is.EqualTo(layout));
+        Assert.That(layout.PanByKeys(new Vector(1, 0), 0), Is.EqualTo(layout));
+    }
+
+    [Test]
     public void ViewportChangeKeepsCentreTest()
     {
         WorldMapLayout layout = WorldMapLayout.Create(Viewport, 128, 128).ZoomAt(new Point(200, 200), 3.0);

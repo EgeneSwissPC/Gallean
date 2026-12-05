@@ -618,7 +618,10 @@ internal sealed partial class WorldVisual : AbstractAnimatedVisual
             direction = scrollHelper.GetDirection(Bounds.Size);
         }
 
-        // Gallean Upgrade: the world map overlay has its own pan; the camera behind it stays put.
+        // Gallean Upgrade: the world map overlay has its own pan; the camera behind it stays put and W/A/S/D and the
+        // arrows move the overlay map instead (edge scrolling stays off).
+        ViewModel.WorldMapKeyPan = ViewModel.IsWorldMapOpen ? GetKeyboardPanDirection() : default;
+
         if (ViewModel.IsWorldMapOpen)
         {
             direction = default;

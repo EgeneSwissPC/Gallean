@@ -1898,7 +1898,6 @@
     "Gains spells of the ticked races on maps bigger than 192x192.": "На картах больше 192x192 получает заклинания отмеченных рас.",
     "G": "G",
     "World map": "Карта мира",
-    "Wheel zooms, right-drag moves the map, a click takes the camera there": "Колесо — масштаб, правая кнопка — сдвиг карты, щелчок переносит туда камеру",
     "Army – {0}": "Армия – {0}",
     "Colour = owner": "Цвет = владелец",
     "Land owners": "Владельцы земель",
@@ -1912,6 +1911,7 @@
     "{0} – capital, {1}": "{0} – столица, {1}",
     "{0} – plundered ruin": "{0} – разграбленные руины",
     "{0} – ruin": "{0} – руины",
-    "{0} – your army": "{0} – ваша армия"
+    "{0} – your army": "{0} – ваша армия",
+    "Wheel zooms, right-drag or W/A/S/D moves the map, a click takes the camera there": "Колесо — масштаб, правая кнопка или W/A/S/D — сдвиг карты, щелчок переносит туда камеру"
   }
 }
