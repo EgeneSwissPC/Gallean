@@ -94,6 +94,7 @@ internal sealed partial class MapEditorScreenViewModel
             NeutralMarginText = map.NeutralAttackMargin.ToString(System.Globalization.CultureInfo.InvariantCulture);
             ShowTownIncome();
             ShowMineRules();
+            ShowShopRestock();
         }
         finally
         {

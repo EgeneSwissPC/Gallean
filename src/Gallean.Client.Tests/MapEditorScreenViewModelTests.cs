@@ -1536,6 +1536,51 @@ public sealed class MapEditorScreenViewModelTests
         Assert.That(saved.MineUpgradeCost, Is.EqualTo(new[] { 500, 1000, 2000, 8000 }));
     }
 
+    // Shop restock rules (docs/large-map-shop-restock.md, phase 2): the economy panel shows the defaults (every turn,
+    // weights 50/25/15/7/3 with their chances) while the map has none; the slider and the boxes edit them with one
+    // undo step per drag or per box, and the map saves them.
+    [Test]
+    public async Task ShopRestockTest()
+    {
+        using Sandbox sb = Sandbox.Create();
+        (GameViewModel game, GameLoader loader) = Build(sb);
+        using GameViewModel disposeGame = game;
+
+        MapEditorScreenViewModel editor = PlaceCapitals(await CreateMapAsync(game, WorldRace.Human, WorldRace.Dwarf));
+        editor.ToggleEconomyCommand.Execute(null);
+
+        Assert.That((editor.ShopRestockInterval, editor.ShopRestockIntervalText), Is.EqualTo((1, "A new item every turn")));
+        Assert.That(editor.ShopWeightFields.Select(field => (field.Label, field.Text, field.ChanceText)),
+            Is.EqualTo(new[] { ("Common", "50", "50%"), ("Uncommon", "25", "25%"), ("Rare", "15", "15%"), ("Epic", "7", "7%"), ("Legendary", "3", "3%") }));
+        Assert.That((editor.Map.ShopRestockWeights.IsEmpty, editor.Map.ShopRestockInterval), Is.EqualTo((true, 1)));
+
+        // Dragging the slider: one undo step.
+        editor.ShopRestockInterval = 2;
+        editor.ShopRestockInterval = 3;
+        Assert.That((editor.Map.ShopRestockInterval, editor.ShopRestockIntervalText), Is.EqualTo((3, "A new item every 3 turns")));
+
+        // Typing a weight: the whole table is saved and the chances follow (Legendary 3 -> 53: 53 of 150).
+        editor.ShopWeightFields[4].Text = "5";
+        editor.ShopWeightFields[4].Text = "53";
+        Assert.That(editor.Map.ShopRestockWeights, Is.EqualTo(new[] { 50, 25, 15, 7, 53 }));
+        Assert.That(editor.ShopWeightFields.Select(field => field.ChanceText), Is.EqualTo(new[] { "33%", "17%", "10%", "5%", "35%" }));
+        editor.ShopWeightFields[0].Text = "999";
+        Assert.That(editor.Map.ShopRestockWeights[0], Is.EqualTo(CustomMap.MaxShopRestockWeight));
+
+        editor.UndoCommand.Execute(null);
+        Assert.That((editor.Map.ShopRestockWeights[0], editor.ShopWeightFields[0].Text), Is.EqualTo((50, "50")));
+        editor.UndoCommand.Execute(null);
+        Assert.That(editor.Map.ShopRestockWeights.IsEmpty, Is.True, "One undo step for the typing.");
+        editor.UndoCommand.Execute(null);
+        Assert.That((editor.Map.ShopRestockInterval, editor.ShopRestockInterval), Is.EqualTo((1, 1)), "One undo step for the drag.");
+
+        editor.ShopRestockInterval = 5;
+        editor.ShopWeightFields[2].Text = "40";
+        editor.SaveCommand.Execute(null);
+        CustomMap saved = loader.CreateMapStore()!.Open(editor.Map.Id, editor.Definitions);
+        Assert.That((saved.ShopRestockInterval, saved.ShopRestockWeights), Is.EqualTo((5, System.Collections.Immutable.ImmutableArray.Create(50, 25, 40, 7, 3))));
+    }
+
     // Map rule "town income": new maps start with it on (10/25/50/75/100); the economy panel switches it and edits the
     // five amounts (one undo step while typing a box), the income table gets a towns column, and the map saves it.
     [Test]

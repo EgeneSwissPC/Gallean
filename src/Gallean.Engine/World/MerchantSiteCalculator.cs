@@ -44,7 +44,7 @@ internal static class MerchantSiteCalculator
         return new SellInfo(value, Error: null);
     }
 
-    private static bool CanSellItem(ItemCategory category)
+    internal static bool CanSellItem(ItemCategory category)
     {
         return category switch
         {
@@ -66,7 +66,7 @@ internal static class MerchantSiteCalculator
         };
     }
 
-    private static WorldResourceSet GetItemValue(ItemDefinition definition, int charges)
+    internal static WorldResourceSet GetItemValue(ItemDefinition definition, int charges)
     {
         if (definition.Category == ItemCategory.Talisman)
         {

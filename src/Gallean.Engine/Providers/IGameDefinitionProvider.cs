@@ -25,4 +25,7 @@ public interface IGameDefinitionProvider
     // Gallean Upgrade (neutral economy): every unit of the neutral race, in data order. Providers without the data
     // (test providers) offer none.
     ImmutableArray<UnitDefinition> GetNeutralUnits() => [];
+
+    // Gallean Upgrade (shop restock): every item definition, in item ID order. Providers without the data offer none.
+    ImmutableArray<ItemDefinition> GetItems() => [];
 }

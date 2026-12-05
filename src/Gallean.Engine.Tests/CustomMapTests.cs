@@ -2907,6 +2907,37 @@ public sealed class CustomMapTests
         Assert.That(loaded.MineIncome, Is.EqualTo(new[] { 10, 20, 30, 40, 0 }));
     }
 
+    // Large-map shop restock (docs/large-map-shop-restock.md): rarity weights and interval go through SRules.json into
+    // the loaded scenario definition; maps without them (and original scenarios, old saves) get the defaults.
+    [Test]
+    public void ShopRestockRulesTest()
+    {
+        CustomMap map = CreateMap();
+        CustomMapStore store = new(mapsDirectory, globalDb, campaignDb);
+        Assert.That((map.ShopRestockWeights.Length, map.ShopRestockInterval), Is.EqualTo((0, 1)));
+        store.Save(map);
+        ScenarioDefinition defaults = ScenarioLoader.Load(globalDb, store.LoadDatabase(map.Id), campaignDb, new ScenarioId(map.Id), definitions, new GlobalVariables()).Provider.Definition;
+        Assert.That((defaults.ShopRestockWeights.Length, defaults.ShopRestockInterval), Is.EqualTo((0, 1)));
+        Assert.That(ShopRestockCalculator.GetWeights(defaults), Is.EqualTo(new[] { 50, 25, 15, 7, 3 }));
+
+        Assert.That(map.SetShopRestockWeights([60, 20, 10, 500, -1]), Is.True);
+        Assert.That(map.SetShopRestockInterval(0), Is.False, "The interval clamps to at least 1, which it already is.");
+        Assert.That(map.SetShopRestockInterval(4), Is.True);
+        Assert.That(map.SetShopRestockInterval(99), Is.True);
+        Assert.That(map.ShopRestockInterval, Is.EqualTo(CustomMap.MaxShopRestockInterval));
+        Assert.That(map.SetShopRestockInterval(4), Is.True);
+        Assert.Throws<ArgumentException>(() => map.SetShopRestockWeights([1, 2]));
+        Assert.That(map.Clone().ShopRestockWeights, Is.EqualTo(new[] { 60, 20, 10, CustomMap.MaxShopRestockWeight, 0 }));
+        Assert.That(map.Clone().ShopRestockInterval, Is.EqualTo(4));
+        store.Save(map);
+
+        CustomMap reopened = store.Open(map.Id, definitions);
+        Assert.That((reopened.ShopRestockWeights, reopened.ShopRestockInterval), Is.EqualTo((ImmutableArray.Create(60, 20, 10, 100, 0), 4)));
+        ScenarioDefinition loaded = ScenarioLoader.Load(globalDb, store.LoadDatabase(map.Id), campaignDb, new ScenarioId(map.Id), definitions, new GlobalVariables()).Provider.Definition;
+        Assert.That(loaded.ShopRestockWeights, Is.EqualTo(new[] { 60, 20, 10, 100, 0 }));
+        Assert.That(loaded.ShopRestockInterval, Is.EqualTo(4));
+    }
+
     // Neutral armies (town income phase 5): a bought army that is full hunts beatable hostile armies within the army
     // radius of its home, else takes a beatable hostile town within the town radius; one that isn't full stays or goes
     // home; a captured town becomes its home; placed armies are left alone; plain neutrals may take towns too.

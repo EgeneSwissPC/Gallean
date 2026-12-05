@@ -26,6 +26,10 @@ public static partial class Db
         // 1-5, gold cost and turns of the upgrades to levels 2-5.
         [property: JsonPropertyName("MINE_INCOME")] string? MineIncome = null,
         [property: JsonPropertyName("MINE_UPGRADE_COST")] string? MineUpgradeCost = null,
-        [property: JsonPropertyName("MINE_UPGRADE_TURNS")] string? MineUpgradeTurns = null
+        [property: JsonPropertyName("MINE_UPGRADE_TURNS")] string? MineUpgradeTurns = null,
+        // Shop restock on large maps (docs/large-map-shop-restock.md): rarity weights Common..Legendary,
+        // comma-separated (null = 50,25,15,7,3), and rounds between new items (null = 1).
+        [property: JsonPropertyName("SHOP_RESTOCK_WEIGHTS")] string? ShopRestockWeights = null,
+        [property: JsonPropertyName("SHOP_RESTOCK_INTERVAL")] int? ShopRestockInterval = null
     );
 }

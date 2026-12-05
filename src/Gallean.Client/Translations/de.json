@@ -1151,7 +1151,6 @@
     "Click the map to place a named zone (+ and - change its size), then type its name. Click a zone to select it, drag it to move it, Ctrl+click to place a zone inside it, Shift+click to remove it. Zones may overlap; near the edge they move inside the map.": "Click the map to place a named zone (+ and - change its size), then type its name. Click a zone to select it, drag it to move it, Ctrl+click to place a zone inside it, Shift+click to remove it. Zones may overlap; near the edge they move inside the map.",
     "{0}: {1}, {2} -> {3}, {4} (snapped to the map edge) · Esc puts it back": "{0}: {1}, {2} -> {3}, {4} (snapped to the map edge) · Esc puts it back",
     "{0}: {1}, {2} -> {3}, {4} · Esc puts it back": "{0}: {1}, {2} -> {3}, {4} · Esc puts it back",
-    "X": "X",
     "Y": "Y",
     "(choose)": "(choose)",
     "(empty message)": "(empty message)",
@@ -1835,7 +1834,6 @@
     "Previous city": "Previous city",
     "Next city": "Next city",
     "A": "A",
-    "L": "L",
     "No more land this army can reach": "No more land this army can reach",
     "No more land to explore": "No more land to explore",
     "{0} has no more land it can reach.": "{0} has no more land it can reach.",
@@ -1880,6 +1878,16 @@
     "Exported as .sg": "Als .sg exportiert",
     "Exported to {0}": "Exportiert nach {0}",
     "Failed to export map: {0}": "Karte konnte nicht exportiert werden: {0}",
-    "Saved as {0}. Map rules, event extras and translations don't fit the .sg format and stay with the editor map.": "Gespeichert als {0}. Kartenregeln, Ereigniserweiterungen und Übersetzungen passen nicht ins .sg-Format und bleiben bei der Editorkarte."
+    "Saved as {0}. Map rules, event extras and translations don't fit the .sg format and stay with the editor map.": "Gespeichert als {0}. Kartenregeln, Ereigniserweiterungen und Übersetzungen passen nicht ins .sg-Format und bleiben bei der Editorkarte.",
+    "Shops": "Shops",
+    "A new item every turn": "A new item every turn",
+    "A new item every {0} turns": "A new item every {0} turns",
+    "Rarity weights": "Rarity weights",
+    "Common": "Common",
+    "Uncommon": "Uncommon",
+    "Rare": "Rare",
+    "Epic": "Epic",
+    "Legendary": "Legendary",
+    "Used on maps bigger than 192x192: every shop gets one random item, rarer items less often. All weights 0 = no new items.": "Used on maps bigger than 192x192: every shop gets one random item, rarer items less often. All weights 0 = no new items."
   }
 }
