@@ -1,6 +1,6 @@
 # Large-map mage tower restock with tower types
 
-Status: spec only, nothing built. Branch `upgrade/tower-restock` (from gallean-upgrade b4331121). Open questions: 1-5.
+Status: spec only, nothing built. Branch `upgrade/tower-restock` (from gallean-upgrade b4331121). Open questions: 2-5.
 
 ## Decisions
 
@@ -8,7 +8,7 @@ User's wishes (Egene, voice):
 
 1. **Mage towers restock too**, like merchants in `docs/large-map-shop-restock.md`: a tower gains a new random spell over time.
 2. **Tower type.** A tower gets a type that decides which races' spells it can gain, so a new spell always fits the tower.
-3. **Existing maps get their type automatically** from the races of the spells the tower already sells. Map editor: the type is editable per tower.
+3. **Type = a set of races (Q1: option B).** Five tick boxes per tower in the map editor; one race, a mix or all five. **Unset = all five races** (user: "if it's unset, set the default value of all the races"). This replaces the earlier idea of deriving the type from the tower's current spells: towers in existing maps and saves, and new towers, gain spells of every race until a type is ticked.
 4. **Where:** the same large-map rule as the shop restock (`LargeMapRules.AppliesTo`, maps bigger than 192x192). Campaigns and small maps stay original.
 
 ## How it works today
@@ -21,7 +21,7 @@ User's wishes (Egene, voice):
 
 ## Proposal
 
-- **Type** = the set of races the tower may gain spells from. Saved per tower (new nullable column on the site row, so old maps load); missing = derived at load from the tower's current spells; a tower with no spells = any race.
+- **Type** = the set of races the tower may gain spells from. Saved per tower (new nullable column on the site row, so old maps load); missing = all five races.
 - **Restock rule** next to the shop rule (`WorldRoundStartedEvent`): every N rounds each tower gains one spell it doesn't sell yet, from its type's races, drawn by level weights with `Context.Random`. Buying still doesn't remove spells.
 - **Editor:** a type row in the site panel (copy of an existing race picker) and the restock settings in the economy panel's Shops block, next to the item settings.
 - **AI:** unchanged (AIs already visit towers and buy affordable spells).
@@ -33,7 +33,7 @@ User's wishes (Egene, voice):
 
 ## Open questions
 
-1. Type shape: one race or "any", or a set of races (tick boxes)?
+1. ~~Type shape: one race or "any", or a set of races (tick boxes)?~~ Answered: a set of races, unset = all five (Decision 3).
 2. Which spells come first: weights per spell level (like item rarity), or uniform?
 3. A full tower (it already sells every spell of its races: only 24 per race): stop, or replace a spell?
 4. Interval: share the shop interval or a separate tower interval (and its default)?
