@@ -1795,7 +1795,7 @@ internal sealed partial class WorldScreenViewModel :
 
         int index = 0;
 
-        foreach (CollectionJoin.Item<WorldStackItemViewModel> item in CollectionJoin.Make(StackItems, newItems, item => (item.HasMoveOrder, -item.Level, item.StackId)))
+        foreach (CollectionJoin.Item<WorldStackItemViewModel> item in CollectionJoin.Make(StackItems, newItems, item => (item.HasMoveOrder, item.LeaderTypeOrder, -item.Level, -item.Experience, item.StackId)))
         {
             if (item.Right is null)
             {
