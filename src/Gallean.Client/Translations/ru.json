@@ -1888,6 +1888,13 @@
     "Rare": "Редкий",
     "Epic": "Эпический",
     "Legendary": "Легенда",
-    "Used on maps bigger than 192x192: every shop gets one random item, rarer items less often. All weights 0 = no new items.": "На картах больше 192x192: каждая лавка получает один случайный предмет, редкие реже. Все веса 0 = новых предметов нет."
+    "Used on maps bigger than 192x192: every shop gets one random item, rarer items less often. All weights 0 = no new items.": "На картах больше 192x192: каждая лавка получает один случайный предмет, редкие реже. Все веса 0 = новых предметов нет.",
+    "A new spell every turn": "Новое заклинание каждый ход",
+    "A new spell every {0} turns": "Ходов между новыми заклинаниями: {0}",
+    "Spell level weights": "Вес уровней заклинаний",
+    "Every mage tower gets one random spell of its races (ticked in the tower), higher levels less often. All weights 0 = no new spells.": "Каждая башня магов получает одно случайное заклинание своих рас (отмечены в башне), высокие уровни реже. Все веса 0 = новых заклинаний нет.",
+    "New spells from": "Новые заклинания рас",
+    "Gains spells of every race on maps bigger than 192x192.": "На картах больше 192x192 получает заклинания всех рас.",
+    "Gains spells of the ticked races on maps bigger than 192x192.": "На картах больше 192x192 получает заклинания отмеченных рас."
   }
 }
