@@ -1,6 +1,6 @@
 # Full-screen world map
 
-Status: phase 1 built on branch `upgrade/world-map` (518525f5, not merged into gallean-upgrade yet). Phase 2 next.
+Status: phases 1 and 2 built on branch `upgrade/world-map` (518525f5, d9267d0c; not merged into gallean-upgrade yet). All phases done.
 
 ## Decisions
 - User wish: a full-screen map in the game's world view, opened with a key ("M or something"), showing the whole map at once, because the small minimap isn't enough to find your way on big maps.
@@ -9,6 +9,11 @@ Status: phase 1 built on branch `upgrade/world-map` (518525f5, not merged into g
 - C (zoom): zoom (wheel) and pan (right-drag) are in phase 1, so the first version is useful on 1024 maps.
 - D (when): openable any time, also during other players' turns; armies moving then update live on the map (within your explored land). Adds ~0.5 day to phase 1.
 - E (extra layers): option C plus the user's additions. (1) A switchable land ownership layer tinting each player's land in their colour. (2) A list of your armies down the side of the map; clicking a row jumps the map (and the camera) to that army. Each row shows: leadership used / leader's leadership (e.g. 4/5), units alive / units in the army (e.g. 3/4; dead units stay in the army until resurrected, `WorldUnit.IsAlive`), and the total value of every item the army carries (sum of `Db.Item.Value`, a `WorldResourceSet`, shown with the game's resource icons). The row is styled like the game's army cards/stack bar.
+- G (user fix before phase 2): the overlay opens zoomed and centred on the explored land's bounding box plus a small margin, not the whole map (on a 1024 map the explored land is otherwise a tiny patch early on). Everything explored, or no fog, opens on the whole map; zooming out still reaches the whole map.
+- H (decided while building phase 2): the ownership layer toggles with **O** and a "Land owners" pill (check mark when on) at the top left of the map. O is only bound inside the overlay (all other world keys are dead there); outside it stays "next army with an order". The layer's state stays for the rest of the session.
+- I (decided while building phase 2): clicking an army row keeps the overlay open: the map centres on the army (zooming in to at least 3x when it was further out, since a zoom-1 map can't move), a ring marks it, the row is highlighted and the camera moves there like after a map click. So several armies can be checked in a row; M, Esc or a map click closes. Rows are in the army bar's order.
+- J (decided while building phase 2): "items the army carries" = the bag plus the leader's equipped items (equipping moves an item out of the bag, `WorldEquipItemCommand`).
+- K (decided while building phase 2): no engine query was needed for the ownership layer: `WorldPlan.GetLandOwner` is public, so the client asks it once per terrain type and applies the answer to every explored tile. Leadership is engine-internal (`StackCalculator`), so the army numbers come from a new read-only `WorldGetArmyListCommand` through `DryRunCommand`.
 - F (decided while building phase 1): zoomed in past the big image's resolution (on a 1024 map it holds ~2 px per half tile), the visible part is drawn again at screen resolution once the zoom and pan rest for 150 ms, so a 1024 map stays sharp at full zoom. While the map is open the other world keys (Tab, E, 1-5, G...) and edge/keyboard scrolling do nothing; a click beside the map frame closes it without moving the camera.
 
 ## The problem today
@@ -39,7 +44,7 @@ Status: phase 1 built on branch `upgrade/world-map` (518525f5, not merged into g
 
 ## Phases
 1. ~~Overlay with the whole map, markers, camera rectangle, click to jump, M/Esc to close, wheel zoom and right-drag pan, continue path moved to G, openable during other turns with live updates (~2.5 days).~~ Done, see "Phase 1 — done".
-2. Hover labels, legend, land ownership layer, army list with the leadership / alive / item value columns (~2.5 days).
+2. ~~Hover labels, legend, land ownership layer, army list with the leadership / alive / item value columns (~2.5 days).~~ Done, see "Phase 2 — done".
 
 ## Open questions
 - ~~A. Which key?~~ Answered: M (see Decisions). Options were: (a) Shift+M, M stays "continue path" (recommended: easy to remember, nothing moves); (b) a free letter (G, F, ...); (c) M opens the map and "continue path" moves to another key.
@@ -67,7 +72,32 @@ Tests:
 Real-client check (AOT publish in the Debian 12 image, Xvfb 1366x768, War of the Ring 1024 map from the editor's Save and play): M opened the overlay with the explored land and markers; 8 wheel clicks zoomed in sharp; a click on a far west village closed it and the camera landed on that village; the chevrons caption reads "Continue G"; a Pegasus Knight walk stopped with Esc (15/23 MP) continued with G (7/23, arrived); after E, M opened the map during the computer turn and the camera rectangle and markers changed live; Esc closed it without the game menu; no errors in the client log.
 
 Known limits:
-- Hover labels, legend, ownership layer and the army list are phase 2.
+- Hover labels, legend, ownership layer and the army list are phase 2 (done).
 - The first opening on a 1024 map shows the blurred minimap image for a moment while the big image builds (CPU raster); the detail picture appears 150 ms after zoom/pan stop, so a fast pan shows the softer image first.
 - The big image is rebuilt on every fog change while open (blur + hidden tiles at up to 4096x2048); not measured on the user's desktop.
 - Specs of earlier phases (e.g. `auto-explore.md`) still say "Continue (M)" in their history; the code and the card caption use G.
+
+## Phase 2 — done
+Commit d9267d0c on `upgrade/world-map` (pushed to `fork`, not merged into gallean-upgrade).
+
+What was built:
+- Fit to the explored land (decision G): `WorldMapLayout.CreateFitted` scans the explored bitmap once on opening (bounds along the two map diagonals, tile extent + 6 % / at least 3 tiles margin), zoom capped at the maximum; the whole map when everything (or nothing) is explored or the fog is off. The visual waits for its real size before fitting (right after opening the overlay isn't laid out yet).
+- Hover labels (`WorldMap/WorldMapHover.cs`, `WorldMapHoverPanel.cs`): hit-testing uses only the minimap's markers, which hold just explored objects and visible armies, so nothing the fog hides can be named. Nearest marker within its drawn size (+4 px, or its tile when zoomed in); a city beats an army inside it. Labels: "Name – capital, Race", "Name – Race" (city), "Name – ruin" / "plundered ruin", "Name – Merchant/Mage tower/..." (site), "Gold mine – Race" (resource, owner when the land is owned), "Leader – your army", "Army – Race". One line, under the pointer, kept inside the map (above the pointer near the bottom).
+- Legend: the six marker shapes drawn by the map's own marker code (`MinimapRenderer.DrawLegendMarker`, `WorldMapLegendMarker`), owned markers in the player's colour, plus "Colour = owner", top left under the toggle.
+- Ownership layer (decisions H, K): `WorldMapOwnership` (one byte per tile, explored tiles only) -> a 1-pixel-per-tile image in the owner's race colour (alpha 150) drawn through the map's diamond transform with nearest sampling, above the terrain, under the markers. Rebuilt only when the terrain or the explored tiles change. 1024 map: data 10 ms, data + image 20 ms (visual test, CPU raster).
+- Army list (decisions I, J): a 300 px column right of the map in its own plate frame, "Your armies N", one row per army styled after the army bar's card (the card portrait, leader name, level), leadership used / leader's leadership, units alive / units (dead count in the warning colour), and the carried item value with the game's resource icons (`ResourceSetView`). Scrolls with many armies; clicks on its empty space don't close the overlay. Engine: `WorldGetArmyListCommand(PlayerId)` (public, read-only).
+- 14 new UI strings in all 7 catalogs (ru translated; short keys checked against existing ones; the legend reuses "Capital", "City", "Army", "Ruin").
+
+Tests:
+- `WorldMapOverlayTests` +11 (23 now): fit to a 40-tile disc on 1024 (every explored corner on screen, fills > 75 %, centred, zooming out reaches the whole map), whole map for all / none / no fog / four corners explored, hover hit-testing (exact, a few px off, nearer wins, city over army, empty land, zoomed-out capital edge), label placement, label texts (own army, enemy army, gone army -> none), ownership tint data (agrees with `GetLandOwner` on every tile, unexplored and unowned tiles empty, image colours), army rows (numbers, a click keeps the map open and focuses camera + map, O only inside the overlay), `CenterOn`.
+- `WorldGetArmyListCommandTests` (1): leader 5 + living soldier + dead soldier + large unit = 5/5 and 3/4 alive; two potions + a valuable in the bag and an equipped jewel = 480 gold, 50 rune, 20 life mana; a lone leader 1/5, 1/1, nothing; another player's army not listed.
+- Visual (real pack), each reviewed: `WorldMapTest` (opens fitted, zoom 2.45 on S107; hover label; O through the key path), `WorldMapLargeTest` (1024 opens fitted at zoom 2.36, zoomed out to the whole map, ownership at 8x), new `WorldMapArmiesTest` and `WorldMapRussianTest` (S107 with 15 armies: a real click on the third row centres the map on it, hover label, the list scrolls and its last row is whole at the end; no ellipsis in English or Russian at 1366x768).
+- Full non-visual suite: 6088 passed, 0 failed (13 assemblies) = 6076 + 12.
+
+Real-client check (AOT publish in the Debian 12 image, Xvfb 1366x768, War of the Ring 1024 map via the editor's Save and play): M opened the overlay fitted to the explored land (not the whole 1024 map); the army list showed both Pegasus Knights (3/4, 3/3, 0 gold); hovering a city showed "Dunharrow – Empire"; O tinted the explored land in the Empire's colour; clicking the second row kept the overlay open, centred the map on that army with the ring and highlighted the row; no errors in the client log.
+- Fixed after the client run, checked by tests only: the "Land owners" pill looked the same on and off; it now shows a check mark when on (`world-map-armies-1-list` shot).
+
+Known limits:
+- The ring and row highlight mark the picked army until the overlay is closed and opened again.
+- Owner names in labels are race names, like the game's tile info ("Owner: Empire"); hotseat players of the same race would look the same.
+- The ownership layer only knows the engine's terrain rule: on maps where one race's land covers everything explored (War of the Ring early on), the whole view is one colour.
