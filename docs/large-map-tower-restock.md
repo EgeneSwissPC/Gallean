@@ -1,0 +1,40 @@
+# Large-map mage tower restock with tower types
+
+Status: spec only, nothing built. Branch `upgrade/tower-restock` (from gallean-upgrade b4331121). Open questions: 1-5.
+
+## Decisions
+
+User's wishes (Egene, voice):
+
+1. **Mage towers restock too**, like merchants in `docs/large-map-shop-restock.md`: a tower gains a new random spell over time.
+2. **Tower type.** A tower gets a type that decides which races' spells it can gain, so a new spell always fits the tower.
+3. **Existing maps get their type automatically** from the races of the spells the tower already sells. Map editor: the type is editable per tower.
+4. **Where:** the same large-map rule as the shop restock (`LargeMapRules.AppliesTo`, maps bigger than 192x192). Campaigns and small maps stay original.
+
+## How it works today
+
+- `WorldMageSite` (Engine.Contracts) has a fixed `Spells` list from `SMage.json`, a look (`Variant`, `IMG_ISO` 0-3) and no type. A spell's race comes from the research lists (`GspellR` via `Glord`), not from the tower.
+- Buying does NOT remove the spell: `WorldEngine.Events.SpellPurchased.cs` only adds it to the buyer's spellbook, so a tower never runs out and every player can buy the same spell once. Another race's spell costs the per-map markup (`SPELL_MARKUP`, `MageSiteCalculator`).
+- Measured on the 149 towers of the original scenarios (script in this spec's history): 67 sell one race's spells, 82 mix races (31 two, 23 three, 21 four, 7 all five); 2-24 spells, 6.3 on average. The look does not follow race: all four looks appear with every race and with mixes.
+- Spell pool: 120 spells, 24 per race (Empire, Clans, Legions, Undead, Elves), per race 5/5/5/5/4 on levels 1-5. Towers in the scenarios hold levels 1-5 roughly evenly (173/201/228/179/158).
+- The map editor already edits a tower's spell list (`CustomMap.UpdateSite`, every spell of the game offered).
+
+## Proposal
+
+- **Type** = the set of races the tower may gain spells from. Saved per tower (new nullable column on the site row, so old maps load); missing = derived at load from the tower's current spells; a tower with no spells = any race.
+- **Restock rule** next to the shop rule (`WorldRoundStartedEvent`): every N rounds each tower gains one spell it doesn't sell yet, from its type's races, drawn by level weights with `Context.Random`. Buying still doesn't remove spells.
+- **Editor:** a type row in the site panel (copy of an existing race picker) and the restock settings in the economy panel's Shops block, next to the item settings.
+- **AI:** unchanged (AIs already visit towers and buy affordable spells).
+
+## Phases
+
+1. Engine: type field + derivation, restock rule, SRules settings, tests (~1 day).
+2. Map editor: type picker on towers, settings in the Shops block, visual tests (~0.5-1 day).
+
+## Open questions
+
+1. Type shape: one race or "any", or a set of races (tick boxes)?
+2. Which spells come first: weights per spell level (like item rarity), or uniform?
+3. A full tower (it already sells every spell of its races: only 24 per race): stop, or replace a spell?
+4. Interval: share the shop interval or a separate tower interval (and its default)?
+5. Should a tower avoid spells every player already knows, or ignore buyers?
