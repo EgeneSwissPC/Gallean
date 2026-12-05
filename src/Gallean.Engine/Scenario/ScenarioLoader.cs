@@ -226,7 +226,9 @@ public static class ScenarioLoader
             NeutralAttackMargin = scenarioDb.ScenarioRulesByScenario[scenarioId].FirstOrDefault()?.NeutralAttackMargin ?? ScenarioDefinition.DefaultNeutralAttackMargin,
             MineIncome = MineUpgradeCalculator.Parse(scenarioDb.ScenarioRulesByScenario[scenarioId].FirstOrDefault()?.MineIncome, MineUpgradeCalculator.MaxLevel, "Mine income"),
             MineUpgradeCost = MineUpgradeCalculator.Parse(scenarioDb.ScenarioRulesByScenario[scenarioId].FirstOrDefault()?.MineUpgradeCost, MineUpgradeCalculator.UpgradeCount, "Mine upgrade cost"),
-            MineUpgradeTurns = MineUpgradeCalculator.Parse(scenarioDb.ScenarioRulesByScenario[scenarioId].FirstOrDefault()?.MineUpgradeTurns, MineUpgradeCalculator.UpgradeCount, "Mine upgrade turns")
+            MineUpgradeTurns = MineUpgradeCalculator.Parse(scenarioDb.ScenarioRulesByScenario[scenarioId].FirstOrDefault()?.MineUpgradeTurns, MineUpgradeCalculator.UpgradeCount, "Mine upgrade turns"),
+            ShopRestockWeights = ShopRestockCalculator.ParseWeights(scenarioDb.ScenarioRulesByScenario[scenarioId].FirstOrDefault()?.ShopRestockWeights),
+            ShopRestockInterval = Math.Clamp(scenarioDb.ScenarioRulesByScenario[scenarioId].FirstOrDefault()?.ShopRestockInterval ?? ShopRestockCalculator.DefaultInterval, 1, ShopRestockCalculator.MaxInterval)
         };
 
         WorldState state = new(

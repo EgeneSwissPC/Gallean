@@ -70,6 +70,11 @@ internal sealed class TestGameDefinitionProvider : IGameDefinitionProvider
         throw new KeyNotFoundException($"Unit definition '{id}' was not found.");
     }
 
+    public ImmutableArray<ItemDefinition> GetItems()
+    {
+        return [.. items.Values.OrderBy(item => item.Id)];
+    }
+
     public UnitDefinition? TryGetUnit(UnitDefinitionId id)
     {
         return units.GetValueOrDefault(id);
