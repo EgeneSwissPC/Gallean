@@ -157,6 +157,8 @@ public sealed partial class GameSession
         public Empty Visit(WorldResourcesGivenEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldResourcesStolenEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldSummonUpkeepPaidEvent ev, Empty context) => Empty.Value;
+        public Empty Visit(WorldMerchantItemRestockedEvent ev, Empty context) => Empty.Value;
+        public Empty Visit(WorldMageSpellRestockedEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldResourceNodeUpgradeStartedEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldResourceNodeUpgradeResumedEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldResourceNodeUpgradeProgressedEvent ev, Empty context) => Empty.Value;

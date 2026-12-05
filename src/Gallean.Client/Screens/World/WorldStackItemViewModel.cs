@@ -19,6 +19,11 @@ internal sealed partial class WorldStackItemViewModel(WorldStackId stackId) : Ob
     [ObservableProperty]
     public partial int Level { get; private set; }
 
+    // Gallean Upgrade: the army bar sorts by leader type, then level, then experience.
+    public int LeaderTypeOrder { get; private set; }
+
+    public int Experience { get; private set; }
+
     [ObservableProperty]
     public partial int MovementPoints { get; private set; }
 
@@ -65,7 +70,7 @@ internal sealed partial class WorldStackItemViewModel(WorldStackId stackId) : Ob
         bool isExploring = false,
         bool isAutoRodding = false)
     {
-        (WorldUnit leader, GridPosition _, UnitDefinition _) = stack.GetLeader(definitions);
+        (WorldUnit leader, GridPosition _, UnitDefinition leaderDefinition) = stack.GetLeader(definitions);
         StackStats stackStats = stats.GetWorldStackStats(stack);
         WorldFortification? fortification = plan.GetFortificationAt(stack.Position);
 
@@ -73,6 +78,8 @@ internal sealed partial class WorldStackItemViewModel(WorldStackId stackId) : Ob
         PortraitKey = new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leader.DefinitionId));
         LeaderName = UnitNameResolver.Resolve(leader, definitions, texts);
         Level = leader.Level;
+        LeaderTypeOrder = leaderDefinition.LeaderCategory is { } category ? (int)category : int.MaxValue;
+        Experience = leader.Experience;
         MovementPoints = stack.MovementPoints;
         MaxMovementPoints = stackStats.MaxMovementPoints;
         IsSelected = isSelected;

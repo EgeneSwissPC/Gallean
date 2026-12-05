@@ -13,6 +13,10 @@ public sealed record WorldMageSite(
     ImmutableSortedSet<WorldPlayerId> VisitorIds,
     int AiPriority) : WorldSite(Id, Footprint, Variant, TitleTextId, GreetingTextId, VisitorIds, AiPriority)
 {
+    // Gallean Upgrade (docs/large-map-tower-restock.md): the tower type, i.e. the races whose spells the tower may gain
+    // on large maps. Empty = all five playable races (old maps and saves, towers without a type).
+    public ImmutableArray<WorldRace> TowerRaces { get; init; } = [];
+
     public bool Equals(WorldMageSite? other)
     {
         if (other is null)
@@ -31,6 +35,7 @@ public sealed record WorldMageSite(
                TitleTextId == other.TitleTextId &&
                GreetingTextId == other.GreetingTextId &&
                Spells.SequenceEqual(other.Spells) &&
+               TowerRaces.SequenceEqual(other.TowerRaces) &&
                VisitorIds.SequenceEqual(other.VisitorIds) &&
                AiPriority == other.AiPriority;
     }
@@ -45,6 +50,7 @@ public sealed record WorldMageSite(
         hash.Add(TitleTextId);
         hash.Add(GreetingTextId);
         hash.AddSequence(Spells);
+        hash.AddSequence(TowerRaces);
         hash.AddSequence(VisitorIds);
         hash.Add(AiPriority);
 

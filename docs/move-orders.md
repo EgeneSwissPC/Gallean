@@ -7,7 +7,7 @@ Gallean Upgrade only. Human players only; the AI is not touched.
 ## Decisions
 
 - The feature is called **move orders**: an army whose stored path goes further than it can walk this turn has a move order.
-- Orders run when the player presses End turn (E), before the turn ends, one army at a time (user's wish).
+- Orders run when the player presses End turn (Ctrl+Enter, or Enter once every army is done; E no longer ends the turn), before the turn ends, one army at a time (user's wish).
 - Armies with an order look different in the army bar (move points in another colour) and sit at the end of the bar (user's wish).
 - An order that would start a battle this turn never fights on its own: End turn stops and asks, army by army, in bar order: attack, or plan a different path (user's wish).
 - **Order path display (question A: A3, with the user's refinement).** A selected army with an order shows only its order path; the path does not follow the mouse. The first click anywhere on the map switches that army into the hover path mode (the path follows the mouse as for armies without orders); the next click accepts the new path and replaces the order. Armies without an order keep the one-click hover path. No second path in the renderer is needed.

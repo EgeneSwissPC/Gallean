@@ -541,6 +541,57 @@
                          TextWrapping="Wrap"
                          Foreground="{StaticResource SecondaryTextBrush}" />
             </StackPanel>
+            <!-- Map rules for shop restock on large maps (docs/large-map-shop-restock.md). -->
+            <StackPanel Spacing="4" Margin="16,6,14,0">
+              <local:OutlinedTextBlock Text="{local:Text 'Shops'}" Classes="body" Foreground="{StaticResource PrimaryTextBrush}" />
+              <TextBlock Classes="caption" Text="{Binding ShopRestockIntervalText}" TextTrimming="CharacterEllipsis" />
+              <Slider x:Name="ShopIntervalSlider" Minimum="1" Maximum="{Binding MaxShopRestockInterval}" Value="{Binding ShopRestockInterval}" IsSnapToTickEnabled="True" TickFrequency="1" />
+              <TextBlock Classes="caption" Text="{local:Text 'Rarity weights'}" Foreground="{StaticResource SecondaryTextBrush}" TextTrimming="CharacterEllipsis" />
+              <ItemsControl x:Name="ShopWeightsList" ItemsSource="{Binding ShopWeightFields}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <UniformGrid Columns="5" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="local:MapEditorShopWeightFieldViewModel">
+                    <StackPanel Spacing="2" Margin="0,0,6,0">
+                      <TextBlock Classes="caption" Text="{Binding Label}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Label}" />
+                      <TextBox Text="{Binding Text}" MaxLength="3" HorizontalContentAlignment="Right" />
+                      <TextBlock Classes="caption" Text="{Binding ChanceText}" HorizontalAlignment="Center" Foreground="{StaticResource SecondaryTextBrush}" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Text="{local:Text 'Used on maps bigger than 192x192: every shop gets one random item, rarer items less often. All weights 0 = no new items.'}"
+                         Classes="caption"
+                         TextWrapping="Wrap"
+                         Foreground="{StaticResource SecondaryTextBrush}" />
+              <!-- Mage tower restock (docs/large-map-tower-restock.md): own interval and spell level weights. -->
+              <TextBlock Classes="caption" Text="{Binding TowerRestockIntervalText}" TextTrimming="CharacterEllipsis" Margin="0,6,0,0" />
+              <Slider x:Name="TowerIntervalSlider" Minimum="1" Maximum="{Binding MaxTowerRestockInterval}" Value="{Binding TowerRestockInterval}" IsSnapToTickEnabled="True" TickFrequency="1" />
+              <TextBlock Classes="caption" Text="{local:Text 'Spell level weights'}" Foreground="{StaticResource SecondaryTextBrush}" TextTrimming="CharacterEllipsis" />
+              <ItemsControl x:Name="TowerWeightsList" ItemsSource="{Binding TowerWeightFields}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <UniformGrid Columns="5" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate x:DataType="local:MapEditorShopWeightFieldViewModel">
+                    <StackPanel Spacing="2" Margin="0,0,6,0">
+                      <TextBlock Classes="caption" Text="{Binding Label}" HorizontalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Label}" />
+                      <TextBox Text="{Binding Text}" MaxLength="3" HorizontalContentAlignment="Right" />
+                      <TextBlock Classes="caption" Text="{Binding ChanceText}" HorizontalAlignment="Center" Foreground="{StaticResource SecondaryTextBrush}" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBlock Text="{local:Text 'Every mage tower gets one random spell of its races (ticked in the tower), higher levels less often. All weights 0 = no new spells.'}"
+                         Classes="caption"
+                         TextWrapping="Wrap"
+                         Foreground="{StaticResource SecondaryTextBrush}" />
+            </StackPanel>
             <StackPanel Spacing="6" Margin="16,6,14,0">
               <local:OutlinedTextBlock Text="{local:Text 'Mage towers'}" Classes="body" Foreground="{StaticResource PrimaryTextBrush}" />
               <Grid ColumnDefinitions="*,54,Auto">

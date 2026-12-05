@@ -4,7 +4,43 @@ namespace Gallean.Engine;
 
 internal sealed class WorldAiScenario(IEngineContext engine)
 {
+    // Gallean Upgrade (AI speed): one AI decision asks for these once per army, all on the same state, and they only
+    // depend on the state and the player (the blocked set minus an AttackStack order's target, removed per army below).
+    // Building them per army scanned every scenario event and bag each time (~12 % of AI time on 1024 maps).
+    // Only the last state's sets are kept (compared by reference: WorldState's record equality is a deep compare).
+    private readonly Dictionary<WorldPlayerId, ImmutableHashSet<WorldAiTarget>> objectiveTargets = [];
+    private readonly Dictionary<WorldPlayerId, ImmutableHashSet<WorldAiTarget>> blockedTargets = [];
+    private WorldState? cachedState;
+
     public ImmutableHashSet<WorldAiTarget> GetObjectiveTargets(WorldState state, WorldPlayerId playerId)
+    {
+        UseState(state);
+
+        if (!objectiveTargets.TryGetValue(playerId, out ImmutableHashSet<WorldAiTarget>? targets))
+        {
+            targets = BuildObjectiveTargets(state, playerId);
+            objectiveTargets[playerId] = targets;
+        }
+
+        if (WorldAiSpeedupVerification.Enabled)
+        {
+            WorldAiSpeedupVerification.Check(BuildObjectiveTargets(state, playerId).SequenceEqual(targets), $"objective targets of {playerId}");
+        }
+
+        return targets;
+    }
+
+    private void UseState(WorldState state)
+    {
+        if (!ReferenceEquals(cachedState, state))
+        {
+            cachedState = state;
+            objectiveTargets.Clear();
+            blockedTargets.Clear();
+        }
+    }
+
+    private ImmutableHashSet<WorldAiTarget> BuildObjectiveTargets(WorldState state, WorldPlayerId playerId)
     {
         WorldPlayer player = state.Players[playerId];
 
@@ -23,7 +59,37 @@ internal sealed class WorldAiScenario(IEngineContext engine)
 
     public ImmutableHashSet<WorldAiTarget> GetBlockedTargets(WorldState state, WorldStack stack)
     {
-        WorldPlayer player = state.Players[stack.OwnerId];
+        UseState(state);
+
+        if (!blockedTargets.TryGetValue(stack.OwnerId, out ImmutableHashSet<WorldAiTarget>? targets))
+        {
+            targets = BuildBlockedTargets(state, stack.OwnerId);
+            blockedTargets[stack.OwnerId] = targets;
+        }
+
+        if (stack.Order is WorldStackOrder.AttackStack order)
+        {
+            targets = targets.Remove(new WorldAiTarget.Stack(order.TargetId));
+        }
+
+        if (WorldAiSpeedupVerification.Enabled)
+        {
+            ImmutableHashSet<WorldAiTarget>.Builder fresh = BuildBlockedTargets(state, stack.OwnerId).ToBuilder();
+
+            if (stack.Order is WorldStackOrder.AttackStack attackOrder)
+            {
+                fresh.Remove(new WorldAiTarget.Stack(attackOrder.TargetId));
+            }
+
+            WorldAiSpeedupVerification.Check(fresh.ToImmutable().SequenceEqual(targets), $"blocked targets of {stack.Id}");
+        }
+
+        return targets;
+    }
+
+    private ImmutableHashSet<WorldAiTarget> BuildBlockedTargets(WorldState state, WorldPlayerId playerId)
+    {
+        WorldPlayer player = state.Players[playerId];
         ImmutableHashSet<ItemDefinitionId> items = GetItems(state);
         ImmutableHashSet<WorldAiTarget>.Builder targets = ImmutableHashSet.CreateBuilder<WorldAiTarget>();
 
@@ -44,11 +110,6 @@ internal sealed class WorldAiScenario(IEngineContext engine)
         }
 
         targets.UnionWith(GetBlockedStacks(state, player));
-
-        if (stack.Order is WorldStackOrder.AttackStack order)
-        {
-            targets.Remove(new WorldAiTarget.Stack(order.TargetId));
-        }
 
         return targets.ToImmutable();
     }

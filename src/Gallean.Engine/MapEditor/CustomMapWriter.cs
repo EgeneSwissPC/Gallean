@@ -88,7 +88,7 @@ public sealed class CustomMapWriter
         CustomMapEventsFile.Write(Path.Combine(stagingDirectory, CustomMapEventsFile.FileName), map.Events, map.Templates, map.Variables);
         WriteTable(stagingDirectory, "SVars.json", BuildVariables(map, scenarioId));
         WriteTable(stagingDirectory, "SStkTemp.json", templates);
-        WriteTable(stagingDirectory, "SRules.json", new List<Db.ScenarioRules> { new(scenarioId, MakeId(prefix, "RL", 1), map.ForeignSpellMarkup, map.NeutralKinds, TownIncomeCalculator.Format(map.TownIncome), map.NeutralBuying, map.NeutralUnitFactor, map.NeutralArmyRadius, map.NeutralTownRadius, map.NeutralAttackMargin, MineUpgradeCalculator.Format(map.MineIncome), MineUpgradeCalculator.Format(map.MineUpgradeCost), MineUpgradeCalculator.Format(map.MineUpgradeTurns)) });
+        WriteTable(stagingDirectory, "SRules.json", new List<Db.ScenarioRules> { new(scenarioId, MakeId(prefix, "RL", 1), map.ForeignSpellMarkup, map.NeutralKinds, TownIncomeCalculator.Format(map.TownIncome), map.NeutralBuying, map.NeutralUnitFactor, map.NeutralArmyRadius, map.NeutralTownRadius, map.NeutralAttackMargin, MineUpgradeCalculator.Format(map.MineIncome), MineUpgradeCalculator.Format(map.MineUpgradeCost), MineUpgradeCalculator.Format(map.MineUpgradeTurns), ShopRestockCalculator.FormatWeights(map.ShopRestockWeights), map.ShopRestockInterval == ShopRestockCalculator.DefaultInterval ? null : map.ShopRestockInterval, TowerRestockCalculator.FormatWeights(map.TowerRestockWeights), map.TowerRestockInterval == TowerRestockCalculator.DefaultInterval ? null : map.TowerRestockInterval) });
 
         if (Directory.Exists(scenarioDirectory))
         {
@@ -659,7 +659,8 @@ public sealed class CustomMapWriter
             BuyWand: null,
             BuyValue: null,
             Mission: null,
-            AiPriority: 3));
+            AiPriority: 3,
+            TowerRaces: site.Type == CustomMapSiteType.MageTower ? TowerRestockCalculator.FormatRaces(site.TowerRaces) : null));
         rows.Texts.Add(Text(scenarioId, siteId, Db.TextScenario.SiteTitleTextId, string.IsNullOrWhiteSpace(site.Name) ? $"Site {site.Id}" : site.Name.Trim()));
         rows.Texts.Add(Text(scenarioId, siteId, Db.TextScenario.SiteDescriptionTextId, site.Greeting.Trim()));
 

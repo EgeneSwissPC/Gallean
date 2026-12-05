@@ -157,6 +157,8 @@ internal sealed partial class WorldScreenSnapshotWorker(
             }
 
             WorldScreenSnapshot snapshot;
+            // Gallean Upgrade: the world map overlay builds its image from the same caches and asset leases.
+            await buildGate.WaitAsync();
             try
             {
                 snapshot = await GetSnapshotAsync(input);
@@ -170,6 +172,10 @@ internal sealed partial class WorldScreenSnapshotWorker(
                 }
 
                 return;
+            }
+            finally
+            {
+                buildGate.Release();
             }
 
             lock (locker)
