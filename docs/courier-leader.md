@@ -1,6 +1,6 @@
 # Courier leader (new 6th leader type)
 
-Status: spec, nothing built. Branch `upgrade/courier-leader`. Open questions: Q3-Q4.
+Status: spec, all questions answered, nothing built. Branch `upgrade/courier-leader`. Next: phase 1.
 
 ## Decisions
 - New leader type for every playable race: the **Courier** (RU: Гонец). A fast rider, roughly "a squire on a horse": a melee fighter that is much faster than every other leader. (User, 2026-12-06.)
@@ -9,6 +9,8 @@ Status: spec, nothing built. Branch `upgrade/courier-leader`. Open questions: Q3
 - Mountain Clans come first, as the trial race. The other four races follow once the Clans version has been played.
 - Q1 answer: until his own art (phase 3), the Ram Rider borrows the Clans Engineer's art (g000uu0045: battle, world-map, face, portrait). He looks like a dwarf on foot for now. (User, 2026-12-06; offered option A was the Centaur Lancer.)
 - Q2 answer: hire only, in the capital, like the thief and the rod leader. He is NOT offered as a starting leader in scenario setup (the Fighter/Explorer/Mage filter stays as is). (User, 2026-12-06.)
+- Q3 answer: his starting leader ability is travel items (L_TRAVEL_ITEM_USE, a GLabi row), like the Explorer leaders. The user chose this over weapons/armour (recommended) knowing that boots push him past 45. Travel boots raise max movement by a percentage (`UnitModifierItemType.MoveAllowance`): Boots of Speed +20 % (45 -> 54), Boots of Traveling +40 % (63), Boots of Seven Leagues +60 % (72). For comparison, the Clans Engineer gets 48 with the best boots. Elven Boots / Boots of the Elements change terrain movement, not speed. Re-check in play; the base speed is the knob if he turns out too fast. (User, 2026-12-06.)
+- Q4 dropped: level-up perks (GleaUpg) belong to the lord (`BELONGS_TO` = lord ID, `GetLeaderUpgrades(owner.LordId)`) and are shared by all of a player's leaders, so there is no per-leader-type list to choose. The Courier gets the same perks as every other leader.
 - Clans speed: the race table proposed 40 for the Clans, but the user said "45", so the trial uses 45 (still faster than the Clans Engineer at 30). If 40 was meant, it is a one-number change.
 
 ## What the game has today (code-read, gallean-upgrade 45fbef23)
@@ -34,7 +36,7 @@ Status: spec, nothing built. Branch `upgrade/courier-leader`. Open questions: Q3
 | Undead | Wraith Courier / Призрачный гонец | bone horse | 100 | 30 | 50 |
 | Elves | Stag Rider / Всадник на олене | stag | 110 | 30 | 50 |
 
-Shared values: melee (reach adjacent, weapon source), initiative 60, accuracy 80, leadership 3 (one less than the other leaders, so it pays for the speed with a smaller army), scouting 7, price 500 gold. Level-up growth and XP are copied from the race's Explorer leader.
+Shared values: melee (reach adjacent, weapon source), initiative 60, accuracy 80, leadership 3 (one less than the other leaders, so it pays for the speed with a smaller army), scouting 7, price 500 gold. Starting ability: travel items (Q3). Level-up growth and XP are copied from the race's Explorer leader.
 
 ## Phases
 1. **Clans Courier in the game, temporary art** (~1 day): LEADER_5 in `Grace.json` + `Db.Race`, `Db.LeaderType.Courier = 6`, `UnitLeaderCategory.Courier`, a Gunits row + its own Gattacks row, texts in all 8 languages, the type icon, hire list (not the starting-leader choice, Q2), tests (definitions load, hire, movement 45). The leader borrows the Engineer's art until phase 3 (Q1). Visible: hire him in the Clans capital and ride.
@@ -45,5 +47,5 @@ Shared values: melee (reach adjacent, weapon source), initiative 60, accuracy 80
 ## Open questions
 - ~~Q1. Temporary art~~: the Engineer's art (see Decisions).
 - ~~Q2. Starting leader~~: no, hire only (see Decisions).
-- Q3. Any special ability on top of speed (e.g. travel items like the Explorer, or none)?
-- Q4. Leader upgrades (GleaUpg level-up perks): copy the Explorer's list, or a list of his own?
+- ~~Q3. Starting ability~~: travel items (see Decisions).
+- ~~Q4. Leader upgrades~~: dropped, the perks belong to the lord (see Decisions).
