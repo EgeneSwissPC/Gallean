@@ -19,6 +19,7 @@ Facts that affect the decisions:
 User answers (2026-12-06):
 
 - 1: the Armies screen opens with **K**; Quests keep U and J unchanged.
+- 2: all proposed columns plus the leader's **experience to the next level** (e.g. `340 / 500`), sortable.
 
 Decisions taken while writing the spec (change any of them by saying so):
 
@@ -36,7 +37,8 @@ right of the world map overlay, which takes 300 px of the map and can't be sorte
 
 - A pill **Armies** (key K) in the top-left row.
 - One row per army: portrait, leader name, level, leader type, movement points left / max, leadership used / max,
-  units alive / total, carried item value, order status (move order, exploring, auto rod).
+  units alive / total, carried item value, order status (move order, exploring, auto rod), leader experience to the
+  next level.
 - Click a column header to sort, again to reverse (like Finances).
 - The world map overlay keeps the map, legend and layers; its army column is removed and the map gets the width.
 
@@ -59,7 +61,7 @@ updated, full suite, AOT real-client check.
 ## Open questions (asked one by one)
 
 1. ~~Key~~ Answered: K.
-2. Columns: the list above, or fewer/more?
+2. ~~Columns~~ Answered: all proposed + experience to the next level.
 3. Row click: (a) close the list, select that army and centre the camera on it (like a click on its card in the
    bar); (b) only centre the camera. Recommended (a).
 4. Which armies: only armies with a leader on the map, or also city garrisons? Recommended armies only (garrisons
