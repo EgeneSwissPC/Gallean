@@ -179,6 +179,17 @@ internal sealed partial class ManagementScreenViewModel : AbstractGameScreenView
             screen => [new CitiesTabViewModel(gameModel, gameViewModel, screen)]);
     }
 
+    // Gallean Upgrade (docs/finances-overview.md): the list of the player's mines and mana sources.
+    public static ManagementScreenViewModel CreateForFinances(GameModel gameModel, GameViewModel gameViewModel)
+    {
+        return new ManagementScreenViewModel(
+            gameModel,
+            gameViewModel,
+            ScreenMusic.Keep,
+            new AssetSoundKey.InterfaceOpen(),
+            screen => [new FinancesTabViewModel(gameModel, gameViewModel, screen)]);
+    }
+
     private static ScreenMusic ResolveFortificationMusic(GameModel gameModel, WorldFortificationId fortificationId)
     {
         WorldState world = gameModel.Snapshot.WorldState;

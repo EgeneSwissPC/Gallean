@@ -86,7 +86,9 @@ internal sealed partial class WorldScreenViewModel :
             OpenQuestCommand,
             OpenStackCommand,
             // Gallean Upgrade: cities list.
-            OpenCitiesCommand);
+            OpenCitiesCommand,
+            // Gallean Upgrade: finances list (docs/finances-overview.md).
+            OpenFinancesCommand);
     }
 
     [ObservableProperty]

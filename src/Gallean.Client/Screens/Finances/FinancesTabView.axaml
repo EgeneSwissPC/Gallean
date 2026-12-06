@@ -1,0 +1,164 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Gallean.Client"
+             x:Class="Gallean.Client.FinancesTabView"
+             x:Name="Root"
+             x:DataType="local:FinancesTabViewModel">
+
+  <!-- Gallean Upgrade (docs/finances-overview.md): the player's mines and mana sources, copied from the cities list. -->
+  <UserControl.Styles>
+    <Style Selector="Button.finances-backdrop">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="Transparent" />
+        </ControlTemplate>
+      </Setter>
+    </Style>
+
+    <Style Selector="Button.column-sort">
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="VerticalAlignment" Value="Bottom" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <ContentPresenter Background="Transparent" Content="{TemplateBinding Content}" />
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Button.column-sort:pointerover TextBlock.column-header">
+      <Setter Property="Foreground" Value="{StaticResource PrimaryTextBrush}" />
+    </Style>
+
+    <Style Selector="TextBlock.column-header">
+      <Setter Property="Foreground" Value="{StaticResource SecondaryTextBrush}" />
+      <Setter Property="Margin" Value="0,0,0,4" />
+    </Style>
+    <Style Selector="TextBlock.column-arrow">
+      <Setter Property="Foreground" Value="{StaticResource AccentSecondaryBrush}" />
+      <Setter Property="Margin" Value="0,0,16,4" />
+    </Style>
+
+    <Style Selector="Grid.finance-row > :is(Control)">
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="TextBlock.cell">
+      <Setter Property="Margin" Value="0,0,24,0" />
+    </Style>
+
+    <Style Selector="TextBlock.status">
+      <Setter Property="Foreground" Value="{StaticResource SecondaryTextBrush}" />
+    </Style>
+    <Style Selector="TextBlock.status.warning">
+      <Setter Property="Foreground" Value="{StaticResource UnitDetailsWarningBrush}" />
+    </Style>
+  </UserControl.Styles>
+
+  <Grid>
+    <Button Classes="finances-backdrop" Command="{Binding Screen.CloseCommand}" />
+
+    <ContentControl Classes="ornament-panel" MaxWidth="1100" Margin="18,18,18,24" VerticalAlignment="Stretch">
+      <Grid RowDefinitions="Auto,Auto,Auto,*" Margin="8,4" Grid.IsSharedSizeScope="True">
+
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,10">
+          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="24" VerticalAlignment="Center">
+            <local:OutlinedTextBlock Text="{Binding CountText}" Classes="h4" VerticalAlignment="Center" />
+            <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+              <TextBlock Text="{local:Text 'Your mines per turn:'}" Classes="body" VerticalAlignment="Center" Foreground="{StaticResource SecondaryTextBrush}" />
+              <ContentControl Content="{Binding Totals}" Classes="body" VerticalAlignment="Center" />
+            </StackPanel>
+          </StackPanel>
+          <CheckBox Grid.Column="1" IsChecked="{Binding ShowAllVisible}" VerticalAlignment="Center">
+            <TextBlock Text="{local:Text 'Show all visible mines'}" Classes="body" />
+          </CheckBox>
+        </Grid>
+
+        <Grid Grid.Row="1" Margin="16,0,16,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" SharedSizeGroup="FinanceResource" />
+            <ColumnDefinition Width="Auto" SharedSizeGroup="FinanceOwner" />
+            <ColumnDefinition Width="Auto" SharedSizeGroup="FinanceLevel" />
+            <ColumnDefinition Width="Auto" SharedSizeGroup="FinanceIncome" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Button Grid.Column="0" Classes="column-sort" 
+                  Command="{Binding SortByCommand}" CommandParameter="{x:Static local:FinanceSortColumn.Resource}">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <TextBlock Classes="caption column-header" Text="{local:Text 'Resource'}" />
+              <TextBlock Classes="caption column-arrow" Text="{Binding ResourceArrow}" />
+            </StackPanel>
+          </Button>
+          <Button Grid.Column="1" Classes="column-sort" IsVisible="{Binding ShowAllVisible}"
+                  Command="{Binding SortByCommand}" CommandParameter="{x:Static local:FinanceSortColumn.Owner}">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <TextBlock Classes="caption column-header" Text="{local:Text 'Owner'}" />
+              <TextBlock Classes="caption column-arrow" Text="{Binding OwnerArrow}" />
+            </StackPanel>
+          </Button>
+          <Button Grid.Column="2" Classes="column-sort" IsVisible="{Binding HasLevels}"
+                  Command="{Binding SortByCommand}" CommandParameter="{x:Static local:FinanceSortColumn.Level}">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <TextBlock Classes="caption column-header" Text="{local:Text 'Level'}" />
+              <TextBlock Classes="caption column-arrow" Text="{Binding LevelArrow}" />
+            </StackPanel>
+          </Button>
+          <Button Grid.Column="3" Classes="column-sort" 
+                  Command="{Binding SortByCommand}" CommandParameter="{x:Static local:FinanceSortColumn.Income}">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <TextBlock Classes="caption column-header" Text="{local:Text 'Income per turn'}" />
+              <TextBlock Classes="caption column-arrow" Text="{Binding IncomeArrow}" />
+            </StackPanel>
+          </Button>
+          <Button Grid.Column="4" Classes="column-sort" IsVisible="{Binding HasLevels}"
+                  Command="{Binding SortByCommand}" CommandParameter="{x:Static local:FinanceSortColumn.Status}">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <TextBlock Classes="caption column-header" Text="{local:Text 'Status'}" />
+              <TextBlock Classes="caption column-arrow" Text="{Binding StatusArrow}" />
+            </StackPanel>
+          </Button>
+        </Grid>
+
+        <local:OrnamentDivider Grid.Row="2" Margin="0,0,0,4" Classes="section" />
+
+        <ScrollViewer Grid.Row="3" x:Name="RowsScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+          <ListBox Classes="select-list" ItemsSource="{Binding Rows}" SelectionMode="Single">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="local:FinanceRowViewModel">
+                <Border Classes="row">
+                  <Grid Classes="finance-row">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto" SharedSizeGroup="FinanceResource" />
+                      <ColumnDefinition Width="Auto" SharedSizeGroup="FinanceOwner" />
+                      <ColumnDefinition Width="Auto" SharedSizeGroup="FinanceLevel" />
+                      <ColumnDefinition Width="Auto" SharedSizeGroup="FinanceIncome" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" MinWidth="230" Margin="0,0,24,0">
+                      <local:IconVisual Moniker="{Binding Icon}" Width="22" Height="22" VerticalAlignment="Center" />
+                      <TextBlock Text="{Binding Name}" Classes="body" VerticalAlignment="Center" />
+                    </StackPanel>
+
+                    <TextBlock Grid.Column="1" Classes="body cell" MinWidth="110" Text="{Binding OwnerText}"
+                               IsVisible="{Binding #Root.((local:FinancesTabViewModel)DataContext).ShowAllVisible}" />
+                    <TextBlock Grid.Column="2" Classes="body cell" MinWidth="70" Text="{Binding LevelText}"
+                               IsVisible="{Binding #Root.((local:FinancesTabViewModel)DataContext).HasLevels}" />
+                    <TextBlock Grid.Column="3" Classes="body cell" MinWidth="90" Text="{Binding IncomeText}" />
+                    <TextBlock Grid.Column="4" Classes="body status" Classes.warning="{Binding IsStatusWarning}" Text="{Binding StatusText}" TextWrapping="Wrap"
+                               IsVisible="{Binding #Root.((local:FinancesTabViewModel)DataContext).HasLevels}" />
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </ScrollViewer>
+      </Grid>
+    </ContentControl>
+  </Grid>
+
+</UserControl>

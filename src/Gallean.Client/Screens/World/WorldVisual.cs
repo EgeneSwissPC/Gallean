@@ -259,6 +259,8 @@ internal sealed partial class WorldVisual : AbstractAnimatedVisual
             (Key.P, KeyModifiers.None) => [ViewModel.OpenStackCommand],
             // Gallean Upgrade: cities list.
             (Key.I, KeyModifiers.None) => [ViewModel.OpenCitiesCommand],
+            // Gallean Upgrade: finances list (docs/finances-overview.md).
+            (Key.F, KeyModifiers.None) => [ViewModel.OpenFinancesCommand],
             // Gallean Upgrade: auto explore (L = look around).
             (Key.L, KeyModifiers.None) => [ViewModel.ToggleAutoExploreCommand],
             // Gallean Upgrade: auto rod (R = rod, docs/auto-rod.md).
