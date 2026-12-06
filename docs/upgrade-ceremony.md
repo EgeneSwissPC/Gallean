@@ -50,3 +50,31 @@ Status: phase 1 merged into gallean-upgrade (fe18f934; feature commit dfcb632c).
 ## Known limits
 - No AI use. No message on the world map when the ceremony army appears (the cast animation/army appears as usual).
 - Spell groups have no ceremony mode.
+
+## AI use (phase 2)
+Decisions (Egene, 2026-12-06):
+- A new `WorldAiProfile.HoldUpgradeCeremonies` knob for our AIs only (Classic+, Aggressive, Builder, Expansionist and
+  every designed AI); off in Classic, which stays upstream.
+- When (Q1 A + "only when very rich"): an army stands on the AI's own land with movement left and no hostile army or
+  city within its reach this turn; the AI holds a ceremony on a free own-land tile next to it and attacks the neutral.
+- Very rich (Q2 A): after paying the 4x cost it still holds at least 9999 (the classic cap) of every resource the
+  ceremony costs. Only reachable on large maps; never eats into normal spending.
+- Which spell (Q3 A): the strongest summon (most experience for the kill) the battle estimator says the army beats
+  without losing a unit.
+
+Built (`WorldAiPlanner.UpgradeCeremonyAction`, economy action at priority -1 like mine upgrades, so it only acts when
+no other economy action wants to): the ceremony is tried with the real command through `WorldAiEstimator.EstimateCommand`
+and the fight with `EstimateBattle`; the AI's usual attack logic then fights the neutral. "In reach" is straight-line
+distance within the army's movement points (no path search), like mine upgrades.
+
+Found while building: a warrior lord casts each spell once a turn, so an army can train once per summon spell per turn
+(the test army trained with the strong spell, then again with the weak one). That follows the agreed cast rule.
+
+Tests: `WorldAiUpgradeCeremonyTests` (7): profiles (on for our 4 AIs and designed AIs, off in Classic); a rich AI
+trains its army (strong spell first, never the one that would kill the army, neutral next to the army, the army wins
+the real auto-resolved battle and gains experience, 2 x 160 mana paid); Classic never does; 10158 death mana (9998 left)
+no, 10159 yes; an enemy army in reach blocks it; small map and foreign land block it. Full non-visual suite: 6259 passed,
+0 failed. The battle test also proves the phase 1 code-read: killing a ceremony neutral gives experience.
+
+Not measured: cost per AI step on a 1024 map while very rich (the action returns at once when no ceremony is
+affordable), and how often it fires in a real long game (needs a tournament/bench run).
