@@ -18,6 +18,27 @@
       </Setter>
     </Style>
 
+    <Style Selector="Button.row-button">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <ContentPresenter Background="Transparent"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            HorizontalContentAlignment="Stretch" />
+        </ControlTemplate>
+      </Setter>
+    </Style>
+
+    <Style Selector="Button.pill.row-upgrade">
+      <Setter Property="Height" Value="30" />
+      <Setter Property="Padding" Value="14,0" />
+      <Setter Property="HorizontalAlignment" Value="Right" />
+    </Style>
+
     <Style Selector="Button.column-sort">
       <Setter Property="HorizontalAlignment" Value="Left" />
       <Setter Property="VerticalAlignment" Value="Bottom" />
@@ -72,6 +93,7 @@
               <TextBlock Text="{local:Text 'Your mines per turn:'}" Classes="body" VerticalAlignment="Center" Foreground="{StaticResource SecondaryTextBrush}" />
               <ContentControl Content="{Binding Totals}" Classes="body" VerticalAlignment="Center" />
             </StackPanel>
+            <TextBlock Text="{local:Text 'Click a mine to see it on the map.'}" Classes="caption" VerticalAlignment="Center" Foreground="{StaticResource SecondaryTextBrush}" />
           </StackPanel>
           <CheckBox Grid.Column="1" IsChecked="{Binding ShowAllVisible}" VerticalAlignment="Center">
             <TextBlock Text="{local:Text 'Show all visible mines'}" Classes="body" />
@@ -85,6 +107,7 @@
             <ColumnDefinition Width="Auto" SharedSizeGroup="FinanceLevel" />
             <ColumnDefinition Width="Auto" SharedSizeGroup="FinanceIncome" />
             <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" SharedSizeGroup="FinanceUpgrade" />
           </Grid.ColumnDefinitions>
           <Button Grid.Column="0" Classes="column-sort" 
                   Command="{Binding SortByCommand}" CommandParameter="{x:Static local:FinanceSortColumn.Resource}">
@@ -130,6 +153,11 @@
             <ListBox.ItemTemplate>
               <DataTemplate x:DataType="local:FinanceRowViewModel">
                 <Border Classes="row">
+                  <!-- Phase 2: a row click closes the list and centres the camera on the mine; the Upgrade button
+                       handles its own click, so it doesn't also jump. -->
+                  <Button Classes="row-button"
+                          Command="{Binding #Root.((local:FinancesTabViewModel)DataContext).ShowOnMapCommand}"
+                          CommandParameter="{Binding}">
                   <Grid Classes="finance-row">
                     <Grid.ColumnDefinitions>
                       <ColumnDefinition Width="Auto" SharedSizeGroup="FinanceResource" />
@@ -137,6 +165,7 @@
                       <ColumnDefinition Width="Auto" SharedSizeGroup="FinanceLevel" />
                       <ColumnDefinition Width="Auto" SharedSizeGroup="FinanceIncome" />
                       <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" SharedSizeGroup="FinanceUpgrade" />
                     </Grid.ColumnDefinitions>
 
                     <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" MinWidth="230" Margin="0,0,24,0">
@@ -151,7 +180,20 @@
                     <TextBlock Grid.Column="3" Classes="body cell" MinWidth="90" Text="{Binding IncomeText}" />
                     <TextBlock Grid.Column="4" Classes="body status" Classes.warning="{Binding IsStatusWarning}" Text="{Binding StatusText}" TextWrapping="Wrap"
                                IsVisible="{Binding #Root.((local:FinancesTabViewModel)DataContext).HasLevels}" />
+                    <local:PriceButton Grid.Column="5"
+                                       Classes="pill row-upgrade"
+                                       Margin="16,0,0,0"
+                                       local:PlateChrome.TextureSeed="2"
+                                       Content="{Binding Upgrade.Label, FallbackValue=''}"
+                                       Status="{Binding Upgrade.Status}"
+                                       IsVisible="{Binding HasUpgrade}"
+                                       IsEnabled="{Binding Upgrade.CanUpgrade, FallbackValue=False}"
+                                       ToolTip.Tip="{Binding Upgrade.Reason}"
+                                       ToolTip.ShowOnDisabled="True"
+                                       Command="{Binding #Root.((local:FinancesTabViewModel)DataContext).UpgradeMineCommand}"
+                                       CommandParameter="{Binding}" />
                   </Grid>
+                  </Button>
                 </Border>
               </DataTemplate>
             </ListBox.ItemTemplate>

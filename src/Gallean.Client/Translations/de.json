@@ -1922,6 +1922,12 @@
     "{0} mines": "{0} mines",
     "Your mines per turn:": "Your mines per turn:",
     "Paused (captured), resume {0} gold": "Paused (captured), resume {0} gold",
-    "Upgrading to {0}: {1} / {2} turns": "Upgrading to {0}: {1} / {2} turns"
+    "Upgrading to {0}: {1} / {2} turns": "Upgrading to {0}: {1} / {2} turns",
+    "1 turn left. While upgrading, the mine brings nothing.": "1 turn left. While upgrading, the mine brings nothing.",
+    "{0} turns left. While upgrading, the mine brings nothing.": "{0} turns left. While upgrading, the mine brings nothing.",
+    "The upgrade takes 1 turn. While upgrading, the mine brings nothing.": "The upgrade takes 1 turn. While upgrading, the mine brings nothing.",
+    "The upgrade takes {0} turns. While upgrading, the mine brings nothing.": "The upgrade takes {0} turns. While upgrading, the mine brings nothing.",
+    "Click a mine to see it on the map.": "Click a mine to see it on the map.",
+    "Resume the upgrade to {0:*}": "Resume the upgrade to {0:*}"
   }
 }

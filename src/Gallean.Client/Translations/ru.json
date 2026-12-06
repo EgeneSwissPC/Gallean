@@ -1922,6 +1922,12 @@
     "{0} mines": "Шахт: {0}",
     "Your mines per turn:": "Ваши шахты за ход:",
     "Paused (captured), resume {0} gold": "Приостановлено (захват), продолжить за {0} золота",
-    "Upgrading to {0}: {1} / {2} turns": "Улучшение до {0}: {1} / {2} ходов"
+    "Upgrading to {0}: {1} / {2} turns": "Улучшение до {0}: {1} / {2} ходов",
+    "1 turn left. While upgrading, the mine brings nothing.": "Остался 1 ход. Во время улучшения шахта ничего не приносит.",
+    "{0} turns left. While upgrading, the mine brings nothing.": "Осталось ходов: {0}. Во время улучшения шахта ничего не приносит.",
+    "The upgrade takes 1 turn. While upgrading, the mine brings nothing.": "Улучшение займёт 1 ход. Во время улучшения шахта ничего не приносит.",
+    "The upgrade takes {0} turns. While upgrading, the mine brings nothing.": "Улучшение займёт ходов: {0}. Во время улучшения шахта ничего не приносит.",
+    "Click a mine to see it on the map.": "Нажмите на шахту, чтобы увидеть её на карте.",
+    "Resume the upgrade to {0:*}": "Продолжить улучшение до {0:*}"
   }
 }
