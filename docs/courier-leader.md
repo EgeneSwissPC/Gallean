@@ -1,6 +1,6 @@
 # Courier leader (new 6th leader type)
 
-Status: phase 1 built on `upgrade/courier-leader` (45bb4e40), pushed, not merged into gallean-upgrade. Next: phase 1b (courier building), open questions B2-B3, then merge and phase 2.
+Status: phase 1 built on `upgrade/courier-leader` (45bb4e40), pushed, not merged into gallean-upgrade. Next: phase 1b (courier building), open question B3, then merge and phase 2.
 
 ## Decisions
 - New leader type for every playable race: the **Courier** (RU: Гонец). A fast rider, roughly "a squire on a horse": a melee fighter that is much faster than every other leader. (User, 2026-12-06.)
@@ -21,6 +21,7 @@ Status: phase 1 built on `upgrade/courier-leader` (45bb4e40), pushed, not merged
 
 - Phase 1b (user, 2026-12-06): the Courier can be hired in ANY owned city, but only after the player builds a special building, like the Guild for thieves. This replaces phase 1's "capital only" check.
 - B1 answer: the building is needed everywhere, the capital included, exactly like the Guild for thieves. No building = no Courier anywhere. (User, 2026-12-06.)
+- B2 answer: 300 gold, no prerequisite (independent of the Guild). Dearer than the Guild (150) because the Courier is stronger and very fast. (User, 2026-12-06.)
 - B4 answer: each race names its building after its Courier's mount: Clans Ram Pens / Загон для баранов (phase 1b), Empire Stables / Конюшня, Legions Hell Kennels / Адская псарня, Undead Bone Stables / Костяная конюшня, Elves Stag Lodge / Олений приют. (User, 2026-12-06.)
 ## What the game has today (code-read, gallean-upgrade 45fbef23)
 - Leader types: `Db.LeaderType` (Fighter 1, Explorer 2, Mage 3, Rod 4, Noble 5) in `Gunits.json` LEADER_CAT -> `UnitLeaderCategory` (Fighter, Explorer, Mage, Rod, Thief) in `GameDefinitionProvider.ConvertLeaderCategory`.
@@ -73,7 +74,7 @@ Plan: a new building category (Lbuild 4, e.g. L_STABLE -> `WorldPlayerBuildingCa
 
 Questions (one at a time):
 - ~~B1. Capital too?~~ Yes, needed everywhere (see Decisions).
-- B2. Price and prerequisite.
+- ~~B2. Price~~: 300 gold, no prerequisite (see Decisions).
 - B3. Icon / picture.
 - ~~B4. Name~~: one per race (see Decisions).
 
