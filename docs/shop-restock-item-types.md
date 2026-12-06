@@ -1,6 +1,6 @@
 # Shop restock: weights by item type
 
-Status: spec, Q&A in progress. Branch `upgrade/item-type-weights`. Extends `docs/large-map-shop-restock.md` (merged).
+Status: spec complete, all questions answered; nothing built. Branch `upgrade/item-type-weights`. Extends `docs/large-map-shop-restock.md` (merged).
 
 ## Decisions
 
@@ -8,6 +8,12 @@ Status: spec, Q&A in progress. Branch `upgrade/item-type-weights`. Extends `docs
 
 2. **Other 90 % = midpoint between the saga mix and equal shares (Q2: option C).** Default type weights (percent): Valuables 10, Heal potion 29.1, Revive potion 13.2, Boost potion 9.3, Scroll 4.7, Orb 4.5, Permanent potion 3.9, Talisman 3.9, Wand 3.7, Jewel 3.6, Weapon 3.6, Banner 3.6, Armor 3.5, Travel item 3.5 (each = (saga share of the 90 % + 90/13) / 2). All per-map settings; unset = these defaults.
 3. **Rarity inside a type (taken while planning, change on request):** after the type, the tier is drawn with the existing rarity weights (50/25/15/7/3) over the tiers that type has, renormalised (talismans have no Common/Uncommon; heal potions only Common/Uncommon).
+4. **Editor (Q3: option B).** An "Item types" button in the economy panel's Shops block opens a separate window with the 14 type weights and each type's chance in percent; the Shops block stays short.
+
+## Phases
+
+1. Engine: type weights (SRules column, defaults above), type -> tier -> item draw, tests, re-measure the mix (~0.5 day).
+2. Map editor: Item types window, visual tests, real-client check (~0.5-1 day).
 
 ## The problem today
 
@@ -26,4 +32,4 @@ Draw the item type first by per-map type weights, then the rarity tier within th
 ## Open questions
 
 - ~~2. Mix of the other 90 %~~ Answered: midpoint (Decision 2).
-- 3. Where the 14 type weights live in the editor.
+- ~~3. Where the 14 type weights live in the editor.~~ Answered: separate window (Decision 4).
