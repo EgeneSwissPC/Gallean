@@ -354,6 +354,7 @@ public sealed partial class CustomMap
             MineUpgradeTurns = MineUpgradeTurns,
             ShopRestockWeights = ShopRestockWeights,
             ShopRestockInterval = ShopRestockInterval,
+            ShopRestockTypeWeights = ShopRestockTypeWeights,
             TowerRestockWeights = TowerRestockWeights,
             TowerRestockInterval = TowerRestockInterval
         };
@@ -436,6 +437,16 @@ public sealed partial class CustomMap
     public const int MaxShopRestockInterval = ShopRestockCalculator.MaxInterval;
 
     public bool SetShopRestockWeights(IReadOnlyList<int> values) => SetTable(values, ShopRestockCalculator.TierCount, 0, MaxShopRestockWeight, ShopRestockWeights, table => ShopRestockWeights = table);
+
+    // Item type weights (SRules.json SHOP_RESTOCK_TYPE_WEIGHTS, docs/shop-restock-item-types.md): 14 relative weights
+    // in ItemCategory order, 0-1000 each (empty = the defaults, tenths of a percent; all 0 = no new items).
+    public ImmutableArray<int> ShopRestockTypeWeights { get; private set; } = [];
+
+    public static ImmutableArray<int> DefaultShopRestockTypeWeights => ShopRestockCalculator.DefaultTypeWeights;
+
+    public const int MaxShopRestockTypeWeight = ShopRestockCalculator.MaxTypeWeight;
+
+    public bool SetShopRestockTypeWeights(IReadOnlyList<int> values) => SetTable(values, ShopRestockCalculator.TypeCount, 0, MaxShopRestockTypeWeight, ShopRestockTypeWeights, table => ShopRestockTypeWeights = table);
 
     // Returns false when nothing changed.
     public bool SetShopRestockInterval(int rounds)
