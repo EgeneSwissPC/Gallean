@@ -25,6 +25,14 @@ User answers (2026-12-06):
   Q / E and the keycaps as in every management screen: **Armies on the map** (armies with a leader) and
   **Garrisons** (city garrisons). K opens the Armies tab.
 
+- 5 (follow-up): Armies tab row layout: the leader's portrait on the left, the attributes (columns) right of it, and
+  **under them one line of small portraits of all the army's units** (level on each, wounded with the red ring, dead
+  greyed). A **"Show units"** checkbox in the screen's header shows or hides that line for every row at once.
+
+Decisions taken for 5 (change any of them by saying so): the checkbox is on at start and is remembered while the
+game runs (like the Finances "Show all visible mines" checkbox); it applies to the Armies tab only, since a garrison
+row is its units.
+
 Decisions taken for the Garrisons tab (change any of them by saying so):
 
 - One row per own city with a garrison: city name (capital first), city level, portraits of the garrison units with
@@ -67,7 +75,7 @@ updated, full suite, AOT real-client check.
 
 ## Phases
 
-1. Armies screen (Armies tab) + pill + K + sorting, army column removed from the map overlay. ~1 day.
+1. Armies screen (Armies tab with the unit line and Show units checkbox) + pill + K + sorting, army column removed from the map overlay. ~1 day.
 2. Garrisons tab. ~0.5 day.
 
 ## Open questions (asked one by one)
