@@ -1,6 +1,6 @@
 # Finances overview (mines and mana sources list)
 
-Spec for a gallean-upgrade game feature. Status: **phase 1 done (topic branch, not merged); phase 2 (row click, Upgrade button) not started.** Branch `upgrade/economy-overview`.
+Spec for a gallean-upgrade game feature. Status: **phase 1 merged b2a60d5e; phase 2 (row click, Upgrade button) not started.** Branch `upgrade/economy-overview`.
 
 ## Decisions
 
@@ -114,7 +114,7 @@ upgrading, which are idle and what each earns.
 
 ## Phase 1 — done
 
-Commits on `upgrade/economy-overview` (not merged into gallean-upgrade): 374b2de0 (feature), f37dd47a (resource
+Commits on `upgrade/economy-overview`, merged `--no-ff` into gallean-upgrade as b2a60d5e (parent reran the suite on the branch: 6177 passed, 13 assemblies): 374b2de0 (feature), f37dd47a (resource
 plate under the pills + visual test).
 
 What was built:
