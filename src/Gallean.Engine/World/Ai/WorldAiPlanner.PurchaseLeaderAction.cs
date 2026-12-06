@@ -9,7 +9,8 @@ internal sealed partial class WorldAiPlanner
             Fighter,
             Explorer,
             Rod,
-            Thief
+            Thief,
+            Courier
         }
 
         protected override WorldResourceSet OvercommitLimit => new(Context.Profile.LeaderOvercommitGold, 0, 0, 0, 0, 0);
@@ -77,9 +78,11 @@ internal sealed partial class WorldAiPlanner
         {
             WorldRaceDefinition race = Context.Engine.Definitions.GetRace(state.Players[playerId].Race);
             Dictionary<LeaderRole, int> stacksByRole = CountStacksByRole(state, playerId);
-            // Gallean Upgrade: no AI hires the Courier yet (docs/courier-leader.md phase 2). Filtered before the
-            // shuffle so Classic draws the same random numbers as upstream.
-            UnitDefinitionId[] leaderIds = [.. race.Leaders.Where(id => GetLeaderDefinition(id).LeaderCategory != UnitLeaderCategory.Courier)];
+            // Gallean Upgrade: only profiles with MaxCouriers hire the Courier (docs/courier-leader.md phase 2). For the
+            // others he is filtered before the shuffle, so Classic draws the same random numbers as upstream.
+            UnitDefinitionId[] leaderIds = Context.Profile.MaxCouriers > 0
+                ? [.. race.Leaders]
+                : [.. race.Leaders.Where(id => GetLeaderDefinition(id).LeaderCategory != UnitLeaderCategory.Courier)];
 
             Context.Engine.Random.Shuffle(leaderIds);
 
@@ -129,6 +132,7 @@ internal sealed partial class WorldAiPlanner
                 UnitLeaderCategory.Explorer => LeaderRole.Explorer,
                 UnitLeaderCategory.Rod => LeaderRole.Rod,
                 UnitLeaderCategory.Thief => LeaderRole.Thief,
+                UnitLeaderCategory.Courier => LeaderRole.Courier,
                 _ => null
             };
         }
@@ -158,14 +162,15 @@ internal sealed partial class WorldAiPlanner
             return extra;
         }
 
-        private static int GetLeaderQuota(WorldState state, WorldPlayerId playerId, LeaderRole role)
+        private int GetLeaderQuota(WorldState state, WorldPlayerId playerId, LeaderRole role)
         {
             return role switch
             {
                 LeaderRole.Fighter => CountFortifications(state, playerId),
                 LeaderRole.Explorer => 1,
                 LeaderRole.Rod => 1,
-                LeaderRole.Thief => 1
+                LeaderRole.Thief => 1,
+                LeaderRole.Courier => Context.Profile.MaxCouriers
             };
         }
 

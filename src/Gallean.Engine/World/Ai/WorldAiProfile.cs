@@ -64,4 +64,7 @@ internal sealed record WorldAiProfile
     // (whenever affordable above the gold spending line). False = Classic.
     public bool UpgradeMines { get; init; }
     public int MinePaybackTurns { get; init; }
+    // Gallean Upgrade, courier leader phase 2 (docs/courier-leader.md): builds the race's Courier building (Stable
+    // category) and keeps up to this many Courier armies, used like Explorer armies. 0 = never (Classic).
+    public int MaxCouriers { get; init; }
 }

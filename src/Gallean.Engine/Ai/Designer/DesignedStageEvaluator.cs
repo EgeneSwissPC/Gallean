@@ -117,7 +117,8 @@ internal static class DesignedStageEvaluator
             VisitSites = true,
             EquipItems = true,
             UpgradeMines = true,
-            MinePaybackTurns = rules.MinePaybackTurns ?? WorldAiSpending.DefaultMinePaybackTurns
+            MinePaybackTurns = rules.MinePaybackTurns ?? WorldAiSpending.DefaultMinePaybackTurns,
+            MaxCouriers = WorldAiSpending.DefaultMaxCouriers
         };
     }
 

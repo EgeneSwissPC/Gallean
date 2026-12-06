@@ -18,6 +18,8 @@ internal static class WorldAiSpending
     // 30, so level 3 is reachable). User: "best of both": early in the game the limit is two thirds of it (20), then it
     // grows linearly to the full value between MinePaybackRampStartTurn and MinePaybackRampEndTurn.
     public const int DefaultMinePaybackTurns = 30;
+    // Courier leader phase 2: Courier armies our AIs keep at most (docs/courier-leader.md).
+    public const int DefaultMaxCouriers = 1;
     public const int MinePaybackRampStartTurn = 30;
     public const int MinePaybackRampEndTurn = 70;
 

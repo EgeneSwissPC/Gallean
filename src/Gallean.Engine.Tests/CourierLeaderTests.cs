@@ -299,10 +299,11 @@ public sealed class CourierLeaderTests
         Assert.That(session.World.State.Players[playerId].Resources.Gold, Is.EqualTo(gold - 300 - 500 - 500));
     }
 
-    // Phases 1b and 4: no AI builds a Courier building; it is the only building left to build, with plenty of gold.
+    // Phases 1b and 4: Classic never builds a Courier building; it is the only building left to build, with plenty of gold.
+    // (Phase 2: our AIs do, see AiBuildsCourierBuildingTest.)
     [Test]
     public void AiNeverBuildsCourierBuildingTest(
-        [Values(AiBrainRegistry.ClassicId, AiPersonalities.ClassicPlusId, AiPersonalities.BuilderId)] string worldAi,
+        [Values(AiBrainRegistry.ClassicId)] string worldAi,
         [ValueSource(nameof(PlayableRaces))] WorldRace race)
     {
         WorldPlayerBuildingDefinitionId building = new(Couriers.Single(courier => courier.Race == race).Building);
@@ -345,21 +346,15 @@ public sealed class CourierLeaderTests
         return (capital, city);
     }
 
-    // Phases 1 and 4: no AI (Classic or ours) hires a Courier, even with his building; Classic must stay upstream's AI.
+    // Phases 1 and 4: Classic never hires a Courier, even with his building; Classic must stay upstream's AI.
+    // (Phase 2: our AIs do, see AiHiresAtMostMaxCouriersTest.)
     [TestCase(AiBrainRegistry.ClassicId, 1, WorldRace.Dwarf)]
     [TestCase(AiBrainRegistry.ClassicId, 2, WorldRace.Dwarf)]
     [TestCase(AiBrainRegistry.ClassicId, 3, WorldRace.Dwarf)]
-    [TestCase(AiPersonalities.ClassicPlusId, 1, WorldRace.Dwarf)]
-    [TestCase(AiPersonalities.ClassicPlusId, 2, WorldRace.Dwarf)]
-    [TestCase(AiPersonalities.ClassicPlusId, 3, WorldRace.Dwarf)]
     [TestCase(AiBrainRegistry.ClassicId, 1, WorldRace.Human)]
-    [TestCase(AiPersonalities.ClassicPlusId, 2, WorldRace.Human)]
     [TestCase(AiBrainRegistry.ClassicId, 1, WorldRace.Heretic)]
-    [TestCase(AiPersonalities.ClassicPlusId, 2, WorldRace.Heretic)]
     [TestCase(AiBrainRegistry.ClassicId, 1, WorldRace.Undead)]
-    [TestCase(AiPersonalities.ClassicPlusId, 2, WorldRace.Undead)]
     [TestCase(AiBrainRegistry.ClassicId, 1, WorldRace.Elf)]
-    [TestCase(AiPersonalities.ClassicPlusId, 2, WorldRace.Elf)]
     public void AiNeverHiresTheCourierTest(string worldAi, int seed, WorldRace race)
     {
         WorldRace other = race == WorldRace.Human ? WorldRace.Dwarf : WorldRace.Human;
@@ -384,13 +379,123 @@ public sealed class CourierLeaderTests
         Assert.That(maxLeaders, Is.GreaterThan(leadersBefore), "the AI hired other leaders, so the purchase path ran");
     }
 
+    // Phase 2: the knob is off in Classic and on (1 Courier) in all our AIs, designed ones included.
+    [Test]
+    public void MaxCouriersProfilesTest()
+    {
+        Assert.That(WorldAiProfile.Classic.MaxCouriers, Is.Zero);
+        Assert.That(WorldAiSpending.DefaultMaxCouriers, Is.EqualTo(1));
+
+        foreach (IWorldAiBrain brain in AiPersonalities.CreateWorldBrains())
+        {
+            Assert.That(((ProfileWorldAiBrain)brain).Profile.MaxCouriers, Is.EqualTo(WorldAiSpending.DefaultMaxCouriers), brain.Info.Id);
+        }
+
+        DesignedWorldAi design = DesignedWorldAi.FromClassic("custom:courier", "Courier");
+        Assert.That(DesignedStageEvaluator.ToProfile(design.Stages[0]).MaxCouriers, Is.EqualTo(WorldAiSpending.DefaultMaxCouriers));
+    }
+
+    // Phase 2: our AIs build their race's Courier building when it is the only one left and gold covers it plus a Courier.
+    [Test]
+    public void AiBuildsCourierBuildingTest(
+        [Values(AiPersonalities.ClassicPlusId, AiPersonalities.AggressiveId, AiPersonalities.BuilderId, AiPersonalities.ExpansionistId)] string worldAi,
+        [ValueSource(nameof(PlayableRaces))] WorldRace race)
+    {
+        WorldPlayerBuildingDefinitionId building = new(Couriers.Single(courier => courier.Race == race).Building);
+        GameSession session = CreateSession(CreateTwoCapitalMap(race), isAi: true, new RandomProvider(1), acquireAllBut: building, human: race);
+        session.Ai = new AiSelection(worldAi, null);
+        WorldPlayerId playerId = session.World.State.Players.Values.Single(player => player.Race == race).Id;
+
+        RunPlayerTurn(session, playerId);
+
+        Assert.That(session.World.State.Players[playerId].Buildings.Acquired, Does.Contain(building), $"{worldAi} built its Courier building");
+    }
+
+    // Phase 2: below building cost + Courier price (300 + 500) our AIs leave the Courier building for later.
+    [Test]
+    public void AiWaitsForCourierGoldTest()
+    {
+        WorldPlayerBuildingDefinitionId building = new(Couriers.Single(courier => courier.Race == WorldRace.Dwarf).Building);
+        GameSession session = CreateSession(CreateTwoCapitalMap(WorldRace.Dwarf), isAi: true, new RandomProvider(1), acquireAllBut: building, gold: 400);
+        session.Ai = new AiSelection(AiPersonalities.ClassicPlusId, null);
+        WorldPlayerId playerId = session.World.State.Players.Values.Single(player => player.Race == WorldRace.Dwarf).Id;
+        int gold = session.World.State.Players[playerId].Resources.Gold;
+        Assert.That(gold, Is.InRange(300, 799), "affordable building, but not building + Courier");
+
+        RunPlayerTurn(session, playerId);
+
+        Assert.That(session.World.State.Players[playerId].Buildings.Acquired, Does.Not.Contain(building));
+    }
+
+    // Phase 2: from nothing, an AI of ours builds the building and then hires a Courier; never more than MaxCouriers.
+    [TestCase(AiPersonalities.ClassicPlusId, 1, WorldRace.Dwarf)]
+    [TestCase(AiPersonalities.ClassicPlusId, 2, WorldRace.Dwarf)]
+    [TestCase(AiPersonalities.AggressiveId, 1, WorldRace.Human)]
+    [TestCase(AiPersonalities.BuilderId, 1, WorldRace.Heretic)]
+    [TestCase(AiPersonalities.ExpansionistId, 1, WorldRace.Undead)]
+    [TestCase(AiPersonalities.ClassicPlusId, 3, WorldRace.Elf)]
+    public void AiHiresAtMostMaxCouriersTest(string worldAi, int seed, WorldRace race)
+    {
+        WorldPlayerBuildingDefinitionId building = new(Couriers.Single(courier => courier.Race == race).Building);
+        GameSession session = CreateSession(CreateTwoCapitalMap(race), isAi: true, new RandomProvider(seed), human: race);
+        session.Ai = new AiSelection(worldAi, null);
+        WorldPlayerId playerId = session.World.State.Players.Values.Single(player => player.Race == race).Id;
+        int maxCouriers = 0;
+        int? firstTurn = null;
+
+        while (session.World.State.TurnInfo.TurnNumber <= 8 && !session.World.State.ScenarioState.IsEnded)
+        {
+            session.ExecuteAiAction();
+            int couriers = CountCouriers(session.World.State, playerId);
+            maxCouriers = Math.Max(maxCouriers, couriers);
+            firstTurn ??= couriers > 0 ? session.World.State.TurnInfo.TurnNumber : null;
+        }
+
+        Assert.That(session.World.State.Players[playerId].Buildings.Acquired, Does.Contain(building), "built the building");
+        Assert.That(maxCouriers, Is.EqualTo(WorldAiSpending.DefaultMaxCouriers), $"{worldAi} hired a Courier and kept to the cap (first on turn {firstTurn})");
+    }
+
+    private static CustomMap CreateTwoCapitalMap(WorldRace race)
+    {
+        WorldRace other = race == WorldRace.Human ? WorldRace.Dwarf : WorldRace.Human;
+        CustomMap map = CustomMap.Create("S600SC0000", "Courier AI phase 2", 48, WorldMapTerrain.Neutral, [race, other]);
+        Assert.That(map.PlaceCapital(race, new WorldPosition(4, 4)), Is.Null);
+        Assert.That(map.PlaceCapital(other, new WorldPosition(38, 38)), Is.Null);
+
+        return map;
+    }
+
+    private static void RunPlayerTurn(GameSession session, WorldPlayerId playerId)
+    {
+        for (int i = 0; i < 400 && session.World.State.TurnInfo.CurrentPlayerId != playerId; i++)
+        {
+            session.ExecuteAiAction();
+        }
+
+        Assert.That(session.World.State.TurnInfo.CurrentPlayerId, Is.EqualTo(playerId), "the player's turn started");
+
+        for (int i = 0; i < 200 && session.World.State.TurnInfo.CurrentPlayerId == playerId; i++)
+        {
+            session.ExecuteAiAction();
+        }
+
+        Assert.That(session.World.State.TurnInfo.CurrentPlayerId, Is.Not.EqualTo(playerId), "the turn ended");
+    }
+
+    private int CountCouriers(WorldState state, WorldPlayerId owner)
+    {
+        return state.Stacks.Values.Count(stack => stack.OwnerId == owner &&
+            definitions.GetUnit(stack.GetLeader(definitions).Unit.DefinitionId).LeaderCategory == UnitLeaderCategory.Courier);
+    }
+
     private GameSession CreateSession(
         CustomMap map,
         bool isAi,
         IRandomProvider random,
         WorldPlayerBuildingDefinitionId[]? acquire = null,
         WorldPlayerBuildingDefinitionId? acquireAllBut = null,
-        WorldRace human = WorldRace.Dwarf)
+        WorldRace human = WorldRace.Dwarf,
+        int gold = 9999)
     {
         CustomMapStore store = new(mapsDirectory, globalDb, campaignDb);
         store.Save(map);
@@ -403,7 +508,7 @@ public sealed class CourierLeaderTests
             Players = scenario.State.Players.SetItems(scenario.State.Players.Select(pair => KeyValuePair.Create(pair.Key, pair.Value with
             {
                 IsAi = isAi || pair.Value.Race != human,
-                Resources = pair.Value.Resources with { Gold = 9999 },
+                Resources = pair.Value.Resources with { Gold = gold },
                 Buildings = pair.Value.Race != human ? pair.Value.Buildings : pair.Value.Buildings with
                 {
                     Acquired = acquireAllBut is { } excluded
