@@ -30,6 +30,15 @@ public sealed record WorldGetFinancesOverviewCommand : IWorldCommand<WorldGetFin
 
         // Own mines only: gold to resume the paused upgrade.
         public int? ResumeCost { get; init; }
+
+        // Own mines on large maps only (phase 2, the row's Upgrade button): gold and turns of the upgrade to the next
+        // level (null when one is under way or paused, or at the top level), and why the player can't start/resume an
+        // upgrade now (null = they can), like the mine popup's WorldGetResourceNodeInfoCommand.
+        public int? NextUpgradeCost { get; init; }
+
+        public int? NextUpgradeTurns { get; init; }
+
+        public WorldCommandError? UpgradeError { get; init; }
     }
 
     public sealed record Result(ImmutableArray<Mine> Mines, WorldResourceSet Totals, bool HasLevels)
@@ -76,6 +85,9 @@ public sealed record WorldGetFinancesOverviewCommand : IWorldCommand<WorldGetFin
             WorldResourceSet income = PlayerIncomeCalculator.GetResourceNodeIncome(player, node, state, context);
             WorldResourceNodeUpgrade? upgrade = null;
             int? resumeCost = null;
+            int? nextCost = null;
+            int? nextTurns = null;
+            WorldCommandError? upgradeError = null;
 
             if (isOwn && hasLevels && node.Upgrade is { } running)
             {
@@ -83,6 +95,17 @@ public sealed record WorldGetFinancesOverviewCommand : IWorldCommand<WorldGetFin
 
                 upgrade = running with { Paused = paused };
                 resumeCost = paused ? MineUpgradeCalculator.GetResumeCost(running, scenario) : null;
+            }
+
+            if (isOwn && hasLevels)
+            {
+                if (node.Upgrade is null && node.Level < MineUpgradeCalculator.MaxLevel)
+                {
+                    nextCost = MineUpgradeCalculator.GetUpgradeCost(node.Level + 1, scenario);
+                    nextTurns = MineUpgradeCalculator.GetUpgradeTurns(node.Level + 1, scenario);
+                }
+
+                upgradeError = WorldUpgradeResourceNodeCommand.GetError(state, context, player.Id, node, out _);
             }
 
             mines.Add(new Mine(
@@ -96,7 +119,10 @@ public sealed record WorldGetFinancesOverviewCommand : IWorldCommand<WorldGetFin
             {
                 IsOwn = isOwn,
                 Upgrade = upgrade,
-                ResumeCost = resumeCost
+                ResumeCost = resumeCost,
+                NextUpgradeCost = nextCost,
+                NextUpgradeTurns = nextTurns,
+                UpgradeError = upgradeError
             });
         }
 

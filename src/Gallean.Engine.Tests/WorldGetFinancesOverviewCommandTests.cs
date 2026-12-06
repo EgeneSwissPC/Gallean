@@ -20,7 +20,7 @@ public sealed class WorldGetFinancesOverviewCommandTests
     private static readonly WorldPosition UnownedPosition = new(30, 30);
     private static readonly WorldPosition HiddenPosition = new(40, 40);
 
-    private static WorldEngine Build(int mapSize = 256, WorldDifficulty difficulty = WorldDifficulty.Average)
+    private static WorldEngine Build(int mapSize = 256, WorldDifficulty difficulty = WorldDifficulty.Average, int? gold = null)
     {
         WorldMap map = TestHelpers.SimpleMap(mapSize, mapSize, 'U');
 
@@ -35,6 +35,11 @@ public sealed class WorldGetFinancesOverviewCommandTests
         fog.Clear(HiddenPosition.X, HiddenPosition.Y);
 
         WorldPlayer viewer = TestHelpers.SimplePlayer(Viewer, WorldRace.Undead, map) with { FogOfWar = fog.ToImmutable() };
+
+        if (gold is { } amount)
+        {
+            viewer = viewer with { Resources = viewer.Resources with { Gold = amount } };
+        }
         WorldPlayer rival = TestHelpers.SimplePlayer(Rival, WorldRace.Heretic, map);
 
         return new TestWorldEngineBuilder()
@@ -73,7 +78,8 @@ public sealed class WorldGetFinancesOverviewCommandTests
         Assert.That(rows.Keys, Is.EquivalentTo(new[] { "idle", "upgrading", "paused" }));
         Assert.That(result.HasLevels, Is.True);
         Assert.That(rows["idle"], Is.EqualTo(new WorldGetFinancesOverviewCommand.Mine(
-            new WorldResourceNodeId("idle"), IdlePosition, WorldResourceType.Gold, Viewer, Level: 3, MaxLevel: 5, Income: 150) { IsOwn = true }));
+            new WorldResourceNodeId("idle"), IdlePosition, WorldResourceType.Gold, Viewer, Level: 3, MaxLevel: 5, Income: 150) { IsOwn = true }
+            with { NextUpgradeCost = rows["idle"].NextUpgradeCost, NextUpgradeTurns = rows["idle"].NextUpgradeTurns, UpgradeError = rows["idle"].UpgradeError }));
     }
 
     [Test]
@@ -161,5 +167,38 @@ public sealed class WorldGetFinancesOverviewCommandTests
 
         Assert.That(Rows(result).Keys, Is.EquivalentTo(new[] { "rival", "rival-upgrading", "hidden" }), "The query lists the current player's mines.");
         Assert.That(Rows(result)["rival-upgrading"].Upgrade?.Paused, Is.False);
+    }
+
+    // Phase 2 (the row's Upgrade button): next cost, turns and the upgrade error, like the mine popup, own mines only.
+    [TestCase(9000, null, null)]
+    [TestCase(100, WorldCommandError.InsufficientResources, WorldCommandError.InsufficientResources)]
+    public void UpgradeFieldsTest(int gold, WorldCommandError? idleError, WorldCommandError? pausedError)
+    {
+        WorldEngine engine = Build(gold: gold);
+        Dictionary<string, WorldGetFinancesOverviewCommand.Mine> rows = Rows(engine.CheckCommand(new WorldGetFinancesOverviewCommand { IncludeVisible = true }, []));
+        WorldGetResourceNodeInfoCommand.Result popup = engine.CheckCommand(new WorldGetResourceNodeInfoCommand(Viewer, IdlePosition), []);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That((rows["idle"].NextUpgradeCost, rows["idle"].NextUpgradeTurns, rows["idle"].UpgradeError),
+                Is.EqualTo((MineUpgradeCalculator.DefaultUpgradeCost[2], MineUpgradeCalculator.DefaultUpgradeTurns[2], idleError)), "Level 3 -> 4.");
+            Assert.That((rows["idle"].NextUpgradeCost, rows["idle"].NextUpgradeTurns, rows["idle"].UpgradeError),
+                Is.EqualTo((popup.NextUpgradeCost, popup.NextUpgradeTurns, popup.UpgradeError)), "Same numbers as the mine popup.");
+            Assert.That((rows["upgrading"].NextUpgradeCost, rows["upgrading"].UpgradeError), Is.EqualTo(((int?)null, (WorldCommandError?)WorldCommandError.ResourceNodeAlreadyUpgrading)));
+            Assert.That((rows["paused"].NextUpgradeCost, rows["paused"].UpgradeError), Is.EqualTo(((int?)null, pausedError)), "Resume 250 gold.");
+
+            foreach (string id in new[] { "rival", "rival-upgrading", "unowned" })
+            {
+                Assert.That((rows[id].NextUpgradeCost, rows[id].NextUpgradeTurns, rows[id].UpgradeError), Is.EqualTo(((int?)null, (int?)null, (WorldCommandError?)null)), id);
+            }
+        }
+    }
+
+    [Test]
+    public void ClassicMapHasNoUpgradeFieldsTest()
+    {
+        Dictionary<string, WorldGetFinancesOverviewCommand.Mine> classic = Rows(Build(mapSize: LargeMapRules.MaxClassicMapSize, gold: 9000).CheckCommand(new WorldGetFinancesOverviewCommand(), []));
+
+        Assert.That(classic.Values.Select(row => (row.NextUpgradeCost, row.UpgradeError)), Is.All.EqualTo(((int?)null, (WorldCommandError?)null)), "Classic maps: nothing to upgrade.");
     }
 }

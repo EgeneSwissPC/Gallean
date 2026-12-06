@@ -29,12 +29,17 @@ public sealed class FinancesTabViewModelTests
     // Own mines (Undead land): "max" gold level 5 (250), "idle" gold level 3 (150), "upgrading" gold level 2 (0),
     // "paused" life mana level 1 with the rival's captured upgrade (50). Rival mine "rival" gold level 4 (200) on Heretic
     // land, "unowned" rune mana level 2 (100) on neutral land.
-    private static Setup Build(int mapSize = 256)
+    private static Setup Build(int mapSize = 256, int? gold = null)
     {
         WorldMap map = TestHelpers.SimpleMap(mapSize, mapSize, 'U')
             .UpdateCellAt(new WorldPosition(20, 20), cell => cell with { Terrain = WorldMapTerrain.Heretic })
             .UpdateCellAt(new WorldPosition(30, 30), cell => cell with { Terrain = WorldMapTerrain.Neutral });
         WorldPlayer viewer = TestHelpers.SimplePlayer(Viewer, WorldRace.Undead, map);
+
+        if (gold is { } amount)
+        {
+            viewer = viewer with { Resources = viewer.Resources with { Gold = amount } };
+        }
         WorldPlayer rival = TestHelpers.SimplePlayer(Rival, WorldRace.Heretic, map);
 
         (GameSession session, _) = new TestWorldEngineBuilder()
@@ -223,6 +228,170 @@ public sealed class FinancesTabViewModelTests
 
         ManagementScreenViewModel screen = Assert.IsOfType<ManagementScreenViewModel>(setup.Game.TopScreen);
         Assert.That(screen.SelectedTab, Is.InstanceOf<FinancesTabViewModel>());
+    }
+
+    private static FinanceRowViewModel Row(FinancesTabViewModel finances, string id)
+    {
+        return finances.Rows.Single(row => row.Id.Value == id);
+    }
+
+    private static int Gold(Setup setup)
+    {
+        return setup.Session.World.State.Players[Viewer].Resources.Gold;
+    }
+
+    // Phase 2 (B): a row click closes the list and centres the camera on the mine, own and other players' rows alike.
+    [TestCase("idle", 12, 10)]
+    [TestCase("rival", 20, 20)]
+    [TestCase("unowned", 30, 30)]
+    public void ShowOnMapTest(string id, int x, int y)
+    {
+        Setup setup = Build();
+        FinancesTabViewModel finances = Open(setup);
+        finances.ShowAllVisible = true;
+
+        Assert.That(finances.ShowOnMapCommand.CanExecute(Row(finances, id)), Is.True);
+
+        finances.ShowOnMapCommand.Execute(Row(finances, id));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(setup.Game.TopScreen, Is.SameAs(setup.World), "The list closes.");
+            Assert.That(setup.World.CameraFocus, Is.EqualTo(new WorldPosition(x, y)));
+        }
+    }
+
+    // Phase 2 (C): Upgrade on idle own mines below the top level, Resume on paused ones; none for max level, a running
+    // upgrade, other players' and unowned mines, or classic maps.
+    [Test]
+    public void UpgradeButtonVisibilityTest()
+    {
+        FinancesTabViewModel finances = Open(Build(gold: 9000));
+        finances.ShowAllVisible = true;
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(finances.Rows.Where(row => row.HasUpgrade).Select(row => row.Id.Value), Is.EquivalentTo(new[] { "idle", "paused" }));
+            Assert.That((Row(finances, "idle").Upgrade!.Label, Row(finances, "idle").Upgrade!.Cost, Row(finances, "idle").Upgrade!.CanUpgrade, Row(finances, "idle").Upgrade!.TargetLevel, Row(finances, "idle").Upgrade!.Turns),
+                Is.EqualTo(("Upgrade", 2000, true, 4, 4)));
+            Assert.That((Row(finances, "paused").Upgrade!.Label, Row(finances, "paused").Upgrade!.Cost, Row(finances, "paused").Upgrade!.CanUpgrade, Row(finances, "paused").Upgrade!.TargetLevel, Row(finances, "paused").Upgrade!.Turns),
+                Is.EqualTo(("Resume", 250, true, 2, 1)));
+            Assert.That(Row(finances, "idle").Upgrade!.Status.IsAvailable, Is.True);
+        }
+
+        FinancesTabViewModel classic = Open(Build(mapSize: 192, gold: 9000));
+
+        Assert.That(classic.Rows.Any(row => row.HasUpgrade), Is.False, "Classic maps: no upgrades.");
+    }
+
+    // Not enough gold: the button stays, disabled, the price in red and the reason as its tooltip; pressing does nothing.
+    [Test]
+    public void UpgradeNotAffordableTest()
+    {
+        Setup setup = Build(gold: 100);
+        FinancesTabViewModel finances = Open(setup);
+        ManagementScreenViewModel screen = Assert.IsOfType<ManagementScreenViewModel>(setup.Game.TopScreen);
+        FinanceUpgradeViewModel upgrade = Row(finances, "idle").Upgrade!;
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(upgrade.CanUpgrade, Is.False);
+            Assert.That(upgrade.Reason, Is.EqualTo("Not enough resources"));
+            Assert.That(upgrade.Status.Price!.IsUnaffordable, Is.True);
+            Assert.That(upgrade.Status.UnavailableReason, Is.Null, "Like the mine popup: missing gold shows as a red price.");
+            Assert.That(Row(finances, "paused").Upgrade!.CanUpgrade, Is.False);
+        }
+
+        finances.UpgradeMineCommand.Execute(Row(finances, "idle"));
+
+        Assert.That(setup.Game.TopScreen, Is.SameAs(screen), "No prompt.");
+    }
+
+    [Test]
+    public async Task UpgradeConfirmTest()
+    {
+        Setup setup = Build(gold: 9000);
+        FinancesTabViewModel finances = Open(setup);
+        ManagementScreenViewModel screen = Assert.IsOfType<ManagementScreenViewModel>(setup.Game.TopScreen);
+
+        finances.UpgradeMineCommand.Execute(Row(finances, "idle"));
+
+        ConfirmPromptViewModel prompt = Assert.IsOfType<ConfirmPromptViewModel>(setup.Game.TopScreen);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(prompt.Title.Text, Is.EqualTo("Upgrade Gold mine to level 4"));
+            Assert.That(prompt.Message.Text, Is.EqualTo("The upgrade takes 4 turns. While upgrading, the mine brings nothing."));
+            Assert.That(prompt.ConfirmLabel, Is.EqualTo("Upgrade"));
+            Assert.That(prompt.ConfirmPrice, Is.EqualTo(new ResourceSetViewModel(new WorldResourceSet(2000, 0, 0, 0, 0, 0), ResourceSetProjection.All)));
+        }
+
+        int goldBefore = Gold(setup);
+
+        await prompt.ConfirmCommand.ExecuteAsync(null);
+
+        FinanceRowViewModel row = Row(finances, "idle");
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(setup.Game.TopScreen, Is.SameAs(screen), "Back on the list.");
+            Assert.That(Gold(setup), Is.EqualTo(goldBefore - 2000));
+            Assert.That(setup.Session.World.State.ResourceNodes[new WorldResourceNodeId("idle")].Upgrade?.TargetLevel, Is.EqualTo(4));
+            Assert.That(row.StatusText, Is.EqualTo("Upgrading to 4: 0 / 4 turns"));
+            Assert.That(row.IncomeText, Is.EqualTo("+0"));
+            Assert.That(row.HasUpgrade, Is.False, "No button while upgrading.");
+            Assert.That(finances.Totals.Resources.Gold, Is.EqualTo(250), "Only the level 5 mine still earns gold.");
+        }
+    }
+
+    [Test]
+    public async Task ResumeConfirmTest()
+    {
+        Setup setup = Build(gold: 9000);
+        FinancesTabViewModel finances = Open(setup);
+
+        finances.UpgradeMineCommand.Execute(Row(finances, "paused"));
+
+        ConfirmPromptViewModel prompt = Assert.IsOfType<ConfirmPromptViewModel>(setup.Game.TopScreen);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(prompt.Title.Text, Is.EqualTo("Resume the upgrade to level 2"));
+            Assert.That(prompt.Message.Text, Is.EqualTo("1 turn left. While upgrading, the mine brings nothing."));
+            Assert.That(prompt.ConfirmLabel, Is.EqualTo("Resume"));
+            Assert.That(prompt.ConfirmPrice!.Resources.Gold, Is.EqualTo(250));
+        }
+
+        int goldBefore = Gold(setup);
+
+        await prompt.ConfirmCommand.ExecuteAsync(null);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(Gold(setup), Is.EqualTo(goldBefore - 250));
+            Assert.That(Row(finances, "paused").StatusText, Is.EqualTo("Upgrading to 2: 1 / 2 turns"));
+            Assert.That(Row(finances, "paused").IncomeText, Is.EqualTo("+0"));
+        }
+    }
+
+    [Test]
+    public void UpgradeCancelTest()
+    {
+        Setup setup = Build(gold: 9000);
+        FinancesTabViewModel finances = Open(setup);
+        ManagementScreenViewModel screen = Assert.IsOfType<ManagementScreenViewModel>(setup.Game.TopScreen);
+        int goldBefore = Gold(setup);
+
+        finances.UpgradeMineCommand.Execute(Row(finances, "idle"));
+        setup.Game.CloseScreen(Assert.IsOfType<ConfirmPromptViewModel>(setup.Game.TopScreen));
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(setup.Game.TopScreen, Is.SameAs(screen));
+            Assert.That(Gold(setup), Is.EqualTo(goldBefore), "Nothing spent.");
+            Assert.That(setup.Session.World.State.ResourceNodes[new WorldResourceNodeId("idle")].Upgrade, Is.Null);
+            Assert.That(Row(finances, "idle").StatusText, Is.EqualTo("Idle"));
+        }
     }
 
     [Test]

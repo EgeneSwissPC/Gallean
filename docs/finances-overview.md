@@ -1,6 +1,6 @@
 # Finances overview (mines and mana sources list)
 
-Spec for a gallean-upgrade game feature. Status: **phase 1 merged b2a60d5e; phase 2 (row click, Upgrade button) not started.** Branch `upgrade/economy-overview`.
+Spec for a gallean-upgrade game feature. Status: **phase 1 merged b2a60d5e; phase 2 (row click, Upgrade button) done on the branch (f507911a), not merged.** Branch `upgrade/economy-overview`.
 
 ## Decisions
 
@@ -46,6 +46,22 @@ Decisions taken while building phase 1 (change any of them by saying so):
 - Five top-left pills leave no room for the resource plate at 1366x768 when it shows all six resources (in Russian it
   ran into the turn label at the top right): the plate then moves under the pill row, left-aligned with it
   (`WorldScreenView.ResourcePlate.cs`). With fewer resources or a wider window it stays in the top row as before.
+
+Decisions taken while building phase 2 (change any of them by saying so):
+
+- The mine popup has no separate confirmation (its own panel is the confirm step), so the row's Upgrade opens the
+  Cities list's confirmation prompt (`ConfirmPromptViewModel`) filled with the popup's numbers and words: title
+  "Upgrade Gold mine to level 4" (the Cities key) or "Resume the upgrade to level 2", message "The upgrade takes 4
+  turns. / 1 turn left. While upgrading, the mine brings nothing.", price button with the gold cost.
+- The row button looks like the popup's button: a price button "Upgrade 500" / "Resume 250", the price in red when the
+  gold is short. Disabled with the reason as tooltip (shown on the disabled button) when the engine refuses.
+- The whole row is the click target for the camera jump (Cities uses an eye button; the user asked for a row click). A
+  row tooltip covered the Upgrade button's price, so instead a hint "Click a mine to see it on the map." sits in the
+  header line.
+- The engine query now carries the popup's next cost / turns / upgrade error per own mine (init properties), so the
+  list needs no per-row popup query.
+- After an upgrade the list keeps its sort order, so the upgraded row (now +0) moves down within its resource type
+  under the default order (ties by income).
 
 Decisions taken while writing the spec (change any of them by saying so):
 
@@ -103,7 +119,7 @@ upgrading, which are idle and what each earns.
 ## Phases
 
 1. ~~Engine query + list screen + pill + hotkey + sorting + totals. ~1 day.~~ Done, see below.
-2. Row actions (question B/C): jump to mine and/or upgrade from the row. ~0.5 day.
+2. ~~Row actions (question B/C): jump to mine and/or upgrade from the row. ~0.5 day.~~ Done, see below.
 
 ## Open questions
 
@@ -154,5 +170,52 @@ column (no foreign mine explored yet on turn 1). Upgrade states were checked by 
 
 Known limits:
 
-- Rows aren't clickable yet; jumping to a mine and the per-row Upgrade button are phase 2.
+- ~~Rows aren't clickable yet; jumping to a mine and the per-row Upgrade button are phase 2.~~ Done in phase 2.
 - The list doesn't refresh while open on another player's turn (it only opens on your own turn).
+
+## Phase 2 — done
+
+Commit on `upgrade/economy-overview` (not merged): f507911a (feature, tests, visual test).
+
+What was built:
+
+- Engine: `WorldGetFinancesOverviewCommand.Mine` gained `NextUpgradeCost`, `NextUpgradeTurns`, `UpgradeError` (own
+  mines on large maps only; the same numbers as the mine popup's `WorldGetResourceNodeInfoCommand`).
+- Client: the row is a button (`ShowOnMapCommand`): closes the list and centres the camera on the mine through
+  `WorldScreenViewModel.ShowPosition`, like the Cities list; works for own, rival and unowned rows. Per own mine a
+  price button (`UpgradeMineCommand`): "Upgrade <cost>" for an idle mine below level 5, "Resume <cost>" for a paused
+  upgrade; hidden for max level, a running upgrade, other players' and unowned mines and on classic maps; disabled
+  with the reason as tooltip when the engine refuses (not enough gold shows the price in red, like the popup). It
+  opens a `ConfirmPromptViewModel`; confirm dispatches `WorldUpgradeResourceNodeCommand` and refreshes the list
+  (status, income 0, totals, gold). The button handles its own click, so the row behind it doesn't jump. 6 new strings
+  in all 7 catalogs (Russian translated), existing keys reused for Upgrade, Resume, "level {0}" and the start title.
+
+Tests (all green):
+
+- Engine `WorldGetFinancesOverviewCommandTests` +3 (11): next cost/turns/error for idle, upgrading, paused and other
+  players' mines with enough and too little gold, equal to the mine popup's numbers; classic map has none.
+- Client `FinancesTabViewModelTests` +8 (20): row click closes the list and sets the camera for own / rival / unowned
+  rows; button visibility per state and classic map; not affordable = disabled, red price, reason, no prompt; confirm
+  start (title, message, price, gold - 2000, status "Upgrading to 4: 0 / 4 turns", +0, button gone, totals); confirm
+  resume (gold - 250); cancel spends nothing.
+- Mutation check of the new logic: 16 mutants, all built; 13 caught. Survivors are equivalent: the explicit refresh
+  after the upgrade (the snapshot change refreshes the list too), `TargetLevel ?? Level + 1` (a paused upgrade always
+  targets level + 1), and the client's own-mine check (the engine already leaves other players' upgrade fields empty).
+- Visual `VisualTests.FinancesRowActionsTest` (256 map, real pack, 1366x768, real mouse clicks): rows with Upgrade /
+  Resume buttons, the confirmation from a click on a row's button (the list stays open), the row after the upgrade
+  with the other upgrade now short of gold, the world after a click on a rival row (camera on that mine), then in
+  Russian the list, the resume confirmation, cancel, and a row click. Reviewed with vision: no ellipsis. It found two
+  problems fixed before the commit: the row tooltip covered the button's price (now a header hint), and the Russian
+  resume title ran out of the prompt (now "Resume the upgrade to level N"). `FinancesListTest` rerun: passes.
+- Full non-visual suite: 6188 passed, 0 failed, 13 assemblies = 6177 + 11 new.
+
+Real-client check (AOT build `~/work/gallean-build/finances-p2`, Debian 12 container, 1366x768, Middle-earth 320 via
+the editor's Save and play, two Life mana crystals near the capital turned into gold mines and the Empire bank set to
+9000 gold in the map files): F shows 11 own mines, each with "Upgrade 500"; clicking one opens "Upgrade Gold mine to
+level 2 / The upgrade takes 2 turns"; Upgrade drops the gold 9400 -> 8900, the row shows "Upgrading to 2: 0 / 2
+turns" and +0, the totals 300 -> 250 gold. Clicking that row closes the list and centres the camera on the mine (the
+right-click popup there says "Upgrading to level 2: 0 of 2 turns"). Shots: `~/work/gallean-tools/out/finances-overview/p2-*`.
+No UX problem left from the real run, so no follow-up commit.
+
+Not checked in the real client (tests only): Resume of a paused upgrade, the disabled button and its tooltip, and a
+click on a rival or unowned row (no foreign mine is explored on turn 1 of that map).

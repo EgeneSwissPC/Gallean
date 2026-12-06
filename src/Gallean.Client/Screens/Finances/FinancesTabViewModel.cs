@@ -35,6 +35,8 @@ internal sealed partial class FinancesTabViewModel : ManagementTabViewModel
         ShowAllVisible = LastShowAllVisible;
 
         RefreshView();
+
+        RegisterSnapshotGatedCommands(ShowOnMapCommand, UpgradeMineCommand);
     }
 
     public static readonly FinanceSortOrder DefaultSortOrder = new(FinanceSortColumn.Resource, Reversed: false);
@@ -134,6 +136,61 @@ internal sealed partial class FinancesTabViewModel : ManagementTabViewModel
         Rows = Sort(Rows, SortOrder);
     }
 
+    // Phase 2 (docs/finances-overview.md, B): a row click closes the list and centres the camera on the mine (own,
+    // other players' and unowned rows alike), like the Cities list's Show on map.
+    [RelayCommand(CanExecute = nameof(CanUseRows))]
+    private void ShowOnMap(FinanceRowViewModel row)
+    {
+        if (Game.RootScreen is WorldScreenViewModel world)
+        {
+            Screen.Close();
+            world.ShowPosition(row.Position);
+        }
+    }
+
+    // Phase 2 (C): start or resume the mine's upgrade after the same kind of confirmation as the Cities list's row
+    // upgrade, with the mine popup's texts; the row refreshes afterwards (status, income 0, gold).
+    [RelayCommand(CanExecute = nameof(CanUseRows))]
+    private void UpgradeMine(FinanceRowViewModel row)
+    {
+        if (row.Upgrade is not { CanUpgrade: true } upgrade || !WorldState.ResourceNodes.ContainsKey(row.Id))
+        {
+            return;
+        }
+
+        TextSpans title = upgrade.IsResume
+            ? TrSpans("Resume the upgrade to {0:*}", Tr("level {0}", upgrade.TargetLevel))
+            : TrSpans("Upgrade {0} to {1:*}", row.Name, Tr("level {0}", upgrade.TargetLevel));
+        TextSpans message = (upgrade.IsResume, upgrade.Turns == 1) switch
+        {
+            (true, true) => TrSpans("1 turn left. While upgrading, the mine brings nothing."),
+            (true, false) => TrSpans("{0} turns left. While upgrading, the mine brings nothing.", upgrade.Turns),
+            (false, true) => TrSpans("The upgrade takes 1 turn. While upgrading, the mine brings nothing."),
+            (false, false) => TrSpans("The upgrade takes {0} turns. While upgrading, the mine brings nothing.", upgrade.Turns)
+        };
+
+        Game.OpenScreen(new ConfirmPromptViewModel(
+            title,
+            message,
+            upgrade.Label,
+            new ResourceSetViewModel(WorldResourceSet.Empty with { Gold = upgrade.Cost }, ResourceSetProjection.All),
+            ConfirmPromptType.Primary,
+            async () =>
+            {
+                if (await TryDispatchWorldActionAsync(new WorldUpgradeResourceNodeCommand(row.Id)))
+                {
+                    Game.PlaySound(new AssetSoundKey.CityGrow());
+                }
+
+                RefreshView();
+            }));
+    }
+
+    private bool CanUseRows()
+    {
+        return !IsBusy;
+    }
+
     private void RefreshView()
     {
         GameSnapshot snapshot = GameModel.Snapshot;
@@ -165,7 +222,7 @@ internal sealed partial class FinancesTabViewModel : ManagementTabViewModel
         (string status, int statusOrder, bool warning) = FormatStatus(mine);
         (string owner, int ownerOrder) = FormatOwner(mine, state);
 
-        return new FinanceRowViewModel(
+        FinanceRowViewModel row = new(
             mine.NodeId,
             mine.ResourceType,
             WorldTileInfoViewModel.FormatResourceNodeTitle(mine.ResourceType),
@@ -179,7 +236,41 @@ internal sealed partial class FinancesTabViewModel : ManagementTabViewModel
             owner,
             ownerOrder,
             mine.IsOwn,
-            mine.Position);
+            mine.Position)
+        {
+            Upgrade = BuildUpgrade(mine, state)
+        };
+
+        return row;
+    }
+
+    // The Upgrade / Resume button of an own mine (null = none): an idle mine below the top level, or a paused upgrade.
+    private FinanceUpgradeViewModel? BuildUpgrade(WorldGetFinancesOverviewCommand.Mine mine, WorldState state)
+    {
+        bool isResume = mine.Upgrade is { Paused: true } && mine.ResumeCost is not null;
+        int? cost = isResume ? mine.ResumeCost : mine.Upgrade is null ? mine.NextUpgradeCost : null;
+
+        if (!mine.IsOwn || cost is null)
+        {
+            return null;
+        }
+
+        WorldResourceSet price = WorldResourceSet.Empty with { Gold = cost.Value };
+        WorldResourceSet available = state.Players[ViewPlayerId].Resources;
+        string? reason = mine.UpgradeError is { } error ? WorldCommandErrorFormatter.Format(error) : null;
+        // Like the mine popup: a missing-gold price shows in red on the button, any other reason replaces the price.
+        string? shownReason = mine.UpgradeError is { } shown && shown != WorldCommandError.InsufficientResources ? reason : null;
+        int targetLevel = mine.Upgrade?.TargetLevel ?? mine.Level + 1;
+        int turns = mine.Upgrade is { } paused ? Math.Max(0, paused.TotalTurns - paused.TurnsDone) : mine.NextUpgradeTurns ?? 0;
+
+        return new FinanceUpgradeViewModel(
+            isResume ? Tr("Resume") : Tr("Upgrade"),
+            cost.Value,
+            new OfferStatusViewModel(new OfferPriceViewModel(price, available), shownReason),
+            reason,
+            targetLevel,
+            turns,
+            isResume);
     }
 
     private static (string Text, int Order, bool IsWarning) FormatStatus(WorldGetFinancesOverviewCommand.Mine mine)
