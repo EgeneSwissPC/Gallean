@@ -48,8 +48,7 @@ internal sealed class MinimapRenderer
         double markerScale,
         SKImage? detail = null,
         MinimapLayout detailLayout = default,
-        SKImage? ownership = null,
-        WorldPosition? highlight = null)
+        SKImage? ownership = null)
     {
         SKRect source = new(0, 0, (float)imageLayout.Box.Width, (float)imageLayout.Box.Height);
         SKRect destination = new((float)layout.Box.X, (float)layout.Box.Y, (float)layout.Box.Right, (float)layout.Box.Bottom);
@@ -87,15 +86,6 @@ internal sealed class MinimapRenderer
 
         DrawMarkers(canvas, minimap, layout, markerScale);
         DrawViewport(canvas, layout, viewportCells, 2.0);
-
-        // Phase 2: a ring around the army picked in the army list.
-        if (highlight is { } cell)
-        {
-            Point center = layout.CellToScreen(cell.X, cell.Y);
-            float radius = (float)Math.Max(StackRadius * markerScale + 6, layout.HalfWidth * 1.2);
-            using SKPaint ring = SkiaHelpers.MakeAntialiasStrokePaint(Theme.Minimap.ViewportColor, 2.0);
-            canvas.DrawCircle((float)center.X, (float)center.Y, radius, ring);
-        }
     }
 
     // Phase 2: one marker for the world map's legend, drawn exactly like on the map.
