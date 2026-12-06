@@ -65,6 +65,7 @@ internal sealed record WorldAiProfile
     public bool UpgradeMines { get; init; }
     public int MinePaybackTurns { get; init; }
     // Gallean Upgrade, courier leader phase 2 (docs/courier-leader.md): builds the race's Courier building (Stable
-    // category) and keeps up to this many Courier armies, used like Explorer armies. 0 = never (Classic).
+    // category) and keeps up to this many Courier armies, played as scouts (phase 2b, WorldAiCourierScout). 0 = never
+    // (Classic).
     public int MaxCouriers { get; init; }
 }

@@ -19,7 +19,11 @@ internal sealed partial class WorldAiPlanner(WorldAiContext context)
             WorldAiAttackPowerPercent attackPowerPercent = GetAttackPowerPercent(state.Difficulty, context.Engine.Globals);
 
             stackOrder = memory.GetStackMemory(stack).Order;
-            threat = new(() => context.Estimator.EstimateThreat(state, stack, attackPowerPercent.HumanTarget));
+
+            // Gallean Upgrade, courier phase 2b: a Courier scout of our AIs also fears computer and roaming armies.
+            threat = WorldAiCourierScout.IsScout(context.Profile, state, stack, context.Engine.Definitions)
+                ? new(() => context.Estimator.EstimateScoutThreat(state, stack, WorldAiCourierScout.ThreatPowerPercent))
+                : new(() => context.Estimator.EstimateThreat(state, stack, attackPowerPercent.HumanTarget));
         }
         else
         {

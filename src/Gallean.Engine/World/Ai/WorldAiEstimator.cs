@@ -45,6 +45,34 @@ internal sealed partial class WorldAiEstimator(IEngineContext context)
         return new ThreatEstimate(cells?.ToImmutable());
     }
 
+    // Gallean Upgrade, courier phase 2b (WorldAiCourierScout): like EstimateThreat, but every hostile army counts (computer
+    // players and neutrals too), except neutral armies on the Stand order, which never move.
+    public ThreatEstimate EstimateScoutThreat(WorldState state, WorldStack stack, int powerPercent)
+    {
+        ImmutableBitmap.Builder? cells = null;
+
+        foreach (WorldStack other in state.Stacks.Values)
+        {
+            if (!other.Concealed &&
+                StackCalculator.IsHostile(stack, other, state) &&
+                !(state.Players[other.OwnerId].Race == WorldRace.Neutral && other.Order is WorldStackOrder.Stand) &&
+                IsOutmatched(state, stack, other, powerPercent))
+            {
+                cells ??= ImmutableBitmap.Create(state.Map.Width, state.Map.Height).ToBuilder();
+
+                foreach (WorldPosition position in EnumerateReach(state, other))
+                {
+                    foreach (WorldPosition cell in ScenarioLocationCalculator.EnumerateTiles(position, 1, state.Map))
+                    {
+                        cells.Set(cell.X, cell.Y);
+                    }
+                }
+            }
+        }
+
+        return new ThreatEstimate(cells?.ToImmutable());
+    }
+
     public WorldState? EstimateCommand(WorldState state, IWorldCommand<Empty> command)
     {
         WorldEngine engine = new(engineContext, state);

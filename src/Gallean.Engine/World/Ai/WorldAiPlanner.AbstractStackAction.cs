@@ -130,6 +130,15 @@ internal sealed partial class WorldAiPlanner
                 requiredPowerPercent = requiredPowerPercent * aiContext.Profile.AttackPowerPercent / 100;
             }
 
+            // Gallean Upgrade, courier phase 2b: a Courier scout of our AIs takes only near-certain wins. Any other
+            // battle gets an unreachable power requirement, so every power prefilter (attack and move scoring) drops it.
+            if (WorldAiCourierScout.IsScout(aiContext.Profile, state, stack, aiContext.Engine.Definitions))
+            {
+                requiredPowerPercent = WorldAiCourierScout.IsCertainWin(aiContext.Estimator, power, battle.State)
+                    ? Math.Max(requiredPowerPercent, WorldAiCourierScout.AttackPowerPercent)
+                    : int.MaxValue;
+            }
+
             return new BattleInfo(target, targetPosition, encounter.Position, battle.Target, battle.State, battle.DefenderId, power, requiredPowerPercent, scoringType);
         }
 
