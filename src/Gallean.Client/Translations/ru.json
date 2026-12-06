@@ -1929,6 +1929,7 @@
     "The upgrade takes {0} turns. While upgrading, the mine brings nothing.": "Улучшение займёт ходов: {0}. Во время улучшения шахта ничего не приносит.",
     "Click a mine to see it on the map.": "Нажмите на шахту, чтобы увидеть её на карте.",
     "Resume the upgrade to {0:*}": "Продолжить улучшение до {0:*}",
-    "The Courier's building must be built in your capital": "В столице нужно построить здание для Гонца"
+    "The Courier's building must be built in your capital": "В столице нужно построить здание для Гонца",
+    "{0} must be built in your capital": "В вашей столице должно быть построено здание «{0}»"
   }
 }

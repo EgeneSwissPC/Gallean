@@ -1929,6 +1929,7 @@
     "The upgrade takes {0} turns. While upgrading, the mine brings nothing.": "The upgrade takes {0} turns. While upgrading, the mine brings nothing.",
     "Click a mine to see it on the map.": "Click a mine to see it on the map.",
     "Resume the upgrade to {0:*}": "Resume the upgrade to {0:*}",
-    "The Courier's building must be built in your capital": "The Courier's building must be built in your capital"
+    "The Courier's building must be built in your capital": "The Courier's building must be built in your capital",
+    "{0} must be built in your capital": "{0} must be built in your capital"
   }
 }

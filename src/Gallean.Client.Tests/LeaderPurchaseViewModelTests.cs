@@ -241,6 +241,83 @@ public sealed class LeaderPurchaseViewModelTests
             ]));
     }
 
+    // Gallean Upgrade: the Courier's missing-building reason names the race's building in the same wording as the
+    // thief's Guild reason (docs/courier-leader.md, phase 4).
+    [Test]
+    public void CourierReasonMatchesThiefReasonTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(8, 8);
+
+        WorldPlayerBuildingDefinition guild = TestHelpers.SimpleBuildingDefinition(new WorldPlayerBuildingDefinitionId("guild"), WorldPlayerBuildingCategory.Guild);
+        WorldPlayerBuildingDefinition stables = TestHelpers.SimpleBuildingDefinition(new WorldPlayerBuildingDefinitionId("stables"), WorldPlayerBuildingCategory.Stable) with
+        {
+            NameTextId = new GlobalTextId("Stables")
+        };
+
+        UnitDefinition thief = TestHelpers.SimpleLeaderDefinition(
+                TestHelpers.SimpleUnitDefinition("thief", maxHitpoints: 100, initiative: 50, damage: 10),
+                movementPoints: 25, leadership: 1) with
+            {
+                Category = UnitCategory.Thief,
+                LeaderCategory = UnitLeaderCategory.Thief
+            };
+        UnitDefinition courier = TestHelpers.SimpleLeaderDefinition(
+                TestHelpers.SimpleUnitDefinition("courier", maxHitpoints: 120, initiative: 60, damage: 30),
+                movementPoints: 45, leadership: 3) with
+            {
+                LeaderCategory = UnitLeaderCategory.Courier
+            };
+
+        WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Human, map) with
+        {
+            Resources = new WorldResourceSet(100, 0, 0, 0, 0, 0),
+            Buildings = new WorldPlayerBuildings([guild.Id, stables.Id], [])
+        };
+
+        WorldRaceDefinition raceDefinition = new(
+            Race: WorldRace.Human,
+            NameTextId: new GlobalTextId("Human"),
+            Income: WorldResourceSet.Empty,
+            NativeTerrain: WorldMapTerrain.Human,
+            IsPlayable: true,
+            CapitalRegeneration: 35,
+            CapitalProtectionModifierId: null,
+            Cities: [],
+            Leaders: [thief.Id, courier.Id],
+            Units: [],
+            MaleLeaderNameCount: 0,
+            FemaleLeaderNameCount: 0);
+
+        WorldCapital capital = TestHelpers.SimpleCapital(
+            new WorldFortificationId("cap"),
+            player.Id,
+            new WorldPosition(4, 4),
+            UnitGrid<WorldUnit>.Empty);
+
+        (GameSession session, _) = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(TestHelpers.SimpleLord(player.LordId, player.Race, LordCategory.Warrior))
+            .WithPlayer(player)
+            .WithDefinition(guild)
+            .WithDefinition(stables)
+            .WithDefinition(thief)
+            .WithDefinition(courier)
+            .WithRace(raceDefinition)
+            .WithCapital(capital)
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .BuildSession();
+
+        session.World.DispatchCommand(new WorldStartGameCommand());
+
+        GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
+        GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
+        LeaderPurchaseViewModel purchase = new(gameModel, gameViewModel, capital.Id);
+
+        Assert.That(
+            purchase.Options.Select(option => option.Status.UnavailableReason),
+            Is.EqualTo(["Guild must be built in your capital", "Stables must be built in your capital"]));
+    }
+
     [Test]
     public async Task PurchaseLeaderAtCityTest()
     {

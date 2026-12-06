@@ -332,6 +332,12 @@
       "CONTEXT": null
     },
     {
+      "TXT_ID": "x000tge003",
+      "TEXT": "Stables",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
       "TXT_ID": "x000tg1026",
       "TEXT": "Distilleria",
       "VERIFIED": false,
@@ -752,6 +758,12 @@
       "CONTEXT": null
     },
     {
+      "TXT_ID": "x000tge004",
+      "TEXT": "The Stables are necessary to enlist the Empire Herald",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
       "TXT_ID": "x000tg1126",
       "TEXT": "In questa struttura puoi potenziare i tuoi nani; raggiunta l\u0027esperienza necessaria, i nani ascenderanno al rango di guerrieri.",
       "VERIFIED": false,
@@ -1136,6 +1148,12 @@
       "CONTEXT": null
     },
     {
+      "TXT_ID": "x000tge001",
+      "TEXT": "Herald",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
       "TXT_ID": "x000tg2021",
       "TEXT": "Arcimago",
       "VERIFIED": false,
@@ -1448,6 +1466,12 @@
       "CONTEXT": null
     },
     {
+      "TXT_ID": "x000tge005",
+      "TEXT": "Hell Rider",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
       "TXT_ID": "x000tg2072",
       "TEXT": "Arcidiavolo",
       "VERIFIED": false,
@@ -1600,6 +1624,12 @@
     {
       "TXT_ID": "x000tg2097",
       "TEXT": "Nosferatu",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tge009",
+      "TEXT": "Wraith Courier",
       "VERIFIED": false,
       "CONTEXT": null
     },
@@ -1976,6 +2006,12 @@
       "CONTEXT": null
     },
     {
+      "TXT_ID": "x000tge002",
+      "TEXT": "An Empire messenger on a swift horse, the fastest of the Emperor's leaders.",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
       "TXT_ID": "x000tg2521",
       "TEXT": "Maestro dell\u0027arcano, un arcimago padroneggia l\u0027arte della magia, cosa che gli permette sia di usarla in combattimento sia di attivare il potere di bastoni e pergamene.",
       "VERIFIED": false,
@@ -2288,6 +2324,12 @@
       "CONTEXT": null
     },
     {
+      "TXT_ID": "x000tge006",
+      "TEXT": "A demon mounted on a hound of the Abyss, the fastest of the Legions' leaders.",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
       "TXT_ID": "x000tg2572",
       "TEXT": "L\u0027arcidiavolo \u00E8 un maestro dell\u0027arcano; pu\u00F2 lanciare una pioggia di fuoco infernale sui suoi nemici ed attivare il potere di pergamene e bastoni.",
       "VERIFIED": false,
@@ -2440,6 +2482,12 @@
     {
       "TXT_ID": "x000tg2597",
       "TEXT": "I Nosferatu succhiano la forza vitale dei loro nemici in battaglia, indebolendo gli avversari impegnati a nutrire le proprie anime maligne.",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tge010",
+      "TEXT": "A ghostly envoy on a bone horse, the fastest of the Undead Hordes' leaders.",
       "VERIFIED": false,
       "CONTEXT": null
     },
@@ -7844,6 +7892,12 @@
       "CONTEXT": null
     },
     {
+      "TXT_ID": "x000tge007",
+      "TEXT": "Hell Kennels",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
       "TXT_ID": "x000tg1075",
       "TEXT": "Terra sacrilega",
       "VERIFIED": false,
@@ -7994,6 +8048,12 @@
       "CONTEXT": null
     },
     {
+      "TXT_ID": "x000tge011",
+      "TEXT": "Bone Stables",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
       "TXT_ID": "x000tg1169",
       "TEXT": "Una volta raggiunta l\u0027esperienza necessaria, i Signori dei Demoni ascenderanno al rango di Signori della Guerra.",
       "VERIFIED": false,
@@ -8026,6 +8086,12 @@
     {
       "TXT_ID": "x000tg1174",
       "TEXT": "La Corporazione \u00E8 necessaria per arruolare la spia delle Legioni dei Dannati.",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tge008",
+      "TEXT": "The Hell Kennels are necessary to enlist the Legions of the Damned Hell Rider",
       "VERIFIED": false,
       "CONTEXT": null
     },
@@ -8176,6 +8242,12 @@
     {
       "TXT_ID": "x000tg1199",
       "TEXT": "La Corporazione \u00E8 necessaria per arruolare la spia dei Non morti.",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tge012",
+      "TEXT": "The Bone Stables are necessary to enlist the Undead Hordes Wraith Courier",
       "VERIFIED": false,
       "CONTEXT": null
     },
@@ -11948,6 +12020,12 @@
       "CONTEXT": null
     },
     {
+      "TXT_ID": "x000tge015",
+      "TEXT": "Stag Lodge",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
       "TXT_ID": "x000tg1600",
       "TEXT": "In questa struttura puoi potenziare i tuoi centauri lancieri; raggiunta l\u0027esperienza necessaria, i centauri lanceri ascenderanno al rango di centauri feroci.",
       "VERIFIED": false,
@@ -12070,6 +12148,12 @@
     {
       "TXT_ID": "x000tg1620",
       "TEXT": "La corporazione \u00E8 necessaria per reclutare la spia degli elfi.",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tge016",
+      "TEXT": "The Stag Lodge is necessary to enlist the Elven Stag Rider",
       "VERIFIED": false,
       "CONTEXT": null
     },
@@ -12560,6 +12644,12 @@
       "CONTEXT": null
     },
     {
+      "TXT_ID": "x000tge013",
+      "TEXT": "Stag Rider",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
       "TXT_ID": "x160tg0312",
       "TEXT": "Illuminato",
       "VERIFIED": false,
@@ -12748,6 +12838,12 @@
     {
       "TXT_ID": "x160tg0411",
       "TEXT": "Questi rapidi centauri possono percorrere grandi distanza a tutta velocit\u00E0.",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tge014",
+      "TEXT": "A woodland envoy mounted on a forest stag, the fastest of the Elven Alliance's leaders.",
       "VERIFIED": false,
       "CONTEXT": null
     },

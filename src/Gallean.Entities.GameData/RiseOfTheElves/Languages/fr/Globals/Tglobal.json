@@ -332,6 +332,12 @@
       "CONTEXT": null
     },
     {
+      "TXT_ID": "x000tge003",
+      "TEXT": "Stables",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
       "TXT_ID": "x000tg1026",
       "TEXT": "Brasserie",
       "VERIFIED": false,
@@ -752,6 +758,12 @@
       "CONTEXT": null
     },
     {
+      "TXT_ID": "x000tge004",
+      "TEXT": "The Stables are necessary to enlist the Empire Herald",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
       "TXT_ID": "x000tg1126",
       "TEXT": "Ce b\u00E2timent d\u00E9finit la carri\u00E8re embrass\u00E9e par vos Nains ; avec l\u0027exp\u00E9rience,  les Nains deviennent des Guerriers.",
       "VERIFIED": false,
@@ -1136,6 +1148,12 @@
       "CONTEXT": null
     },
     {
+      "TXT_ID": "x000tge001",
+      "TEXT": "Herald",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
       "TXT_ID": "x000tg2021",
       "TEXT": "Archimage",
       "VERIFIED": false,
@@ -1448,6 +1466,12 @@
       "CONTEXT": null
     },
     {
+      "TXT_ID": "x000tge005",
+      "TEXT": "Hell Rider",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
       "TXT_ID": "x000tg2072",
       "TEXT": "Archid\u00E9mon",
       "VERIFIED": false,
@@ -1600,6 +1624,12 @@
     {
       "TXT_ID": "x000tg2097",
       "TEXT": "Nosferat",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tge009",
+      "TEXT": "Wraith Courier",
       "VERIFIED": false,
       "CONTEXT": null
     },
@@ -1976,6 +2006,12 @@
       "CONTEXT": null
     },
     {
+      "TXT_ID": "x000tge002",
+      "TEXT": "An Empire messenger on a swift horse, the fastest of the Emperor's leaders.",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
       "TXT_ID": "x000tg2521",
       "TEXT": "Ma\u00EEtre des arcanes, l\u0027Archimage est le seul leader de l\u0027Empire qui soit capable d\u0027utiliser b\u00E2tons et parchemins.",
       "VERIFIED": false,
@@ -2288,6 +2324,12 @@
       "CONTEXT": null
     },
     {
+      "TXT_ID": "x000tge006",
+      "TEXT": "A demon mounted on a hound of the Abyss, the fastest of the Legions' leaders.",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
       "TXT_ID": "x000tg2572",
       "TEXT": "L\u0027Archid\u00E9mon est un ma\u00EEtre des arcanes. Il poss\u00E8de la connaissance des b\u00E2tons et des parchemins.",
       "VERIFIED": false,
@@ -2440,6 +2482,12 @@
     {
       "TXT_ID": "x000tg2597",
       "TEXT": "Les Nosferats aspirent la force vitale de leurs ennemis, ce qui affaiblit ces derniers et leur permet de se soigner.",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tge010",
+      "TEXT": "A ghostly envoy on a bone horse, the fastest of the Undead Hordes' leaders.",
       "VERIFIED": false,
       "CONTEXT": null
     },
@@ -7844,6 +7892,12 @@
       "CONTEXT": null
     },
     {
+      "TXT_ID": "x000tge007",
+      "TEXT": "Hell Kennels",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
       "TXT_ID": "x000tg1075",
       "TEXT": "Terres profan\u00E9es",
       "VERIFIED": false,
@@ -7994,6 +8048,12 @@
       "CONTEXT": null
     },
     {
+      "TXT_ID": "x000tge011",
+      "TEXT": "Bone Stables",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
       "TXT_ID": "x000tg1169",
       "TEXT": "Avec l\u0027exp\u00E9rience, les Seigneurs d\u00E9mons deviennent des Princes d\u00E9mons",
       "VERIFIED": false,
@@ -8026,6 +8086,12 @@
     {
       "TXT_ID": "x000tg1174",
       "TEXT": "La Guilde est requise pour engager des voleurs damn\u00E9s.",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tge008",
+      "TEXT": "The Hell Kennels are necessary to enlist the Legions of the Damned Hell Rider",
       "VERIFIED": false,
       "CONTEXT": null
     },
@@ -8176,6 +8242,12 @@
     {
       "TXT_ID": "x000tg1199",
       "TEXT": "La Guilde est requise pour engager des voleurs mort-vivants.",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tge012",
+      "TEXT": "The Bone Stables are necessary to enlist the Undead Hordes Wraith Courier",
       "VERIFIED": false,
       "CONTEXT": null
     },
@@ -11948,6 +12020,12 @@
       "CONTEXT": null
     },
     {
+      "TXT_ID": "x000tge015",
+      "TEXT": "Stag Lodge",
+      "VERIFIED": null,
+      "CONTEXT": null
+    },
+    {
       "TXT_ID": "x000tg1600",
       "TEXT": "This structure will determine the upgrade path of your Centaur Lancer units; Centaur Lancers will upgrade to Centaur Striders when enough experience is acquired",
       "VERIFIED": null,
@@ -12070,6 +12148,12 @@
     {
       "TXT_ID": "x000tg1620",
       "TEXT": "The Guild is necessary to enlist the Elven Thief",
+      "VERIFIED": null,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tge016",
+      "TEXT": "The Stag Lodge is necessary to enlist the Elven Stag Rider",
       "VERIFIED": null,
       "CONTEXT": null
     },
@@ -12560,6 +12644,12 @@
       "CONTEXT": null
     },
     {
+      "TXT_ID": "x000tge013",
+      "TEXT": "Stag Rider",
+      "VERIFIED": null,
+      "CONTEXT": null
+    },
+    {
       "TXT_ID": "x160tg0312",
       "TEXT": "Sage",
       "VERIFIED": null,
@@ -12748,6 +12838,12 @@
     {
       "TXT_ID": "x160tg0411",
       "TEXT": "Guardians are fierce Centaur archers whose speed and durability allow them to travel great distances.",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tge014",
+      "TEXT": "A woodland envoy mounted on a forest stag, the fastest of the Elven Alliance's leaders.",
       "VERIFIED": false,
       "CONTEXT": null
     },

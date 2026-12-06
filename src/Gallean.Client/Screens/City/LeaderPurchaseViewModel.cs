@@ -107,9 +107,10 @@ internal sealed partial class LeaderPurchaseViewModel : AbstractGameScreenViewMo
                 WorldPlayerBuildingDefinition building = GameModel.Definitions.GetPlayerBuilding(definition.RequiredBuildingId.Value);
                 return Tr("Requires {0}", GameModel.Texts.GetGlobalText(building.NameTextId).Text);
 
-            // Gallean Upgrade: name the race's Courier building (docs/courier-leader.md, phase 1b).
+            // Gallean Upgrade: name the race's Courier building, worded like the thief's Guild reason
+            // (docs/courier-leader.md, phases 1b and 4).
             case WorldCommandError.StableBuildingRequired when FindStableBuilding() is { } stable:
-                return Tr("Requires {0}", GameModel.Texts.GetGlobalText(stable.NameTextId).Text);
+                return Tr("{0} must be built in your capital", GameModel.Texts.GetGlobalText(stable.NameTextId).Text);
 
             default:
                 return WorldCommandErrorFormatter.Format(error);

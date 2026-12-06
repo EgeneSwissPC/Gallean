@@ -1293,7 +1293,8 @@ public sealed class GameDefinitionProviderTests
             new UnitDefinitionId("g000uu0020"),
             new UnitDefinitionId("g000uu0021"),
             new UnitDefinitionId("g000uu0022"),
-            new UnitDefinitionId("g000uu0023")
+            new UnitDefinitionId("g000uu0023"),
+            new UnitDefinitionId("g000uu5992")
         ]));
     }
 
@@ -1496,7 +1497,8 @@ public sealed class GameDefinitionProviderTests
                     new WorldPlayerBuildingDefinitionId("G000BB0022"),
                     new WorldPlayerBuildingDefinitionId("G000BB0023"),
                     new WorldPlayerBuildingDefinitionId("G000BB0024"),
-                    new WorldPlayerBuildingDefinitionId("G000BB0025")
+                    new WorldPlayerBuildingDefinitionId("G000BB0025"),
+                    new WorldPlayerBuildingDefinitionId("G000BB5992")
                 ])));
 
         Assert.That(provider.GetLord(new LordDefinitionId("G000LR0002")), Is.EqualTo(
@@ -1531,7 +1533,8 @@ public sealed class GameDefinitionProviderTests
                     new WorldPlayerBuildingDefinitionId("G000BB0020"),
                     new WorldPlayerBuildingDefinitionId("G000BB0018"),
                     new WorldPlayerBuildingDefinitionId("G000BB0019"),
-                    new WorldPlayerBuildingDefinitionId("G000BB0025")
+                    new WorldPlayerBuildingDefinitionId("G000BB0025"),
+                    new WorldPlayerBuildingDefinitionId("G000BB5992")
                 ])));
 
         Assert.That(provider.GetLord(new LordDefinitionId("G000LR0003")), Is.EqualTo(
@@ -1562,6 +1565,7 @@ public sealed class GameDefinitionProviderTests
                     new WorldPlayerBuildingDefinitionId("G000BB0019"),
                     new WorldPlayerBuildingDefinitionId("G000BB0020"),
                     new WorldPlayerBuildingDefinitionId("G000BB0025"),
+                    new WorldPlayerBuildingDefinitionId("G000BB5992"),
                     new WorldPlayerBuildingDefinitionId("G000BB0022"),
                     new WorldPlayerBuildingDefinitionId("G000BB0018"),
                     new WorldPlayerBuildingDefinitionId("G000BB0023"),
