@@ -1,6 +1,6 @@
 # Upgrade ceremony
 
-Status: phase 1 built on `upgrade/upgrade-ceremony` (engine, spellbook button, tests). AI use not started (out of scope).
+Status: phase 1 merged into gallean-upgrade (fe18f934; feature commit dfcb632c). AI use not started (out of scope).
 
 ## Decisions (Egene, 2026-12-06)
 - Purpose: train units at home. A unit back from a training camp gets its battle on the player's own land. Rich players
