@@ -27,8 +27,9 @@ User answers (2026-12-06):
 Decisions taken for D2 (change any of them by saying so):
 
 - "Visible" = on an explored tile (the same rule the Cities list uses for enemy armies), not only tiles in current sight.
-- Other players' mines show level and income (the level is visible on the map art); upgrade status shows only for
-  your own mines, and their Upgrade button is hidden. Clicking any row jumps the camera there.
+- Other players' mines show level and income; upgrade status shows only for your own mines, and their Upgrade
+  button is hidden. Note: gold mine level and scaffolding art (`docs/mine-level-art.md`) already shows a gold mine's
+  level and upgrading on the map; mana sources have no level art, so for them the list reveals more than the map. Clicking any row jumps the camera there.
 - The checkbox remembers its state while the game runs (like the list's last sort order); off at start.
 - The totals line counts only your own mines.
 
