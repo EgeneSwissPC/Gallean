@@ -50,3 +50,13 @@ Status: phase 1 merged into gallean-upgrade (fe18f934; feature commit dfcb632c).
 ## Known limits
 - No AI use. No message on the world map when the ceremony army appears (the cast animation/army appears as usual).
 - Spell groups have no ceremony mode.
+
+## AI use (phase 2, in design)
+Decisions so far:
+- A new `WorldAiProfile` knob for our AIs only (off in Classic, which stays upstream).
+- When (Q1, answer A + "only when very rich"): an army stands on the AI's own land with no enemy target in reach this
+  turn, and the AI is very rich; it holds a ceremony next to that army and attacks the neutral.
+
+Open questions:
+- Q2: what "very rich" means (threshold).
+- Q3: which summon spell it picks (strength of the neutral against the army).
