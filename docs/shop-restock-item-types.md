@@ -1,0 +1,25 @@
+# Shop restock: weights by item type
+
+Status: spec, Q&A in progress. Branch `upgrade/item-type-weights`. Extends `docs/large-map-shop-restock.md` (merged).
+
+## Decisions
+
+1. **Valuables stay in shops** (user: thieves can steal them and sell them back; later maybe smelting / gems for crafting). Default share **10 %** of new items, a per-map setting; a map without the setting uses 10 %.
+
+## The problem today
+
+The restock draws a rarity tier (50/25/15/7/3), then a uniform item of that tier. Item types end up weighted by how many items each type has, not by design: scrolls are 120 of the 306 shop-eligible items, so new items are about 47 % scrolls.
+
+Current restock mix by type (computed from the tier weights and `GItem.json`): Scroll 47.4 %, Orb 16.4 %, Boost potion 7.7 %, Talisman 6.0 %, Wand 4.5 %, Jewel 3.4 %, Weapon 3.1 %, Valuable 2.8 %, Banner 1.9 %, Armor 1.7 %, Permanent potion 1.5 %, Heal potion 1.4 %, Travel item 1.4 %, Revive potion 0.6 %.
+
+The original saga's shops (50 campaign scenarios, 169 merchants, 5318 items counting stock): Heal potion 57.2 %, Revive potion 21.6 %, Boost potion 13.0 %, Scroll 2.7 %, Orb 2.3 %, Talisman 1.0 %, Permanent potion 0.9 %, Wand 0.4 %, Banner 0.3 %, Jewel 0.3 %, Weapon 0.2 %, Travel item 0.1 %, Armor 0.1 %, valuables 0 %. All 108 original scenarios look the same. Valuables never appear in an original shop; they are loot (about 1430 in bags/inventories, 110 ruin rewards, 29 event rewards). Data: `~/work/gallean-tools/out/saga-shop-stock-by-type.csv`.
+
+Thieves: `StealItemThiefActionResolver` can take any item a merchant stocks (no category check); stolen items sell at `SELL_RATIO` 20 % of value.
+
+## Proposal (draft)
+
+Draw the item type first by per-map type weights, then the rarity tier within that type, then a uniform item. Valuables weight default 10.
+
+## Open questions
+
+- 2. Mix of the other 90 %: saga proportions, equal per type, or a blend?
