@@ -1,6 +1,6 @@
 # Courier leader (new 6th leader type)
 
-Status: spec, nothing built. Branch `upgrade/courier-leader`. Open questions: Q2-Q4.
+Status: spec, nothing built. Branch `upgrade/courier-leader`. Open questions: Q3-Q4.
 
 ## Decisions
 - New leader type for every playable race: the **Courier** (RU: Гонец). A fast rider, roughly "a squire on a horse": a melee fighter that is much faster than every other leader. (User, 2026-12-06.)
@@ -8,6 +8,7 @@ Status: spec, nothing built. Branch `upgrade/courier-leader`. Open questions: Q2
 - Base stats: about 120 HP and 30 damage, melee against one adjacent target. Each race gets its own variant (table below).
 - Mountain Clans come first, as the trial race. The other four races follow once the Clans version has been played.
 - Q1 answer: until his own art (phase 3), the Ram Rider borrows the Clans Engineer's art (g000uu0045: battle, world-map, face, portrait). He looks like a dwarf on foot for now. (User, 2026-12-06; offered option A was the Centaur Lancer.)
+- Q2 answer: hire only, in the capital, like the thief and the rod leader. He is NOT offered as a starting leader in scenario setup (the Fighter/Explorer/Mage filter stays as is). (User, 2026-12-06.)
 - Clans speed: the race table proposed 40 for the Clans, but the user said "45", so the trial uses 45 (still faster than the Clans Engineer at 30). If 40 was meant, it is a one-number change.
 
 ## What the game has today (code-read, gallean-upgrade 45fbef23)
@@ -36,13 +37,13 @@ Status: spec, nothing built. Branch `upgrade/courier-leader`. Open questions: Q2
 Shared values: melee (reach adjacent, weapon source), initiative 60, accuracy 80, leadership 3 (one less than the other leaders, so it pays for the speed with a smaller army), scouting 7, price 500 gold. Level-up growth and XP are copied from the race's Explorer leader.
 
 ## Phases
-1. **Clans Courier in the game, temporary art** (~1 day): LEADER_5 in `Grace.json` + `Db.Race`, `Db.LeaderType.Courier = 6`, `UnitLeaderCategory.Courier`, a Gunits row + its own Gattacks row, texts in all 8 languages, the type icon, hire list, starting-leader choice, tests (definitions load, hire, movement 45). The leader borrows the Engineer's art until phase 3 (Q1). Visible: hire him in the Clans capital and ride.
+1. **Clans Courier in the game, temporary art** (~1 day): LEADER_5 in `Grace.json` + `Db.Race`, `Db.LeaderType.Courier = 6`, `UnitLeaderCategory.Courier`, a Gunits row + its own Gattacks row, texts in all 8 languages, the type icon, hire list (not the starting-leader choice, Q2), tests (definitions load, hire, movement 45). The leader borrows the Engineer's art until phase 3 (Q1). Visible: hire him in the Clans capital and ride.
 2. **Our AIs use him** (~0.5-1 day): Classic stays like upstream and never buys him. Our AIs (Classic+, Aggressive, Builder, Expansionist, designed AIs) treat him like an Explorer: scouting, catching thieves, grabbing undefended targets. Measured headless on S099.
 3. **Own art for the Ram Rider** (days; a four-legged rig is new pipeline work + a GPU rental): concepts with FLUX 3 locally, then mesh, rig, render, pack.
 4. **The other four races** (data ~0.5 day; art like phase 3 per race).
 
 ## Open questions
 - ~~Q1. Temporary art~~: the Engineer's art (see Decisions).
-- Q2. Can he be picked as the starting leader in scenario setup (today: Fighter/Explorer/Mage only)?
+- ~~Q2. Starting leader~~: no, hire only (see Decisions).
 - Q3. Any special ability on top of speed (e.g. travel items like the Explorer, or none)?
 - Q4. Leader upgrades (GleaUpg level-up perks): copy the Explorer's list, or a list of his own?
