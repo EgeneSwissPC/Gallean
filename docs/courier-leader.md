@@ -1,6 +1,6 @@
 # Courier leader (new 6th leader type)
 
-Status: spec, all questions answered, nothing built. Branch `upgrade/courier-leader`. Next: phase 1.
+Status: phase 1 built on `upgrade/courier-leader` (45bb4e40), pushed, not merged into gallean-upgrade. Next: merge, then phase 2.
 
 ## Decisions
 - New leader type for every playable race: the **Courier** (RU: Гонец). A fast rider, roughly "a squire on a horse": a melee fighter that is much faster than every other leader. (User, 2026-12-06.)
@@ -11,6 +11,12 @@ Status: spec, all questions answered, nothing built. Branch `upgrade/courier-lea
 - Q2 answer: hire only, in the capital, like the thief and the rod leader. He is NOT offered as a starting leader in scenario setup (the Fighter/Explorer/Mage filter stays as is). (User, 2026-12-06.)
 - Q3 answer: his starting leader ability is travel items (L_TRAVEL_ITEM_USE, a GLabi row), like the Explorer leaders. The user chose this over weapons/armour (recommended) knowing that boots push him past 45. Travel boots raise max movement by a percentage (`UnitModifierItemType.MoveAllowance`): Boots of Speed +20 % (45 -> 54), Boots of Traveling +40 % (63), Boots of Seven Leagues +60 % (72). For comparison, the Clans Engineer gets 48 with the best boots. Elven Boots / Boots of the Elements change terrain movement, not speed. Re-check in play; the base speed is the knob if he turns out too fast. (User, 2026-12-06.)
 - Q4 dropped: level-up perks (GleaUpg) belong to the lord (`BELONGS_TO` = lord ID, `GetLeaderUpgrades(owner.LordId)`) and are shared by all of a player's leaders, so there is no per-leader-type list to choose. The Courier gets the same perks as every other leader.
+- Phase 1 build decisions (taken while building, easy to reverse):
+  - "Hire only in the capital" is enforced: `WorldPurchaseLeaderCommand` refuses the Courier in other cities (`UnitNotAvailable`) and the hire window there leaves his row out. In this engine every other leader can also be hired in any owned city; drop the 6-line check in the command to allow cities too.
+  - No AI hires him in phase 1: `PurchaseLeaderAction` filters him out of the race's leader list BEFORE the shuffle, so Classic draws the same random numbers as upstream. Other AI switches treat a Courier like the other fighting leaders (an enemy Courier army counts like an Explorer's).
+  - Temporary art is a code alias, not a copied pack: `src/Gallean.Assets/UnitArtAliases.cs` (one dictionary entry `g000uu5991 -> g000uu0045`) registers every Engineer asset whose ID has the unit as a path token (battle frames, shadows, auras, attack sounds, world-map stack frames, face, portrait, event portrait) under the Ram Rider's ID when no pack has it. Phase 3 removes the entry (and the two lines in `AssetPackSource`) once his own pack ships; a pack's own asset already wins over the alias.
+  - Type icon: `IconMoniker.Movement` (the Explorer has Boot). Only the scenario setup screen shows type icons, and the Courier isn't offered there.
+  - His attack is a copy of the King's Guard's (name "Battle Axe") with the agreed numbers, own row `g000aa5991`. Texts `x000tg9992/9993`; RU name "Наездник", RU description translated, other languages English.
 - Clans speed: the race table proposed 40 for the Clans, but the user said "45", so the trial uses 45 (still faster than the Clans Engineer at 30). If 40 was meant, it is a one-number change.
 
 ## What the game has today (code-read, gallean-upgrade 45fbef23)
@@ -39,7 +45,7 @@ Status: spec, all questions answered, nothing built. Branch `upgrade/courier-lea
 Shared values: melee (reach adjacent, weapon source), initiative 60, accuracy 80, leadership 3 (one less than the other leaders, so it pays for the speed with a smaller army), scouting 7, price 500 gold. Starting ability: travel items (Q3). Level-up growth and XP are copied from the race's Explorer leader.
 
 ## Phases
-1. **Clans Courier in the game, temporary art** (~1 day): LEADER_5 in `Grace.json` + `Db.Race`, `Db.LeaderType.Courier = 6`, `UnitLeaderCategory.Courier`, a Gunits row + its own Gattacks row, texts in all 8 languages, the type icon, hire list (not the starting-leader choice, Q2), tests (definitions load, hire, movement 45). The leader borrows the Engineer's art until phase 3 (Q1). Visible: hire him in the Clans capital and ride.
+1. ~~**Clans Courier in the game, temporary art** (~1 day)~~ done (see "Phase 1 — done"): LEADER_5 in `Grace.json` + `Db.Race`, `Db.LeaderType.Courier = 6`, `UnitLeaderCategory.Courier`, a Gunits row + its own Gattacks row, texts in all 8 languages, the type icon, hire list (not the starting-leader choice, Q2), tests (definitions load, hire, movement 45). The leader borrows the Engineer's art until phase 3 (Q1). Visible: hire him in the Clans capital and ride.
 2. **Our AIs use him** (~0.5-1 day): Classic stays like upstream and never buys him. Our AIs (Classic+, Aggressive, Builder, Expansionist, designed AIs) treat him like an Explorer: scouting, catching thieves, grabbing undefended targets. Measured headless on S099.
 3. **Own art for the Ram Rider** (days; a four-legged rig is new pipeline work + a GPU rental): concepts with FLUX 3 locally, then mesh, rig, render, pack.
 4. **The other four races** (data ~0.5 day; art like phase 3 per race).
@@ -49,3 +55,26 @@ Shared values: melee (reach adjacent, weapon source), initiative 60, accuracy 80
 - ~~Q2. Starting leader~~: no, hire only (see Decisions).
 - ~~Q3. Starting ability~~: travel items (see Decisions).
 - ~~Q4. Leader upgrades~~: dropped, the perks belong to the lord (see Decisions).
+
+## Phase 1 — done
+
+Commit 45bb4e40 on `upgrade/courier-leader` (branch point 45fbef23 = gallean-upgrade), pushed to `fork`, not merged.
+
+What was built:
+- Data: `Db.LeaderType.Courier = 6`; `UnitLeaderCategory.Courier` appended last (save compatible); optional `LEADER_5` in `Grace.json` (`Db.Race.Leader5Id`, an init property, so old data and code keep working), set for the Clans only and read by `GameDefinitionProvider.GetRaceLeaders` after the thief. The Clans now list 6 leaders; the other races keep 5.
+- Ram Rider `g000uu5991`: a copy of the Engineer `g000uu0045` (growth tables, XP 175, negotiate, regen, costs) with HP 140, MOVE 45, SCOUT 7, LEADERSHIP 3, LEADER_CAT 6, 500 gold, own attack `g000aa5991` (melee, adjacent, weapon, 30 damage, initiative 60, accuracy 80) and a GLabi row with L_ABILITY 16 (travel items). Added with `tools/RaceArt/add_unit.py`.
+- Hire window: the 6th row scrolls into view in the capital; not listed in other cities; not a starting leader (scenario setup filter unchanged).
+- AI: never hires him (Classic and ours); exhaustive switches got a Courier arm.
+- Art: the alias above.
+
+Tests: `CourierLeaderTests` (13: Clans leader list, 4 other races unchanged, stats, capital-only hire with gold and 45 move points, AI never hires him for Classic and Classic+ on 3 seeds each) and `UnitArtAliasesTests` (2). Text counts +2 per language, the scenario names list gained "Ram Rider". Mutation check: removing the AI filter and giving the Courier the fighter role makes 3 of the 6 AI cases fail (with the fixed test random they all passed, hence real seeds).
+- Full non-visual suite: 6203 passed, 0 failed (13 assemblies) = base 45fbef23 6188 + 15.
+- Classic unchanged: S099 tournament (`--ai classic --games 4 --turns 50`, Clans seated in every game) CSV identical to a fresh 45fbef23 build in every column except the two timing columns.
+
+Real client (AOT publish in the Debian 12 image, 1366x768, a 48x48 custom map Clans vs Empire): moved the King's Guard off the gate, opened the capital's Hire leader window and scrolled to the 6th row "Ram Rider" (Engineer portrait, 500 gold); his details popup shows HP 140, Battle Axe 30 (Weapon), melee 1 target, accuracy 80 %, initiative 60, leadership 3, Travel Lore and the Engineer's event portrait; hired him (gold 600 -> 100), party card 45/45 move, world-map army drawn with the Engineer's stack sprite and walking animation (moved, 37/45 left). Screenshots in `~/work/gallean-tools/out/courier-phase1/`.
+
+Known limits:
+- Not checked in the real client: a battle with him (battle frames come through the same alias and the details popup shows the event portrait, but no battle was fought), boots raising his speed, the RU texts on screen.
+- He looks and sounds like the Engineer (crossbow sounds with an axe attack) until phase 3.
+- Map editor: not checked whether its army pickers list him (no editor change was made).
+- AI: no AI uses him until phase 2.
