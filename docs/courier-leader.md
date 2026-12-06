@@ -1,6 +1,6 @@
 # Courier leader (new 6th leader type)
 
-Status: phases 1 (45bb4e40) and 1b (f638ee91) built on `upgrade/courier-leader`, pushed, not merged into gallean-upgrade. Next: merge, then phase 2.
+Status: phases 1 (45bb4e40), 1b (f638ee91) and 4's data part (345cee54) built on `upgrade/courier-leader`, pushed, not merged into gallean-upgrade (no merge until every race has its Courier, which is now true for the data). Next: phase 2 (AI), art phases 3/4.
 
 ## Decisions
 - New leader type for every playable race: the **Courier** (RU: Гонец). A fast rider, roughly "a squire on a horse": a melee fighter that is much faster than every other leader. (User, 2026-12-06.)
@@ -56,7 +56,7 @@ Shared values: melee (reach adjacent, weapon source), initiative 60, accuracy 80
 1. ~~**Clans Courier in the game, temporary art** (~1 day)~~ done (see "Phase 1 — done"): LEADER_5 in `Grace.json` + `Db.Race`, `Db.LeaderType.Courier = 6`, `UnitLeaderCategory.Courier`, a Gunits row + its own Gattacks row, texts in all 8 languages, the type icon, hire list (not the starting-leader choice, Q2), tests (definitions load, hire, movement 45). The leader borrows the Engineer's art until phase 3 (Q1). Visible: hire him in the Clans capital and ride.
 2. **Our AIs use him** (~0.5-1 day): Classic stays like upstream and never buys him. Our AIs (Classic+, Aggressive, Builder, Expansionist, designed AIs) treat him like an Explorer: scouting, catching thieves, grabbing undefended targets. Measured headless on S099.
 3. **Own art for the Ram Rider** (days; a four-legged rig is new pipeline work + a GPU rental): concepts with FLUX 3 locally, then mesh, rig, render, pack.
-4. **The other four races** (data ~0.5 day; art like phase 3 per race).
+4. **The other four races** (data ~0.5 day; art like phase 3 per race). Data part done (see "Phase 4 (data) — done"); art still open.
 
 ## Open questions
 - ~~Q1. Temporary art~~: the Engineer's art (see Decisions).
@@ -131,3 +131,41 @@ Known limits:
 - Only the Clans have a Stable building; the other races get theirs in phase 4.
 - No AI builds the Ram Pens or hires the Courier until phase 2.
 - Not checked in the real client: the RU texts on screen, the map editor (no editor change).
+
+## Phase 4 (data) — done
+
+Commit 345cee54 on `upgrade/courier-leader` (on top of 05263ef1), pushed to `fork`, not merged.
+
+What was built:
+- Wording: the hire window's Courier reason is now "<building> must be built in your capital" (e.g. "Ram Pens must be built in your capital"), the same pattern as the thief's "Guild must be built in your capital". The Guild text is a fixed literal per error code, so the Courier uses a new client string "{0} must be built in your capital" (RU "В вашей столице должно быть построено здание «{0}»", 7 catalogs); the generic error text for other places is unchanged.
+- Four Couriers (rows cloned from the race's Explorer leader with `tools/RaceArt/add_unit.py`, attack rows cloned from the race's fighter leader's weapon attack with the agreed numbers; LEADER_5 in `Grace.json`, LEADER_CAT 6, GLabi L_ABILITY 16, 500 gold, leadership 3, scout 7, initiative 60, accuracy 80, adjacent weapon attack):
+
+| Race | Unit | ID / attack | HP | Dmg | Move | Art alias | Building (ID) | Icon alias |
+|---|---|---|---|---|---|---|---|---|
+| Empire | Herald / Глашатай | g000uu5992 / g000aa5992 (Long Sword) | 120 | 30 | 45 | Ranger g000uu0020 | Stables / Конюшня (g000bb5992) | Guild g000bb0025 |
+| Legions | Hell Rider / Адский всадник | g000uu5993 / g000aa5993 (Infernal Sword) | 110 | 35 | 45 | Counselor g000uu0071 | Hell Kennels / Адская псарня (g000bb5993) | Guild g000bb0074 |
+| Undead | Wraith Courier / Призрачный гонец | g000uu5994 / g000aa5994 (Undead Blade) | 100 | 30 | 50 | Nosferat g000uu0097 | Bone Stables / Костяная конюшня (g000bb5994) | Guild g000bb0099 |
+| Elves | Stag Rider / Всадник на олене | g000uu5995 / g000aa5995 (Swords) | 110 | 30 | 50 | Guardian g000uu8011 | Stag Lodge / Олений приют (g000bb5995) | Guild g000bb0120 |
+
+- Buildings: copies of the race's Guild row with CATEGORY 4 (Stable), 300 gold, no prerequisite; GbuiList rows for the race's three lords (checked against `Glord.json`: Empire LR0001-3, Legions LR0007-9, Undead LR0010-12, Elves LR0016-18). Descriptions follow the Ram Pens/Guild pattern ("The Stables are necessary to enlist the Empire Herald", RU "Конюшня нужна, чтобы нанимать Глашатая Империи."). Texts x000tge001-016 (EN + RU, other languages English).
+- AI: unchanged; the phase 1/1b filters work on the leader type and building category, so no AI hires any Courier or builds any Stable building.
+
+Decisions taken while building (easy to reverse):
+- Text IDs use a fresh `x000tge` block (x000tg9996-9999 were too few for 16 texts).
+- Unit descriptions avoid lowercase words that are also unit names ("hellhound", "wraith", "elf", "rider", "herald"): `ScenarioNameLoader` drops a unit name from the scenario name highlighting once the word appears lowercase in any text, and the first draft removed Hellhound, Wraith, Ram Rider and five Elf names from that list. The final texts only add the four new names.
+- Each Courier's attack keeps the name of the race's fighter leader's weapon (as the Ram Rider kept "Battle Axe").
+
+Tests: `CourierLeaderTests` 53 (was 21): every playable race has 6 leaders with its Courier last and the agreed stats; Courier attacks are separate rows; each race's building (category, cost, no prerequisite, listed exactly for that race's lords); each race builds its own building (-300) and hires its Courier in a village and in the capital with 45/50 move, while before building he is refused with `StableBuildingRequired`, another race's building can't be built, another race's Courier is `UnitNotAvailable` and the other player gets no Stable building; no AI builds a Courier building (Classic, Classic+, Builder x 5 races) or hires a Courier (Classic/Classic+ on every race, with the building given). Alias tests +8 (each new unit and icon alias resolves), `LeaderPurchaseViewModelTests.CourierReasonMatchesThiefReasonTest`. Upstream data tests updated: Empire race leaders, Empire lords' building lists, S107/S137/S253 player building lists, the scenario names list (+4), text counts +16 per language.
+- Full non-visual suite: 6255 passed, 0 failed (13 assemblies) = 6214 + 41.
+- Classic unchanged: S099 tournament (`--ai classic --games 4 --turns 50 --parallel 4`; Empire, Clans, Legions and Undead seated) CSV identical to a fresh build of 05263ef1 in columns 1-13 (all but the two timing columns).
+
+Real client (AOT publish in the Debian 12 image, 1366x768, 48x48 custom maps with an owned level-1 village "Fastford", 3100 gold):
+- Empire: the starting-hero list stays Pegasus Knight / Ranger / Archmage; the Buildings tab shows Stables as a fourth centre node ("The Stables are necessary to enlist the Empire Herald", Build Stables 300); the village's Hire leader window lists the Thief "Guild must be built in your capital" and the Herald "Stables must be built in your capital"; built the Stables (3100 -> 2800), the Herald unlocked in the village (Thief still locked), hired him there (-> 2300; 120 HP, 45/45, leadership 3, Travel Lore, Ranger portrait), world-map army with the Ranger sprite, moved it (33/45 left).
+- Undead: Bone Stables node and popup, "Bone Stables must be built in your capital" in the village, built (-> 2800), Wraith Courier hired in the village (100 HP, 50/50, Nosferat art), moved (38/50 left).
+- Clans: the village hire window shows "Ram Pens must be built in your capital".
+- Screenshots in `~/work/gallean-tools/out/courier-phase4/` (1-15).
+
+Known limits:
+- Not checked in the real client: Legions and Elves (same data path, covered by the per-race tests), hiring in the capital (engine test only), RU texts on screen, a battle with a new Courier.
+- Art is borrowed (Explorer art, Guild icons) until the art phases; the Courier attack sounds are the Explorer's.
+- No AI uses any Courier until phase 2.
