@@ -64,4 +64,7 @@ internal sealed record WorldAiProfile
     // (whenever affordable above the gold spending line). False = Classic.
     public bool UpgradeMines { get; init; }
     public int MinePaybackTurns { get; init; }
+    // Gallean Upgrade, upgrade ceremony phase 2 (docs/upgrade-ceremony.md): on large maps, when very rich, hold upgrade
+    // ceremonies next to idle armies at home and fight the neutral for experience. False = Classic.
+    public bool HoldUpgradeCeremonies { get; init; }
 }
