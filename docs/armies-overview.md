@@ -1,6 +1,6 @@
 # Armies overview (list of your armies, replaces the world map's army list)
 
-Spec for a gallean-upgrade game feature. Status: **phase 1 merged ac0f1a16** (1fd3f768, f67c0e7e). **Phase 2 (Garrisons tab) done on `upgrade/armies-overview` (24673636), not merged.**
+Spec for a gallean-upgrade game feature. Status: **phase 1 merged ac0f1a16** (1fd3f768, f67c0e7e). **Phase 2 (Garrisons tab) merged 280dce38** (24673636). Feature done.
 
 ## Decisions
 
@@ -184,8 +184,9 @@ Known limits:
 
 ## Phase 2 — done
 
-Commit on `upgrade/armies-overview` (base gallean-upgrade 1338753f): 24673636 (feature, tests, visual test). Not merged
-(the parent merges). No UX follow-up commit: the real-client run found nothing to fix.
+Commit on `upgrade/armies-overview` (base gallean-upgrade 1338753f): 24673636 (feature, tests, visual test). gallean-upgrade moved
+meanwhile (item type weights, 980faff8): re-merged into the topic (d2bbb39b), suite rerun there: 6242 passed = 6214 +
+the 28 item-type tests, 0 failed, 13 assemblies; then merged `--no-ff` as 280dce38. No UX follow-up commit: the real-client run found nothing to fix.
 
 What was built:
 
