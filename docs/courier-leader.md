@@ -1,0 +1,47 @@
+# Courier leader (new 6th leader type)
+
+Status: spec, nothing built. Branch `upgrade/courier-leader`. Open questions: Q1-Q4.
+
+## Decisions
+- New leader type for every playable race: the **Courier** (RU: Гонец). A fast rider, roughly "a squire on a horse": a melee fighter that is much faster than every other leader. (User, 2026-12-06.)
+- Movement 45. Fighter, mage and rod leaders have 20 and the Explorer (ranged) leaders have 30-35, so 45 is about twice as fast as the fighter. The user chose 45 over 70; 70 would cross half a map in one turn.
+- Base stats: about 120 HP and 30 damage, melee against one adjacent target. Each race gets its own variant (table below).
+- Mountain Clans come first, as the trial race. The other four races follow once the Clans version has been played.
+- Clans speed: the race table proposed 40 for the Clans, but the user said "45", so the trial uses 45 (still faster than the Clans Engineer at 30). If 40 was meant, it is a one-number change.
+
+## What the game has today (code-read, gallean-upgrade 45fbef23)
+- Leader types: `Db.LeaderType` (Fighter 1, Explorer 2, Mage 3, Rod 4, Noble 5) in `Gunits.json` LEADER_CAT -> `UnitLeaderCategory` (Fighter, Explorer, Mage, Rod, Thief) in `GameDefinitionProvider.ConvertLeaderCategory`.
+- A race's hireable leaders are fixed fields in `Grace.json`: LEADER_1..4 + NOBLE (`Db.Race`, `GameDefinitionProvider.GetRaceLeaders`). A 6th leader needs a new LEADER_5 field. The hire window (`City/LeaderPurchaseView.axaml`) is a scrolling list, so a 6th row fits without layout work.
+- Current playable leaders (Gunits): movement / HP / damage
+  - Empire: Pegasus Knight 20/150/50, Ranger 35/90/40, Archmage 20/65/30, Arch-Angel 20/100/heal, Thief 25/100/30
+  - Clans: King's Guard 20/225/60, Engineer 30/135/40, Loremaster 20/95/30, Dwarf Champion 25/150/40, Thief 20/150/40
+  - Legions: Duke 20/150/50, Counselor 35/90/40, Arch-Devil 20/65/30, Baroness 20/100/-, Thief 25/100/30
+  - Undead: Death Knight 20/150/50, Nosferat 35/90/10, Lich Queen 20/65/30, Banshee 20/100/-, Thief 25/100/30
+  - Elves: Forest Liege 25/135/50, Guardian 35/135/40, Dryad 25/55/35, Sage 20/80/-, Thief 30/90/30
+  - All cost 500 gold except rod leaders (300, Elven Sage 350) and thieves (200). Leadership 4 (rod leaders 2). Scouting 5 (Explorers 6).
+- Places that switch on the leader type and need the new value: the scenario-setup starting-leader filter (`ScenarioConfigurationScreenViewModel`: Fighter/Explorer/Mage only), the type icon (`UnitLeaderCategoryIconConverter`), the AI's leader purchase and stack roles (`WorldAiPlanner.PurchaseLeaderAction*`, `AbstractStackAction`, `Behaviours`, `CastSpellAction`), the thief checks in the world screen.
+- Art: every leader needs battle frames (idle/attack/hit, both sides), world-map frames (8 directions, move/stop), shadows, a face, a portrait and an event portrait (`references/asset-pack-and-unit-art.md`). Our unit-art pipeline (`tools/RaceArt`) rigs and animates two-legged figures only. A rider on a mount is a four-legged rig: days of new rig work plus a rented GPU session.
+
+## Proposed units
+
+| Race | Name (EN / RU) | Mount | HP | Dmg | Move |
+|---|---|---|---|---|---|
+| Clans (trial) | Ram Rider / Наездник | mountain ram | 140 | 30 | 45 |
+| Empire | Herald / Глашатай | horse | 120 | 30 | 45 |
+| Legions | Hell Rider / Адский всадник | hellhound | 110 | 35 | 45 |
+| Undead | Wraith Courier / Призрачный гонец | bone horse | 100 | 30 | 50 |
+| Elves | Stag Rider / Всадник на олене | stag | 110 | 30 | 50 |
+
+Shared values: melee (reach adjacent, weapon source), initiative 60, accuracy 80, leadership 3 (one less than the other leaders, so it pays for the speed with a smaller army), scouting 7, price 500 gold. Level-up growth and XP are copied from the race's Explorer leader.
+
+## Phases
+1. **Clans Courier in the game, temporary art** (~1 day): LEADER_5 in `Grace.json` + `Db.Race`, `Db.LeaderType.Courier = 6`, `UnitLeaderCategory.Courier`, a Gunits row + its own Gattacks row, texts in all 8 languages, the type icon, hire list, starting-leader choice, tests (definitions load, hire, movement 45). The leader borrows existing art until phase 3 (see Q1). Visible: hire him in the Clans capital and ride.
+2. **Our AIs use him** (~0.5-1 day): Classic stays like upstream and never buys him. Our AIs (Classic+, Aggressive, Builder, Expansionist, designed AIs) treat him like an Explorer: scouting, catching thieves, grabbing undefended targets. Measured headless on S099.
+3. **Own art for the Ram Rider** (days; a four-legged rig is new pipeline work + a GPU rental): concepts with FLUX 3 locally, then mesh, rig, render, pack.
+4. **The other four races** (data ~0.5 day; art like phase 3 per race).
+
+## Open questions
+- Q1. Temporary art for phase 1: which existing unit's pictures does the Ram Rider borrow?
+- Q2. Can he be picked as the starting leader in scenario setup (today: Fighter/Explorer/Mage only)?
+- Q3. Any special ability on top of speed (e.g. travel items like the Explorer, or none)?
+- Q4. Leader upgrades (GleaUpg level-up perks): copy the Explorer's list, or a list of his own?
