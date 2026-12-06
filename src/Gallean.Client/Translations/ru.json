@@ -1956,6 +1956,10 @@
     "Wounded units in the garrison": "Раненые воины в гарнизоне",
     "Wounded": "Ранены",
     "Garrison slots used / capacity": "Занятые места гарнизона / вместимость",
-    "Slots": "Места"
+    "Slots": "Места",
+    "Upgrade ceremony": "Церемония улучшения",
+    "Select a place on your own land for the upgrade ceremony.": "Выберите место на своей земле для церемонии улучшения.",
+    "Upgrade ceremonies are held only with summon spells on large maps": "Церемонию улучшения можно провести только заклинанием призыва на больших картах",
+    "An upgrade ceremony can be held only on your own land": "Церемонию улучшения можно провести только на своей земле"
   }
 }

@@ -27,6 +27,10 @@ internal sealed partial class SpellbookItemViewModel : ObservableObject, IDetail
     public OfferStatusViewModel Status { get; }
     public SpellDetailsViewModel Details { get; }
 
+    // Gallean Upgrade: price and status of an upgrade ceremony (summon spells on large maps), null when there is none.
+    public OfferStatusViewModel? CeremonyStatus { get; init; }
+    public bool HasCeremony => CeremonyStatus is not null;
+
     public string? ActionText => Type switch
     {
         SpellbookItemType.Known => Tr("Cast"),

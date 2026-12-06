@@ -1956,6 +1956,10 @@
     "Wounded units in the garrison": "Wounded units in the garrison",
     "Wounded": "Wounded",
     "Garrison slots used / capacity": "Garrison slots used / capacity",
-    "Slots": "Slots"
+    "Slots": "Slots",
+    "Upgrade ceremony": "Upgrade ceremony",
+    "Select a place on your own land for the upgrade ceremony.": "Select a place on your own land for the upgrade ceremony.",
+    "Upgrade ceremonies are held only with summon spells on large maps": "Upgrade ceremonies are held only with summon spells on large maps",
+    "An upgrade ceremony can be held only on your own land": "An upgrade ceremony can be held only on your own land"
   }
 }

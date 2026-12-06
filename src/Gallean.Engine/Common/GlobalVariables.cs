@@ -228,4 +228,7 @@ public sealed record GlobalVariables
     internal int ThiefProtectionCityLevel6 { get; init; } = 60;
     internal int TransformEffectMaxDurationTurns { get; init; } = 4;
     internal int TransformEffectMinDurationTurns { get; init; } = 2;
+
+    // Gallean Upgrade: an upgrade ceremony (large maps) costs this many times the summon spell's casting cost.
+    internal int UpgradeCeremonyCostMultiplier { get; init; } = 4;
 }
