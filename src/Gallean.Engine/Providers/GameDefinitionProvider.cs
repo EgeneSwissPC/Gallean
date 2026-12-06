@@ -1488,7 +1488,8 @@ public sealed class GameDefinitionProvider : IGameDefinitionProvider
             Db.BuildingType.Guild => WorldPlayerBuildingCategory.Guild,
             Db.BuildingType.Heal => WorldPlayerBuildingCategory.Heal,
             Db.BuildingType.Magic => WorldPlayerBuildingCategory.Spell,
-            Db.BuildingType.Unit => WorldPlayerBuildingCategory.Unit
+            Db.BuildingType.Unit => WorldPlayerBuildingCategory.Unit,
+            Db.BuildingType.Stable => WorldPlayerBuildingCategory.Stable
         };
     }
 

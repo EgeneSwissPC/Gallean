@@ -3,11 +3,15 @@ using Gallean.Entities.GameData;
 
 namespace Gallean.Engine.Tests;
 
-// Gallean Upgrade: the Courier leader, phase 1 (docs/courier-leader.md): the Mountain Clans Ram Rider.
+// Gallean Upgrade: the Courier leader (docs/courier-leader.md): the Mountain Clans Ram Rider (phase 1) and the
+// Ram Pens he needs (phase 1b).
 public sealed class CourierLeaderTests
 {
     private static readonly UnitDefinitionId RamRider = new("g000uu5991");
     private static readonly UnitDefinitionId Engineer = new("g000uu0045");
+    private static readonly UnitDefinitionId ClansThief = new("g000uu0048");
+    private static readonly WorldPlayerBuildingDefinitionId RamPens = new("g000bb5991");
+    private static readonly WorldPlayerBuildingDefinitionId ClansGuild = new("g000bb0049");
 
     private GlobalDatabase globalDb = null!;
     private CampaignDatabase campaignDb = null!;
@@ -92,29 +96,137 @@ public sealed class CourierLeaderTests
     }
 
     [Test]
-    public void HiredInTheCapitalOnlyTest()
+    public void RamPensDefinitionTest()
+    {
+        WorldPlayerBuildingDefinition pens = definitions.GetPlayerBuilding(RamPens);
+
+        Assert.That(pens.Category, Is.EqualTo(WorldPlayerBuildingCategory.Stable));
+        Assert.That(pens.Cost, Is.EqualTo(new WorldResourceSet(300, 0, 0, 0, 0, 0)));
+        Assert.That(pens.RequiredId, Is.Null, "no prerequisite, independent of the Guild");
+        Assert.That(pens.UnitBranch, Is.Null);
+        Assert.That(pens.Level, Is.EqualTo(definitions.GetPlayerBuilding(ClansGuild).Level));
+
+        string[] clansLords = ["g000LR0004", "g000LR0005", "g000LR0006"];
+
+        foreach (Db.Lord lord in globalDb.Lords.Values)
+        {
+            LordDefinition definition = definitions.GetLord(new LordDefinitionId(lord.LordId));
+            bool clans = clansLords.Contains(lord.LordId.Value);
+
+            Assert.That(definition.BuildingIds.Contains(RamPens), Is.EqualTo(clans), lord.LordId.Value);
+            Assert.That(definition.BuildingIds.Select(definitions.GetPlayerBuilding).Count(building => building.Category == WorldPlayerBuildingCategory.Stable),
+                Is.EqualTo(clans ? 1 : 0), lord.LordId.Value);
+        }
+    }
+
+    [Test]
+    public void RamPensNotGrantedAtStartTest()
+    {
+        GameSession session = CreateSession(CreateMapWithVillage(), isAi: false, new FixedRandomProvider());
+        WorldPlayer clans = session.World.State.CurrentPlayer;
+
+        Assert.That(clans.Race, Is.EqualTo(WorldRace.Dwarf));
+        Assert.That(clans.Buildings.Available, Does.Contain(RamPens));
+        Assert.That(clans.Buildings.Acquired, Does.Not.Contain(RamPens));
+    }
+
+    [Test]
+    public void HireNeedsRamPensInCapitalAndCityTest()
+    {
+        GameSession session = CreateSession(CreateMapWithVillage(), isAi: false, new FixedRandomProvider());
+        (WorldCapital capital, WorldFortification city) = GetClansCities(session);
+
+        Assert.That(session.World.DispatchCommand(new WorldPurchaseLeaderCommand(capital.Id, RamRider)).Error, Is.EqualTo(WorldCommandError.StableBuildingRequired));
+        Assert.That(session.World.DispatchCommand(new WorldPurchaseLeaderCommand(city.Id, RamRider)).Error, Is.EqualTo(WorldCommandError.StableBuildingRequired));
+    }
+
+    [Test]
+    public void GuildDoesNotUnlockTheCourierTest()
+    {
+        GameSession session = CreateSession(CreateMapWithVillage(), isAi: false, new FixedRandomProvider(), acquire: [ClansGuild]);
+        (WorldCapital capital, WorldFortification city) = GetClansCities(session);
+
+        Assert.That(session.World.State.CurrentPlayer.Buildings.Acquired, Does.Contain(ClansGuild));
+        Assert.That(session.World.DispatchCommand(new WorldPurchaseLeaderCommand(capital.Id, RamRider)).Error, Is.EqualTo(WorldCommandError.StableBuildingRequired));
+        Assert.That(session.World.DispatchCommand(new WorldPurchaseLeaderCommand(city.Id, RamRider)).Error, Is.EqualTo(WorldCommandError.StableBuildingRequired));
+        Assert.That(session.World.DispatchCommand(new WorldPurchaseLeaderCommand(city.Id, ClansThief)).Error, Is.Null, "the Guild still unlocks the thief");
+    }
+
+    [Test]
+    public void RamPensDoNotUnlockTheThiefTest()
+    {
+        GameSession session = CreateSession(CreateMapWithVillage(), isAi: false, new FixedRandomProvider(), acquire: [RamPens]);
+        (WorldCapital capital, _) = GetClansCities(session);
+        WorldPlayer clans = session.World.State.CurrentPlayer;
+
+        Assert.That(definitions.GetLord(clans.LordId).Category, Is.Not.EqualTo(LordCategory.Guildmaster), "a Guildmaster lord gets the Guild for free");
+        Assert.That(clans.Buildings.Acquired, Does.Not.Contain(ClansGuild));
+        Assert.That(session.World.DispatchCommand(new WorldPurchaseLeaderCommand(capital.Id, ClansThief)).Error, Is.EqualTo(WorldCommandError.GuildBuildingRequired));
+    }
+
+    [Test]
+    public void BuildRamPensThenHireInCapitalAndCityTest()
+    {
+        GameSession session = CreateSession(CreateMapWithVillage(), isAi: false, new FixedRandomProvider());
+        WorldPlayerId clans = session.World.State.TurnInfo.CurrentPlayerId;
+        (WorldCapital capital, WorldFortification city) = GetClansCities(session);
+        int gold = session.World.State.Players[clans].Resources.Gold;
+
+        Assert.That(session.World.DispatchCommand(new WorldConstructBuildingCommand(clans, RamPens)).Error, Is.Null);
+        Assert.That(session.World.State.Players[clans].Buildings.Acquired, Does.Contain(RamPens));
+        Assert.That(session.World.State.Players[clans].Resources.Gold, Is.EqualTo(gold - 300));
+
+        Assert.That(session.World.DispatchCommand(new WorldPurchaseLeaderCommand(city.Id, RamRider)).Error, Is.Null);
+        WorldStack cityStack = WorldPlan.For(session.World.State).GetStackAt(city.Entrance)!;
+        Assert.That(cityStack.GetLeader(definitions).Unit.DefinitionId, Is.EqualTo(RamRider));
+        Assert.That(cityStack.MovementPoints, Is.EqualTo(45));
+
+        Assert.That(session.World.DispatchCommand(new WorldPurchaseLeaderCommand(capital.Id, RamRider)).Error, Is.Null);
+        WorldStack capitalStack = WorldPlan.For(session.World.State).GetStackAt(capital.Entrance)!;
+        Assert.That(capitalStack.GetLeader(definitions).Unit.DefinitionId, Is.EqualTo(RamRider));
+        Assert.That(session.World.State.Players[clans].Resources.Gold, Is.EqualTo(gold - 300 - 500 - 500));
+    }
+
+    // Phase 1b: no AI builds the Ram Pens; it is the only building left to build, with plenty of gold.
+    [TestCase(AiBrainRegistry.ClassicId)]
+    [TestCase(AiPersonalities.ClassicPlusId)]
+    [TestCase(AiPersonalities.BuilderId)]
+    public void AiNeverBuildsRamPensTest(string worldAi)
+    {
+        CustomMap map = CustomMap.Create("S600SC0000", "Courier AI build", 48, WorldMapTerrain.Neutral, [WorldRace.Dwarf, WorldRace.Human]);
+        Assert.That(map.PlaceCapital(WorldRace.Dwarf, new WorldPosition(4, 4)), Is.Null);
+        Assert.That(map.PlaceCapital(WorldRace.Human, new WorldPosition(38, 38)), Is.Null);
+
+        GameSession session = CreateSession(map, isAi: true, new RandomProvider(1), acquireAllBut: RamPens);
+        session.Ai = new AiSelection(worldAi, null);
+        WorldPlayerId clans = session.World.State.Players.Values.Single(player => player.Race == WorldRace.Dwarf).Id;
+        Assert.That(session.World.State.Players[clans].Buildings.Available.Except(session.World.State.Players[clans].Buildings.Acquired), Is.EqualTo(new[] { RamPens }));
+
+        while (session.World.State.TurnInfo.TurnNumber <= 4 && !session.World.State.ScenarioState.IsEnded)
+        {
+            session.ExecuteAiAction();
+            Assert.That(session.World.State.Players[clans].Buildings.Acquired, Does.Not.Contain(RamPens), $"{worldAi} built the Ram Pens");
+        }
+    }
+
+    private static CustomMap CreateMapWithVillage()
     {
         CustomMap map = CustomMap.Create("S600SC0000", "Courier", 48, WorldMapTerrain.Neutral, [WorldRace.Dwarf, WorldRace.Human]);
         Assert.That(map.PlaceCapital(WorldRace.Dwarf, new WorldPosition(4, 4)), Is.Null);
         Assert.That(map.PlaceCapital(WorldRace.Human, new WorldPosition(38, 38)), Is.Null);
         Assert.That(map.PlaceVillage(new WorldPosition(20, 6), 1, WorldRace.Dwarf, "Ramhold").Error, Is.Null);
 
-        GameSession session = CreateSession(map, isAi: false, new FixedRandomProvider());
+        return map;
+    }
+
+    private static (WorldCapital Capital, WorldFortification City) GetClansCities(GameSession session)
+    {
         WorldPlayerId clans = session.World.State.TurnInfo.CurrentPlayerId;
         Assert.That(session.World.State.Players[clans].Race, Is.EqualTo(WorldRace.Dwarf));
-
-        WorldPlan plan = WorldPlan.For(session.World.State);
-        WorldCapital capital = plan.GetCapital(clans)!;
+        WorldCapital capital = WorldPlan.For(session.World.State).GetCapital(clans)!;
         WorldFortification city = session.World.State.Fortifications.Values.Single(fortification => fortification is WorldCity && fortification.Owner == clans);
-        int gold = session.World.State.Players[clans].Resources.Gold;
 
-        Assert.That(session.World.DispatchCommand(new WorldPurchaseLeaderCommand(city.Id, RamRider)).Error, Is.EqualTo(WorldCommandError.UnitNotAvailable));
-        Assert.That(session.World.DispatchCommand(new WorldPurchaseLeaderCommand(capital.Id, RamRider)).Error, Is.Null);
-
-        WorldStack stack = WorldPlan.For(session.World.State).GetStackAt(capital.Entrance)!;
-        Assert.That(stack.GetLeader(definitions).Unit.DefinitionId, Is.EqualTo(RamRider));
-        Assert.That(stack.MovementPoints, Is.EqualTo(45));
-        Assert.That(session.World.State.Players[clans].Resources.Gold, Is.EqualTo(gold - 500));
+        return (capital, city);
     }
 
     // Phase 1: no AI (Classic or ours) hires the Courier; Classic must stay upstream's AI.
@@ -146,7 +258,12 @@ public sealed class CourierLeaderTests
         Assert.That(maxLeaders, Is.GreaterThan(leadersBefore), "the Clans AI hired other leaders, so the purchase path ran");
     }
 
-    private GameSession CreateSession(CustomMap map, bool isAi, IRandomProvider random)
+    private GameSession CreateSession(
+        CustomMap map,
+        bool isAi,
+        IRandomProvider random,
+        WorldPlayerBuildingDefinitionId[]? acquire = null,
+        WorldPlayerBuildingDefinitionId? acquireAllBut = null)
     {
         CustomMapStore store = new(mapsDirectory, globalDb, campaignDb);
         store.Save(map);
@@ -159,7 +276,13 @@ public sealed class CourierLeaderTests
             Players = scenario.State.Players.SetItems(scenario.State.Players.Select(pair => KeyValuePair.Create(pair.Key, pair.Value with
             {
                 IsAi = isAi || pair.Value.Race != WorldRace.Dwarf,
-                Resources = pair.Value.Resources with { Gold = 9999 }
+                Resources = pair.Value.Resources with { Gold = 9999 },
+                Buildings = pair.Value.Race != WorldRace.Dwarf ? pair.Value.Buildings : pair.Value.Buildings with
+                {
+                    Acquired = acquireAllBut is { } excluded
+                        ? pair.Value.Buildings.Available.Remove(excluded).Union(pair.Value.Buildings.Acquired)
+                        : pair.Value.Buildings.Acquired.Union(acquire ?? [])
+                }
             })))
         };
         if (!isAi)

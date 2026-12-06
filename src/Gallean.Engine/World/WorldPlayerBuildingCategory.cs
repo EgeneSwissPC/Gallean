@@ -5,5 +5,8 @@ public enum WorldPlayerBuildingCategory
     Unit,
     Spell,
     Guild,
-    Heal
+    Heal,
+
+    // Gallean Upgrade: unlocks hiring the Courier leader (docs/courier-leader.md, phase 1b).
+    Stable
 }

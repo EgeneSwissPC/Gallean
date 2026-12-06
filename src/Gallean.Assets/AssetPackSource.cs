@@ -54,6 +54,7 @@ public sealed class AssetPackSource<TPixels> : IAssetSource<TPixels>
         UnitArtAliases.Apply(spriteLookup);
         UnitArtAliases.Apply(animationLookup);
         UnitArtAliases.Apply(soundLookup);
+        BuildingIconAliases.Apply(spriteLookup);
 
         sprites = spriteLookup;
         animations = animationLookup;

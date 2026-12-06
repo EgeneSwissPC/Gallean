@@ -476,6 +476,12 @@
       "CONTEXT": null
     },
     {
+      "TXT_ID": "x000tg9994",
+      "TEXT": "Ram Pens",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
       "TXT_ID": "x000tg1050",
       "TEXT": "Portale",
       "VERIFIED": false,
@@ -886,6 +892,12 @@
     {
       "TXT_ID": "x000tg1149",
       "TEXT": "La Corporazione \u00E8 necessaria per arruolare la spia dei Clan dei nani.",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tg9995",
+      "TEXT": "The Ram Pens are necessary to enlist the Mountain Clans Ram Rider",
       "VERIFIED": false,
       "CONTEXT": null
     },

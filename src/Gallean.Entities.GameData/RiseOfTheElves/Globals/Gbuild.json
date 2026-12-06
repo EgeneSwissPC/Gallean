@@ -933,6 +933,25 @@
       "COMMENTS": "Guild"
     },
     {
+      "BUILD_ID": "g000bb5991",
+      "NAME_TXT": "x000tg9994",
+      "DESC_TXT": "x000tg9995",
+      "REQUIRED": "g000000000",
+      "COST": "g0300:r0000:y0000:e0000:w0000",
+      "LEVEL": 2,
+      "CATEGORY": 4,
+      "BRANCH": null,
+      "PIC_1": null,
+      "FRAME_1": null,
+      "FRAME_2": null,
+      "POS_X": null,
+      "POS_Y": null,
+      "POS_CX": null,
+      "POS_CY": null,
+      "POS_Z": null,
+      "COMMENTS": "Ram Pens (Courier building, Gallean Upgrade)"
+    },
+    {
       "BUILD_ID": "g000bb0050",
       "NAME_TXT": "x000tg1050",
       "DESC_TXT": "x000tg1150",

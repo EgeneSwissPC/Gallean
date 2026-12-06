@@ -16,6 +16,10 @@
     {
       "ID": 3,
       "TEXT": "L_UNIT"
+    },
+    {
+      "ID": 4,
+      "TEXT": "L_STABLE"
     }
   ]
 }

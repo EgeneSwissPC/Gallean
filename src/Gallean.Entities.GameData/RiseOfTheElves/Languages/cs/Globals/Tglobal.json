@@ -476,6 +476,12 @@
       "CONTEXT": null
     },
     {
+      "TXT_ID": "x000tg9994",
+      "TEXT": "Ram Pens",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
       "TXT_ID": "x000tg1050",
       "TEXT": "\u010E\u00E1belsk\u00FD port\u00E1l",
       "VERIFIED": false,
@@ -886,6 +892,12 @@
     {
       "TXT_ID": "x000tg1149",
       "TEXT": "Cech umo\u017E\u0148uje z\u00EDsk\u00E1vat zlod\u011Bje z horsk\u00FDch kmen\u016F.",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tg9995",
+      "TEXT": "The Ram Pens are necessary to enlist the Mountain Clans Ram Rider",
       "VERIFIED": false,
       "CONTEXT": null
     },

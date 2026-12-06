@@ -34,12 +34,6 @@ public sealed record WorldPurchaseLeaderCommand(
 
         UnitDefinition leaderDefinition = context.Definitions.GetUnit(LeaderId);
 
-        // Gallean Upgrade: the Courier is hired in the capital only (docs/courier-leader.md).
-        if (leaderDefinition.LeaderCategory == UnitLeaderCategory.Courier && fortification is not WorldCapital)
-        {
-            return WorldCommandResult.Fail(WorldCommandError.UnitNotAvailable);
-        }
-
         if (leaderDefinition.RequiredBuildingId is not null &&
             !player.Buildings.Acquired.Contains(leaderDefinition.RequiredBuildingId.Value))
         {
@@ -50,6 +44,13 @@ public sealed record WorldPurchaseLeaderCommand(
             !PlayerBuildingsCalculator.IsAcquired(player.Buildings, WorldPlayerBuildingCategory.Guild, context.Definitions))
         {
             return WorldCommandResult.Fail(WorldCommandError.GuildBuildingRequired);
+        }
+
+        // Gallean Upgrade: the Courier needs his race's stable building, like the thief needs the Guild (docs/courier-leader.md).
+        if (leaderDefinition.LeaderCategory == UnitLeaderCategory.Courier &&
+            !PlayerBuildingsCalculator.IsAcquired(player.Buildings, WorldPlayerBuildingCategory.Stable, context.Definitions))
+        {
+            return WorldCommandResult.Fail(WorldCommandError.StableBuildingRequired);
         }
 
         if (!ResourceSetCalculator.CanAfford(player.Resources, leaderDefinition.PurchaseCost))

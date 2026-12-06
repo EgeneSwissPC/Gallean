@@ -476,6 +476,12 @@
       "CONTEXT": null
     },
     {
+      "TXT_ID": "x000tg9994",
+      "TEXT": "Ram Pens",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
       "TXT_ID": "x000tg1050",
       "TEXT": "Portail impur",
       "VERIFIED": false,
@@ -886,6 +892,12 @@
     {
       "TXT_ID": "x000tg1149",
       "TEXT": "La Guilde est requise pour engager des voleurs nains.",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tg9995",
+      "TEXT": "The Ram Pens are necessary to enlist the Mountain Clans Ram Rider",
       "VERIFIED": false,
       "CONTEXT": null
     },

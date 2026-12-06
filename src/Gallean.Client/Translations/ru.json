@@ -1928,6 +1928,7 @@
     "The upgrade takes 1 turn. While upgrading, the mine brings nothing.": "Улучшение займёт 1 ход. Во время улучшения шахта ничего не приносит.",
     "The upgrade takes {0} turns. While upgrading, the mine brings nothing.": "Улучшение займёт ходов: {0}. Во время улучшения шахта ничего не приносит.",
     "Click a mine to see it on the map.": "Нажмите на шахту, чтобы увидеть её на карте.",
-    "Resume the upgrade to {0:*}": "Продолжить улучшение до {0:*}"
+    "Resume the upgrade to {0:*}": "Продолжить улучшение до {0:*}",
+    "The Courier's building must be built in your capital": "В столице нужно построить здание для Гонца"
   }
 }
