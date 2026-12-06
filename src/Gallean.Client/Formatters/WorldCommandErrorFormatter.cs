@@ -119,7 +119,9 @@ internal static class WorldCommandErrorFormatter
             WorldCommandError.ResourceNodeUpgradeNotAvailable => Tr("Mines can be upgraded only on large maps"),
             WorldCommandError.ResourceNodeNotOwned => Tr("The mine must be on your land"),
             WorldCommandError.ResourceNodeFullyUpgraded => Tr("The mine has reached its maximum level"),
-            WorldCommandError.ResourceNodeAlreadyUpgrading => Tr("The mine is already being upgraded")
+            WorldCommandError.ResourceNodeAlreadyUpgrading => Tr("The mine is already being upgraded"),
+            WorldCommandError.CeremonyNotAvailable => Tr("Upgrade ceremonies are held only with summon spells on large maps"),
+            WorldCommandError.CeremonyNotOwnLand => Tr("An upgrade ceremony can be held only on your own land")
         };
     }
 }

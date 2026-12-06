@@ -12,6 +12,22 @@ internal sealed class SummonSpellResolver : IWorldSpellResolver<WorldSummonStack
         WorldSpellDefinition spell,
         WorldSummonStackSpellEffect effect)
     {
+        return Resolve(state, context, casterId, target, spell, effect, isUpgradeCeremony: false);
+    }
+
+    /// <summary>
+    /// Gallean Upgrade: with <paramref name="isUpgradeCeremony"/> the army is a plain neutral that stands where it
+    /// appears forever (neutral owner, Stand order, no upkeep, no expiry), and it must appear on the caster's own land.
+    /// </summary>
+    public WorldCommandResult Resolve(
+        WorldState state,
+        IEngineContext context,
+        WorldPlayerId? casterId,
+        WorldSpellTarget? target,
+        WorldSpellDefinition spell,
+        WorldSummonStackSpellEffect effect,
+        bool isUpgradeCeremony)
+    {
         if (target is null)
         {
             return WorldCommandResult.Fail(WorldCommandError.SpellTargetInvalid);
@@ -41,6 +57,12 @@ internal sealed class SummonSpellResolver : IWorldSpellResolver<WorldSummonStack
             }
         }
 
+        if (isUpgradeCeremony &&
+            (casterId is null || !OwnLandVisionCalculator.IsOwnLand(state, state.Players[casterId.Value], tile.Value)))
+        {
+            return WorldCommandResult.Fail(WorldCommandError.CeremonyNotOwnLand);
+        }
+
         WorldStackBuilder stackBuilder = new WorldStackBuilder(context.Definitions)
             .PlaceUnit(
                 new WorldUnit(
@@ -62,7 +84,11 @@ internal sealed class SummonSpellResolver : IWorldSpellResolver<WorldSummonStack
         WorldPlayerId? racePlayerId = FindPlayerId(state, unitDefinition.Race);
         WorldPlayerId ownerId;
 
-        if (casterId is not null)
+        if (isUpgradeCeremony)
+        {
+            ownerId = WorldCommandHelpers.GetNeutralPlayerId(state);
+        }
+        else if (casterId is not null)
         {
             ownerId = casterId.Value;
         }
@@ -78,7 +104,12 @@ internal sealed class SummonSpellResolver : IWorldSpellResolver<WorldSummonStack
         int? expirationTurn;
         WorldResourceSet? summonUpkeep = null;
 
-        if (LargeMapRules.AppliesTo(state.Map))
+        if (isUpgradeCeremony)
+        {
+            // A ceremony army has no link to the caster: it never expires and costs nothing per turn.
+            expirationTurn = null;
+        }
+        else if (LargeMapRules.AppliesTo(state.Map))
         {
             // Large maps: the army stays as long as its owner pays the casting cost again every turn.
             expirationTurn = null;
@@ -106,7 +137,7 @@ internal sealed class SummonSpellResolver : IWorldSpellResolver<WorldSummonStack
             context.Globals.AiDefaultPriority,
             AiIgnore: false,
             Concealed: false,
-            WorldStackOrder.Normal.Instance,
+            isUpgradeCeremony ? WorldStackOrder.Stand.Instance : WorldStackOrder.Normal.Instance,
             expirationTurn,
             PendingLeaderUpgrades: 0,
             BattlesWon: 0,

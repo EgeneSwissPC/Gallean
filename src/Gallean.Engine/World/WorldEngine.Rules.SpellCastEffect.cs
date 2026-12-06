@@ -7,7 +7,7 @@ internal partial class WorldEngine
         public override EventRuleResult<WorldEvent> Visit(WorldSpellCastEvent ev, WorldState state)
         {
             WorldSpellDefinition definition = Context.Definitions.GetSpell(ev.SpellId);
-            WorldCommandResult result = WorldSpellEffectResolver.Resolve(state, Context, ev.CasterId, ev.Target, definition);
+            WorldCommandResult result = WorldSpellEffectResolver.Resolve(state, Context, ev.CasterId, ev.Target, definition, ev.IsUpgradeCeremony);
 
             if (result.Failed)
             {

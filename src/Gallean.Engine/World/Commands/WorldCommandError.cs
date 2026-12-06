@@ -115,5 +115,7 @@ public enum WorldCommandError
     ResourceNodeUpgradeNotAvailable,
     ResourceNodeNotOwned,
     ResourceNodeFullyUpgraded,
-    ResourceNodeAlreadyUpgrading
+    ResourceNodeAlreadyUpgrading,
+    CeremonyNotAvailable,
+    CeremonyNotOwnLand
 }

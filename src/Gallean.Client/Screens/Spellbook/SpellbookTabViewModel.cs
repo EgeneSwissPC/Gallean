@@ -37,6 +37,7 @@ internal sealed partial class SpellbookTabViewModel : ManagementTabViewModel
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ActivateCommand))]
     [NotifyCanExecuteChangedFor(nameof(CastSelectedCommand))]
+    [NotifyCanExecuteChangedFor(nameof(HoldCeremonyCommand))]
     public partial SpellbookItemViewModel? SelectedSpell { get; private set; }
 
     [ObservableProperty]
@@ -154,13 +155,28 @@ internal sealed partial class SpellbookTabViewModel : ManagementTabViewModel
         }
     }
 
-    private void BeginCast(SpellbookItemViewModel item)
+    private void BeginCast(SpellbookItemViewModel item, bool isUpgradeCeremony = false)
     {
         if (Game.RootScreen is WorldScreenViewModel world)
         {
             Screen.Close();
-            world.SelectAction(new WorldCursorAction.CastSpell(item.SpellId));
+            world.SelectAction(new WorldCursorAction.CastSpell(item.SpellId, isUpgradeCeremony));
         }
+    }
+
+    // Gallean Upgrade: start an upgrade ceremony with the selected summon spell (pick the place on the map next).
+    [RelayCommand(CanExecute = nameof(CanHoldCeremony))]
+    private void HoldCeremony()
+    {
+        if (SelectedSpell is not null)
+        {
+            BeginCast(SelectedSpell, isUpgradeCeremony: true);
+        }
+    }
+
+    private bool CanHoldCeremony()
+    {
+        return SelectedSpell is { CeremonyStatus.IsAvailable: true };
     }
 
     private async Task CastGlobalSpellAsync(SpellbookItemViewModel item)
@@ -295,7 +311,11 @@ internal sealed partial class SpellbookTabViewModel : ManagementTabViewModel
         {
             OfferStatusViewModel status = new(new OfferPriceViewModel(cast.Cost, resources), FormatError(cast.Error));
 
-            yield return BuildItem(cast.SpellId, SpellbookItemType.Known, status);
+            OfferStatusViewModel? ceremonyStatus = cast.HasCeremony
+                ? new(new OfferPriceViewModel(cast.CeremonyCost, resources), FormatError(cast.CeremonyError))
+                : null;
+
+            yield return BuildItem(cast.SpellId, SpellbookItemType.Known, status, ceremonyStatus);
         }
     }
 
@@ -322,7 +342,8 @@ internal sealed partial class SpellbookTabViewModel : ManagementTabViewModel
     private SpellbookItemViewModel BuildItem(
         WorldSpellDefinitionId spellId,
         SpellbookItemType type,
-        OfferStatusViewModel status)
+        OfferStatusViewModel status,
+        OfferStatusViewModel? ceremonyStatus = null)
     {
         WorldSpellDefinition spell = GameModel.Definitions.GetSpell(spellId);
 
@@ -332,7 +353,10 @@ internal sealed partial class SpellbookTabViewModel : ManagementTabViewModel
             spell.Level,
             spell.AreaRadius is not null,
             status,
-            SpellDetailsViewModel.Create(spellId, GameModel.Definitions, GameModel.Texts));
+            SpellDetailsViewModel.Create(spellId, GameModel.Definitions, GameModel.Texts))
+        {
+            CeremonyStatus = ceremonyStatus
+        };
     }
 
     private WorldGetSpellbookInfoCommand.Result ResolveSpellbookInfo()
