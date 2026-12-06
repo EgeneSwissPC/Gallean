@@ -6,6 +6,9 @@ Status: spec, Q&A in progress. Branch `upgrade/item-type-weights`. Extends `docs
 
 1. **Valuables stay in shops** (user: thieves can steal them and sell them back; later maybe smelting / gems for crafting). Default share **10 %** of new items, a per-map setting; a map without the setting uses 10 %.
 
+2. **Other 90 % = midpoint between the saga mix and equal shares (Q2: option C).** Default type weights (percent): Valuables 10, Heal potion 29.1, Revive potion 13.2, Boost potion 9.3, Scroll 4.7, Orb 4.5, Permanent potion 3.9, Talisman 3.9, Wand 3.7, Jewel 3.6, Weapon 3.6, Banner 3.6, Armor 3.5, Travel item 3.5 (each = (saga share of the 90 % + 90/13) / 2). All per-map settings; unset = these defaults.
+3. **Rarity inside a type (taken while planning, change on request):** after the type, the tier is drawn with the existing rarity weights (50/25/15/7/3) over the tiers that type has, renormalised (talismans have no Common/Uncommon; heal potions only Common/Uncommon).
+
 ## The problem today
 
 The restock draws a rarity tier (50/25/15/7/3), then a uniform item of that tier. Item types end up weighted by how many items each type has, not by design: scrolls are 120 of the 306 shop-eligible items, so new items are about 47 % scrolls.
@@ -22,4 +25,5 @@ Draw the item type first by per-map type weights, then the rarity tier within th
 
 ## Open questions
 
-- 2. Mix of the other 90 %: saga proportions, equal per type, or a blend?
+- ~~2. Mix of the other 90 %~~ Answered: midpoint (Decision 2).
+- 3. Where the 14 type weights live in the editor.
