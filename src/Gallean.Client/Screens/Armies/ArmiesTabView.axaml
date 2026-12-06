@@ -242,7 +242,11 @@
                         <ContentControl Content="{Binding ItemValue}" Classes="body" IsVisible="{Binding HasItems}" />
                         <TextBlock Classes="body secondary" Text="-" IsVisible="{Binding !HasItems}" />
                       </Panel>
-                      <TextBlock Grid.Column="8" Classes="body cell secondary" MinWidth="110" Text="{Binding OrderText}" />
+                      <!-- No order shows "-" like an army without items (the real-client run found a blank cell unclear). -->
+                      <Panel Grid.Column="8" MinWidth="110" Margin="0,0,18,0" VerticalAlignment="Center">
+                        <TextBlock Classes="body secondary" Text="{Binding OrderText}" IsVisible="{Binding HasOrder}" />
+                        <TextBlock Classes="body secondary" Text="-" IsVisible="{Binding !HasOrder}" />
+                      </Panel>
                       <TextBlock Grid.Column="9" Classes="body cell" MinWidth="80" Text="{Binding ExperienceText}" />
 
                       <!-- Decision 5: the line of the army's other unit portraits (Show units). -->

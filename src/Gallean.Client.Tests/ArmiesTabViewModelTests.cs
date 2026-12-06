@@ -210,6 +210,7 @@ public sealed class ArmiesTabViewModelTests
             Assert.That(b.Order.Turns, Is.GreaterThanOrEqualTo(1));
             Assert.That(b.OrderText, Does.StartWith("Move order, "));
             Assert.That((a.OrderText, c.OrderText, d.OrderText), Is.EqualTo((string.Empty, "Exploring", "Auto rod")));
+            Assert.That(armies.Rows.Select(row => row.HasOrder), Is.EqualTo([false, true, true, true, false]), "No order shows a dash.");
             Assert.That(armies.Rows.Select(row => row.ExperienceText), Is.EqualTo(["200 / 1000", "900 / 1000", "300 / 1000", "0 / 1000", "500 / 1000"]));
             Assert.That(e.ExperienceLeft, Is.EqualTo(500));
         }
