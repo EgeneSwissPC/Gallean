@@ -1,6 +1,6 @@
 # Shop restock: weights by item type
 
-Status: phase 1 (engine) done on branch `upgrade/item-type-weights`, not merged yet; phase 2 (editor window) next. Branch `upgrade/item-type-weights`. Extends `docs/large-map-shop-restock.md` (merged).
+Status: phase 1 (engine) merged into gallean-upgrade (980faff8); phase 2 (editor Item types window) next.
 
 ## Decisions
 
@@ -42,6 +42,7 @@ Draw the item type first by per-map type weights, then the rarity tier within th
 
 ## Phase 1 — done
 
+- Merged: 980faff8 (topic already contained gallean-upgrade 1338753f; full non-visual suite rerun by the parent before merging: Engine 3459, Client 1879, all green).
 - Commit: engine 26cb1f66 (branch `upgrade/item-type-weights`, pushed; not merged into gallean-upgrade).
 - Built: `ShopRestockCalculator` pool is now per item type and tier, `Draw(pool, typeWeights, tierWeights, random)` draws type -> tier -> uniform item (three `Context.Random` calls), `DefaultTypeWeights`, `ParseTypeWeights`, `GetTypeWeights`; `ScenarioDefinition.ShopRestockTypeWeights` from the new trailing SRules column `SHOP_RESTOCK_TYPE_WEIGHTS`; editor model `CustomMap.ShopRestockTypeWeights` + `SetShopRestockTypeWeights` (14 values or none, clamped 0-1000), Clone, writer (null when default) and `CustomMapStore.Open` read-back, so the round trip is tested before the phase 2 window exists.
 - Tests (28 new): `WorldEngineShopRestockTests` (27: default values and sum 1001, 14 boundary draws over the default type range 0-1000, type without items skipped (range 391), type whose tiers all weigh 0 skipped, tier renormalised within the type (range 22), all-zero type weights = off in the draw and in a game round, map type weights pick the type, defaults when absent, parse/clamp/format, real-data simulation) and `CustomMapTests.ShopRestockTypeWeightsRulesTest` (defaults written as null, set/clamp/throw, clone, save/reopen/load, back to defaults). Existing tests changed: `DefaultWeightsDrawTest` and `EmptyTierIsSkippedTest` now use five weapons (one type) and feed a type roll first, because the draw makes a type roll before the tier roll; `RarityTableCoversRealItemsTest` sums the new per-type pool. Full non-visual suite green: 6232 passed (Engine 3459, Client 1879, Scenarios 99, Entities 42, Packer 186, Umbra 247 + 7 skipped, others unchanged). No AI or client code touched; S099 maps are below the large-map threshold, so no CSV diff.
