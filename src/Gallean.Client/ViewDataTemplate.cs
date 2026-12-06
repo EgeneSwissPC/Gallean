@@ -72,6 +72,7 @@ internal sealed class ViewDataTemplate : IDataTemplate
             OfferStatusViewModel => new OfferStatusView(),
             QuestTabViewModel => new QuestTabView(),
             CitiesTabViewModel => new CitiesTabView(),
+            FinancesTabViewModel => new FinancesTabView(),
             RaceSelectScreenViewModel => new RaceSelectScreenView(),
             ResourceSetViewModel => new ResourceSetView(),
             SaveGameScreenViewModel => new SaveGameScreenView(),

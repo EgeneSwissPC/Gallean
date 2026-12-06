@@ -1912,6 +1912,16 @@
     "{0} – plundered ruin": "{0} – plundered ruin",
     "{0} – ruin": "{0} – ruin",
     "{0} – your army": "{0} – your army",
-    "Wheel zooms, right-drag or W/A/S/D moves the map, a click takes the camera there": "Wheel zooms, right-drag or W/A/S/D moves the map, a click takes the camera there"
+    "Wheel zooms, right-drag or W/A/S/D moves the map, a click takes the camera there": "Wheel zooms, right-drag or W/A/S/D moves the map, a click takes the camera there",
+    "Finances": "Finances",
+    "You": "You",
+    "Unowned": "Unowned",
+    "Show all visible mines": "Show all visible mines",
+    "Idle": "Idle",
+    "1 mine": "1 mine",
+    "{0} mines": "{0} mines",
+    "Your mines per turn:": "Your mines per turn:",
+    "Paused (captured), resume {0} gold": "Paused (captured), resume {0} gold",
+    "Upgrading to {0}: {1} / {2} turns": "Upgrading to {0}: {1} / {2} turns"
   }
 }

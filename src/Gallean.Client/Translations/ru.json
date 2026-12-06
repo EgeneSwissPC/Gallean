@@ -1912,6 +1912,16 @@
     "{0} – plundered ruin": "{0} – разграбленные руины",
     "{0} – ruin": "{0} – руины",
     "{0} – your army": "{0} – ваша армия",
-    "Wheel zooms, right-drag or W/A/S/D moves the map, a click takes the camera there": "Колесо — масштаб, правая кнопка или W/A/S/D — сдвиг карты, щелчок переносит туда камеру"
+    "Wheel zooms, right-drag or W/A/S/D moves the map, a click takes the camera there": "Колесо — масштаб, правая кнопка или W/A/S/D — сдвиг карты, щелчок переносит туда камеру",
+    "Finances": "Финансы",
+    "You": "Вы",
+    "Unowned": "Ничья",
+    "Show all visible mines": "Показать все видимые шахты",
+    "Idle": "Простаивает",
+    "1 mine": "1 шахта",
+    "{0} mines": "Шахт: {0}",
+    "Your mines per turn:": "Ваши шахты за ход:",
+    "Paused (captured), resume {0} gold": "Приостановлено (захват), продолжить за {0} золота",
+    "Upgrading to {0}: {1} / {2} turns": "Улучшение до {0}: {1} / {2} ходов"
   }
 }

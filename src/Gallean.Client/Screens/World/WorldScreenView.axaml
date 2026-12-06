@@ -115,6 +115,13 @@
             <local:HotkeyLabel Text="{local:Text 'Cities'}" Hotkey="I" />
           </StackPanel>
         </Button>
+        <!-- Gallean Upgrade: finances list (docs/finances-overview.md). -->
+        <Button Classes="pill" local:PlateChrome.TextureSeed="7" Command="{Binding OpenFinancesCommand}">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <local:IconVisual Moniker="Gold" />
+            <local:HotkeyLabel Text="{local:Text 'Finances'}" Hotkey="F" />
+          </StackPanel>
+        </Button>
       </StackPanel>
 
       <StackPanel x:Name="TopCenter" Spacing="6" VerticalAlignment="Top" Margin="0,10,0,0">
