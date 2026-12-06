@@ -1,6 +1,6 @@
 # Armies overview (list of your armies, replaces the world map's army list)
 
-Spec for a gallean-upgrade game feature. Status: **spec, questions open.** Branch `upgrade/armies-overview`.
+Spec for a gallean-upgrade game feature. Status: **spec, all questions answered; phase 1 not started.** Branch `upgrade/armies-overview`.
 
 ## Decisions
 
@@ -21,6 +21,16 @@ User answers (2026-12-06):
 - 1: the Armies screen opens with **K**; Quests keep U and J unchanged.
 - 2: all proposed columns plus the leader's **experience to the next level** (e.g. `340 / 500`), sortable.
 - 3: a row click closes the list, selects that army and centres the camera on it (like a click on its bar card).
+- 4: **two tabs** in the same screen, switched in the tab bar like the capital's tabs (Spellbook / Spell groups),
+  Q / E and the keycaps as in every management screen: **Armies on the map** (armies with a leader) and
+  **Garrisons** (city garrisons). K opens the Armies tab.
+
+Decisions taken for the Garrisons tab (change any of them by saying so):
+
+- One row per own city with a garrison: city name (capital first), city level, portraits of the garrison units with
+  their level, units alive / total, wounded, garrison slots used / capacity. Sortable like the Armies tab.
+- Row click opens that city's screen (as in the Cities list), since a garrison has no army to select.
+- Cities with an empty garrison are listed too ("No garrison"), so you see which cities are open.
 
 Decisions taken while writing the spec (change any of them by saying so):
 
@@ -57,12 +67,12 @@ updated, full suite, AOT real-client check.
 
 ## Phases
 
-1. Armies screen + pill + key + sorting, army column removed from the map overlay. ~1 day.
+1. Armies screen (Armies tab) + pill + K + sorting, army column removed from the map overlay. ~1 day.
+2. Garrisons tab. ~0.5 day.
 
 ## Open questions (asked one by one)
 
 1. ~~Key~~ Answered: K.
 2. ~~Columns~~ Answered: all proposed + experience to the next level.
 3. ~~Row click~~ Answered: close, select the army, centre the camera.
-4. Which armies: only armies with a leader on the map, or also city garrisons? Recommended armies only (garrisons
-   are in the Cities list).
+4. ~~Which armies~~ Answered: two tabs, Armies on the map and Garrisons.
