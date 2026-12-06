@@ -1,6 +1,6 @@
 # Courier leader (new 6th leader type)
 
-Status: phases 1 (45bb4e40), 1b (f638ee91) and 4's data part (345cee54) built on `upgrade/courier-leader`, pushed, not merged into gallean-upgrade (no merge until every race has its Courier, which is now true for the data). Phase 2 (AI, b550c335) built on `upgrade/courier-ai`, pushed, not merged. Next: art phases 3/4.
+Status: phases 1 (45bb4e40), 1b (f638ee91) and 4's data part (345cee54) built on `upgrade/courier-leader`, pushed, not merged into gallean-upgrade (no merge until every race has its Courier, which is now true for the data). Phase 2 (AI, b550c335) and 2b (Courier scout role, 6d41d598) built on `upgrade/courier-ai`, pushed, not merged. Next: art phases 3/4.
 
 ## Decisions
 - New leader type for every playable race: the **Courier** (RU: Гонец). A fast rider, roughly "a squire on a horse": a melee fighter that is much faster than every other leader. (User, 2026-12-06.)
@@ -33,7 +33,13 @@ Status: phases 1 (45bb4e40), 1b (f638ee91) and 4's data part (345cee54) built on
   - The Courier building is built only when gold covers building + Courier (300 + 500 = 800), so the AI never sinks 300 gold into a building it can't use for turns. Change in `ConstructBuildingAction.CanAffordCourierAfter`.
   - Building order for our AIs: right after the Guild (Heal, Guild, Stable, unit, spell buildings).
   - Hired last among the wanted leaders (after the thief), no extra gold reserve (like the Explorer).
-  - No new stack role: a Courier army plays the Normal order like an Explorer army (attack winnable explored targets, villages, ruins, bags, else explore). No designer rule block (follow-up if wanted: a "Couriers: N" tuning block -> `DesignedWorldRules.MaxCouriers`).
+  - No new stack role: a Courier army plays the Normal order like an Explorer army (attack winnable explored targets, villages, ruins, bags, else explore). No designer rule block (follow-up if wanted: a "Couriers: N" tuning block -> `DesignedWorldRules.MaxCouriers`). (Replaced by phase 2b's scout role.)
+- Phase 2b (user, 2026-12-06): option 1 only, a scout role for our AIs' Courier armies (explore, unguarded sites/ruins/bags, undefended villages, enemy thieves and armies only on a near-certain win via the existing estimate, avoid stronger armies, don't join main attacks). The 800-gold gate (option 2) stays as is for now.
+- Phase 2b decisions taken without asking (easy to change, all in `World/Ai/WorldAiCourierScout.cs`):
+  - The role is a rule inside the Normal order, not a new order: same knob (`MaxCouriers` > 0) + a Courier leader + the army's own order Normal + a playable race. So no new knob and the two designed-profile tests stay as they are.
+  - Near-certain win = attacker power >= 200 % of the defender (`AttackPowerPercent`) AND the auto-resolve estimate wins with the leader alive and no unit lost. A target with no defenders (empty village, unguarded ruin) always passes. Other battles get an unreachable power requirement, so both attack and move scoring drop them (a guarded bag or site counts as guarded when the path to it ends in a battle).
+  - Threat = every hostile army at least as strong as the scout (`ThreatPowerPercent` 100), computer players and moving neutrals included (Classic's threat map counts only human armies); neutral armies on the Stand order are left out because they never move. The existing threat rules then apply: moves and exploration avoid ending a turn inside such an army's reach, and with no safe move left the scout pulls back to an own city. A "retreat first" variant (pull back even when a safe target exists) was tried and dropped: with the threat-aware routes it changed nothing in the tests and would keep the scout at home.
+  - Heal and Reinforce orders stay as for other armies (a hurt scout goes home to heal; it may pick up units). There is no "join the main army" order in the planner, so nothing to switch off there.
 ## What the game has today (code-read, gallean-upgrade 45fbef23)
 - Leader types: `Db.LeaderType` (Fighter 1, Explorer 2, Mage 3, Rod 4, Noble 5) in `Gunits.json` LEADER_CAT -> `UnitLeaderCategory` (Fighter, Explorer, Mage, Rod, Thief) in `GameDefinitionProvider.ConvertLeaderCategory`.
 - A race's hireable leaders are fixed fields in `Grace.json`: LEADER_1..4 + NOBLE (`Db.Race`, `GameDefinitionProvider.GetRaceLeaders`). A 6th leader needs a new LEADER_5 field. The hire window (`City/LeaderPurchaseView.axaml`) is a scrolling list, so a 6th row fits without layout work.
@@ -204,8 +210,43 @@ Findings:
 - The Clans never build their Ram Pens on S099: their treasury never reaches 800 gold (verbose run: 0-250 gold all game), because buildings, units and leaders take every coin first.
 
 Known limits / follow-up options:
-1. Couriers fight as normal armies (leadership 3) and die; a scout-only role (Explore order, avoid battles unless an undefended target or a thief) would keep them alive. Recommended next step if the user wants them to matter.
+1. ~~Couriers fight as normal armies (leadership 3) and die; a scout-only role would keep them alive.~~ Done in phase 2b.
 2. The 800-gold gate means poor races (Clans on S099) never get a Courier; lower it to building cost only, or let the gate scale with income.
 3. No designer rule block ("Couriers: N"); designed AIs always use 1.
 4. No dedicated thief-hunting: catching thieves happens only when a thief is the best Normal-order target.
 5. Measured on S099 only (8 games); a large map (War of the Ring) run would show more of the speed.
+
+## Phase 2b — done
+
+Commit 6d41d598 on `upgrade/courier-ai` (on top of ef4ff168), pushed to `fork`, not merged anywhere.
+
+What was built:
+- `World/Ai/WorldAiCourierScout.cs`: `IsScout` (profile with `MaxCouriers` > 0, Courier leader alive, army order Normal, playable race) and `IsCertainWin` (see Decisions: 200 % power + estimate win, leader alive, no unit lost; no defenders always passes).
+- `AbstractStackAction.GetBattleInfo`: for a scout, a battle that is not a certain win gets an unreachable `RequiredPowerPercent`, so every power prefilter (attack scoring, move target scoring, lazy scoring) drops it.
+- `WorldAiEstimator.EstimateScoutThreat`: like `EstimateThreat` but for every hostile army that the scout doesn't at least match (not only humans), minus standing neutrals. `WorldAiPlanner.DecideStackAction` uses it for scouts; route safety, exploration and the retreat rule then work as before.
+- No client change, so no AOT click-through.
+
+Tests (`CourierScoutTests`, 6 new): `RoleOnlyForCouriersWithTheKnobTest` (Classic+ Courier yes; Classic, fighter leader, Stand order no); `SkipsEvenArmyItWouldHaveAttackedTest` (an equal enemy army: Classic with a Courier and Classic+ with a fighter attack it, the Classic+ Courier doesn't); `SkipsWinThatCostsAUnitTest` (vs a thief with a weak unit in front: Classic attacks, the scout doesn't); `AttacksEnemyThiefTest`; `TakesUndefendedVillageTest`; `PullsBackFromStrongerComputerArmyTest` (a much stronger computer army: Classic does nothing, the scout heads to its own city). Mutation check (5 mutants): gate off, scout threat off, role off and certain-win check off are caught; "retreat first" survived and was removed (see Decisions).
+- Full non-visual suite: 6272 passed, 0 failed (13 assemblies) = 6266 + 6 new.
+- Classic unchanged: S099 (`--ai classic --games 4 --turns 50 --parallel 4`) CSV identical to a fresh build of ef4ff168 in columns 1-13.
+
+Measurement (S099, 50 turns, `--games 4 --parallel 8`, 8 games, 16 seats per contender, each vs Classic; Courier counts from a temporary counter in `AiTournamentRunner` (`counter_patch.py`, not committed), applied to fresh builds of ef4ff168 and 6d41d598. Phase 2's own numbers reproduce exactly (leads, cities, first capture, 18 hires, first Courier turn).) Counter definitions: battle won = the Courier leader gained experience; lost = the leader died; fought = won + lost + HP lost without experience. Villages, ruins and bags count only on actions where the Courier army was the one that moved.
+
+| Contender | Phase | Leads | Cities end | 1st capture | Seats with a Courier | Couriers hired (deaths) | First Courier turn (median, range) | Courier battles fought / won | Villages / ruins / bags by Couriers |
+|---|---|---|---|---|---|---|---|---|---|
+| Classic+ | 2 (ef4ff168) | 4 | 3.56 | 29.1 | 8 | 18 (12) | 26.5 (14-42) | 23 / 10 | 3 / 2 / 22 |
+| Classic+ | 2b (6d41d598) | 4 | 3.69 | 28.3 | 10 | 12 (3) | 36 (14-50) | 10 / 1 | 1 / 0 / 26 |
+| Expansionist | 2 (ef4ff168) | 4 | 3.50 | 26.9 | 9 | 18 (14) | 29 (16-46) | 19 / 5 | 0 / 2 / 22 |
+| Expansionist | 2b (6d41d598) | 4 | 3.56 | 26.5 | 9 | 10 (1) | 34 (16-46) | 4 / 1 | 1 / 0 / 28 |
+
+Findings:
+- The scout role does what it was built for: Courier deaths drop from 12 to 3 (Classic+) and 14 to 1 (Expansionist), so fewer replacements are hired (18 -> 12 / 10) and less gold goes into new Couriers. Battles drop from 23 to 10 and 19 to 4.
+- It still doesn't change the game: leads, cities at the end and first capture stay within noise (16 seats, 0 wins; Classic's own cities in the same games move by as much, 3.62-3.88). Couriers now mostly collect bags (26-28) and rarely take a village (1 each), because on S099 nearly every village is guarded and an empty one is rare by turn 30+.
+- The first-Courier median moved later (26.5 -> 36, 29 -> 34) with the same earliest turn; the building/hire code is unchanged, so this comes from different game trajectories (more seats got their first Courier late), not from the role.
+- Clans still never get a Courier (800-gold gate, unchanged by the user's choice).
+
+Known limits / follow-up options:
+1. The Courier arrives mid-game (turn ~30) on S099, when there is little left to scout; lowering or scaling the 800-gold gate (phase 2 option 2) would bring it earlier and give the Clans one.
+2. Measured on S099 only; a large map (War of the Ring 1024) has more empty villages, ruins and fog, where a fast safe scout should matter more. Recommended next measurement before more tuning.
+3. Thresholds (200 %, no unit lost, threat at 100 %) are constants, not knobs or designer blocks; a "Couriers: N / scout boldness" designer block is a follow-up.
+4. The counter counts a won battle by leader experience, so a battle a Courier wins as the defender counts too; ruins/bags are attributed to the Courier only on its own moves.
