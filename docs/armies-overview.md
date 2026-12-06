@@ -16,6 +16,10 @@ Facts that affect the decisions:
   and the Quest pill shows the keycap U (`WorldScreenView.axaml` `HotkeyLabel Hotkey="U"`). Upstream binds U/J to
   Quests as well, so U for armies is gallean-upgrade only. Free letters in gallean-upgrade: E, H, K, Q, V, Y, Z.
 
+User answers (2026-12-06):
+
+- 1: the Armies screen opens with **K**; Quests keep U and J unchanged.
+
 Decisions taken while writing the spec (change any of them by saying so):
 
 - Built like Cities and Finances: a one-tab management screen opened from a new pill in the top-left `Nav` row
@@ -30,7 +34,7 @@ right of the world map overlay, which takes 300 px of the map and can't be sorte
 
 ## What the player would see
 
-- A pill **Armies** (key: question 1) in the top-left row.
+- A pill **Armies** (key K) in the top-left row.
 - One row per army: portrait, leader name, level, leader type, movement points left / max, leadership used / max,
   units alive / total, carried item value, order status (move order, exploring, auto rod).
 - Click a column header to sort, again to reverse (like Finances).
@@ -54,8 +58,7 @@ updated, full suite, AOT real-client check.
 
 ## Open questions (asked one by one)
 
-1. Key: U is Quests. (a) U = Armies, Quests keep only J (the Quest pill's keycap changes to J); (b) a free letter
-   for Armies, e.g. **K** or **Y**; Quests unchanged. Recommended (a): matches his wish and J already opens Quests.
+1. ~~Key~~ Answered: K.
 2. Columns: the list above, or fewer/more?
 3. Row click: (a) close the list, select that army and centre the camera on it (like a click on its card in the
    bar); (b) only centre the camera. Recommended (a).
