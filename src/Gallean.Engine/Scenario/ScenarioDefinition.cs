@@ -71,6 +71,10 @@ public sealed record ScenarioDefinition(
 
     public int ShopRestockInterval { get; init; } = 1;
 
+    // SRules SHOP_RESTOCK_TYPE_WEIGHTS (docs/shop-restock-item-types.md): item type weights in ItemCategory order
+    // (empty = ShopRestockCalculator.DefaultTypeWeights).
+    public ImmutableArray<int> ShopRestockTypeWeights { get; init; } = [];
+
     // Gallean Upgrade map rules for mage tower restock on large maps (docs/large-map-tower-restock.md, SRules.json
     // TOWER_RESTOCK_WEIGHTS / TOWER_RESTOCK_INTERVAL): spell level weights 1-5 (empty = 35/25/20/12/8) and the rounds
     // between new spells (1 = every round).

@@ -34,6 +34,9 @@ public static partial class Db
         // Mage tower restock on large maps (docs/large-map-tower-restock.md): spell level weights 1-5,
         // comma-separated (null = 35,25,20,12,8), and rounds between new spells (null = 1).
         [property: JsonPropertyName("TOWER_RESTOCK_WEIGHTS")] string? TowerRestockWeights = null,
-        [property: JsonPropertyName("TOWER_RESTOCK_INTERVAL")] int? TowerRestockInterval = null
+        [property: JsonPropertyName("TOWER_RESTOCK_INTERVAL")] int? TowerRestockInterval = null,
+        // Shop restock item types (docs/shop-restock-item-types.md): 14 relative weights in ItemCategory order
+        // (Armor .. Travel item, no Special), comma-separated; null = defaults (tenths of a percent, Valuables 100).
+        [property: JsonPropertyName("SHOP_RESTOCK_TYPE_WEIGHTS")] string? ShopRestockTypeWeights = null
     );
 }
