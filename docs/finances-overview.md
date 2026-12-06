@@ -1,6 +1,6 @@
 # Finances overview (mines and mana sources list)
 
-Spec for a gallean-upgrade game feature. Status: **spec, questions open.** Branch `upgrade/economy-overview`. Open questions: D.
+Spec for a gallean-upgrade game feature. Status: **spec, all questions answered; phase 1 not started.** Branch `upgrade/economy-overview`.
 
 ## Decisions
 
@@ -19,6 +19,18 @@ User answers (2026-12-06):
   offer alike (F is free in both). No E binding.
 - B: clicking a row closes the list and centres the camera on that mine (like the world map's army list).
 - C: each row gets an Upgrade button (start or resume) with the same confirmation as the mine popup; large maps only.
+- D: by default only mines the player owns right now; a mine lost mid-upgrade leaves the list. A mine you captured
+  with someone else's paused upgrade is yours, so it shows as Paused with its resume price.
+- D2 (follow-up): a checkbox **Show all visible mines** adds every mine on an explored tile, with an **Owner** column
+  (You / the owning player's name / Unowned). Owner is sortable like the other columns.
+
+Decisions taken for D2 (change any of them by saying so):
+
+- "Visible" = on an explored tile (the same rule the Cities list uses for enemy armies), not only tiles in current sight.
+- Other players' mines show level and income (the level is visible on the map art); upgrade status shows only for
+  your own mines, and their Upgrade button is hidden. Clicking any row jumps the camera there.
+- The checkbox remembers its state while the game runs (like the list's last sort order); off at start.
+- The totals line counts only your own mines.
 
 Decisions taken while writing the spec (change any of them by saying so):
 
@@ -58,8 +70,8 @@ upgrading, which are idle and what each earns.
 
 ## Technical approach
 
-- Engine: one read-only query `WorldGetFinancesOverviewCommand` returning a row per node the current player owns (plus
-  paused upgrades he paid for, question D): id, position, type, level, max level, upgrade, current income, next
+- Engine: one read-only query `WorldGetFinancesOverviewCommand` returning a row per node the current player owns With the checkbox on it also
+  returns mines on explored tiles with their owner.: id, position, type, level, max level, upgrade, current income, next
   cost/turns, resume cost, upgrade error. Reuses `MineUpgradeCalculator`; no rule, save or AI change.
 - Client: `Screens/Finances/FinancesTabViewModel` + row view model + view copied from the Cities tab; pill in `Nav`;
   F in `WorldVisual.GetHotkeyCommands`; strings in all 7 catalogs (Russian translated).
@@ -83,5 +95,4 @@ upgrading, which are idle and what each earns.
 - ~~A. Hotkey~~ Answered: Finances, F (see Decisions).
 - ~~B. Row click~~ Answered: close the list and centre the camera on the mine.
 - ~~C. Upgrade button~~ Answered: yes, with confirmation.
-- D. Also list mines you lost while your upgrade was running (paused, progress kept)? Recommended yes, greyed, so you
-  see what to recapture.
+- ~~D. Lost mines~~ Answered: owned mines by default, plus a "Show all visible mines" checkbox (D2).
