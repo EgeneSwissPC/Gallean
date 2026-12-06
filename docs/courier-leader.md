@@ -1,6 +1,6 @@
 # Courier leader (new 6th leader type)
 
-Status: phase 1 built on `upgrade/courier-leader` (45bb4e40), pushed, not merged into gallean-upgrade. Next: build phase 1b (courier building; all questions answered), then merge and phase 2.
+Status: phases 1 (45bb4e40) and 1b (f638ee91) built on `upgrade/courier-leader`, pushed, not merged into gallean-upgrade. Next: merge, then phase 2.
 
 ## Decisions
 - New leader type for every playable race: the **Courier** (RU: Гонец). A fast rider, roughly "a squire on a horse": a melee fighter that is much faster than every other leader. (User, 2026-12-06.)
@@ -12,7 +12,7 @@ Status: phase 1 built on `upgrade/courier-leader` (45bb4e40), pushed, not merged
 - Q3 answer: his starting leader ability is travel items (L_TRAVEL_ITEM_USE, a GLabi row), like the Explorer leaders. The user chose this over weapons/armour (recommended) knowing that boots push him past 45. Travel boots raise max movement by a percentage (`UnitModifierItemType.MoveAllowance`): Boots of Speed +20 % (45 -> 54), Boots of Traveling +40 % (63), Boots of Seven Leagues +60 % (72). For comparison, the Clans Engineer gets 48 with the best boots. Elven Boots / Boots of the Elements change terrain movement, not speed. Re-check in play; the base speed is the knob if he turns out too fast. (User, 2026-12-06.)
 - Q4 dropped: level-up perks (GleaUpg) belong to the lord (`BELONGS_TO` = lord ID, `GetLeaderUpgrades(owner.LordId)`) and are shared by all of a player's leaders, so there is no per-leader-type list to choose. The Courier gets the same perks as every other leader.
 - Phase 1 build decisions (taken while building, easy to reverse):
-  - "Hire only in the capital" is enforced: `WorldPurchaseLeaderCommand` refuses the Courier in other cities (`UnitNotAvailable`) and the hire window there leaves his row out. In this engine every other leader can also be hired in any owned city; drop the 6-line check in the command to allow cities too.
+  - (Replaced by phase 1b: the Ram Pens, any owned city.) "Hire only in the capital" is enforced: `WorldPurchaseLeaderCommand` refuses the Courier in other cities (`UnitNotAvailable`) and the hire window there leaves his row out. In this engine every other leader can also be hired in any owned city; drop the 6-line check in the command to allow cities too.
   - No AI hires him in phase 1: `PurchaseLeaderAction` filters him out of the race's leader list BEFORE the shuffle, so Classic draws the same random numbers as upstream. Other AI switches treat a Courier like the other fighting leaders (an enemy Courier army counts like an Explorer's).
   - Temporary art is a code alias, not a copied pack: `src/Gallean.Assets/UnitArtAliases.cs` (one dictionary entry `g000uu5991 -> g000uu0045`) registers every Engineer asset whose ID has the unit as a path token (battle frames, shadows, auras, attack sounds, world-map stack frames, face, portrait, event portrait) under the Ram Rider's ID when no pack has it. Phase 3 removes the entry (and the two lines in `AssetPackSource`) once his own pack ships; a pack's own asset already wins over the alias.
   - Type icon: `IconMoniker.Movement` (the Explorer has Boot). Only the scenario setup screen shows type icons, and the Courier isn't offered there.
@@ -61,7 +61,7 @@ Shared values: melee (reach adjacent, weapon source), initiative 60, accuracy 80
 - ~~Q3. Starting ability~~: travel items (see Decisions).
 - ~~Q4. Leader upgrades~~: dropped, the perks belong to the lord (see Decisions).
 
-## Phase 1b — Courier building (spec, not built)
+## Phase 1b — Courier building (spec; built, see "Phase 1b — done")
 Wish: hire the Courier in any owned city, but only once a special building exists, like the thieves' Guild.
 
 How the Guild works today (code-read):
@@ -69,7 +69,7 @@ How the Guild works today (code-read):
 - `WorldPurchaseLeaderCommand` refuses a thief without an acquired building of category Guild (`PlayerBuildingsCalculator.IsAcquired`, error `GuildBuildingRequired`). Buildings belong to the player (built in the capital), so one Guild unlocks thieves everywhere.
 - Every leader, thieves included, can be hired in any owned city; phase 1 added a capital-only check for the Courier, which 1b removes.
 - Building screen: one node per building with `AssetSpriteKey.BuildingIcon(<building id>)`; the capital picture uses `AssetAnimationKey.CapitalBuilding`. A new building needs an icon (can borrow one like the leader art alias) and may skip the capital picture.
-- `GbuiList.json` lists the Clans Guild under all three Clans lords (`g000LR0004-6`); what that list does (starting or allowed buildings) is not checked yet.
+- `GbuiList.json` lists the Clans Guild under all three Clans lords (`g000LR0004-6`). Checked in 1b: it is the list of buildings a lord MAY build (`ScenarioLoader` -> `WorldPlayerBuildings.Available`; the building screen shows these). Nothing in it is granted at start; the only free building is the lord-type one in `EnsureLordBuilding` at turn start (Guildmaster -> a Guild, Mage -> a magic building).
 
 Plan: a new building category (Lbuild 4, e.g. L_STABLE -> `WorldPlayerBuildingCategory.Stable`), one Gbuild row for the Clans, the purchase check mirrors the Guild's (`StableBuildingRequired`), the hire window shows the reason when it is missing, the capital-only check goes. Classic AI never builds it (it never buys the Courier); our AIs come with phase 2.
 
@@ -101,3 +101,30 @@ Known limits:
 - He looks and sounds like the Engineer (crossbow sounds with an axe attack) until phase 3.
 - Map editor: not checked whether its army pickers list him (no editor change was made).
 - AI: no AI uses him until phase 2.
+
+## Phase 1b — done
+
+Commit f638ee91 on `upgrade/courier-leader` (on top of phase 1, 45bb4e40), pushed to `fork`, not merged.
+
+What was built:
+- New building category: `Lbuild.json` ID 4 `L_STABLE` -> `Db.BuildingType.Stable = 4` -> `WorldPlayerBuildingCategory.Stable` (appended last) via `GameDefinitionProvider.ConvertBuildingType`.
+- Ram Pens `g000bb5991` (`Gbuild.json`): a copy of the Clans Guild row `g000bb0049` with CATEGORY 4, 300 gold, no prerequisite (REQUIRED g000000000), LEVEL 2, no capital picture fields. Listed in `GbuiList.json` for the three Clans lords, so it is buildable but never free at start. Texts `x000tg9994/9995`: EN "Ram Pens" / "The Ram Pens are necessary to enlist the Mountain Clans Ram Rider" (worded like the Guild's), RU "Загон для баранов" / "Загон для баранов нужен, чтобы нанимать Наездника Горных кланов.", other languages English.
+- Hiring: `WorldPurchaseLeaderCommand` refuses the Courier without an acquired Stable-category building (`WorldCommandError.StableBuildingRequired`, appended last), in the capital too, mirroring the thief's Guild check. Phase 1's capital-only check and the hire window's hide-outside-capital filter are gone, so with the Ram Pens he is hired in any owned city. The hire window shows "Requires Ram Pens" (the building's own name, through the existing "Requires {0}" text); the general error text is "The Courier's building must be built in your capital" (new client string, RU translated, 7 catalogs).
+- AI: `WorldAiPlanner.ConstructBuildingAction` drops Stable buildings from the player's list before ordering it, so no AI (Classic, our personalities, designed AIs, which all go through this action) builds the Ram Pens and Classic sees exactly upstream's list. The neutral economy builds no player buildings. Phase 2 lifts the filter for our AIs.
+- Icon: `src/Gallean.Assets/BuildingIconAliases.cs` (one entry `g000bb5991 -> g000bb0049`, applied in `AssetPackSource` after the unit aliases) registers the Clans Guild's `building-icon` under the Ram Pens' ID; only the icon, a pack's own icon wins. The capital scene draws only the race's fixed building layers (`CapitalSceneDefinition`), so the Ram Pens draw nothing there and need no `CapitalBuilding` animation.
+
+Findings:
+- `GbuiList` = the buildings a lord may build (see the spec above); free at start is only `EnsureLordBuilding`'s lord-type building. The Clans' first lord in custom maps is `g000LR0004` (a mage lord), so on mapgen maps the Guild is not free.
+- Gbuild `LEVEL` matters only for unit buildings: the building screen's ring (tier) for branch buildings and the scenario's `MaxUnit` limit in `ScenarioLoader` (unit category only). For the Guild and the Ram Pens (no branch) it has no effect; kept at 2 like the Guild.
+
+Tests: `CourierLeaderTests` now has 21 (the phase 1 capital-only test replaced by: Ram Pens definition (category, 300 gold, no prerequisite, only the three Clans lords list it, one Stable building per lord), not granted at start, refused with `StableBuildingRequired` in the capital and a village, the Guild alone doesn't unlock him (and still unlocks the thief), the Ram Pens don't unlock the thief, built with `WorldConstructBuildingCommand` (-300 gold) then hired in the village and in the capital (45 move points), no AI builds it when it is the only building left with 9999 gold: Classic, Classic+, Builder); `BuildingIconAliasesTests` (3: icon aliased but no capital picture, a pack icon wins, key format). Text counts +2 per language. Mutation check: disabling the AI filter makes all 3 AI cases fail.
+- Full non-visual suite: 6214 passed, 0 failed (13 assemblies) = 6203 - 1 + 12.
+- Classic unchanged: S099 tournament (`--ai classic --games 4 --turns 50 --parallel 4`, Clans seated in every game) CSV identical to a fresh build of c8c3e610 in columns 1-13 (all but the two timing columns).
+
+Real client (AOT publish in the Debian 12 image, 1366x768, 48x48 custom map Clans vs Empire with an owned level-1 village "Ramhold" next to the Clans capital, 3100 gold): the Clans Buildings tab shows the Ram Pens as a fourth centre node with the Guild's icon; its popup reads "Ram Pens / Building", the description and "Build Ram Pens 300". Before building, the capital's Hire leader window lists the Ram Rider greyed with "Requires Ram Pens" (the Thief shows "Guild must be built in your capital"). Built it (3100 -> 2800, check mark on the node; the construction scene showed the plain capital, nothing drawn for the Ram Pens). Then the Ram Rider row was unlocked in the capital and in Ramhold (the Thief stayed locked); hired one in Ramhold (2800 -> 2300, 140 HP, 45/45 move, leadership 3, Travel Lore) and one in the capital (-> 1800). Screenshots in `~/work/gallean-tools/out/courier-phase1b/`.
+
+Known limits:
+- Old saves keep their old building list: a game saved before 1b has no Ram Pens available, so the Courier can't be hired there (new games get it).
+- Only the Clans have a Stable building; the other races get theirs in phase 4.
+- No AI builds the Ram Pens or hires the Courier until phase 2.
+- Not checked in the real client: the RU texts on screen, the map editor (no editor change).
