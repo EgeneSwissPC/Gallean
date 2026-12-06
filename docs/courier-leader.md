@@ -1,6 +1,6 @@
 # Courier leader (new 6th leader type)
 
-Status: phases 1 (45bb4e40), 1b (f638ee91) and 4's data part (345cee54) built on `upgrade/courier-leader`, pushed, not merged into gallean-upgrade (no merge until every race has its Courier, which is now true for the data). Next: phase 2 (AI), art phases 3/4.
+Status: phases 1 (45bb4e40), 1b (f638ee91) and 4's data part (345cee54) built on `upgrade/courier-leader`, pushed, not merged into gallean-upgrade (no merge until every race has its Courier, which is now true for the data). Phase 2 (AI, b550c335) built on `upgrade/courier-ai`, pushed, not merged. Next: art phases 3/4.
 
 ## Decisions
 - New leader type for every playable race: the **Courier** (RU: Гонец). A fast rider, roughly "a squire on a horse": a melee fighter that is much faster than every other leader. (User, 2026-12-06.)
@@ -28,6 +28,12 @@ Status: phases 1 (45bb4e40), 1b (f638ee91) and 4's data part (345cee54) built on
 - Hire window wording (user, 2026-12-06): the Ram Rider's missing-building reason uses the same wording as the thief's Guild reason ("... must be built in your capital").
 - Phase 4 temporary art (decision taken without asking, following Q1's Engineer pick): each race's Courier borrows that race's Explorer leader art (Empire Ranger g000uu0020, Legions Counselor g000uu0071, Undead Nosferat g000uu0097, Elves Guardian g000uu8011), and each race's building borrows that race's Guild icon.
 - Phase 2 branch (user, 2026-12-06): the AI work lives on its own branch `upgrade/courier-ai` (off `upgrade/courier-leader`). Nothing merges into gallean-upgrade until every Courier has its own designed art (phase 3 for all five races).
+- Phase 2 decisions taken without asking (easy to change):
+  - One knob, `WorldAiProfile.MaxCouriers` (int: 0 = off/Classic, our AIs 1 = `WorldAiSpending.DefaultMaxCouriers`). It is both the switch and the cap; the cap counts living Courier armies on the Normal order, so a Courier that dies is replaced (up to 4 hires per game measured).
+  - The Courier building is built only when gold covers building + Courier (300 + 500 = 800), so the AI never sinks 300 gold into a building it can't use for turns. Change in `ConstructBuildingAction.CanAffordCourierAfter`.
+  - Building order for our AIs: right after the Guild (Heal, Guild, Stable, unit, spell buildings).
+  - Hired last among the wanted leaders (after the thief), no extra gold reserve (like the Explorer).
+  - No new stack role: a Courier army plays the Normal order like an Explorer army (attack winnable explored targets, villages, ruins, bags, else explore). No designer rule block (follow-up if wanted: a "Couriers: N" tuning block -> `DesignedWorldRules.MaxCouriers`).
 ## What the game has today (code-read, gallean-upgrade 45fbef23)
 - Leader types: `Db.LeaderType` (Fighter 1, Explorer 2, Mage 3, Rod 4, Noble 5) in `Gunits.json` LEADER_CAT -> `UnitLeaderCategory` (Fighter, Explorer, Mage, Rod, Thief) in `GameDefinitionProvider.ConvertLeaderCategory`.
 - A race's hireable leaders are fixed fields in `Grace.json`: LEADER_1..4 + NOBLE (`Db.Race`, `GameDefinitionProvider.GetRaceLeaders`). A 6th leader needs a new LEADER_5 field. The hire window (`City/LeaderPurchaseView.axaml`) is a scrolling list, so a 6th row fits without layout work.
@@ -55,7 +61,7 @@ Shared values: melee (reach adjacent, weapon source), initiative 60, accuracy 80
 
 ## Phases
 1. ~~**Clans Courier in the game, temporary art** (~1 day)~~ done (see "Phase 1 — done"): LEADER_5 in `Grace.json` + `Db.Race`, `Db.LeaderType.Courier = 6`, `UnitLeaderCategory.Courier`, a Gunits row + its own Gattacks row, texts in all 8 languages, the type icon, hire list (not the starting-leader choice, Q2), tests (definitions load, hire, movement 45). The leader borrows the Engineer's art until phase 3 (Q1). Visible: hire him in the Clans capital and ride.
-2. **Our AIs use him** (~0.5-1 day): Classic stays like upstream and never buys him. Our AIs (Classic+, Aggressive, Builder, Expansionist, designed AIs) treat him like an Explorer: scouting, catching thieves, grabbing undefended targets. Measured headless on S099.
+2. ~~**Our AIs use him** (~0.5-1 day)~~ done (see "Phase 2 — done"): Classic stays like upstream and never buys him. Our AIs (Classic+, Aggressive, Builder, Expansionist, designed AIs) treat him like an Explorer: scouting, catching thieves, grabbing undefended targets. Measured headless on S099.
 3. **Own art for the Ram Rider** (days; a four-legged rig is new pipeline work + a GPU rental): concepts with FLUX 3 locally, then mesh, rig, render, pack.
 4. **The other four races** (data ~0.5 day; art like phase 3 per race). Data part done (see "Phase 4 (data) — done"); art still open.
 
@@ -170,3 +176,36 @@ Known limits:
 - Not checked in the real client: Legions and Elves (same data path, covered by the per-race tests), hiring in the capital (engine test only), RU texts on screen, a battle with a new Courier.
 - Art is borrowed (Explorer art, Guild icons) until the art phases; the Courier attack sounds are the Explorer's.
 - No AI uses any Courier until phase 2.
+## Phase 2 — done
+
+Commit b550c335 on `upgrade/courier-ai` (on top of 5ddb3713), pushed to `fork`, not merged anywhere.
+
+What was built:
+- `WorldAiProfile.MaxCouriers`: 0 in Classic; 1 (`WorldAiSpending.DefaultMaxCouriers`) in all four `AiPersonalities.CreateWorldBrains` entries, `DesignedStageEvaluator.ToProfile` and the no-stage fallback in `DesignedWorldAiBrain`.
+- `ConstructBuildingAction`: with the knob the race's Stable building stays in the list (ordered right after the Guild) and is built once gold >= building + the race's Courier price. Without it the phase 1b filter runs before ordering, as before.
+- `PurchaseLeaderAction`: with the knob the Courier stays in the leader list (so the shuffle sees 6 leaders) and has his own role `Courier` with quota `MaxCouriers`. Without it the phase 1 filter runs before the shuffle, as before.
+- Gold reserve and spending line: unchanged paths (`GoldReserve` is applied to every economy action; the Courier gets no extra leaders in gold spending mode).
+
+Tests (`CourierLeaderTests`, now 64): `MaxCouriersProfilesTest` (Classic 0, four personalities and a designed copy 1); `AiBuildsCourierBuildingTest` (4 personalities x 5 races build their building in their first turn when it is the only one left); `AiWaitsForCourierGoldTest` (400 gold: the building waits); `AiHiresAtMostMaxCouriersTest` (6 cases over all personalities and races, from nothing: building built, a Courier hired, never more than 1 alive in 8 turns); the Classic cases of `AiNeverBuildsCourierBuildingTest` (5) and `AiNeverHiresTheCourierTest` (7) stay; their Classic+/Builder cases moved to the new tests. `DesignedWorldAiStartTests.StartFromBuiltInKeepsItsProfileTest` and `DesignedWorldAiTests.ClassicStageGivesClassicPrioritiesTest` expect `MaxCouriers = DefaultMaxCouriers`. Mutation check (5 mutants, all caught): gold gate off, building knob off, cap ignored, hire filter always on, Classic building filter removed.
+- Full non-visual suite: 6266 passed, 0 failed (13 assemblies) = 6255 - 17 moved/removed + 28 new.
+- Classic unchanged: S099 tournament (`--ai classic --games 4 --turns 50 --parallel 4`) CSV identical to a fresh build of 5ddb3713 in columns 1-13.
+- No client change, so no AOT click-through (the hire/build paths are the player's, checked in phases 1b/4).
+
+Measurement (S099, 50 turns, `--games 4 --parallel 8`, 8 games, 16 seats per contender, each vs Classic; Courier counts from a temporary counter in `AiTournamentRunner`, not committed):
+
+| Contender | Before (5ddb3713): leads / cities end / 1st capture | After (b550c335): leads / cities end / 1st capture | Seats that built the building | Couriers hired (total) | First Courier turn (median, range) | Seats with a Courier by race (of 4) |
+|---|---|---|---|---|---|---|
+| Classic+ | 2 / 3.9 / 26.9 | 4 / 3.6 / 29.1 | 8 of 16 | 18 | 26.5 (14-42) | Heretic 4, Human 2, Undead 2, Dwarf 0 |
+| Expansionist | 1 / 3.4 / 25.9 | 4 / 3.5 / 26.9 | 9 of 16 | 18 | 29 (16-46) | Undead 4, Heretic 3, Human 2, Dwarf 0 |
+
+Findings:
+- Our AIs do use Couriers on S099: about half the seats build the building, the first Courier comes mid-game (turn ~27-29, earliest 14). Couriers die often (18 hires on 8-9 seats: the dead one is replaced).
+- Results: leads up (2 -> 4, 1 -> 4) but cities at the end flat (3.9 -> 3.6, 3.4 -> 3.5) and first capture ~1-2 turns later. 16 seats with 0 wins/eliminations are well within noise (gaps under ~3 leads), so no measurable gain or loss. Classic's own numbers in the same games stay put (3.7-3.8 cities).
+- The Clans never build their Ram Pens on S099: their treasury never reaches 800 gold (verbose run: 0-250 gold all game), because buildings, units and leaders take every coin first.
+
+Known limits / follow-up options:
+1. Couriers fight as normal armies (leadership 3) and die; a scout-only role (Explore order, avoid battles unless an undefended target or a thief) would keep them alive. Recommended next step if the user wants them to matter.
+2. The 800-gold gate means poor races (Clans on S099) never get a Courier; lower it to building cost only, or let the gate scale with income.
+3. No designer rule block ("Couriers: N"); designed AIs always use 1.
+4. No dedicated thief-hunting: catching thieves happens only when a thief is the best Normal-order target.
+5. Measured on S099 only (8 games); a large map (War of the Ring) run would show more of the speed.
