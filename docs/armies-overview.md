@@ -20,6 +20,7 @@ User answers (2026-12-06):
 
 - 1: the Armies screen opens with **K**; Quests keep U and J unchanged.
 - 2: all proposed columns plus the leader's **experience to the next level** (e.g. `340 / 500`), sortable.
+- 3: a row click closes the list, selects that army and centres the camera on it (like a click on its bar card).
 
 Decisions taken while writing the spec (change any of them by saying so):
 
@@ -62,7 +63,6 @@ updated, full suite, AOT real-client check.
 
 1. ~~Key~~ Answered: K.
 2. ~~Columns~~ Answered: all proposed + experience to the next level.
-3. Row click: (a) close the list, select that army and centre the camera on it (like a click on its card in the
-   bar); (b) only centre the camera. Recommended (a).
+3. ~~Row click~~ Answered: close, select the army, centre the camera.
 4. Which armies: only armies with a leader on the map, or also city garrisons? Recommended armies only (garrisons
    are in the Cities list).
