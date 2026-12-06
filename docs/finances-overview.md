@@ -1,6 +1,6 @@
 # Finances overview (mines and mana sources list)
 
-Spec for a gallean-upgrade game feature. Status: **spec, all questions answered; phase 1 not started.** Branch `upgrade/economy-overview`.
+Spec for a gallean-upgrade game feature. Status: **phase 1 done (topic branch, not merged); phase 2 (row click, Upgrade button) not started.** Branch `upgrade/economy-overview`.
 
 ## Decisions
 
@@ -32,6 +32,20 @@ Decisions taken for D2 (change any of them by saying so):
   level and upgrading on the map; mana sources have no level art, so for them the list reveals more than the map. Clicking any row jumps the camera there.
 - The checkbox remembers its state while the game runs (like the list's last sort order); off at start.
 - The totals line counts only your own mines.
+
+Decisions taken while building phase 1 (change any of them by saying so):
+
+- Totals come from the income screen's own number (`PlayerIncomeCalculator.GetIncomeInfo(...).ResourceNodes`), not from
+  adding up the rows, so both screens always agree even if per-row rounding of the difficulty bonus differed.
+- Owner column: the player's scenario name, falling back to the race name when the map gives none (on editor maps
+  the player name is the race name, e.g. "Undead Hordes").
+- A second click reverses only the sorted column; ties keep resource type, then income high first. Status order:
+  upgrading, paused, idle, max level, then other players' mines (status hidden).
+- An upgrading rival mine shows income 0 (its real income), which hints at the upgrade; status itself stays hidden.
+- The list opens only on your own turn (the query lists the current player's mines).
+- Five top-left pills leave no room for the resource plate at 1366x768 when it shows all six resources (in Russian it
+  ran into the turn label at the top right): the plate then moves under the pill row, left-aligned with it
+  (`WorldScreenView.ResourcePlate.cs`). With fewer resources or a wider window it stays in the top row as before.
 
 Decisions taken while writing the spec (change any of them by saying so):
 
@@ -88,7 +102,7 @@ upgrading, which are idle and what each earns.
 
 ## Phases
 
-1. Engine query + list screen + pill + hotkey + sorting + totals. ~1 day.
+1. ~~Engine query + list screen + pill + hotkey + sorting + totals. ~1 day.~~ Done, see below.
 2. Row actions (question B/C): jump to mine and/or upgrade from the row. ~0.5 day.
 
 ## Open questions
@@ -97,3 +111,48 @@ upgrading, which are idle and what each earns.
 - ~~B. Row click~~ Answered: close the list and centre the camera on the mine.
 - ~~C. Upgrade button~~ Answered: yes, with confirmation.
 - ~~D. Lost mines~~ Answered: owned mines by default, plus a "Show all visible mines" checkbox (D2).
+
+## Phase 1 — done
+
+Commits on `upgrade/economy-overview` (not merged into gallean-upgrade): 374b2de0 (feature), f37dd47a (resource
+plate under the pills + visual test).
+
+What was built:
+
+- Engine: read-only `WorldGetFinancesOverviewCommand` (`IncludeVisible` init flag). Rows: node id, position, resource
+  type, land owner, level, max level, income per turn for the current player (difficulty/AI scaled, 0 while its own
+  upgrade runs), `IsOwn`, and for own mines only the upgrade (paused resolved like the mine popup) and resume cost.
+  `Totals` = the income screen's mine income; `HasLevels` = large-map rules. Classic maps: level 1 / 1, base income,
+  no upgrades.
+- Client: `Screens/Finances/` (`FinancesTabViewModel`, `FinanceRowViewModel`, `FinancesTabView.axaml`, copied from the
+  Cities list), `ManagementScreenViewModel.CreateForFinances`, `WorldScreenViewModel.Finances.cs` (`OpenFinancesCommand`),
+  pill **Finances** (gold icon, F highlighted) after Cities, `(Key.F, KeyModifiers.None)` in
+  `WorldVisual.GetHotkeyCommands` (no E binding). Columns Resource, Owner (only with the checkbox), Level and Status
+  (large maps only), Income per turn; clickable headers with an arrow on the sorted one; static `LastSortOrder` and
+  `LastShowAllVisible`. Header line: own mine count + "Your mines per turn" with resource icons. 10 new strings in all
+  7 catalogs, Russian translated.
+
+Tests (all green):
+
+- Engine `WorldGetFinancesOverviewCommandTests` (8): owned only, upgrading earns 0, captured upgrade paused + resume
+  cost, include visible (rival + unowned, unexplored tile left out, rival upgrade hidden), totals own-only and equal to
+  `WorldGetPlayerInfoCommand.ResourceNodesIncome`, difficulty scaling, classic map, rival's turn.
+- Client `FinancesTabViewModelTests` (12): rows/texts/totals, totals = income screen, sort per column and reversed
+  (Resource, Level, Status, Income as 4 cases; Owner), sort order remembered, checkbox adds rows + remembered, classic
+  map hides levels, F hotkey returns `OpenFinancesCommand` (CanExecute true, opens the screen; E unbound), closed during
+  another player's turn. Mutation check: 9 mutants of `FinancesTabViewModel` (each column's direction, status order,
+  owner order, toggle, tie-break, remembered checkbox, remembered order) all caught.
+- Visual `VisualTests.FinancesListTest` (256 map, real pack, mines idle / upgrading / paused / max level / rival /
+  unowned, opened by a real F key press, EN + RU); `CitiesButtonWideResourcesTest` and `LargeMapResourcePlateTest`
+  rerun for the five-pill HUD with all six resources at 9999 / 2.1B in English and Russian: no overlap, no ellipsis.
+- Full non-visual suite: 6177 passed, 0 failed, 13 assemblies = 6157 + 20 new.
+
+Real-client check (AOT build `~/work/gallean-build/finances-p1`, Debian 12 container, 1366x768, Middle-earth 320 map
+via the editor's Save and play): F opens the list (11 own mines, all level 1 / 5 Idle +50 on turn 1); the totals line
+(200 gold, 350 life mana) equals the income tooltip's Sources column (200 / 350). The checkbox shows the Owner
+column (no foreign mine explored yet on turn 1). Upgrade states were checked by the visual test only.
+
+Known limits:
+
+- Rows aren't clickable yet; jumping to a mine and the per-row Upgrade button are phase 2.
+- The list doesn't refresh while open on another player's turn (it only opens on your own turn).
