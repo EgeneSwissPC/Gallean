@@ -1,0 +1,63 @@
+# Armies overview (list of your armies, replaces the world map's army list)
+
+Spec for a gallean-upgrade game feature. Status: **spec, questions open.** Branch `upgrade/armies-overview`.
+
+## Decisions
+
+The user's wishes (voice message in Russian, 2026-12-06):
+
+- **Remove** the list of your armies from the world map overlay (M, `docs/world-map-overlay.md` decisions I, J).
+- Make **the same kind of screen as Finances** (`docs/finances-overview.md`): a list with portraits ("icons") and
+  level, only for armies/units, opened with a letter key; he asked for **U**.
+
+Facts that affect the decisions:
+
+- U is taken: U and J both open Quests today (`WorldVisual.GetHotkeyCommands`: `(Key.U or Key.J) => OpenQuestCommand`),
+  and the Quest pill shows the keycap U (`WorldScreenView.axaml` `HotkeyLabel Hotkey="U"`). Upstream binds U/J to
+  Quests as well, so U for armies is gallean-upgrade only. Free letters in gallean-upgrade: E, H, K, Q, V, Y, Z.
+
+Decisions taken while writing the spec (change any of them by saying so):
+
+- Built like Cities and Finances: a one-tab management screen opened from a new pill in the top-left `Nav` row
+  (sixth pill; the resource plate already moves under the pills when the top row is full, Finances phase 1).
+- Rows reuse the army list's engine query `WorldGetArmyListCommand` (portrait, leader name, level, leadership, alive,
+  carried item value) and the army bar card's look.
+
+## The problem today
+
+Your armies are visible only in the army bar at the bottom (five cards at a time, Tab to cycle) and in the column
+right of the world map overlay, which takes 300 px of the map and can't be sorted.
+
+## What the player would see
+
+- A pill **Armies** (key: question 1) in the top-left row.
+- One row per army: portrait, leader name, level, leader type, movement points left / max, leadership used / max,
+  units alive / total, carried item value, order status (move order, exploring, auto rod).
+- Click a column header to sort, again to reverse (like Finances).
+- The world map overlay keeps the map, legend and layers; its army column is removed and the map gets the width.
+
+## Technical approach
+
+- Engine: extend `WorldGetArmyListCommand` rows with init properties (movement points, leader type) if the client
+  can't read them already; no rule, save or AI change.
+- Client: `Screens/Armies/` copied from `Screens/Finances/`; pill + key; remove the column from
+  `WorldMap` overlay view/view model and its tests; update `docs/world-map-overlay.md` and the overlay hint line.
+
+## Testing
+
+Engine query tests, sort tests (mutation-checked), key test, visual test EN + RU with many armies, overlay visual test
+updated, full suite, AOT real-client check.
+
+## Phases
+
+1. Armies screen + pill + key + sorting, army column removed from the map overlay. ~1 day.
+
+## Open questions (asked one by one)
+
+1. Key: U is Quests. (a) U = Armies, Quests keep only J (the Quest pill's keycap changes to J); (b) a free letter
+   for Armies, e.g. **K** or **Y**; Quests unchanged. Recommended (a): matches his wish and J already opens Quests.
+2. Columns: the list above, or fewer/more?
+3. Row click: (a) close the list, select that army and centre the camera on it (like a click on its card in the
+   bar); (b) only centre the camera. Recommended (a).
+4. Which armies: only armies with a leader on the map, or also city garrisons? Recommended armies only (garrisons
+   are in the Cities list).
