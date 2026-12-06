@@ -327,7 +327,7 @@ public sealed class ArmiesTabViewModelTests
 
         ManagementScreenViewModel screen = Assert.IsOfType<ManagementScreenViewModel>(setup.Game.TopScreen);
         Assert.That(screen.SelectedTab, Is.InstanceOf<ArmiesTabViewModel>());
-        Assert.That(screen.Tabs, Has.Count.EqualTo(1), "Phase 1: the Armies tab only.");
+        Assert.That(screen.Tabs, Has.Count.EqualTo(2), "Armies and Garrisons; K opens the Armies tab.");
         setup.Game.CloseScreen(screen);
 
         // U and J still open the quest log.

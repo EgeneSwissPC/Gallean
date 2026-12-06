@@ -1947,6 +1947,15 @@
     "Move order": "Марш",
     "Exploring": "Разведка",
     "{0}, level {1}: {2} / {3} hit points": "{0}, уровень {1}: здоровье {2} / {3}",
-    "List of your armies (K)": "Список ваших армий (K)"
+    "List of your armies (K)": "Список ваших армий (K)",
+    "Garrisons": "Гарнизоны",
+    "1 garrison": "Гарнизонов: 1",
+    "{0} garrisons": "Гарнизонов: {0}",
+    "Click a city to open it.": "Нажмите на город, чтобы открыть его.",
+    "Units alive / units in the garrison": "Живые воины / воины в гарнизоне",
+    "Wounded units in the garrison": "Раненые воины в гарнизоне",
+    "Wounded": "Ранены",
+    "Garrison slots used / capacity": "Занятые места гарнизона / вместимость",
+    "Slots": "Места"
   }
 }

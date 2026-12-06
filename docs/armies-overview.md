@@ -1,6 +1,6 @@
 # Armies overview (list of your armies, replaces the world map's army list)
 
-Spec for a gallean-upgrade game feature. Status: **phase 1 merged ac0f1a16** (1fd3f768, f67c0e7e). Phase 2 (Garrisons tab) not started.
+Spec for a gallean-upgrade game feature. Status: **phase 1 merged ac0f1a16** (1fd3f768, f67c0e7e). **Phase 2 (Garrisons tab) done on `upgrade/armies-overview` (24673636), not merged.**
 
 ## Decisions
 
@@ -105,7 +105,7 @@ updated, full suite, AOT real-client check.
 ## Phases
 
 1. ~~Armies screen (Armies tab with the unit line and Show units checkbox) + pill + K + sorting, army column removed from the map overlay. ~1 day.~~ Done, see "Phase 1 — done".
-2. Garrisons tab. ~0.5 day.
+2. ~~Garrisons tab. ~0.5 day.~~ Done, see "Phase 2 — done" (not merged).
 
 ## Open questions (asked one by one)
 
@@ -181,3 +181,66 @@ Known limits:
   (orders can't change while it is open).
 - Not checked in the real client: Russian (visual test only), a move-order row and an auto-rod row (visual and client
   tests only), many armies (visual test with 15).
+
+## Phase 2 — done
+
+Commit on `upgrade/armies-overview` (base gallean-upgrade 1338753f): 24673636 (feature, tests, visual test). Not merged
+(the parent merges). No UX follow-up commit: the real-client run found nothing to fix.
+
+What was built:
+
+- Client: `Screens/Armies/GarrisonsTabViewModel.cs` + `GarrisonRowViewModel.cs` + `GarrisonsTabView.axaml` (copied
+  from the Armies tab), added as the second tab of `ManagementScreenViewModel.CreateForArmies`; the management screen's
+  own tab bar, Q / E keycaps and keys switch the tabs (nothing new needed for that), K still opens the Armies tab.
+  Rows come from the existing read-only `WorldGetCitiesOverviewCommand` (wounded, dead, slots used / capacity) plus the
+  garrison grid; no engine change. The unit portraits reuse phase 1's `ArmyUnitViewModel` and portrait styles (level
+  bottom right, wounded = lost-hitpoints fill + red frame, dead greyed, hover names the unit).
+- Columns: City (name), Level ("Capital" for the capital), Garrison (portraits, or "No garrison" in the warning
+  colour), Units alive / total (warning colour when some are dead), Wounded, Slots used / capacity. Header: garrison
+  count and the hint "Click a city to open it."; no Show units checkbox on this tab.
+- Strings: 9 new in all 7 catalogs (Russian: Гарнизоны, Гарнизонов: {0}, Нажмите на город, чтобы открыть его., Ранены,
+  Места, tooltips with воины / гарнизон). "Garrison", "City", "Level", "Units", "Capital", "No garrison" reused.
+
+Decisions taken while building phase 2 (change any of them by saying so):
+
+- Sort: the capital stays first in every order, also reversed. First clicks: City A-Z (default, like the Cities list),
+  Level high first, Units alive high first (ties by total), Wounded high first, Slots used high first (ties by
+  capacity); a second click reverses; ties by name. The Garrison (portraits) column isn't sortable. The order is a
+  static `LastSortOrder`, remembered while the game runs, separate from the Armies tab's.
+- Slots count like the city screen's garrison counter: a large unit takes two, dead units still take their slots.
+- A row click opens the city screen on top of the list (`CreateForFortification`, like the Cities list); Esc / close
+  returns to the list on the Garrisons tab. The city screen's A / D city cycle follows the Cities list's order (it is
+  shared with the Cities list), not the Garrisons tab's sort.
+- The tab lists only on your own turn, like the Armies tab (the screen opens only then).
+
+Tests (all green):
+
+- Client `GarrisonsTabViewModelTests` (10): rows and texts for a capital and five cities (an empty garrison, wounded,
+  dead, a large unit taking two slots, a rival city not listed), unit portraits (level, wounded, dead, tooltip), sort
+  per column and reversed with the capital first (5 cases), sort remembered, row click opens the city and Esc returns
+  to the Garrisons tab, tab switching (K opens the Armies tab, E / Q switch and wrap, tab click, Show units doesn't
+  touch the garrisons, reopening with K starts on the Armies tab). `ArmiesTabViewModelTests.HotkeyTest` now expects
+  two tabs.
+- Mutation check (`scripts/mutate_check.py`, every mutant built with 0 errors): 24 mutants of the capital-first rule,
+  each column's key, direction and tie-break, the toggle, remembered / initial / default order, the row click, alive
+  and wounded counts, empty garrisons dropped, the tab added and its order, the Capital text. All 24 caught (the slots
+  key survived at first because every test unit took one slot; a large unit was added to the test data).
+- Visual `VisualTests.GarrisonsListTest` (S107, real pack, 1366x768; the capital and all five cities given to the
+  player, one empty, wounded and dead units): K, real E key, header click (Wounded), a real row click into the city,
+  real Esc back, Q back to the Armies tab, then Russian (reopened with K, E). Every shot reviewed with vision: no
+  ellipsis, no overlap. `ArmiesListTest` rerun (passes, tab bar now shows both tabs, Russian fine).
+- Full non-visual suite: 6214 passed, 0 failed, 13 assemblies = 6204 + 10 new.
+
+Real-client check (AOT build `~/work/gallean-build/armies-p2` from 24673636, Debian 12 image, Xvfb 1366x768,
+Middle-earth 320 via the editor's Save and play; a save edited to give the Empire's own cities garrisons with wounded
+and dead units, two cities left empty, loaded through the game menu): K opened Armies on the map; E switched to
+Garrisons with 6 rows (capital first, "No garrison" on Edoras and Helm's Deep, red-framed wounded and grey dead
+portraits, 3 / 4 alive in the warning colour); Q went back to Armies, a click on the Garrisons tab switched again; a
+click on the Slots header sorted (arrow shown); a click on the Dol Amroth row opened its city screen (garrison 4 / 4);
+Esc returned to the Garrisons tab with the same sort. Log: no errors. Shots:
+`~/work/gallean-tools/out/armies-overview/p2-*` (real client `p2-0*`, visual test `p2-visual-*`).
+
+Known limits:
+
+- Not checked in the real client: Russian (visual test only).
+- gallean-upgrade moved to 05404b25 while phase 2 was built; the branch wasn't re-merged with it (the parent does that).
