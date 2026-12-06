@@ -50,6 +50,11 @@ public sealed class AssetPackSource<TPixels> : IAssetSource<TPixels>
             }
         }
 
+        // Gallean Upgrade: borrowed art for new units (docs/courier-leader.md).
+        UnitArtAliases.Apply(spriteLookup);
+        UnitArtAliases.Apply(animationLookup);
+        UnitArtAliases.Apply(soundLookup);
+
         sprites = spriteLookup;
         animations = animationLookup;
         sounds = soundLookup;

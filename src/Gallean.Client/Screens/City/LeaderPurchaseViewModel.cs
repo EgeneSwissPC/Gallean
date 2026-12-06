@@ -63,6 +63,12 @@ internal sealed partial class LeaderPurchaseViewModel : AbstractGameScreenViewMo
             WorldPurchaseLeaderCommand command = new(fortificationId, leaderId);
             WorldCommandResult commandResult = GameModel.World.DryRunCommand(command);
 
+            // Gallean Upgrade: capital-only leaders (the Courier) are not listed in other cities.
+            if (commandResult.Error is WorldCommandError.UnitNotAvailable)
+            {
+                continue;
+            }
+
             if (commandResult.Failed && commandResult.Error.Value != WorldCommandError.InsufficientResources)
             {
                 unavailableReason = FormatUnavailability(commandResult.Error.Value, definition);

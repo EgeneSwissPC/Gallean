@@ -1274,6 +1274,12 @@
       "CONTEXT": null
     },
     {
+      "TXT_ID": "x000tg9992",
+      "TEXT": "Ram Rider",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
       "TXT_ID": "x000tg2046",
       "TEXT": "M\u0119drzec",
       "VERIFIED": false,
@@ -2104,6 +2110,12 @@
     {
       "TXT_ID": "x000tg2545",
       "TEXT": "Budowniczowie podr\u00F3\u017Cuj\u0105 po ca\u0142ym kr\u00F3lestwie, informuj\u0105c najwy\u017Cszego kr\u00F3la o wszystkich wydarzeniach na krasnoludzkich ziemiach.",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tg9993",
+      "TEXT": "A dwarf courier riding a mountain ram, the fastest of the High King's leaders.",
       "VERIFIED": false,
       "CONTEXT": null
     },

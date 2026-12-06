@@ -34,6 +34,12 @@ public sealed record WorldPurchaseLeaderCommand(
 
         UnitDefinition leaderDefinition = context.Definitions.GetUnit(LeaderId);
 
+        // Gallean Upgrade: the Courier is hired in the capital only (docs/courier-leader.md).
+        if (leaderDefinition.LeaderCategory == UnitLeaderCategory.Courier && fortification is not WorldCapital)
+        {
+            return WorldCommandResult.Fail(WorldCommandError.UnitNotAvailable);
+        }
+
         if (leaderDefinition.RequiredBuildingId is not null &&
             !player.Buildings.Acquired.Contains(leaderDefinition.RequiredBuildingId.Value))
         {

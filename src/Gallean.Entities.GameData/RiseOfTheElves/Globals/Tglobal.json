@@ -1274,6 +1274,12 @@
       "CONTEXT": null
     },
     {
+      "TXT_ID": "x000tg9992",
+      "TEXT": "Ram Rider",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
       "TXT_ID": "x000tg2046",
       "TEXT": "Loremaster",
       "VERIFIED": false,
@@ -2104,6 +2110,12 @@
     {
       "TXT_ID": "x000tg2545",
       "TEXT": "Engineers travel far and wide, keeping the High King informed of happenings in the Dwarven Lands.",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tg9993",
+      "TEXT": "A dwarf courier riding a mountain ram, the fastest of the High King's leaders.",
       "VERIFIED": false,
       "CONTEXT": null
     },

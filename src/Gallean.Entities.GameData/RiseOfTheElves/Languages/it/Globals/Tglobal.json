@@ -1274,6 +1274,12 @@
       "CONTEXT": null
     },
     {
+      "TXT_ID": "x000tg9992",
+      "TEXT": "Ram Rider",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
       "TXT_ID": "x000tg2046",
       "TEXT": "Guardiano del Sapere",
       "VERIFIED": false,
@@ -2104,6 +2110,12 @@
     {
       "TXT_ID": "x000tg2545",
       "TEXT": "Gli ingegneri viaggiano in lungo e in largo, tenendo informato il Re supremo sugli eventi occorsi nelle terre dei nani.",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tg9993",
+      "TEXT": "A dwarf courier riding a mountain ram, the fastest of the High King's leaders.",
       "VERIFIED": false,
       "CONTEXT": null
     },

@@ -25,5 +25,10 @@ public static partial class Db
         [property: JsonPropertyName("NAME_TXT")] string NameText,
         [property: JsonPropertyName("RACE_TYPE")] RaceType RaceType,
         [property: JsonPropertyName("PLAYABLE")] bool Playable
-    );
+    )
+    {
+        // Gallean Upgrade: optional 6th hireable leader (the Courier, docs/courier-leader.md); old data has none.
+        [JsonPropertyName("LEADER_5")]
+        public Id? Leader5Id { get; init; }
+    }
 }

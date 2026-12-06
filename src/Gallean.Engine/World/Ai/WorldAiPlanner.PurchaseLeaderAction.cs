@@ -77,7 +77,9 @@ internal sealed partial class WorldAiPlanner
         {
             WorldRaceDefinition race = Context.Engine.Definitions.GetRace(state.Players[playerId].Race);
             Dictionary<LeaderRole, int> stacksByRole = CountStacksByRole(state, playerId);
-            UnitDefinitionId[] leaderIds = [.. race.Leaders];
+            // Gallean Upgrade: no AI hires the Courier yet (docs/courier-leader.md phase 2). Filtered before the
+            // shuffle so Classic draws the same random numbers as upstream.
+            UnitDefinitionId[] leaderIds = [.. race.Leaders.Where(id => GetLeaderDefinition(id).LeaderCategory != UnitLeaderCategory.Courier)];
 
             Context.Engine.Random.Shuffle(leaderIds);
 
@@ -114,7 +116,7 @@ internal sealed partial class WorldAiPlanner
                 UnitLeaderCategory.Rod => 1,
                 UnitLeaderCategory.Explorer => 2,
                 UnitLeaderCategory.Thief => 3,
-                null => 4
+                UnitLeaderCategory.Courier or null => 4
             };
         }
 

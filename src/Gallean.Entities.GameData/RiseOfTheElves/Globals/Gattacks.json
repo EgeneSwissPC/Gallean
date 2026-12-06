@@ -884,6 +884,27 @@
       "CRIT_HIT": null
     },
     {
+      "ATT_ID": "g000aa5991",
+      "NAME_TXT": "x000tg5044",
+      "DESC_TXT": "x000tg5044",
+      "INITIATIVE": 60,
+      "SOURCE": 0,
+      "CLASS": 1,
+      "POWER": 80,
+      "REACH": 3,
+      "QTY_HEAL": null,
+      "QTY_DAM": 30,
+      "LEVEL": null,
+      "ALT_ATTACK": "g000000000",
+      "INFINITE": null,
+      "QTY_WARDS": null,
+      "WARD1": null,
+      "WARD2": null,
+      "WARD3": null,
+      "WARD4": null,
+      "CRIT_HIT": null
+    },
+    {
       "ATT_ID": "g000aa0045",
       "NAME_TXT": "x000tg5045",
       "DESC_TXT": "x000tg5045",

@@ -1274,6 +1274,12 @@
       "CONTEXT": null
     },
     {
+      "TXT_ID": "x000tg9992",
+      "TEXT": "Ram Rider",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
       "TXT_ID": "x000tg2046",
       "TEXT": "Guardi\u00E1n del conocimiento",
       "VERIFIED": false,
@@ -2104,6 +2110,12 @@
     {
       "TXT_ID": "x000tg2545",
       "TEXT": "Los ingenieros viajan por todo el mundo, manteniendo al Gran Rey informado de lo que ocurre en las tierras enanas.",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tg9993",
+      "TEXT": "A dwarf courier riding a mountain ram, the fastest of the High King's leaders.",
       "VERIFIED": false,
       "CONTEXT": null
     },

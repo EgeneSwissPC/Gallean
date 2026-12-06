@@ -1274,6 +1274,12 @@
       "CONTEXT": null
     },
     {
+      "TXT_ID": "x000tg9992",
+      "TEXT": "Ram Rider",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
       "TXT_ID": "x000tg2046",
       "TEXT": "Wissensh\u00FCter",
       "VERIFIED": false,
@@ -2104,6 +2110,12 @@
     {
       "TXT_ID": "x000tg2545",
       "TEXT": "Pioniere sind weitgereiste Leute, die im ganzen Land umherziehen und dem Hohen K\u00F6nig Bericht erstatten, was in den L\u00E4ndern der Zwerge vor sich geht.",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tg9993",
+      "TEXT": "A dwarf courier riding a mountain ram, the fastest of the High King's leaders.",
       "VERIFIED": false,
       "CONTEXT": null
     },
