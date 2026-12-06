@@ -222,8 +222,8 @@ public sealed partial class VisualTests
         Assert.That(map.HasWorldMapImage, Is.False);
     }
 
-    // Phase 2: S107 with 14 more armies (copies of the hero carrying 0-13 potions, some with dead units): the army list
-    // down the side scrolls, a click on a row centres the map on that army, the ownership layer is on.
+    // Phase 2: S107 with 14 more armies (copies of the hero carrying 0-13 potions, some with dead units), the ownership
+    // layer on. Since the Armies screen (docs/armies-overview.md) the overlay has no army column: the map fills the frame.
     [AvaloniaTest]
     public async Task WorldMapArmiesTest()
     {
@@ -319,45 +319,19 @@ public sealed partial class VisualTests
             await WaitForWorldMapImageAsync(map);
             await SkipFramesAsync(5);
 
-            Assert.That(world.WorldMapArmies.Count, Is.EqualTo(15));
-            await TestContext.Out.WriteLineAsync(string.Join(Environment.NewLine, world.WorldMapArmies.Select(row => $"{row.StackId}: {row.LeaderName} {row.LeadershipText} {row.UnitsText} {row.ItemValue.Resources.Gold} gold")));
-
-            // A real click on the third row: the map centres on that army, the overlay stays open.
-            Button[] rows = [.. view.GetVisualDescendants().OfType<Button>().Where(button => button.Classes.Contains("world-map-army-row"))];
-            Button third = rows[2];
-            WorldMapArmyRowViewModel thirdRow = (WorldMapArmyRowViewModel)third.DataContext!;
-            Point thirdPoint = Assert.NotNull(third.TranslatePoint(new Point(third.Bounds.Width / 2, third.Bounds.Height / 2), window));
-            window.MouseDown(thirdPoint, MouseButton.Left);
-            window.MouseUp(thirdPoint, MouseButton.Left);
-            await SkipFramesAsync(10);
-            Assert.That(world.IsWorldMapOpen, Is.True);
-            Assert.That(world.FocusedWorldMapArmy, Is.EqualTo(thirdRow.StackId));
-            WorldPosition thirdPosition = gameModel.Snapshot.WorldState.Stacks[thirdRow.StackId].Position;
+            // The army list moved to the Armies screen (docs/armies-overview.md): the map takes the whole frame.
+            Panel overlay = view.GetVisualDescendants().OfType<Panel>().Single(panel => panel.Name == "WorldMapOverlay");
+            await TestContext.Out.WriteLineAsync($"overlay {overlay.Bounds.Width:F0}, map {map.Bounds.Width:F0}");
+            Assert.That(view.GetVisualDescendants().OfType<Panel>().Any(panel => panel.Name == "WorldMapSide"), Is.False);
+            Assert.That(map.Bounds.Width, Is.GreaterThan(overlay.Bounds.Width - 120), "no army column right of the map");
             WorldMapLayout layout = Assert.NotNull(map.Layout);
-            Point centred = layout.CellToScreen(thirdPosition.X, thirdPosition.Y);
-            Assert.That(centred.X, Is.EqualTo(layout.Viewport.Center.X).Within(1.0));
-            Assert.That(centred.Y, Is.EqualTo(layout.Viewport.Center.Y).Within(1.0));
-            Assert.That(world.CameraFocus, Is.EqualTo(thirdPosition));
-            await WaitForWorldMapDetailIfZoomedAsync(map);
 
             // Hover the hero for the label.
             window.MouseMove(Assert.NotNull(map.TranslatePoint(layout.CellToScreen(hero.Position.X, hero.Position.Y), window)));
             await SkipFramesAsync(5);
             await TestContext.Out.WriteLineAsync($"hover: {world.WorldMapHoverText}");
             Assert.That(world.WorldMapHoverText, Is.Not.Null);
-            await CaptureAsync(window, "1-list");
-
-            // Scrolled to the end, the last row is whole inside the list.
-            ScrollViewer scroll = view.WorldMapArmiesScroll;
-            Assert.That(scroll.Extent.Height, Is.GreaterThan(scroll.Viewport.Height), "15 armies need a scroll bar at 1366x768");
-            scroll.Offset = new Vector(0, scroll.Extent.Height);
-            await SkipFramesAsync(5);
-            Button last = view.GetVisualDescendants().OfType<Button>().Last(button => button.Classes.Contains("world-map-army-row"));
-            Point lastBottom = Assert.NotNull(last.TranslatePoint(new Point(0, last.Bounds.Height), scroll));
-            Point lastTop = Assert.NotNull(last.TranslatePoint(default, scroll));
-            Assert.That(lastTop.Y, Is.GreaterThanOrEqualTo(0));
-            Assert.That(lastBottom.Y, Is.LessThanOrEqualTo(scroll.Viewport.Height + 0.5));
-            await CaptureAsync(window, "2-list-end");
+            await CaptureAsync(window, "1-map");
         }
         finally
         {

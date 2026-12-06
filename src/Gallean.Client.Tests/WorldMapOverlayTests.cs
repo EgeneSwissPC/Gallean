@@ -441,59 +441,22 @@ public sealed class WorldMapOverlayTests
         Assert.That(pixels.GetPixel(3, 0).Alpha, Is.Zero);
     }
 
-    // Phase 2: the army list rows and what a click on one does.
+    // The army list moved to the Armies screen (docs/armies-overview.md): the overlay has no army rows. O switches
+    // the ownership layer only while the map is open; outside, O is still "next army with an order".
     [Test]
-    public void ArmyRowsTest()
+    public void OwnershipKeyOnlyInsideTheOverlayTest()
     {
         (WorldScreenViewModel world, _) = CreateWorld();
-        List<WorldPosition> focused = [];
-        world.CameraFocusRequested += (position, _) => focused.Add(position);
-
-        Assert.That(world.WorldMapArmies, Is.Empty, "built only while the map is open");
 
         world.ToggleWorldMapCommand.Execute(null);
-        WorldMapArmyRowViewModel row = world.WorldMapArmies.Single();
-
-        // The leader alone: 1 of leadership 6, 1 of 1 alive, no items.
-        Assert.That(row.StackId, Is.EqualTo(new WorldStackId("Stack1")));
-        Assert.That((row.LeadershipText, row.UnitsText, row.HasItems, row.HasDeadUnits), Is.EqualTo(("1/6", "1/1", false, false)));
-        Assert.That(row.ItemValue.Resources, Is.EqualTo(WorldResourceSet.Empty));
-
-        // A click centres the map on the army and moves the camera; the map stays open.
-        world.FocusWorldMapArmyCommand.Execute(row.StackId);
-        Assert.That(world.IsWorldMapOpen, Is.True);
-        Assert.That(world.FocusedWorldMapArmy, Is.EqualTo(row.StackId));
-        Assert.That(world.WorldMapArmies.Single().IsFocused, Is.True);
-        Assert.That(focused, Is.EqualTo(new[] { new WorldPosition(0, 0) }));
-        Assert.That(world.TakeWorldMapFocus(), Is.EqualTo(new WorldPosition(0, 0)));
-        Assert.That(world.TakeWorldMapFocus(), Is.Null);
-
-        // O switches the ownership layer only while the map is open; outside, O is still "next army with an order".
         Press(world, Key.O);
         Assert.That(world.IsOwnershipLayerOn, Is.True);
         Press(world, Key.O);
         Assert.That(world.IsOwnershipLayerOn, Is.False);
+
         world.ToggleWorldMapCommand.Execute(null);
         Assert.That(Hotkey(world, Key.O), Does.Not.Contain(world.ToggleOwnershipLayerCommand));
-        Assert.That(world.FocusedWorldMapArmy, Is.EqualTo(row.StackId), "kept until the next opening");
-
-        world.ToggleWorldMapCommand.Execute(null);
-        Assert.That(world.FocusedWorldMapArmy, Is.Null);
-    }
-
-    [Test]
-    public void CenterOnZoomsInSoTheArmyIsInTheMiddleTest()
-    {
-        WorldMapLayout layout = WorldMapLayout.Create(Viewport, 400, 400).CenterOn(new WorldPosition(30, 150), WorldScreenViewModel.ArmyRowZoom);
-
-        Assert.That(layout.Zoom, Is.EqualTo(WorldScreenViewModel.ArmyRowZoom));
-        Point center = layout.CellToScreen(30, 150);
-        Assert.That(center.X, Is.EqualTo(Viewport.Center.X).Within(1e-6));
-        Assert.That(center.Y, Is.EqualTo(Viewport.Center.Y).Within(1e-6));
-
-        // Already zoomed in further: the zoom stays.
-        WorldMapLayout close = layout.ZoomAt(Viewport.Center, 2.0).CenterOn(new WorldPosition(100, 100), WorldScreenViewModel.ArmyRowZoom);
-        Assert.That(close.Zoom, Is.EqualTo(WorldScreenViewModel.ArmyRowZoom * 2.0).Within(1e-9));
+        Assert.That(Hotkey(world, Key.O), Does.Contain(world.SelectNextOrderedStackCommand));
     }
 
     private static ImmutableBitmap Disc(int width, int height, WorldPosition center, int radius)

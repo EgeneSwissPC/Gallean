@@ -1,0 +1,287 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Gallean.Client"
+             x:Class="Gallean.Client.ArmiesTabView"
+             x:Name="Root"
+             x:DataType="local:ArmiesTabViewModel">
+
+  <!-- Gallean Upgrade (docs/armies-overview.md): the player's armies, copied from the finances list. -->
+  <UserControl.Styles>
+    <Style Selector="Button.armies-backdrop">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="Transparent" />
+        </ControlTemplate>
+      </Setter>
+    </Style>
+
+    <Style Selector="Button.row-button">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <ContentPresenter Background="Transparent"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            HorizontalContentAlignment="Stretch" />
+        </ControlTemplate>
+      </Setter>
+    </Style>
+
+    <Style Selector="Button.column-sort">
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="VerticalAlignment" Value="Bottom" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <ContentPresenter Background="Transparent" Content="{TemplateBinding Content}" />
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Button.column-sort:pointerover TextBlock.column-header">
+      <Setter Property="Foreground" Value="{StaticResource PrimaryTextBrush}" />
+    </Style>
+
+    <Style Selector="TextBlock.column-header">
+      <Setter Property="Foreground" Value="{StaticResource SecondaryTextBrush}" />
+      <Setter Property="Margin" Value="0,0,0,4" />
+    </Style>
+    <Style Selector="TextBlock.column-arrow">
+      <Setter Property="Foreground" Value="{StaticResource AccentSecondaryBrush}" />
+      <Setter Property="Margin" Value="0,0,14,4" />
+    </Style>
+
+    <Style Selector="Grid.army-row > TextBlock, Grid.army-row > ContentControl, Grid.army-row > StackPanel">
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="TextBlock.cell">
+      <Setter Property="Margin" Value="0,0,18,0" />
+    </Style>
+    <Style Selector="TextBlock.secondary">
+      <Setter Property="Foreground" Value="{StaticResource SecondaryTextBrush}" />
+    </Style>
+    <Style Selector="TextBlock.dead">
+      <Setter Property="Foreground" Value="{StaticResource UnitDetailsWarningBrush}" />
+    </Style>
+
+    <!-- The leader: a bigger portrait of the same kind as the unit line, left of the columns. -->
+    <Style Selector="local|UnitPortrait.army-leader">
+      <Setter Property="Width" Value="52" />
+      <Setter Property="Height" Value="66" />
+      <Setter Property="Margin" Value="0,0,14,0" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+      <Setter Property="IsHitpointsVisible" Value="False" />
+    </Style>
+    <Style Selector="local|UnitPortrait.army-leader.wounded">
+      <Setter Property="Marker" Value="{StaticResource UnitDetailsWarningBrush}" />
+    </Style>
+
+    <Style Selector="local|UnitPortrait.army-unit">
+      <Setter Property="Width" Value="38" />
+      <Setter Property="Height" Value="48" />
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="IsHitpointsVisible" Value="False" />
+    </Style>
+    <!-- Wounded: a red frame on top of the portrait's own lost-hitpoints fill. -->
+    <Style Selector="local|UnitPortrait.army-unit.wounded">
+      <Setter Property="Marker" Value="{StaticResource UnitDetailsWarningBrush}" />
+    </Style>
+    <Style Selector="local|OutlinedTextBlock.army-unit-level">
+      <Setter Property="HorizontalAlignment" Value="Right" />
+      <Setter Property="VerticalAlignment" Value="Bottom" />
+      <Setter Property="Margin" Value="0,0,4,2" />
+      <Setter Property="FontSize" Value="{StaticResource FontSizeSm}" />
+    </Style>
+  </UserControl.Styles>
+
+  <Grid>
+    <Button Classes="armies-backdrop" Command="{Binding Screen.CloseCommand}" />
+
+    <ContentControl Classes="ornament-panel" MaxWidth="1300" Margin="18,18,18,24" VerticalAlignment="Stretch">
+      <Grid RowDefinitions="Auto,Auto,Auto,*" Margin="8,4" Grid.IsSharedSizeScope="True">
+
+        <Grid Grid.Row="0" ColumnDefinitions="*,Auto" Margin="0,0,0,10">
+          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="24" VerticalAlignment="Center">
+            <local:OutlinedTextBlock Text="{Binding CountText}" Classes="h4" VerticalAlignment="Center" />
+            <TextBlock Text="{local:Text 'Click an army to select it on the map.'}" Classes="caption" VerticalAlignment="Center" Foreground="{StaticResource SecondaryTextBrush}" />
+          </StackPanel>
+          <CheckBox Grid.Column="1" IsChecked="{Binding ShowUnits}" VerticalAlignment="Center">
+            <TextBlock Text="{local:Text 'Show units'}" Classes="body" />
+          </CheckBox>
+        </Grid>
+
+        <Grid Grid.Row="1" Margin="16,0,16,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" SharedSizeGroup="ArmyPortrait" />
+            <ColumnDefinition Width="Auto" SharedSizeGroup="ArmyLeader" />
+            <ColumnDefinition Width="Auto" SharedSizeGroup="ArmyLevel" />
+            <ColumnDefinition Width="Auto" SharedSizeGroup="ArmyType" />
+            <ColumnDefinition Width="Auto" SharedSizeGroup="ArmyMovement" />
+            <ColumnDefinition Width="Auto" SharedSizeGroup="ArmyLeadership" />
+            <ColumnDefinition Width="Auto" SharedSizeGroup="ArmyUnits" />
+            <ColumnDefinition Width="Auto" SharedSizeGroup="ArmyItems" />
+            <ColumnDefinition Width="Auto" SharedSizeGroup="ArmyOrder" />
+            <ColumnDefinition Width="Auto" SharedSizeGroup="ArmyExperience" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Button Grid.Column="1" Classes="column-sort"
+                  Command="{Binding SortByCommand}" CommandParameter="{x:Static local:ArmySortColumn.Leader}">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <TextBlock Classes="caption column-header" Text="{local:Text 'Leader'}" />
+              <TextBlock Classes="caption column-arrow" Text="{Binding LeaderArrow}" />
+            </StackPanel>
+          </Button>
+          <Button Grid.Column="2" Classes="column-sort"
+                  Command="{Binding SortByCommand}" CommandParameter="{x:Static local:ArmySortColumn.Level}">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <TextBlock Classes="caption column-header" Text="{local:Text 'Level'}" />
+              <TextBlock Classes="caption column-arrow" Text="{Binding LevelArrow}" />
+            </StackPanel>
+          </Button>
+          <Button Grid.Column="3" Classes="column-sort"
+                  Command="{Binding SortByCommand}" CommandParameter="{x:Static local:ArmySortColumn.LeaderType}">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <TextBlock Classes="caption column-header" Text="{local:Text 'Leader type'}" />
+              <TextBlock Classes="caption column-arrow" Text="{Binding LeaderTypeArrow}" />
+            </StackPanel>
+          </Button>
+          <Button Grid.Column="4" Classes="column-sort" ToolTip.Tip="{local:Text 'Movement points left / maximum'}"
+                  Command="{Binding SortByCommand}" CommandParameter="{x:Static local:ArmySortColumn.Movement}">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <TextBlock Classes="caption column-header" Text="{local:Text 'Movement'}" />
+              <TextBlock Classes="caption column-arrow" Text="{Binding MovementArrow}" />
+            </StackPanel>
+          </Button>
+          <Button Grid.Column="5" Classes="column-sort" ToolTip.Tip="{local:Text 'Leadership used / leader leadership'}"
+                  Command="{Binding SortByCommand}" CommandParameter="{x:Static local:ArmySortColumn.Leadership}">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <TextBlock Classes="caption column-header" Text="{local:Text 'Leadership'}" />
+              <TextBlock Classes="caption column-arrow" Text="{Binding LeadershipArrow}" />
+            </StackPanel>
+          </Button>
+          <Button Grid.Column="6" Classes="column-sort" ToolTip.Tip="{local:Text 'Units alive / units in the army'}"
+                  Command="{Binding SortByCommand}" CommandParameter="{x:Static local:ArmySortColumn.Units}">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <TextBlock Classes="caption column-header" Text="{local:Text 'Units'}" />
+              <TextBlock Classes="caption column-arrow" Text="{Binding UnitsArrow}" />
+            </StackPanel>
+          </Button>
+          <Button Grid.Column="7" Classes="column-sort" ToolTip.Tip="{local:Text 'Value of the items the army carries'}"
+                  Command="{Binding SortByCommand}" CommandParameter="{x:Static local:ArmySortColumn.Items}">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <TextBlock Classes="caption column-header" Text="{local:Text 'Items'}" />
+              <TextBlock Classes="caption column-arrow" Text="{Binding ItemsArrow}" />
+            </StackPanel>
+          </Button>
+          <Button Grid.Column="8" Classes="column-sort"
+                  Command="{Binding SortByCommand}" CommandParameter="{x:Static local:ArmySortColumn.Order}">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <TextBlock Classes="caption column-header" Text="{local:Text 'Order status'}" />
+              <TextBlock Classes="caption column-arrow" Text="{Binding OrderArrow}" />
+            </StackPanel>
+          </Button>
+          <Button Grid.Column="9" Classes="column-sort" ToolTip.Tip="{local:Text 'Leader experience / experience for the next level'}"
+                  Command="{Binding SortByCommand}" CommandParameter="{x:Static local:ArmySortColumn.Experience}">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <TextBlock Classes="caption column-header" Text="{local:Text 'Experience'}" />
+              <TextBlock Classes="caption column-arrow" Text="{Binding ExperienceArrow}" />
+            </StackPanel>
+          </Button>
+        </Grid>
+
+        <local:OrnamentDivider Grid.Row="2" Margin="0,0,0,4" Classes="section" />
+
+        <ScrollViewer Grid.Row="3" x:Name="RowsScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+          <ListBox Classes="select-list" ItemsSource="{Binding Rows}" SelectionMode="Single">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="local:ArmyRowViewModel">
+                <Border Classes="row">
+                  <!-- Decision 3: a row click closes the list, selects the army and centres the camera on it. -->
+                  <Button Classes="row-button"
+                          Command="{Binding #Root.((local:ArmiesTabViewModel)DataContext).SelectArmyCommand}"
+                          CommandParameter="{Binding}">
+                    <Grid Classes="army-row" RowDefinitions="Auto,Auto">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="ArmyPortrait" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="ArmyLeader" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="ArmyLevel" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="ArmyType" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="ArmyMovement" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="ArmyLeadership" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="ArmyUnits" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="ArmyItems" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="ArmyOrder" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="ArmyExperience" />
+                        <ColumnDefinition Width="*" />
+                      </Grid.ColumnDefinitions>
+
+                      <local:UnitPortrait Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" Classes="army-leader"
+                                          Classes.wounded="{Binding Leader.IsWounded}"
+                                          FaceKey="{Binding Leader.FaceKey}"
+                                          Hitpoints="{Binding Leader.Hitpoints}"
+                                          MaxHitpoints="{Binding Leader.MaxHitpoints}"
+                                          IsDead="{Binding !Leader.IsAlive}"
+                                          HighLevelRank="{Binding Leader.HighLevelRank}"
+                                          ToolTip.Tip="{Binding Leader.ToolTip}" />
+
+                      <TextBlock Grid.Column="1" Classes="body cell" MinWidth="170" Text="{Binding LeaderName}" />
+                      <TextBlock Grid.Column="2" Classes="body cell" MinWidth="50" Text="{Binding LevelText}" />
+                      <TextBlock Grid.Column="3" Classes="body cell" MinWidth="90" Text="{Binding LeaderTypeText}" />
+                      <TextBlock Grid.Column="4" Classes="body cell" MinWidth="70" Text="{Binding MovementText}" />
+                      <TextBlock Grid.Column="5" Classes="body cell" MinWidth="70" Text="{Binding LeadershipText}" />
+                      <TextBlock Grid.Column="6" Classes="body cell" MinWidth="60" Text="{Binding UnitsText}" Classes.dead="{Binding HasDeadUnits}" />
+                      <Panel Grid.Column="7" MinWidth="90" Margin="0,0,18,0" VerticalAlignment="Center">
+                        <ContentControl Content="{Binding ItemValue}" Classes="body" IsVisible="{Binding HasItems}" />
+                        <TextBlock Classes="body secondary" Text="-" IsVisible="{Binding !HasItems}" />
+                      </Panel>
+                      <!-- No order shows "-" like an army without items (the real-client run found a blank cell unclear). -->
+                      <Panel Grid.Column="8" MinWidth="110" Margin="0,0,18,0" VerticalAlignment="Center">
+                        <TextBlock Classes="body secondary" Text="{Binding OrderText}" IsVisible="{Binding HasOrder}" />
+                        <TextBlock Classes="body secondary" Text="-" IsVisible="{Binding !HasOrder}" />
+                      </Panel>
+                      <TextBlock Grid.Column="9" Classes="body cell" MinWidth="80" Text="{Binding ExperienceText}" />
+
+                      <!-- Decision 5: the line of the army's other unit portraits (Show units). -->
+                      <ItemsControl Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="10" Margin="0,6,0,2"
+                                    ItemsSource="{Binding UnitLine}"
+                                    IsVisible="{Binding #Root.((local:ArmiesTabViewModel)DataContext).ShowUnits}">
+                        <ItemsControl.ItemsPanel>
+                          <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="4" />
+                          </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate x:DataType="local:ArmyUnitViewModel">
+                            <local:UnitPortrait Classes="army-unit"
+                                                Classes.wounded="{Binding IsWounded}"
+                                                FaceKey="{Binding FaceKey}"
+                                                Hitpoints="{Binding Hitpoints}"
+                                                MaxHitpoints="{Binding MaxHitpoints}"
+                                                IsDead="{Binding !IsAlive}"
+                                                HighLevelRank="{Binding HighLevelRank}"
+                                                ToolTip.Tip="{Binding ToolTip}">
+                              <local:OutlinedTextBlock Classes="army-unit-level" Text="{Binding LevelText}" />
+                            </local:UnitPortrait>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </Grid>
+                  </Button>
+                </Border>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </ScrollViewer>
+      </Grid>
+    </ContentControl>
+  </Grid>
+
+</UserControl>
