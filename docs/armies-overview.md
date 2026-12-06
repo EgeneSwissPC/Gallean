@@ -1,6 +1,6 @@
 # Armies overview (list of your armies, replaces the world map's army list)
 
-Spec for a gallean-upgrade game feature. Status: **phase 1 done** on branch `upgrade/armies-overview` (1fd3f768, f67c0e7e; pushed to `fork`, not merged into gallean-upgrade). Phase 2 (Garrisons tab) not started.
+Spec for a gallean-upgrade game feature. Status: **phase 1 merged ac0f1a16** (1fd3f768, f67c0e7e). Phase 2 (Garrisons tab) not started.
 
 ## Decisions
 
@@ -116,7 +116,7 @@ updated, full suite, AOT real-client check.
 
 ## Phase 1 — done
 
-Commits on `upgrade/armies-overview` (pushed to `fork`, not merged into gallean-upgrade; base gallean-upgrade 45fbef23):
+Commits on `upgrade/armies-overview` (base gallean-upgrade 45fbef23), merged `--no-ff` as ac0f1a16 (parent reran the suite on the branch: 6204 passed, 13 assemblies):
 1fd3f768 (feature, tests, visual test), f67c0e7e (follow-up from the real-client run: "-" for no order).
 
 What was built:
