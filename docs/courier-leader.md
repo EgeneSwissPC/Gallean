@@ -1,6 +1,6 @@
 # Courier leader (new 6th leader type)
 
-Status: phase 1 built on `upgrade/courier-leader` (45bb4e40), pushed, not merged into gallean-upgrade. Next: merge, then phase 2.
+Status: phase 1 built on `upgrade/courier-leader` (45bb4e40), pushed, not merged into gallean-upgrade. Next: phase 1b (courier building), open questions B1-B4, then merge and phase 2.
 
 ## Decisions
 - New leader type for every playable race: the **Courier** (RU: Гонец). A fast rider, roughly "a squire on a horse": a melee fighter that is much faster than every other leader. (User, 2026-12-06.)
@@ -19,6 +19,7 @@ Status: phase 1 built on `upgrade/courier-leader` (45bb4e40), pushed, not merged
   - His attack is a copy of the King's Guard's (name "Battle Axe") with the agreed numbers, own row `g000aa5991`. Texts `x000tg9992/9993`; RU name "Наездник", RU description translated, other languages English.
 - Clans speed: the race table proposed 40 for the Clans, but the user said "45", so the trial uses 45 (still faster than the Clans Engineer at 30). If 40 was meant, it is a one-number change.
 
+- Phase 1b (user, 2026-12-06): the Courier can be hired in ANY owned city, but only after the player builds a special building, like the Guild for thieves. This replaces phase 1's "capital only" check.
 ## What the game has today (code-read, gallean-upgrade 45fbef23)
 - Leader types: `Db.LeaderType` (Fighter 1, Explorer 2, Mage 3, Rod 4, Noble 5) in `Gunits.json` LEADER_CAT -> `UnitLeaderCategory` (Fighter, Explorer, Mage, Rod, Thief) in `GameDefinitionProvider.ConvertLeaderCategory`.
 - A race's hireable leaders are fixed fields in `Grace.json`: LEADER_1..4 + NOBLE (`Db.Race`, `GameDefinitionProvider.GetRaceLeaders`). A 6th leader needs a new LEADER_5 field. The hire window (`City/LeaderPurchaseView.axaml`) is a scrolling list, so a 6th row fits without layout work.
@@ -55,6 +56,24 @@ Shared values: melee (reach adjacent, weapon source), initiative 60, accuracy 80
 - ~~Q2. Starting leader~~: no, hire only (see Decisions).
 - ~~Q3. Starting ability~~: travel items (see Decisions).
 - ~~Q4. Leader upgrades~~: dropped, the perks belong to the lord (see Decisions).
+
+## Phase 1b — Courier building (spec, not built)
+Wish: hire the Courier in any owned city, but only once a special building exists, like the thieves' Guild.
+
+How the Guild works today (code-read):
+- `Gbuild.json` row per race, e.g. Clans Guild `g000bb0049`: CATEGORY 0 (L_GUILD), cost 150 gold, no prerequisite, LEVEL 2, no capital picture fields set. Description: "The Guild is necessary to enlist the ... Thief".
+- `WorldPurchaseLeaderCommand` refuses a thief without an acquired building of category Guild (`PlayerBuildingsCalculator.IsAcquired`, error `GuildBuildingRequired`). Buildings belong to the player (built in the capital), so one Guild unlocks thieves everywhere.
+- Every leader, thieves included, can be hired in any owned city; phase 1 added a capital-only check for the Courier, which 1b removes.
+- Building screen: one node per building with `AssetSpriteKey.BuildingIcon(<building id>)`; the capital picture uses `AssetAnimationKey.CapitalBuilding`. A new building needs an icon (can borrow one like the leader art alias) and may skip the capital picture.
+- `GbuiList.json` lists the Clans Guild under all three Clans lords (`g000LR0004-6`); what that list does (starting or allowed buildings) is not checked yet.
+
+Plan: a new building category (Lbuild 4, e.g. L_STABLE -> `WorldPlayerBuildingCategory.Stable`), one Gbuild row for the Clans, the purchase check mirrors the Guild's (`StableBuildingRequired`), the hire window shows the reason when it is missing, the capital-only check goes. Classic AI never builds it (it never buys the Courier); our AIs come with phase 2.
+
+Questions (one at a time):
+- B1. Does the capital also need the building, or can the capital always hire him?
+- B2. Price and prerequisite.
+- B3. Icon / picture.
+- B4. Name per race (Clans first).
 
 ## Phase 1 — done
 
