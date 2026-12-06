@@ -1947,6 +1947,15 @@
     "Move order": "Move order",
     "Exploring": "Exploring",
     "{0}, level {1}: {2} / {3} hit points": "{0}, level {1}: {2} / {3} hit points",
-    "List of your armies (K)": "List of your armies (K)"
+    "List of your armies (K)": "List of your armies (K)",
+    "Garrisons": "Garrisons",
+    "1 garrison": "1 garrison",
+    "{0} garrisons": "{0} garrisons",
+    "Click a city to open it.": "Click a city to open it.",
+    "Units alive / units in the garrison": "Units alive / units in the garrison",
+    "Wounded units in the garrison": "Wounded units in the garrison",
+    "Wounded": "Wounded",
+    "Garrison slots used / capacity": "Garrison slots used / capacity",
+    "Slots": "Slots"
   }
 }

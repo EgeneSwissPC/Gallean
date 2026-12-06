@@ -190,9 +190,8 @@ internal sealed partial class ManagementScreenViewModel : AbstractGameScreenView
             screen => [new FinancesTabViewModel(gameModel, gameViewModel, screen)]);
     }
 
-    // Gallean Upgrade (docs/armies-overview.md): the list of the player's armies. Phase 2 adds a Garrisons tab to the
-    // returned list; the management screen then switches them with Q / E like the capital's tabs, and K keeps opening
-    // the Armies tab (the first one).
+    // Gallean Upgrade (docs/armies-overview.md): the list of the player's armies and the Garrisons tab (phase 2); Q / E
+    // switch them like the capital's tabs, and K opens the Armies tab (the first one).
     public static ManagementScreenViewModel CreateForArmies(GameModel gameModel, GameViewModel gameViewModel)
     {
         return new ManagementScreenViewModel(
@@ -200,7 +199,7 @@ internal sealed partial class ManagementScreenViewModel : AbstractGameScreenView
             gameViewModel,
             ScreenMusic.Keep,
             new AssetSoundKey.InterfaceOpen(),
-            screen => [new ArmiesTabViewModel(gameModel, gameViewModel, screen)]);
+            screen => [new ArmiesTabViewModel(gameModel, gameViewModel, screen), new GarrisonsTabViewModel(gameModel, gameViewModel, screen)]);
     }
 
     private static ScreenMusic ResolveFortificationMusic(GameModel gameModel, WorldFortificationId fortificationId)

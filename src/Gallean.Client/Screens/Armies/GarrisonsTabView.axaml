@@ -1,0 +1,217 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Gallean.Client"
+             x:Class="Gallean.Client.GarrisonsTabView"
+             x:Name="Root"
+             x:DataType="local:GarrisonsTabViewModel">
+
+  <!-- Gallean Upgrade (docs/armies-overview.md, phase 2): the garrisons of the player's cities, copied from the Armies tab. -->
+  <UserControl.Styles>
+    <Style Selector="Button.armies-backdrop">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="Transparent" />
+        </ControlTemplate>
+      </Setter>
+    </Style>
+
+    <Style Selector="Button.row-button">
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <ContentPresenter Background="Transparent"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            HorizontalContentAlignment="Stretch" />
+        </ControlTemplate>
+      </Setter>
+    </Style>
+
+    <Style Selector="Button.column-sort">
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="VerticalAlignment" Value="Bottom" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <ContentPresenter Background="Transparent" Content="{TemplateBinding Content}" />
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Button.column-sort:pointerover TextBlock.column-header">
+      <Setter Property="Foreground" Value="{StaticResource PrimaryTextBrush}" />
+    </Style>
+
+    <Style Selector="TextBlock.column-header">
+      <Setter Property="Foreground" Value="{StaticResource SecondaryTextBrush}" />
+      <Setter Property="Margin" Value="0,0,0,4" />
+    </Style>
+    <Style Selector="TextBlock.column-arrow">
+      <Setter Property="Foreground" Value="{StaticResource AccentSecondaryBrush}" />
+      <Setter Property="Margin" Value="0,0,14,4" />
+    </Style>
+
+    <Style Selector="Grid.garrison-row > TextBlock, Grid.garrison-row > ItemsControl, Grid.garrison-row > Panel">
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <Style Selector="TextBlock.cell">
+      <Setter Property="Margin" Value="0,0,18,0" />
+    </Style>
+    <Style Selector="TextBlock.secondary">
+      <Setter Property="Foreground" Value="{StaticResource SecondaryTextBrush}" />
+    </Style>
+    <Style Selector="TextBlock.dead">
+      <Setter Property="Foreground" Value="{StaticResource UnitDetailsWarningBrush}" />
+    </Style>
+    <Style Selector="TextBlock.warning">
+      <Setter Property="Foreground" Value="{StaticResource UnitDetailsWarningBrush}" />
+    </Style>
+
+    <Style Selector="local|UnitPortrait.army-unit">
+      <Setter Property="Width" Value="38" />
+      <Setter Property="Height" Value="48" />
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="IsHitpointsVisible" Value="False" />
+    </Style>
+    <!-- Wounded: a red frame on top of the portrait's own lost-hitpoints fill (like the Armies tab). -->
+    <Style Selector="local|UnitPortrait.army-unit.wounded">
+      <Setter Property="Marker" Value="{StaticResource UnitDetailsWarningBrush}" />
+    </Style>
+    <Style Selector="local|OutlinedTextBlock.army-unit-level">
+      <Setter Property="HorizontalAlignment" Value="Right" />
+      <Setter Property="VerticalAlignment" Value="Bottom" />
+      <Setter Property="Margin" Value="0,0,4,2" />
+      <Setter Property="FontSize" Value="{StaticResource FontSizeSm}" />
+    </Style>
+  </UserControl.Styles>
+
+  <Grid>
+    <Button Classes="armies-backdrop" Command="{Binding Screen.CloseCommand}" />
+
+    <ContentControl Classes="ornament-panel" MaxWidth="1300" Margin="18,18,18,24" VerticalAlignment="Stretch">
+      <Grid RowDefinitions="Auto,Auto,Auto,*" Margin="8,4" Grid.IsSharedSizeScope="True">
+
+        <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="24" Margin="0,0,0,10" MinHeight="32">
+          <local:OutlinedTextBlock Text="{Binding CountText}" Classes="h4" VerticalAlignment="Center" />
+          <TextBlock Text="{local:Text 'Click a city to open it.'}" Classes="caption" VerticalAlignment="Center" Foreground="{StaticResource SecondaryTextBrush}" />
+        </StackPanel>
+
+        <Grid Grid.Row="1" Margin="16,0,16,0">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" SharedSizeGroup="GarrisonCity" />
+            <ColumnDefinition Width="Auto" SharedSizeGroup="GarrisonLevel" />
+            <ColumnDefinition Width="Auto" SharedSizeGroup="GarrisonUnitLine" />
+            <ColumnDefinition Width="Auto" SharedSizeGroup="GarrisonUnits" />
+            <ColumnDefinition Width="Auto" SharedSizeGroup="GarrisonWounded" />
+            <ColumnDefinition Width="Auto" SharedSizeGroup="GarrisonSlots" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Button Grid.Column="0" Classes="column-sort"
+                  Command="{Binding SortByCommand}" CommandParameter="{x:Static local:GarrisonSortColumn.City}">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <TextBlock Classes="caption column-header" Text="{local:Text 'City'}" />
+              <TextBlock Classes="caption column-arrow" Text="{Binding CityArrow}" />
+            </StackPanel>
+          </Button>
+          <Button Grid.Column="1" Classes="column-sort"
+                  Command="{Binding SortByCommand}" CommandParameter="{x:Static local:GarrisonSortColumn.Level}">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <TextBlock Classes="caption column-header" Text="{local:Text 'Level'}" />
+              <TextBlock Classes="caption column-arrow" Text="{Binding LevelArrow}" />
+            </StackPanel>
+          </Button>
+          <TextBlock Grid.Column="2" Classes="caption column-header" VerticalAlignment="Bottom" Text="{local:Text 'Garrison'}" />
+          <Button Grid.Column="3" Classes="column-sort" ToolTip.Tip="{local:Text 'Units alive / units in the garrison'}"
+                  Command="{Binding SortByCommand}" CommandParameter="{x:Static local:GarrisonSortColumn.Units}">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <TextBlock Classes="caption column-header" Text="{local:Text 'Units'}" />
+              <TextBlock Classes="caption column-arrow" Text="{Binding UnitsArrow}" />
+            </StackPanel>
+          </Button>
+          <Button Grid.Column="4" Classes="column-sort" ToolTip.Tip="{local:Text 'Wounded units in the garrison'}"
+                  Command="{Binding SortByCommand}" CommandParameter="{x:Static local:GarrisonSortColumn.Wounded}">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <TextBlock Classes="caption column-header" Text="{local:Text 'Wounded'}" />
+              <TextBlock Classes="caption column-arrow" Text="{Binding WoundedArrow}" />
+            </StackPanel>
+          </Button>
+          <Button Grid.Column="5" Classes="column-sort" ToolTip.Tip="{local:Text 'Garrison slots used / capacity'}"
+                  Command="{Binding SortByCommand}" CommandParameter="{x:Static local:GarrisonSortColumn.Slots}">
+            <StackPanel Orientation="Horizontal" Spacing="4">
+              <TextBlock Classes="caption column-header" Text="{local:Text 'Slots'}" />
+              <TextBlock Classes="caption column-arrow" Text="{Binding SlotsArrow}" />
+            </StackPanel>
+          </Button>
+        </Grid>
+
+        <local:OrnamentDivider Grid.Row="2" Margin="0,0,0,4" Classes="section" />
+
+        <ScrollViewer Grid.Row="3" x:Name="RowsScroll" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+          <ListBox Classes="select-list" ItemsSource="{Binding Rows}" SelectionMode="Single">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="local:GarrisonRowViewModel">
+                <Border Classes="row">
+                  <!-- A row click opens the city's screen, like the Cities list. -->
+                  <Button Classes="row-button"
+                          Command="{Binding #Root.((local:GarrisonsTabViewModel)DataContext).EnterCityCommand}"
+                          CommandParameter="{Binding}">
+                    <Grid Classes="garrison-row" MinHeight="52">
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="GarrisonCity" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="GarrisonLevel" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="GarrisonUnitLine" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="GarrisonUnits" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="GarrisonWounded" />
+                        <ColumnDefinition Width="Auto" SharedSizeGroup="GarrisonSlots" />
+                        <ColumnDefinition Width="*" />
+                      </Grid.ColumnDefinitions>
+
+                      <TextBlock Grid.Column="0" Classes="body cell" MinWidth="200" Text="{Binding Name}" />
+                      <TextBlock Grid.Column="1" Classes="body cell" MinWidth="70" Text="{Binding LevelText}" />
+                      <Panel Grid.Column="2" MinWidth="270" Margin="0,0,18,0">
+                        <ItemsControl ItemsSource="{Binding Units}" IsVisible="{Binding !IsEmpty}">
+                          <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                              <StackPanel Orientation="Horizontal" Spacing="4" />
+                            </ItemsPanelTemplate>
+                          </ItemsControl.ItemsPanel>
+                          <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="local:ArmyUnitViewModel">
+                              <local:UnitPortrait Classes="army-unit"
+                                                  Classes.wounded="{Binding IsWounded}"
+                                                  FaceKey="{Binding FaceKey}"
+                                                  Hitpoints="{Binding Hitpoints}"
+                                                  MaxHitpoints="{Binding MaxHitpoints}"
+                                                  IsDead="{Binding !IsAlive}"
+                                                  HighLevelRank="{Binding HighLevelRank}"
+                                                  ToolTip.Tip="{Binding ToolTip}">
+                                <local:OutlinedTextBlock Classes="army-unit-level" Text="{Binding LevelText}" />
+                              </local:UnitPortrait>
+                            </DataTemplate>
+                          </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                        <TextBlock Classes="body warning" VerticalAlignment="Center" Text="{local:Text 'No garrison'}" IsVisible="{Binding IsEmpty}" />
+                      </Panel>
+                      <TextBlock Grid.Column="3" Classes="body cell" MinWidth="60" Text="{Binding UnitsText}" Classes.dead="{Binding HasDeadUnits}" />
+                      <TextBlock Grid.Column="4" Classes="body cell" MinWidth="70" Text="{Binding WoundedText}" Classes.secondary="{Binding !HasWounded}" />
+                      <TextBlock Grid.Column="5" Classes="body cell" MinWidth="60" Text="{Binding SlotsText}" />
+                    </Grid>
+                  </Button>
+                </Border>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </ScrollViewer>
+      </Grid>
+    </ContentControl>
+  </Grid>
+
+</UserControl>
