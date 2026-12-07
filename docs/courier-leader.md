@@ -1,6 +1,6 @@
 # Courier leader (new 6th leader type)
 
-Status: phases 1 (45bb4e40), 1b (f638ee91) and 4's data part (345cee54) built on `upgrade/courier-leader`, pushed, not merged into gallean-upgrade (no merge until every race has its Courier, which is now true for the data). Next: phase 2 (AI), art phases 3/4.
+Status: Mountain Clans Courier (Ram Rider + Ram Pens, own art pack) merged into gallean-upgrade on its own (see "Clans ship — done"). The other four races' Couriers and buildings (345cee54) stay on `upgrade/courier-leader`, not merged; they must be re-applied on top of gallean-upgrade as described in "Clans ship — done" / "Later: the other races". Next: phase 2 (AI), art for the other races.
 
 ## Decisions
 - New leader type for every playable race: the **Courier** (RU: Гонец). A fast rider, roughly "a squire on a horse": a melee fighter that is much faster than every other leader. (User, 2026-12-06.)
@@ -27,6 +27,7 @@ Status: phases 1 (45bb4e40), 1b (f638ee91) and 4's data part (345cee54) built on
 - Merge plan (user, 2026-12-06): don't merge into gallean-upgrade until the Courier exists for ALL races; keep the work on `upgrade/courier-leader`. So phase 4's data part (the other four races) comes next, before phase 2 (AI).
 - Hire window wording (user, 2026-12-06): the Ram Rider's missing-building reason uses the same wording as the thief's Guild reason ("... must be built in your capital").
 - Phase 4 temporary art (decision taken without asking, following Q1's Engineer pick): each race's Courier borrows that race's Explorer leader art (Empire Ranger g000uu0020, Legions Counselor g000uu0071, Undead Nosferat g000uu0097, Elves Guardian g000uu8011), and each race's building borrows that race's Guild icon.
+- Clans shipped alone first (user, 2026-12-08: "Can you just add it for the Mountain Clans only? I'm playing Clans now and want to test it before other races have it."). This overrides the merge plan above for the Clans part: the Ram Rider, the Ram Pens, the generic hire-window wording and the Ram Rider's own art pack go into gallean-upgrade now; the other four races stay on `upgrade/courier-leader` until the Clans version has been played.
 ## What the game has today (code-read, gallean-upgrade 45fbef23)
 - Leader types: `Db.LeaderType` (Fighter 1, Explorer 2, Mage 3, Rod 4, Noble 5) in `Gunits.json` LEADER_CAT -> `UnitLeaderCategory` (Fighter, Explorer, Mage, Rod, Thief) in `GameDefinitionProvider.ConvertLeaderCategory`.
 - A race's hireable leaders are fixed fields in `Grace.json`: LEADER_1..4 + NOBLE (`Db.Race`, `GameDefinitionProvider.GetRaceLeaders`). A 6th leader needs a new LEADER_5 field. The hire window (`City/LeaderPurchaseView.axaml`) is a scrolling list, so a 6th row fits without layout work.
@@ -169,3 +170,23 @@ Known limits:
 - Not checked in the real client: Legions and Elves (same data path, covered by the per-race tests), hiring in the capital (engine test only), RU texts on screen, a battle with a new Courier.
 - Art is borrowed (Explorer art, Guild icons) until the art phases; the Courier attack sounds are the Explorer's.
 - No AI uses any Courier until phase 2.
+
+## Clans ship — done
+
+Branch `upgrade/courier-clans` (worktree `~/work/Gallean-courier`), made from `upgrade/courier-leader` at 29085b65; `upgrade/courier-leader` itself is unchanged and pushed.
+
+Commits:
+- 23334243: drop the other races: a revert of 345cee54 except the generic wording (`LeaderPurchaseViewModel` "{0} must be built in your capital", its 7 catalog entries and `CourierReasonMatchesThiefReasonTest`). `git diff 2b2dbc4a 23334243 -- src` lists only those files, so everything else equals the Clans-only phase 1b state (Grace LEADER_5 only for the Clans, Gunits/Gattacks/GLabi/Gbuild/GbuiList/Tglobal rows only g000uu5991/g000aa5991/g000bb5991, upstream data-test expectations back to the Clans-only counts).
+- 8b317034: Ram Rider art: `assets/packs/ram-rider.galleanpack` (9.1 MB, the arm-fix + seat-fix version from `~/work/gallean-tools/art/units/couriers/clans_ramrider/pack/`; battle, map, shadows, face, portrait, event portrait and 26 sound entries copied from the Engineer under g000uu5991). Copied to output/publish `Assets/` by the existing `assets/packs/*.galleanpack` item in `Gallean.Client.csproj` (no csproj change; `*.galleanpack binary` already in `.gitattributes`). `UnitArtAliases.NewToBorrowed` is now empty (mechanism kept for the other races; `Apply` got an overload taking the map so its tests keep their own Ram Rider -> Engineer map; new `RamRiderUsesHisOwnPackTest`). The Ram Pens keep the Clans Guild icon alias until their own icon ships.
+- 746ff0eb: merge of gallean-upgrade f3266050 (conflicts: `WorldCommandError` / its formatter, Ceremony values first and `StableBuildingRequired` appended last; the 7 catalogs by 3-way key union).
+- 67a08bbd: the armies overview merged meanwhile switches over `UnitLeaderCategory`: Courier arm "Courier" (RU "Гонец") + `CourierLeaderTypeTest`.
+
+Gates:
+- Full non-visual suite: 6288 passed, 0 failed (13 assemblies) on 67a08bbd.
+- Classic unchanged: S099 tournament (`--ai classic --games 4 --turns 50 --parallel 4`; Empire, Clans, Legions, Undead seated) CSV identical to a fresh build of gallean-upgrade f3266050 in columns 1-13 (all but the two timing columns).
+- Real client (AOT publish of 67a08bbd in the Debian 12 image; `ram-rider.galleanpack` present in the published `Assets/`; 1366x768; "Courier test" 48x48 custom map, Clans): Buildings tab -> Ram Pens (Guild icon, 300 gold) built (3100 -> 2800); Ramhold village Hire leader lists the Ram Rider with HIS OWN portrait; hired (-> 2300): city screen shows his own event portrait and card (140 HP, 45/45 move, leadership 3, Travel Lore); world map shows the ram rider standing and walking (45 -> 31 MP); battle sandbox Clans Ram Rider vs Undead Banshee (Watch): his own battle sprite, hits the Banshee (100 -> 68), retreats paralysed in round 21. Client log has no asset errors. Screens: `~/work/gallean-tools/out/courier-clans-ship/`.
+
+Known limits: saves from before this merge have no Ram Pens in their building list (start a new game); his sounds are the Engineer's (crossbow) under his ID; no AI hires him or builds the Ram Pens (phase 2).
+
+### Later: the other races
+345cee54 is now an ancestor of gallean-upgrade AND reverted by 23334243, so merging `upgrade/courier-leader` later would NOT bring the four races back (git sees 345cee54 as already merged). Do instead: new branch off gallean-upgrade, `git revert 23334243` (re-applies the four races; conflicts only where gallean-upgrade changed the same lines, e.g. text-count tests and catalogs), then re-add their `UnitArtAliases` entries (or their packs), run the gates, and only then merge. Don't merge or rebase `upgrade/courier-leader` itself; its later commits (if any) are cherry-picked onto that branch.
