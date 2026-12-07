@@ -1,6 +1,6 @@
 # Courier leader (new 6th leader type)
 
-Status: Mountain Clans Courier (Ram Rider + Ram Pens, own art pack) merged into gallean-upgrade on its own (see "Clans ship — done"). The other four races' Couriers and buildings (345cee54) stay on `upgrade/courier-leader`, not merged; they must be re-applied on top of gallean-upgrade as described in "Clans ship — done" / "Later: the other races". Next: phase 2 (AI), art for the other races.
+Status: Mountain Clans Courier (Ram Rider + Ram Pens, own art pack) merged into gallean-upgrade on its own (merge 30557bd3, pushed to fork; see "Clans ship — done"). The other four races' Couriers and buildings (345cee54) stay on `upgrade/courier-leader`, not merged; they must be re-applied on top of gallean-upgrade as described in "Clans ship — done" / "Later: the other races". Next: phase 2 (AI), art for the other races.
 
 ## Decisions
 - New leader type for every playable race: the **Courier** (RU: Гонец). A fast rider, roughly "a squire on a horse": a melee fighter that is much faster than every other leader. (User, 2026-12-06.)
