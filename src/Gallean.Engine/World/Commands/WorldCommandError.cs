@@ -117,5 +117,6 @@ public enum WorldCommandError
     ResourceNodeFullyUpgraded,
     ResourceNodeAlreadyUpgrading,
     CeremonyNotAvailable,
-    CeremonyNotOwnLand
+    CeremonyNotOwnLand,
+    StableBuildingRequired
 }

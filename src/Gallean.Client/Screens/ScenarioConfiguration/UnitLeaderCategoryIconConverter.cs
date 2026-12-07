@@ -21,7 +21,8 @@ internal sealed class UnitLeaderCategoryIconConverter : IValueConverter
             UnitLeaderCategory.Explorer => IconMoniker.Boot,
             UnitLeaderCategory.Mage => IconMoniker.AbilityTalismanUse,
             UnitLeaderCategory.Rod => IconMoniker.AbilityRod,
-            UnitLeaderCategory.Thief => IconMoniker.ThiefSpy
+            UnitLeaderCategory.Thief => IconMoniker.ThiefSpy,
+            UnitLeaderCategory.Courier => IconMoniker.Movement
         };
     }
 

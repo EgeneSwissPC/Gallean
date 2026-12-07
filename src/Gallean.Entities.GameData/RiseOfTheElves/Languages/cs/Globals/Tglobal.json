@@ -476,6 +476,12 @@
       "CONTEXT": null
     },
     {
+      "TXT_ID": "x000tg9994",
+      "TEXT": "Ram Pens",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
       "TXT_ID": "x000tg1050",
       "TEXT": "\u010E\u00E1belsk\u00FD port\u00E1l",
       "VERIFIED": false,
@@ -890,6 +896,12 @@
       "CONTEXT": null
     },
     {
+      "TXT_ID": "x000tg9995",
+      "TEXT": "The Ram Pens are necessary to enlist the Mountain Clans Ram Rider",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
       "TXT_ID": "x000tg1150",
       "TEXT": "Tato budova zaji\u0161\u0165uje postup jednotk\u00E1m posedl\u00FDch. Po dosa\u017Een\u00ED pat\u0159i\u010Dn\u00E9 \u00FArovn\u011B se z nich stanou zu\u0159iv\u00ED v\u00E1le\u010Dn\u00EDci.",
       "VERIFIED": false,
@@ -1270,6 +1282,12 @@
     {
       "TXT_ID": "x000tg2045",
       "TEXT": "Pr\u016Fzkumn\u00EDk",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tg9992",
+      "TEXT": "Ram Rider",
       "VERIFIED": false,
       "CONTEXT": null
     },
@@ -2104,6 +2122,12 @@
     {
       "TXT_ID": "x000tg2545",
       "TEXT": "Pr\u016Fzkumn\u00EDci cestuj\u00ED \u0161iroko daleko, aby informovali sv\u00E9ho kr\u00E1le o tom, co se v zem\u00EDch trpasl\u00EDk\u016F d\u011Bje.",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tg9993",
+      "TEXT": "A dwarf courier riding a mountain ram, the fastest of the High King's leaders.",
       "VERIFIED": false,
       "CONTEXT": null
     },

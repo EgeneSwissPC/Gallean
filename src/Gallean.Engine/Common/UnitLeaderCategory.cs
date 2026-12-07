@@ -6,5 +6,6 @@ public enum UnitLeaderCategory
     Explorer,
     Mage,
     Rod,
-    Thief
+    Thief,
+    Courier // Gallean Upgrade (docs/courier-leader.md); keep last for save compatibility
 }

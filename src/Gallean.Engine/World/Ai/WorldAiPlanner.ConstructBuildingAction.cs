@@ -15,7 +15,11 @@ internal sealed partial class WorldAiPlanner
 
             WorldPlayer player = state.Players[playerId];
 
-            foreach (WorldPlayerBuildingDefinitionId buildingId in player.Buildings.Available.OrderBy(GetBuildingOrder))
+            // Gallean Upgrade: no AI builds the Courier's stable yet (docs/courier-leader.md, phase 1b); filtered
+            // before ordering, so Classic sees exactly upstream's list.
+            foreach (WorldPlayerBuildingDefinitionId buildingId in player.Buildings.Available
+                         .Where(id => GetBuildingDefinition(id).Category != WorldPlayerBuildingCategory.Stable)
+                         .OrderBy(GetBuildingOrder))
             {
                 WorldConstructBuildingCommand command = new(playerId, buildingId);
 
@@ -45,7 +49,8 @@ internal sealed partial class WorldAiPlanner
                 WorldPlayerBuildingCategory.Heal => 0,
                 WorldPlayerBuildingCategory.Guild => 1,
                 WorldPlayerBuildingCategory.Unit => 2,
-                WorldPlayerBuildingCategory.Spell => 3
+                WorldPlayerBuildingCategory.Spell => 3,
+                WorldPlayerBuildingCategory.Stable => 4
             };
         }
     }

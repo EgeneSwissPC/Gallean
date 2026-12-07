@@ -25,7 +25,7 @@ internal sealed partial class WorldAiPlanner
                 {
                     UnitLeaderCategory.Rod => UtilityScore.Flag(player.Resources.Gold >= leader.PurchaseCost.Gold * RodReserveMultiplier),
                     UnitLeaderCategory.Thief => UtilityScore.Flag(player.Resources.Gold >= leader.PurchaseCost.Gold * ThiefReserveMultiplier),
-                    UnitLeaderCategory.Fighter or UnitLeaderCategory.Explorer or UnitLeaderCategory.Mage or null => UtilityScore.Full
+                    UnitLeaderCategory.Fighter or UnitLeaderCategory.Explorer or UnitLeaderCategory.Mage or UnitLeaderCategory.Courier or null => UtilityScore.Full
                 };
             }
 

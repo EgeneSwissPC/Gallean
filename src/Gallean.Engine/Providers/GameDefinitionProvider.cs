@@ -1294,6 +1294,7 @@ public sealed class GameDefinitionProvider : IGameDefinitionProvider
         AddIfPresent(raceInfo.Leader3Id);
         AddIfPresent(raceInfo.Leader4Id);
         AddIfPresent(raceInfo.NobleId);
+        AddIfPresent(raceInfo.Leader5Id);
 
         return leaders;
 
@@ -1406,6 +1407,7 @@ public sealed class GameDefinitionProvider : IGameDefinitionProvider
             Db.LeaderType.Mage => UnitLeaderCategory.Mage,
             Db.LeaderType.Rod => UnitLeaderCategory.Rod,
             Db.LeaderType.Noble => UnitLeaderCategory.Thief,
+            Db.LeaderType.Courier => UnitLeaderCategory.Courier,
             null => null
         };
     }
@@ -1486,7 +1488,8 @@ public sealed class GameDefinitionProvider : IGameDefinitionProvider
             Db.BuildingType.Guild => WorldPlayerBuildingCategory.Guild,
             Db.BuildingType.Heal => WorldPlayerBuildingCategory.Heal,
             Db.BuildingType.Magic => WorldPlayerBuildingCategory.Spell,
-            Db.BuildingType.Unit => WorldPlayerBuildingCategory.Unit
+            Db.BuildingType.Unit => WorldPlayerBuildingCategory.Unit,
+            Db.BuildingType.Stable => WorldPlayerBuildingCategory.Stable
         };
     }
 

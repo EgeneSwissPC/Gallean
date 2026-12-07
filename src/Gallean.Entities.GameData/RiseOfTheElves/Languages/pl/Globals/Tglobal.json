@@ -476,6 +476,12 @@
       "CONTEXT": null
     },
     {
+      "TXT_ID": "x000tg9994",
+      "TEXT": "Ram Pens",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
       "TXT_ID": "x000tg1050",
       "TEXT": "Nieczysty portal",
       "VERIFIED": false,
@@ -890,6 +896,12 @@
       "CONTEXT": null
     },
     {
+      "TXT_ID": "x000tg9995",
+      "TEXT": "The Ram Pens are necessary to enlist the Mountain Clans Ram Rider",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
       "TXT_ID": "x000tg1150",
       "TEXT": "Ten budynek decyduje o sposobie rozwoju op\u0119tanych. Op\u0119tani stan\u0105 si\u0119 Berserkerami po zdobyciu odpowiedniej liczby punkt\u00F3w do\u015Bwiadczenia.",
       "VERIFIED": false,
@@ -1270,6 +1282,12 @@
     {
       "TXT_ID": "x000tg2045",
       "TEXT": "Budowniczy",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tg9992",
+      "TEXT": "Ram Rider",
       "VERIFIED": false,
       "CONTEXT": null
     },
@@ -2104,6 +2122,12 @@
     {
       "TXT_ID": "x000tg2545",
       "TEXT": "Budowniczowie podr\u00F3\u017Cuj\u0105 po ca\u0142ym kr\u00F3lestwie, informuj\u0105c najwy\u017Cszego kr\u00F3la o wszystkich wydarzeniach na krasnoludzkich ziemiach.",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tg9993",
+      "TEXT": "A dwarf courier riding a mountain ram, the fastest of the High King's leaders.",
       "VERIFIED": false,
       "CONTEXT": null
     },

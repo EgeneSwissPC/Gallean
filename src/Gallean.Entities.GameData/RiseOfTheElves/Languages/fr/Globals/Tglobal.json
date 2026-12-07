@@ -476,6 +476,12 @@
       "CONTEXT": null
     },
     {
+      "TXT_ID": "x000tg9994",
+      "TEXT": "Ram Pens",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
       "TXT_ID": "x000tg1050",
       "TEXT": "Portail impur",
       "VERIFIED": false,
@@ -890,6 +896,12 @@
       "CONTEXT": null
     },
     {
+      "TXT_ID": "x000tg9995",
+      "TEXT": "The Ram Pens are necessary to enlist the Mountain Clans Ram Rider",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
       "TXT_ID": "x000tg1150",
       "TEXT": "Ce b\u00E2timent d\u00E9finit la carri\u00E8re embrass\u00E9e par vos Poss\u00E9d\u00E9s ; avec l\u0027exp\u00E9rience, les Poss\u00E9d\u00E9s deviennent des Berserkers.",
       "VERIFIED": false,
@@ -1270,6 +1282,12 @@
     {
       "TXT_ID": "x000tg2045",
       "TEXT": "H\u00E9rault",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tg9992",
+      "TEXT": "Ram Rider",
       "VERIFIED": false,
       "CONTEXT": null
     },
@@ -2104,6 +2122,12 @@
     {
       "TXT_ID": "x000tg2545",
       "TEXT": "Les H\u00E9raults parcourent le royaume dans tous les sens, pour tenir inform\u00E9 le Haut-Roi de ce qui se passe sur ses terres.",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tg9993",
+      "TEXT": "A dwarf courier riding a mountain ram, the fastest of the High King's leaders.",
       "VERIFIED": false,
       "CONTEXT": null
     },

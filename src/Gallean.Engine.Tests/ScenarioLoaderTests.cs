@@ -3603,6 +3603,7 @@ public sealed class ScenarioLoaderTests
                 "Character Polar Bear",
                 "Character Yeti",
                 "Character Engineer",
+                "Character Ram Rider",
                 "Character Loremaster",
                 "Character Roc",
                 "Character Valkyrie",

@@ -476,6 +476,12 @@
       "CONTEXT": null
     },
     {
+      "TXT_ID": "x000tg9994",
+      "TEXT": "Ram Pens",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
       "TXT_ID": "x000tg1050",
       "TEXT": "Portal",
       "VERIFIED": false,
@@ -890,6 +896,12 @@
       "CONTEXT": null
     },
     {
+      "TXT_ID": "x000tg9995",
+      "TEXT": "The Ram Pens are necessary to enlist the Mountain Clans Ram Rider",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
       "TXT_ID": "x000tg1150",
       "TEXT": "Esta estructura determinar\u00E1 la senda de mejora de tus unidades de pose\u00EDdos; los pose\u00EDdos ascender\u00E1n a bers\u00E9rkers cuando adquieran la experiencia necesaria.",
       "VERIFIED": false,
@@ -1270,6 +1282,12 @@
     {
       "TXT_ID": "x000tg2045",
       "TEXT": "Ingeniero",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tg9992",
+      "TEXT": "Ram Rider",
       "VERIFIED": false,
       "CONTEXT": null
     },
@@ -2104,6 +2122,12 @@
     {
       "TXT_ID": "x000tg2545",
       "TEXT": "Los ingenieros viajan por todo el mundo, manteniendo al Gran Rey informado de lo que ocurre en las tierras enanas.",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tg9993",
+      "TEXT": "A dwarf courier riding a mountain ram, the fastest of the High King's leaders.",
       "VERIFIED": false,
       "CONTEXT": null
     },

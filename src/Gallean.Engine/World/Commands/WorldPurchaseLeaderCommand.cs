@@ -46,6 +46,13 @@ public sealed record WorldPurchaseLeaderCommand(
             return WorldCommandResult.Fail(WorldCommandError.GuildBuildingRequired);
         }
 
+        // Gallean Upgrade: the Courier needs his race's stable building, like the thief needs the Guild (docs/courier-leader.md).
+        if (leaderDefinition.LeaderCategory == UnitLeaderCategory.Courier &&
+            !PlayerBuildingsCalculator.IsAcquired(player.Buildings, WorldPlayerBuildingCategory.Stable, context.Definitions))
+        {
+            return WorldCommandResult.Fail(WorldCommandError.StableBuildingRequired);
+        }
+
         if (!ResourceSetCalculator.CanAfford(player.Resources, leaderDefinition.PurchaseCost))
         {
             return WorldCommandResult.Fail(WorldCommandError.InsufficientResources);

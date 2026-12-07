@@ -194,6 +194,7 @@ internal sealed partial class WorldAiPlanner
                         UnitLeaderCategory.Explorer => true,
                         UnitLeaderCategory.Mage => true,
                         UnitLeaderCategory.Thief => true,
+                        UnitLeaderCategory.Courier => true,
                         UnitLeaderCategory.Rod => false,
                         null => false
                     };
