@@ -51,6 +51,14 @@ internal sealed partial class BattleSandboxScreenViewModel : MapEditorUnitsScree
         Attacker = new BattleSandboxSideViewModel(this, Tr("Attacker"), AddGroup(MapEditorUnitGroupKind.Army, null, () => GridPosition.Count, () => Attacker?.Owner ?? WorldRace.Human), WorldRace.Human, ais);
         Defender = new BattleSandboxSideViewModel(this, Tr("Defender"), AddGroup(MapEditorUnitGroupKind.Army, null, () => GridPosition.Count, () => Defender?.Owner ?? WorldRace.Undead), WorldRace.Undead, ais);
 
+        PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(SelectedGroup))
+            {
+                UpdateLevelBars();
+            }
+        };
+
         RefreshPresets();
         isReady = true;
         Refresh();
@@ -338,6 +346,15 @@ internal sealed partial class BattleSandboxScreenViewModel : MapEditorUnitsScree
         return bench.Validate(ToSide(Attacker), ToSide(Defender), Setup, swapSides: false) is { } problem
             ? Tr("This battle can't be set up: {0}", problem)
             : null;
+    }
+
+    private void UpdateLevelBars()
+    {
+        foreach (BattleSandboxSideViewModel side in new[] { Attacker, Defender })
+        {
+            side.HasSelectedUnit = SelectedGroup == side.Group;
+            side.ShowsLevelHint = SelectedGroup is null;
+        }
     }
 
     // Says which side a grid problem belongs to (the base screen reports the first problem without its side).

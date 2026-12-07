@@ -28,6 +28,8 @@ public sealed partial class VisualTests
             await CaptureAsync(window, "empty");
 
             await BattleSandboxTests.BuildArmiesAsync(game, screen);
+            Assert.That(screen.Defender.HasSelectedUnit, Is.True, "the last unit added is selected");
+            await CaptureAsync(window, "defender-selected");
             screen.Attacker.PresetName = "Empire raiders";
             screen.Attacker.SavePresetCommand.Execute(null);
             screen.SetPlaceCommand.Execute(screen.Places.Single(option => option.Value == BattleBenchPlace.City));
@@ -81,6 +83,9 @@ public sealed partial class VisualTests
             screen.SetPlaceCommand.Execute(screen.Places.Single(option => option.Value == BattleBenchPlace.City));
             screen.Defender.SelectedPreset = "Empire raiders";
             await CaptureAsync(window, "ru");
+            await screen.Attacker.UnitGrid.Slots.First(slot => slot.Position == GridPosition.FrontCenter).SelectCommand.ExecuteAsync(null);
+            screen.LevelUpTenCommand.Execute(null);
+            await CaptureAsync(window, "ru-attacker-selected");
             screen.NextSeed = () => 1;
             screen.RunCount = 200;
             await screen.RunCommand.ExecuteAsync(null);

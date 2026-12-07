@@ -111,6 +111,131 @@ public sealed class BattleSandboxTests
         Assert.That(screen.ToArmy(screen.Attacker).Units.Single(unit => unit.TypeId == PegasusKnight).Level, Is.EqualTo(11));
     }
 
+    private static UnitGridSlotViewModel Slot(BattleSandboxSideViewModel side, GridPosition position) => side.UnitGrid.Slots.First(slot => slot.Position == position);
+
+    private static UnitDefinitionId? UnitAt(BattleSandboxSideViewModel side, GridPosition position) => side.Group.Slots[position.ToIndex()]?.TypeId;
+
+    // Drags a unit the way the view does: the drag starts on a slot and ends on a slot or a drop zone.
+    private static async Task DragAsync(BattleSandboxScreenViewModel screen, UnitGridSlotViewModel source, IDragTargetReference target)
+    {
+        screen.DragDrop.BeginDrag(source.Reference);
+        await screen.DragDrop.DropAsync(target);
+    }
+
+    [Test]
+    public async Task MoveUnitTest()
+    {
+        (GameViewModel game, BattleSandboxScreenViewModel screen) = await OpenAsync();
+        await BuildArmiesAsync(game, screen);
+
+        // Onto a free slot of the same grid.
+        await DragAsync(screen, Slot(screen.Attacker, GridPosition.FrontBottom), Slot(screen.Attacker, GridPosition.FrontTop).Reference);
+        Assert.That(UnitAt(screen.Attacker, GridPosition.FrontTop), Is.EqualTo(Squire));
+        Assert.That(UnitAt(screen.Attacker, GridPosition.FrontBottom), Is.Null);
+        Assert.That(Slot(screen.Attacker, GridPosition.FrontTop).HasUnit, Is.True, "the grid shows the moved unit");
+
+        // Onto another unit: the two swap.
+        await DragAsync(screen, Slot(screen.Attacker, GridPosition.FrontCenter), Slot(screen.Attacker, GridPosition.BackBottom).Reference);
+        Assert.That(UnitAt(screen.Attacker, GridPosition.BackBottom), Is.EqualTo(PegasusKnight));
+        Assert.That(UnitAt(screen.Attacker, GridPosition.FrontCenter), Is.EqualTo(Squire));
+        Assert.That(screen.ToArmy(screen.Attacker).Units, Has.Length.EqualTo(3));
+        Assert.That(screen.IsValid, Is.True, screen.Problem);
+    }
+
+    [Test]
+    public async Task MoveUnitAcrossGridsTest()
+    {
+        (GameViewModel game, BattleSandboxScreenViewModel screen) = await OpenAsync();
+        await BuildArmiesAsync(game, screen);
+
+        // A soldier goes from the attacker to a free defender slot.
+        await DragAsync(screen, Slot(screen.Attacker, GridPosition.BackBottom), Slot(screen.Defender, GridPosition.FrontTop).Reference);
+        Assert.That(UnitAt(screen.Attacker, GridPosition.BackBottom), Is.Null);
+        Assert.That(UnitAt(screen.Defender, GridPosition.FrontTop), Is.EqualTo(Squire));
+        Assert.That(screen.ToArmy(screen.Attacker).Units, Has.Length.EqualTo(2));
+        Assert.That(screen.ToArmy(screen.Defender).Units, Has.Length.EqualTo(3));
+
+        // ...and back.
+        await DragAsync(screen, Slot(screen.Defender, GridPosition.FrontTop), Slot(screen.Attacker, GridPosition.BackTop).Reference);
+        Assert.That(UnitAt(screen.Attacker, GridPosition.BackTop), Is.EqualTo(Squire));
+        Assert.That(UnitAt(screen.Defender, GridPosition.FrontTop), Is.Null);
+
+        // A second leader can't join an army that has one (game rules); with "Anything goes" it can.
+        await DragAsync(screen, Slot(screen.Attacker, GridPosition.FrontCenter), Slot(screen.Defender, GridPosition.BackTop).Reference);
+        Assert.That(UnitAt(screen.Attacker, GridPosition.FrontCenter), Is.EqualTo(PegasusKnight));
+        Assert.That(UnitAt(screen.Defender, GridPosition.BackTop), Is.Null);
+        screen.Defender.AllowsAnything = true;
+        await DragAsync(screen, Slot(screen.Attacker, GridPosition.FrontCenter), Slot(screen.Defender, GridPosition.BackTop).Reference);
+        Assert.That(UnitAt(screen.Defender, GridPosition.BackTop), Is.EqualTo(PegasusKnight));
+        Assert.That(UnitAt(screen.Attacker, GridPosition.FrontCenter), Is.Null);
+    }
+
+    [Test]
+    public async Task RemoveUnitTest()
+    {
+        (GameViewModel game, BattleSandboxScreenViewModel screen) = await OpenAsync();
+        await BuildArmiesAsync(game, screen);
+        Assert.That(screen.RemoveDropZone.IsVisible, Is.False);
+
+        // The Remove zone appears while a unit is dragged and names it.
+        screen.DragDrop.BeginDrag(Slot(screen.Defender, GridPosition.FrontBottom).Reference);
+        Assert.That(screen.RemoveDropZone.IsVisible, Is.True);
+        Assert.That(screen.DropZones, Does.Contain(screen.RemoveDropZone));
+        await screen.DragDrop.DropAsync(screen.RemoveDropZone.DropReference);
+
+        Assert.That(screen.RemoveDropZone.IsVisible, Is.False);
+        Assert.That(UnitAt(screen.Defender, GridPosition.FrontBottom), Is.Null);
+        Assert.That(screen.ToArmy(screen.Defender).Units.Select(unit => unit.TypeId), Is.EqualTo(new[] { DeathKnight }));
+
+        // The leader too; then the army is empty and that is reported.
+        await DragAsync(screen, Slot(screen.Defender, GridPosition.FrontCenter), screen.RemoveDropZone.DropReference);
+        Assert.That(screen.Defender.Group.IsEmpty, Is.True);
+        Assert.That(screen.IsValid, Is.False);
+
+        // Removing the selected unit leaves nothing selected: both grids show the level hint again.
+        Assert.That(screen.HasSelectedUnit, Is.False);
+        Assert.That(screen.Attacker.ShowsLevelHint && screen.Defender.ShowsLevelHint, Is.True);
+        Assert.That(screen.Defender.HasSelectedUnit, Is.False);
+    }
+
+    [Test]
+    public async Task LevelBarTest()
+    {
+        (GameViewModel game, BattleSandboxScreenViewModel screen) = await OpenAsync();
+        await BuildArmiesAsync(game, screen);
+
+        await Slot(screen.Defender, GridPosition.FrontBottom).SelectCommand.ExecuteAsync(null);
+        Assert.That(screen.HasSelectedUnit, Is.True);
+        int baseLevel = screen.Defender.Group.Slots[GridPosition.FrontBottom.ToIndex()]!.Level;
+        int Level() => screen.ToArmy(screen.Defender).Units.Single(unit => unit.TypeId == Fighter).Level;
+
+        Assert.That(screen.LevelDownCommand.CanExecute(null), Is.False, "not below the unit's own level");
+        screen.LevelUpCommand.Execute(null);
+        Assert.That(Level(), Is.EqualTo(baseLevel + 1));
+        screen.LevelUpTenCommand.Execute(null);
+        Assert.That(Level(), Is.EqualTo(baseLevel + 11));
+        Assert.That(screen.SelectedUnitLevel, Does.Contain((baseLevel + 11).ToString()));
+        screen.LevelDownCommand.Execute(null);
+        Assert.That(Level(), Is.EqualTo(baseLevel + 10));
+        screen.LevelDownTenCommand.Execute(null);
+        Assert.That(Level(), Is.EqualTo(baseLevel));
+        Assert.That(screen.LevelDownTenCommand.CanExecute(null), Is.False);
+
+        // The bar sits under the defender's grid only; the hint is gone while a unit is selected.
+        Assert.That(screen.Defender.HasSelectedUnit, Is.True);
+        Assert.That(screen.Attacker.HasSelectedUnit, Is.False);
+        Assert.That(screen.Attacker.ShowsLevelHint || screen.Defender.ShowsLevelHint, Is.False);
+
+        await Slot(screen.Attacker, GridPosition.FrontCenter).SelectCommand.ExecuteAsync(null);
+        Assert.That(screen.Attacker.HasSelectedUnit, Is.True);
+        Assert.That(screen.Defender.HasSelectedUnit, Is.False);
+        await Slot(screen.Defender, GridPosition.FrontBottom).SelectCommand.ExecuteAsync(null);
+
+        // The other units keep their level, and the unit stays selected after each change.
+        Assert.That(screen.ToArmy(screen.Defender).Units.Single(unit => unit.TypeId == DeathKnight).Level, Is.EqualTo(screen.Defender.Group.Slots[GridPosition.FrontCenter.ToIndex()]!.Level));
+        Assert.That(screen.HasSelectedUnit, Is.True);
+    }
+
     [Test]
     public async Task AnythingGoesTest()
     {
