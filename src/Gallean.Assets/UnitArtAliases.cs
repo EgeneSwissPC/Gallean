@@ -10,14 +10,17 @@ public static class UnitArtAliases
 {
     public static IReadOnlyDictionary<string, string> NewToBorrowed { get; } = new Dictionary<string, string>
     {
-        ["g000uu5991"] = "g000uu0045" // Mountain Clans Courier (Ram Rider) -> Clans Engineer, until phase 3 art
+        // Empty since the Mountain Clans Ram Rider (g000uu5991) ships its own pack (assets/packs/ram-rider.galleanpack).
+        // The other races' Couriers (upgrade/courier-leader) add their entries here until their art ships.
     };
 
-    internal static void Apply<TValue>(Dictionary<string, TValue> lookup)
+    internal static void Apply<TValue>(Dictionary<string, TValue> lookup) => Apply(lookup, NewToBorrowed);
+
+    internal static void Apply<TValue>(Dictionary<string, TValue> lookup, IReadOnlyDictionary<string, string> newToBorrowed)
     {
         Dictionary<string, string> borrowedToNew = [];
 
-        foreach ((string newId, string borrowedId) in NewToBorrowed)
+        foreach ((string newId, string borrowedId) in newToBorrowed)
         {
             borrowedToNew[borrowedId] = newId;
         }

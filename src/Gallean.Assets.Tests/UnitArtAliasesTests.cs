@@ -2,9 +2,27 @@
 
 namespace Gallean.Assets.Tests;
 
-// Gallean Upgrade: the Ram Rider borrows the Clans Engineer's art (docs/courier-leader.md, phase 1).
+// Gallean Upgrade: new units can borrow another unit's art (docs/courier-leader.md). The Ram Rider borrowed the Clans
+// Engineer's art until his own pack shipped; the mechanism is kept for the other races' Couriers.
 public sealed class UnitArtAliasesTests
 {
+    private static readonly IReadOnlyDictionary<string, string> RiderOnEngineer = new Dictionary<string, string>
+    {
+        ["g000uu5991"] = "g000uu0045"
+    };
+
+    [Test]
+    public void RamRiderUsesHisOwnPackTest()
+    {
+        Assert.That(UnitArtAliases.NewToBorrowed, Does.Not.ContainKey("g000uu5991"));
+
+        Dictionary<string, int> lookup = new() { ["unit-face/g000uu0045"] = 1 };
+
+        UnitArtAliases.Apply(lookup);
+
+        Assert.That(lookup, Has.Count.EqualTo(1), "the Engineer's art is no longer copied to the Ram Rider");
+    }
+
     [Test]
     public void BorrowedArtIsRegisteredUnderTheNewIdTest()
     {
@@ -22,7 +40,7 @@ public sealed class UnitArtAliasesTests
             ["unit-portrait/g000uu5991"] = 10
         };
 
-        UnitArtAliases.Apply(lookup);
+        UnitArtAliases.Apply(lookup, RiderOnEngineer);
 
         Assert.That(lookup["battle-unit/g000uu5991/idle/attacker"], Is.EqualTo(1));
         Assert.That(lookup["battle-unit-shadow/g000uu5991/hit/defender"], Is.EqualTo(2));
