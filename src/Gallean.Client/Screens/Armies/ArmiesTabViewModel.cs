@@ -240,7 +240,7 @@ internal sealed partial class ArmiesTabViewModel : ManagementTabViewModel
             UnitHighLevelRankResolver.Resolve(definition, unit.Level));
     }
 
-    private static string FormatLeaderType(UnitLeaderCategory? category)
+    internal static string FormatLeaderType(UnitLeaderCategory? category)
     {
         return category switch
         {
@@ -249,6 +249,7 @@ internal sealed partial class ArmiesTabViewModel : ManagementTabViewModel
             UnitLeaderCategory.Mage => Tr("Mage"),
             UnitLeaderCategory.Rod => Tr("Rod planter"),
             UnitLeaderCategory.Thief => Tr("Thief"),
+            UnitLeaderCategory.Courier => Tr("Courier"),
             null => string.Empty
         };
     }

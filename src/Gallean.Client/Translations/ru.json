@@ -1962,6 +1962,7 @@
     "Upgrade ceremonies are held only with summon spells on large maps": "Церемонию улучшения можно провести только заклинанием призыва на больших картах",
     "An upgrade ceremony can be held only on your own land": "Церемонию улучшения можно провести только на своей земле",
     "The Courier's building must be built in your capital": "В столице нужно построить здание для Гонца",
-    "{0} must be built in your capital": "В вашей столице должно быть построено здание «{0}»"
+    "{0} must be built in your capital": "В вашей столице должно быть построено здание «{0}»",
+    "Courier": "Гонец"
   }
 }

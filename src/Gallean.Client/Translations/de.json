@@ -1962,6 +1962,7 @@
     "Upgrade ceremonies are held only with summon spells on large maps": "Upgrade ceremonies are held only with summon spells on large maps",
     "An upgrade ceremony can be held only on your own land": "An upgrade ceremony can be held only on your own land",
     "The Courier's building must be built in your capital": "The Courier's building must be built in your capital",
-    "{0} must be built in your capital": "{0} must be built in your capital"
+    "{0} must be built in your capital": "{0} must be built in your capital",
+    "Courier": "Courier"
   }
 }

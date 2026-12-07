@@ -179,6 +179,13 @@ public sealed class ArmiesTabViewModelTests
         return armies.Rows.Single(row => row.StackId.Value == id);
     }
 
+    // Gallean Upgrade: the Courier leader type (docs/courier-leader.md) has its own name in the list.
+    [Test]
+    public void CourierLeaderTypeTest()
+    {
+        Assert.That(ArmiesTabViewModel.FormatLeaderType(UnitLeaderCategory.Courier), Is.EqualTo("Courier"));
+    }
+
     [Test]
     public void RowsTest()
     {
