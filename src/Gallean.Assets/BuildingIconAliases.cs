@@ -9,12 +9,7 @@ public static class BuildingIconAliases
 {
     public static IReadOnlyDictionary<string, string> NewToBorrowed { get; } = new Dictionary<string, string>
     {
-        ["g000bb5991"] = "g000bb0049", // Mountain Clans Ram Pens -> Clans Guild, until the Courier art phase
-        // Phase 4: each race's Courier building borrows that race's Guild icon.
-        ["g000bb5992"] = "g000bb0025", // Empire Stables -> Empire Guild
-        ["g000bb5993"] = "g000bb0074", // Legions Hell Kennels -> Legions Guild
-        ["g000bb5994"] = "g000bb0099", // Undead Bone Stables -> Undead Guild
-        ["g000bb5995"] = "g000bb0120" // Elves Stag Lodge -> Elven Guild
+        ["g000bb5991"] = "g000bb0049" // Mountain Clans Ram Pens -> Clans Guild, until the Courier art phase
     };
 
     internal static void Apply<TValue>(Dictionary<string, TValue> spriteLookup)

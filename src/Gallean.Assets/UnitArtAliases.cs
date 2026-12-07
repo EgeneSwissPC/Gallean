@@ -10,12 +10,7 @@ public static class UnitArtAliases
 {
     public static IReadOnlyDictionary<string, string> NewToBorrowed { get; } = new Dictionary<string, string>
     {
-        ["g000uu5991"] = "g000uu0045", // Mountain Clans Courier (Ram Rider) -> Clans Engineer, until phase 3 art
-        // Phase 4: each race's Courier borrows its Explorer leader's art until its own art ships.
-        ["g000uu5992"] = "g000uu0020", // Empire Herald -> Ranger
-        ["g000uu5993"] = "g000uu0071", // Legions Hell Rider -> Counselor
-        ["g000uu5994"] = "g000uu0097", // Undead Wraith Courier -> Nosferat
-        ["g000uu5995"] = "g000uu8011" // Elves Stag Rider -> Guardian
+        ["g000uu5991"] = "g000uu0045" // Mountain Clans Courier (Ram Rider) -> Clans Engineer, until phase 3 art
     };
 
     internal static void Apply<TValue>(Dictionary<string, TValue> lookup)

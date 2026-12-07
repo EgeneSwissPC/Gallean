@@ -347,8 +347,7 @@ public sealed class ScenarioLoaderTests
                     new WorldPlayerBuildingDefinitionId("G000BB0116"),
                     new WorldPlayerBuildingDefinitionId("G000BB0118"),
                     new WorldPlayerBuildingDefinitionId("G000BB0119"),
-                    new WorldPlayerBuildingDefinitionId("G000BB0120"),
-                    new WorldPlayerBuildingDefinitionId("G000BB5995")
+                    new WorldPlayerBuildingDefinitionId("G000BB0120")
                 ],
                 []),
             new WorldPlayerSpellbook(
@@ -431,8 +430,7 @@ public sealed class ScenarioLoaderTests
                     new WorldPlayerBuildingDefinitionId("G000BB0116"),
                     new WorldPlayerBuildingDefinitionId("G000BB0118"),
                     new WorldPlayerBuildingDefinitionId("G000BB0119"),
-                    new WorldPlayerBuildingDefinitionId("G000BB0120"),
-                    new WorldPlayerBuildingDefinitionId("G000BB5995")
+                    new WorldPlayerBuildingDefinitionId("G000BB0120")
                 ],
                 []),
             new WorldPlayerSpellbook(
@@ -506,8 +504,7 @@ public sealed class ScenarioLoaderTests
                     new WorldPlayerBuildingDefinitionId("G000BB0019"),
                     new WorldPlayerBuildingDefinitionId("G000BB0023"),
                     new WorldPlayerBuildingDefinitionId("G000BB0024"),
-                    new WorldPlayerBuildingDefinitionId("G000BB0025"),
-                    new WorldPlayerBuildingDefinitionId("G000BB5992")
+                    new WorldPlayerBuildingDefinitionId("G000BB0025")
                 ],
                 []),
             new WorldPlayerSpellbook(
@@ -2354,8 +2351,7 @@ public sealed class ScenarioLoaderTests
                     new WorldPlayerBuildingDefinitionId("G000BB0019"),
                     new WorldPlayerBuildingDefinitionId("G000BB0023"),
                     new WorldPlayerBuildingDefinitionId("G000BB0024"),
-                    new WorldPlayerBuildingDefinitionId("G000BB0025"),
-                    new WorldPlayerBuildingDefinitionId("G000BB5992")
+                    new WorldPlayerBuildingDefinitionId("G000BB0025")
                 ],
                 []),
             new WorldPlayerSpellbook(
@@ -3591,7 +3587,6 @@ public sealed class ScenarioLoaderTests
                 "Character Titan",
                 "Character Pegasus Knight",
                 "Character Ranger",
-                "Character Herald",
                 "Character Archmage",
                 "Character Arch-Angel",
                 "Character Axe Thrower",
@@ -3622,7 +3617,6 @@ public sealed class ScenarioLoaderTests
                 "Character Incubus",
                 "Character Pandemoneus",
                 "Character Hag",
-                "Character Hell Rider",
                 "Character Arch-Devil",
                 "Character Baroness",
                 "Character Hellhound",
@@ -3641,7 +3635,6 @@ public sealed class ScenarioLoaderTests
                 "Character Deathdragon",
                 "Character Death Knight",
                 "Character Nosferat",
-                "Character Wraith Courier",
                 "Character Lich Queen",
                 "Character Banshee",
                 "Character Skeleton",
@@ -3721,7 +3714,6 @@ public sealed class ScenarioLoaderTests
                 "Character Count Flamel Crowley",
                 "Character Forest Liege",
                 "Character Dryad",
-                "Character Stag Rider",
                 "Character Sage",
                 "Character Centaur Charger",
                 "Character Centaur Strider",
