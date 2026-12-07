@@ -53,13 +53,6 @@ internal sealed partial class WorldScreenView : UserControl
 
     private void OnWorldMapOverlayPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        // Phase 2: a click on the army list's empty space or its scroll bar doesn't close the map.
-        if (e.Source is Visual source && (ReferenceEquals(source, WorldMapSide) || WorldMapSide.IsVisualAncestorOf(source)))
-        {
-            e.Handled = true;
-            return;
-        }
-
         if (!e.Handled)
         {
             ViewModel.CloseWorldMap();

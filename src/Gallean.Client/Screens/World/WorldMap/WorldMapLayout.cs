@@ -98,14 +98,6 @@ internal readonly record struct WorldMapLayout(Rect Viewport, int MapWidth, int 
         return minSum == int.MaxValue ? null : new ExploredBounds(minDifference, maxDifference, minSum, maxSum);
     }
 
-    // Centres the map on the cell, zooming in to at least the given zoom (at zoom 1 the map can't move).
-    public WorldMapLayout CenterOn(WorldPosition cell, double minimumZoom)
-    {
-        double zoom = Math.Clamp(Math.Max(Zoom, minimumZoom), MinZoom, MaxZoom);
-
-        return Clamp(this with { Zoom = zoom, CenterCell = new Point(cell.X, cell.Y) });
-    }
-
     public double MaxZoom
     {
         get

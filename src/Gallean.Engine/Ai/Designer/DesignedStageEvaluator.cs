@@ -117,6 +117,7 @@ internal static class DesignedStageEvaluator
             VisitSites = true,
             EquipItems = true,
             UpgradeMines = true,
+            HoldUpgradeCeremonies = true,
             MinePaybackTurns = rules.MinePaybackTurns ?? WorldAiSpending.DefaultMinePaybackTurns
         };
     }

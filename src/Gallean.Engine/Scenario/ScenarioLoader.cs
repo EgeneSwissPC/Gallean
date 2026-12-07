@@ -229,6 +229,7 @@ public static class ScenarioLoader
             MineUpgradeTurns = MineUpgradeCalculator.Parse(scenarioDb.ScenarioRulesByScenario[scenarioId].FirstOrDefault()?.MineUpgradeTurns, MineUpgradeCalculator.UpgradeCount, "Mine upgrade turns"),
             ShopRestockWeights = ShopRestockCalculator.ParseWeights(scenarioDb.ScenarioRulesByScenario[scenarioId].FirstOrDefault()?.ShopRestockWeights),
             ShopRestockInterval = Math.Clamp(scenarioDb.ScenarioRulesByScenario[scenarioId].FirstOrDefault()?.ShopRestockInterval ?? ShopRestockCalculator.DefaultInterval, 1, ShopRestockCalculator.MaxInterval),
+            ShopRestockTypeWeights = ShopRestockCalculator.ParseTypeWeights(scenarioDb.ScenarioRulesByScenario[scenarioId].FirstOrDefault()?.ShopRestockTypeWeights),
             TowerRestockWeights = TowerRestockCalculator.ParseWeights(scenarioDb.ScenarioRulesByScenario[scenarioId].FirstOrDefault()?.TowerRestockWeights),
             TowerRestockInterval = Math.Clamp(scenarioDb.ScenarioRulesByScenario[scenarioId].FirstOrDefault()?.TowerRestockInterval ?? TowerRestockCalculator.DefaultInterval, 1, TowerRestockCalculator.MaxInterval)
         };

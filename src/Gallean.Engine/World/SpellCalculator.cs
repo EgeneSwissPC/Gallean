@@ -28,6 +28,41 @@ internal static class SpellCalculator
         return new CastInfo(definition.CastingCost, Error: null);
     }
 
+    /// <summary>
+    /// Gallean Upgrade: what an upgrade ceremony of the spell costs (the casting cost times
+    /// <see cref="GlobalVariables.UpgradeCeremonyCostMultiplier"/>) and why it can't be held now. Null when the
+    /// spell has no ceremony (not a summon, or not a large map). It uses up one cast of the spell like a normal cast.
+    /// </summary>
+    public static CastInfo? GetCeremonyCastInfo(WorldSpellDefinitionId spellId, WorldState state, WorldPlayer player, IEngineContext context)
+    {
+        if (!player.Spellbook.Acquired.Contains(spellId) || !LargeMapRules.AppliesTo(state.Map))
+        {
+            return null;
+        }
+
+        WorldSpellDefinition definition = context.Definitions.GetSpell(spellId);
+
+        if (definition.Effect is not WorldSummonStackSpellEffect)
+        {
+            return null;
+        }
+
+        WorldResourceSet cost = ResourceSetCalculator.Multiply(definition.CastingCost, context.Globals.UpgradeCeremonyCostMultiplier);
+        CastInfo castInfo = GetSpellCastInfo(spellId, player, context);
+
+        if (castInfo.Error is not null and not WorldCommandError.InsufficientResources)
+        {
+            return new CastInfo(cost, castInfo.Error);
+        }
+
+        if (!ResourceSetCalculator.CanAfford(player.Resources, cost))
+        {
+            return new CastInfo(cost, WorldCommandError.InsufficientResources);
+        }
+
+        return new CastInfo(cost, Error: null);
+    }
+
     public static CastInfo GetItemCastInfo(WorldItem item, WorldPlayer player, IEngineContext context)
     {
         ItemDefinition definition = context.Definitions.GetItem(item.DefinitionId);

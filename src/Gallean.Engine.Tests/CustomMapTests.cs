@@ -2938,6 +2938,40 @@ public sealed class CustomMapTests
         Assert.That(loaded.ShopRestockInterval, Is.EqualTo(4));
     }
 
+    // Shop restock item types (docs/shop-restock-item-types.md): the 14 type weights go through SRules.json
+    // SHOP_RESTOCK_TYPE_WEIGHTS; a map without them gets the defaults.
+    [Test]
+    public void ShopRestockTypeWeightsRulesTest()
+    {
+        CustomMap map = CreateMap();
+        CustomMapStore store = new(mapsDirectory, globalDb, campaignDb);
+        Assert.That(map.ShopRestockTypeWeights, Is.Empty);
+        store.Save(map);
+        Assert.That(File.ReadAllText(Directory.GetFiles(mapsDirectory, "SRules.json", SearchOption.AllDirectories).Single()), Does.Not.Contain("SHOP_RESTOCK_TYPE_WEIGHTS\":\""), "Defaults are written as null.");
+        ScenarioDefinition defaults = ScenarioLoader.Load(globalDb, store.LoadDatabase(map.Id), campaignDb, new ScenarioId(map.Id), definitions, new GlobalVariables()).Provider.Definition;
+        Assert.That(defaults.ShopRestockTypeWeights, Is.Empty);
+        Assert.That(ShopRestockCalculator.GetTypeWeights(defaults), Is.EqualTo(CustomMap.DefaultShopRestockTypeWeights));
+
+        int[] weights = [0, 5, 0, 0, 0, 2000, -4, 0, 1, 0, 100, 0, 0, 7];
+        Assert.That(map.SetShopRestockTypeWeights(weights), Is.True);
+        Assert.That(map.SetShopRestockTypeWeights(weights), Is.False, "Same table.");
+        Assert.Throws<ArgumentException>(() => map.SetShopRestockTypeWeights([1, 2, 3]));
+        int[] expected = [0, 5, 0, 0, 0, CustomMap.MaxShopRestockTypeWeight, 0, 0, 1, 0, 100, 0, 0, 7];
+        Assert.That(map.Clone().ShopRestockTypeWeights, Is.EqualTo(expected));
+        Assert.That(map.ShopRestockWeights, Is.Empty, "The rarity weights are separate.");
+        store.Save(map);
+
+        CustomMap reopened = store.Open(map.Id, definitions);
+        Assert.That(reopened.ShopRestockTypeWeights, Is.EqualTo(expected));
+        Assert.That(reopened.ShopRestockWeights, Is.Empty);
+        ScenarioDefinition loaded = ScenarioLoader.Load(globalDb, store.LoadDatabase(map.Id), campaignDb, new ScenarioId(map.Id), definitions, new GlobalVariables()).Provider.Definition;
+        Assert.That(loaded.ShopRestockTypeWeights, Is.EqualTo(expected));
+
+        Assert.That(reopened.SetShopRestockTypeWeights([]), Is.True, "Back to defaults.");
+        store.Save(reopened);
+        Assert.That(store.Open(map.Id, definitions).ShopRestockTypeWeights, Is.Empty);
+    }
+
     // Large-map tower restock (docs/large-map-tower-restock.md): level weights and interval go through SRules.json, the
     // tower type through the site row's TOWER_RACES; maps without them (original scenarios, old maps) get the defaults
     // and towers without a type.

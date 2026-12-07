@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using Avalonia;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -12,11 +11,6 @@ namespace Gallean.Client;
 // turns and animations: it only reads the snapshot and moves the camera.
 internal sealed partial class WorldScreenViewModel
 {
-    // Clicking an army row zooms the overlay in at least this far, so the map can be centred on the army.
-    internal const double ArmyRowZoom = 3.0;
-
-    private WorldPosition? pendingWorldMapFocus;
-
     [ObservableProperty]
     public partial bool IsWorldMapOpen { get; private set; }
 
@@ -30,12 +24,6 @@ internal sealed partial class WorldScreenViewModel
 
     [ObservableProperty]
     public partial Point WorldMapHoverPoint { get; private set; }
-
-    // Phase 2: the army list down the side of the overlay.
-    public ObservableCollection<WorldMapArmyRowViewModel> WorldMapArmies { get; } = [];
-
-    [ObservableProperty]
-    public partial WorldStackId? FocusedWorldMapArmy { get; private set; }
 
     // Phase 2: the legend's colour for owned markers (the player's own colour).
     public Avalonia.Media.Color WorldMapPlayerColor => WorldMapOwnership.GetRaceColor(WorldState.Players[ViewPlayerId].Race);
@@ -64,33 +52,8 @@ internal sealed partial class WorldScreenViewModel
         FocusCamera(position, TimeSpan.Zero);
     }
 
-    // A click on an army row: the overlay stays open, centres on the army (zooming in if needed) and the camera moves
-    // there like after a map click, so several armies can be looked at in a row.
-    [RelayCommand]
-    private void FocusWorldMapArmy(WorldStackId stackId)
-    {
-        if (!WorldState.Stacks.TryGetValue(stackId, out WorldStack? stack))
-        {
-            return;
-        }
-
-        FocusedWorldMapArmy = stackId;
-        pendingWorldMapFocus = stack.Position;
-        FocusCamera(stack.Position, TimeSpan.Zero);
-        UpdateWorldMapArmies();
-    }
-
-    // The overlay visual takes the tile to centre on (set by an army row click).
     // W/A/S/D and arrow direction held while the world map is open (set by WorldVisual, read by WorldMapVisual).
     internal Vector WorldMapKeyPan { get; set; }
-
-    internal WorldPosition? TakeWorldMapFocus()
-    {
-        WorldPosition? focus = pendingWorldMapFocus;
-        pendingWorldMapFocus = null;
-
-        return focus;
-    }
 
     internal void SetWorldMapHover(string? text, Point point)
     {
@@ -102,50 +65,9 @@ internal sealed partial class WorldScreenViewModel
     {
         WorldMapHoverText = null;
 
-        if (value)
-        {
-            FocusedWorldMapArmy = null;
-            UpdateWorldMapArmies();
-        }
-        else
+        if (!value)
         {
             worldMapOwnership = null;
-        }
-    }
-
-    // One row per army of the player in the army bar's order, with the engine's leadership, alive units and item value.
-    private void UpdateWorldMapArmies()
-    {
-        if (!IsWorldMapOpen)
-        {
-            return;
-        }
-
-        ICommandResult<WorldCommandError, WorldEvent, WorldGetArmyListCommand.Result> result =
-            GameModel.World.DryRunCommand(new WorldGetArmyListCommand(ViewPlayerId));
-        Dictionary<WorldStackId, WorldGetArmyListCommand.Army> numbers = result.Failed
-            ? []
-            : result.Data.Armies.ToDictionary(army => army.StackId);
-        List<WorldMapArmyRowViewModel> rows = [];
-
-        foreach (WorldStackItemViewModel item in StackItems)
-        {
-            if (numbers.TryGetValue(item.StackId, out WorldGetArmyListCommand.Army? army))
-            {
-                rows.Add(WorldMapArmyRowViewModel.Create(item, army, item.StackId == FocusedWorldMapArmy));
-            }
-        }
-
-        if (rows.SequenceEqual(WorldMapArmies))
-        {
-            return;
-        }
-
-        WorldMapArmies.Clear();
-
-        foreach (WorldMapArmyRowViewModel row in rows)
-        {
-            WorldMapArmies.Add(row);
         }
     }
 

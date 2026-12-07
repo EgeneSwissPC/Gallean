@@ -9,7 +9,13 @@ public sealed record WorldGetSpellbookInfoCommand(WorldPlayerId PlayerId) : IWor
     public sealed record Cast(
         WorldSpellDefinitionId SpellId,
         WorldResourceSet Cost,
-        WorldCommandError? Error);
+        WorldCommandError? Error)
+    {
+        // Gallean Upgrade: upgrade ceremony cost and error; HasCeremony is false when the spell has none.
+        public bool HasCeremony { get; init; }
+        public WorldResourceSet CeremonyCost { get; init; }
+        public WorldCommandError? CeremonyError { get; init; }
+    }
 
     public sealed record Research(
         WorldSpellDefinitionId SpellId,
@@ -75,7 +81,14 @@ public sealed record WorldGetSpellbookInfoCommand(WorldPlayerId PlayerId) : IWor
         {
             SpellCalculator.CastInfo castInfo = SpellCalculator.GetSpellCastInfo(spellId, player, context);
 
-            acquired.Add(new Cast(spellId, castInfo.Cost, castInfo.Error));
+            SpellCalculator.CastInfo? ceremonyInfo = SpellCalculator.GetCeremonyCastInfo(spellId, state, player, context);
+
+            acquired.Add(new Cast(spellId, castInfo.Cost, castInfo.Error)
+            {
+                HasCeremony = ceremonyInfo is not null,
+                CeremonyCost = ceremonyInfo?.Cost ?? WorldResourceSet.Empty,
+                CeremonyError = ceremonyInfo?.Error
+            });
         }
 
         ImmutableArray<Research>.Builder available = ImmutableArray.CreateBuilder<Research>();

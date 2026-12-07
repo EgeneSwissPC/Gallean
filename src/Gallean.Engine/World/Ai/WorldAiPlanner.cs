@@ -247,6 +247,7 @@ internal sealed partial class WorldAiPlanner(WorldAiContext context)
             // Gallean Upgrade: overflow spending is a rule of every designed AI, not a designer block.
             designed.Add(new UpgradeCityAction(context, Priority: 0));
             designed.Add(new UpgradeMineAction(context, Priority: UpgradeMineAction.ActionPriority));
+            designed.Add(new UpgradeCeremonyAction(context, Priority: UpgradeCeremonyAction.ActionPriority));
 
             return designed;
         }
@@ -261,7 +262,9 @@ internal sealed partial class WorldAiPlanner(WorldAiContext context)
             // Gallean Upgrade: only acts while gold spending (never for Classic).
             new UpgradeCityAction(context, Priority: 0),
             // Gallean Upgrade: only with the profile's UpgradeMines on large maps (never for Classic).
-            new UpgradeMineAction(context, Priority: UpgradeMineAction.ActionPriority)
+            new UpgradeMineAction(context, Priority: UpgradeMineAction.ActionPriority),
+            // Gallean Upgrade: only with the profile's HoldUpgradeCeremonies on large maps (never for Classic).
+            new UpgradeCeremonyAction(context, Priority: UpgradeCeremonyAction.ActionPriority)
         ];
     }
 }

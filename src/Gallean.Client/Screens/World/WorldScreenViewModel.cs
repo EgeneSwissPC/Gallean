@@ -88,7 +88,9 @@ internal sealed partial class WorldScreenViewModel :
             // Gallean Upgrade: cities list.
             OpenCitiesCommand,
             // Gallean Upgrade: finances list (docs/finances-overview.md).
-            OpenFinancesCommand);
+            OpenFinancesCommand,
+            // Gallean Upgrade: armies list (docs/armies-overview.md).
+            OpenArmiesCommand);
     }
 
     [ObservableProperty]
@@ -1733,8 +1735,6 @@ internal sealed partial class WorldScreenViewModel :
         }
 
         UpdateStackItems(stacks);
-        // Gallean Upgrade: the world map's army list (docs/world-map-overlay.md).
-        UpdateWorldMapArmies();
     }
 
     private bool CanUseSpellItems(WorldStack stack)

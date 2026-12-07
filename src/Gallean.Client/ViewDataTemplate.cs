@@ -73,6 +73,8 @@ internal sealed class ViewDataTemplate : IDataTemplate
             QuestTabViewModel => new QuestTabView(),
             CitiesTabViewModel => new CitiesTabView(),
             FinancesTabViewModel => new FinancesTabView(),
+            ArmiesTabViewModel => new ArmiesTabView(),
+            GarrisonsTabViewModel => new GarrisonsTabView(),
             RaceSelectScreenViewModel => new RaceSelectScreenView(),
             ResourceSetViewModel => new ResourceSetView(),
             SaveGameScreenViewModel => new SaveGameScreenView(),

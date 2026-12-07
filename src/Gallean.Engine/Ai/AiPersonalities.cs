@@ -17,7 +17,7 @@ internal static class AiPersonalities
         [
             new ProfileWorldAiBrain(
                 new AiBrainInfo(ClassicPlusId, "Classic+", "The original AI, but it no longer waits in the capital to save up for a leader."),
-                new WorldAiProfile { WaitForFreeCapital = true, SpendAbovePercent = WorldAiSpending.DefaultSpendAbovePercent, SummonUpkeepPercent = WorldAiSpending.DefaultSummonUpkeepPercent, UseAllSpells = true, VisitSites = true, EquipItems = true, UpgradeMines = true, MinePaybackTurns = WorldAiSpending.DefaultMinePaybackTurns }),
+                new WorldAiProfile { WaitForFreeCapital = true, SpendAbovePercent = WorldAiSpending.DefaultSpendAbovePercent, SummonUpkeepPercent = WorldAiSpending.DefaultSummonUpkeepPercent, UseAllSpells = true, VisitSites = true, EquipItems = true, UpgradeMines = true, HoldUpgradeCeremonies = true, MinePaybackTurns = WorldAiSpending.DefaultMinePaybackTurns }),
             new ProfileWorldAiBrain(
                 new AiBrainInfo(AggressiveId, "Aggressive", "Attacks with less advantage and sends armies out earlier, before they are full or healed."),
                 new WorldAiProfile
@@ -29,6 +29,7 @@ internal static class AiPersonalities
                     VisitSites = true,
                     EquipItems = true,
                     UpgradeMines = true,
+                    HoldUpgradeCeremonies = true,
                     MinePaybackTurns = WorldAiSpending.DefaultMinePaybackTurns,
                     AttackPowerPercent = 80,
                     HurtThreshold = 700,
@@ -46,6 +47,7 @@ internal static class AiPersonalities
                     VisitSites = true,
                     EquipItems = true,
                     UpgradeMines = true,
+                    HoldUpgradeCeremonies = true,
                     MinePaybackTurns = WorldAiSpending.DefaultMinePaybackTurns,
                     AttackPowerPercent = 130,
                     HurtThreshold = 900,
@@ -63,6 +65,7 @@ internal static class AiPersonalities
                     VisitSites = true,
                     EquipItems = true,
                     UpgradeMines = true,
+                    HoldUpgradeCeremonies = true,
                     MinePaybackTurns = WorldAiSpending.DefaultMinePaybackTurns,
                     LeaderOvercommitGold = 800,
                     ReinforceThreshold = 500,

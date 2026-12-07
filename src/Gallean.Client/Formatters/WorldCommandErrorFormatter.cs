@@ -120,6 +120,8 @@ internal static class WorldCommandErrorFormatter
             WorldCommandError.ResourceNodeNotOwned => Tr("The mine must be on your land"),
             WorldCommandError.ResourceNodeFullyUpgraded => Tr("The mine has reached its maximum level"),
             WorldCommandError.ResourceNodeAlreadyUpgrading => Tr("The mine is already being upgraded"),
+            WorldCommandError.CeremonyNotAvailable => Tr("Upgrade ceremonies are held only with summon spells on large maps"),
+            WorldCommandError.CeremonyNotOwnLand => Tr("An upgrade ceremony can be held only on your own land"),
             WorldCommandError.StableBuildingRequired => Tr("The Courier's building must be built in your capital")
         };
     }

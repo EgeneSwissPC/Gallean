@@ -269,6 +269,17 @@
                                  Status="{Binding Status}"
                                  Command="{Binding #Screen.((local:SpellbookTabViewModel)DataContext).ActivateCommand}"
                                  IsVisible="{Binding ActionText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+              <!-- Gallean Upgrade: summon as a plain neutral on your own land (large maps). -->
+              <local:PriceButton Classes="pill"
+                                 local:PlateChrome.TextureSeed="2"
+                                 Content="{local:Text 'Upgrade ceremony'}"
+                                 Status="{Binding CeremonyStatus}"
+                                 Command="{Binding #Screen.((local:SpellbookTabViewModel)DataContext).HoldCeremonyCommand}"
+                                 IsVisible="{Binding HasCeremony}" />
+              <ContentControl Content="{Binding CeremonyStatus}"
+                              Classes="caption"
+                              HorizontalAlignment="Center"
+                              IsVisible="{Binding CeremonyStatus.IsReasonVisible, FallbackValue=False}" />
               <ContentControl Content="{Binding Status}"
                               Classes="caption"
                               HorizontalAlignment="Center"

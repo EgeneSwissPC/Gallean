@@ -292,13 +292,6 @@ internal sealed class WorldMapVisual : AbstractAnimatedVisual
             redrawRequested = true;
         }
 
-        if (ViewModel?.TakeWorldMapFocus() is { } focus && layout is { } focusLayout)
-        {
-            layout = focusLayout.CenterOn(focus, WorldScreenViewModel.ArmyRowZoom);
-            lastLayoutChange = Stopwatch.GetTimestamp();
-            redrawRequested = true;
-        }
-
         UpdateKeyPan();
 
         UpdateOwnership();
@@ -489,26 +482,6 @@ internal sealed class WorldMapVisual : AbstractAnimatedVisual
         snapshotWorker?.ReleaseWorldMap();
     }
 
-    // The army picked in the army list, where it stands now (if the player can still see it).
-    private WorldPosition? GetHighlight(WorldRenderState state)
-    {
-        if (ViewModel is not { FocusedWorldMapArmy: { } stackId } viewModel ||
-            !viewModel.GameModel.Snapshot.WorldState.Stacks.TryGetValue(stackId, out WorldStack? stack))
-        {
-            return null;
-        }
-
-        foreach (MinimapState.Marker marker in state.Minimap.Markers)
-        {
-            if (marker.Type == MinimapState.MarkerType.Stack && marker.Position == stack.Position)
-            {
-                return marker.Position;
-            }
-        }
-
-        return null;
-    }
-
     public override void Render(DrawingContext context)
     {
         base.Render(context);
@@ -546,8 +519,7 @@ internal sealed class WorldMapVisual : AbstractAnimatedVisual
         {
             Detail = detail,
             DetailLayout = detailLayout,
-            Ownership = ownershipImage,
-            Highlight = GetHighlight(snapshot.WorldState)
+            Ownership = ownershipImage
         });
     }
 }
