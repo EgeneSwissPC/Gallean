@@ -19,7 +19,7 @@ internal sealed class WorldCamera
         int MapHeight);
 
     private const double DefaultZoom = 1.0;
-    private const double MinZoom = 0.75;
+    private const double MinimumZoom = 0.75;
     private const double MaxZoom = 1.6;
     private const double PanSmoothTime = 0.0625;
     private const double FocusSmoothTime = 0.22;
@@ -44,6 +44,8 @@ internal sealed class WorldCamera
 
     public Point Center => currentState.Center;
     public Point Target => currentState.Target;
+    // The map editor lets the camera zoom further out than the game.
+    public double MinZoom { get; init; } = MinimumZoom;
     public double Zoom => currentState.Zoom;
     public double TargetZoom => currentState.TargetZoom;
 
