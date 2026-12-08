@@ -151,7 +151,7 @@ public sealed class DesignedWorldAiTests
             [WorldAiActionKind.Move] = 1
         }));
         // Plus overflow spending, which every designed AI has (docs/ai-overflow-spending.md).
-        Assert.That(profile with { Priorities = null }, Is.EqualTo(WorldAiProfile.Classic with { SpendAbovePercent = WorldAiSpending.DefaultSpendAbovePercent, SummonUpkeepPercent = WorldAiSpending.DefaultSummonUpkeepPercent, UseAllSpells = true, VisitSites = true, EquipItems = true, UpgradeMines = true, HoldUpgradeCeremonies = true, MinePaybackTurns = WorldAiSpending.DefaultMinePaybackTurns }));
+        Assert.That(profile with { Priorities = null }, Is.EqualTo(WorldAiProfile.Classic with { SpendAbovePercent = WorldAiSpending.DefaultSpendAbovePercent, SummonUpkeepPercent = WorldAiSpending.DefaultSummonUpkeepPercent, UseAllSpells = true, VisitSites = true, EquipItems = true, UpgradeMines = true, HoldUpgradeCeremonies = true, ClusterTurns = true, MinePaybackTurns = WorldAiSpending.DefaultMinePaybackTurns }));
     }
 
     [Test]

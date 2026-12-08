@@ -67,4 +67,7 @@ internal sealed record WorldAiProfile
     // Gallean Upgrade, upgrade ceremony phase 2 (docs/upgrade-ceremony.md): on large maps, when very rich, hold upgrade
     // ceremonies next to idle armies at home and fight the neutral for experience. False = Classic.
     public bool HoldUpgradeCeremonies { get; init; }
+    // Gallean Upgrade, clustered army turns (docs/ai-cluster-turns.md): on large maps, play the armies in rounds of
+    // clusters that can't interact, each cluster planned on its own thread. False = Classic (one army after another).
+    public bool ClusterTurns { get; init; }
 }
