@@ -371,8 +371,9 @@
                   <Panel>
                     <local:SpriteVisual SpriteKey="{Binding PortraitKey}" />
                     <Image Classes="overlay" Source="{x:Static local:SolidTexture.Black}" Stretch="Fill" RenderOptions.BitmapBlendingMode="SourceAtop" />
-                    <Grid Classes="world-stack-card-moves" ColumnDefinitions="*,Auto,*">
-                      <local:OutlinedTextBlock Grid.Column="1" Classes="moves">
+                    <!-- Gallean Upgrade: move points and badges are centred together as one row, so several badges fit the card. -->
+                    <StackPanel Classes="world-stack-card-moves" Orientation="Horizontal" HorizontalAlignment="Center">
+                      <local:OutlinedTextBlock Classes="moves" VerticalAlignment="Center">
                         <local:OutlinedTextBlock.Text>
                           <MultiBinding StringFormat="{}{0}/{1}">
                             <Binding Path="MovementPoints" />
@@ -382,7 +383,7 @@
                       </local:OutlinedTextBlock>
                       <!-- Upstream's fortification badge; Gallean Upgrade: our order markers (order turns, auto explore, auto rod)
                            follow it in the same row as badges of the same shape. -->
-                      <StackPanel Grid.Column="2" Classes="world-stack-card-markers">
+                      <StackPanel Classes="world-stack-card-markers">
                         <Border Classes="world-stack-card-badge" IsVisible="{Binding IsInFortification}">
                           <local:IconVisual Moniker="Fortification" />
                         </Border>
@@ -397,7 +398,7 @@
                           <local:IconVisual Moniker="PlantRod" />
                         </Border>
                       </StackPanel>
-                    </Grid>
+                    </StackPanel>
                     <local:OutlinedTextBlock Classes="object-name compact name" Text="{Binding LeaderName}" />
                   </Panel>
                 </Button>
