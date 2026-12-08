@@ -81,3 +81,11 @@ Feature commit c8504efe, merged into gallean-upgrade as 33ed53b4. Not yet tried 
 - 9 new strings in all 7 catalogs (ru translated).
 
 **Tests:** `WorldAutoRodTests` (9): button only for rod planters; pulls up a hostile rod without asking; walks to a resource and asks before planting, Plant plants and pays 150; Skip asks about another spot, Stop ends auto rod; explores when the resource is in the fog; short of gold explores instead of planting; R again ends it; L switches it to exploring; End turn walks it to the spot and asks there. Visual `VisualTests.WorldAutoRodTest` (card button with caption, prompt in English and Russian). Auto explore and move-order tests unchanged and green.
+
+## Upstream v0.20.4 merge (2f56b429)
+Upstream moved rod placement checks into `WorldPlan.CanPlaceRodAt` (terrain, free tile, not next to a city; 230e9797).
+`WorldCreateRodCommand.GetSpotError`, which auto rod uses to pick spots, now calls it and keeps only our extras (rod
+spacing, allied land); every refused spot reports `RodInvalidLocation`, as upstream's command does. Upstream's AI
+planter fix (1323864a: stand only on tiles a stack can stand on) was already how auto rod picks stand tiles
+(`CanPlaceStackAt`). The auto-rod card mark (PlantRod icon) is now a badge in the row after upstream's fortification
+badge (see `docs/move-orders.md`).

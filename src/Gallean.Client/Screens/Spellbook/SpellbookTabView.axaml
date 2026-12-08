@@ -263,23 +263,38 @@
                                      Classes.known="{Binding Type, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static local:SpellbookItemType.Known}}"
                                      Classes.locked="{Binding Type, Converter={x:Static local:EnumEqualsConverter.Instance}, ConverterParameter={x:Static local:SpellbookItemType.Locked}}">
             <StackPanel Margin="18,16,18,18" Spacing="10">
-              <local:PriceButton Classes="pill"
-                                 local:PlateChrome.TextureSeed="1"
-                                 Content="{Binding ActionText}"
-                                 Status="{Binding Status}"
-                                 Command="{Binding #Screen.((local:SpellbookTabViewModel)DataContext).ActivateCommand}"
-                                 IsVisible="{Binding ActionText, Converter={x:Static ObjectConverters.IsNotNull}}" />
-              <!-- Gallean Upgrade: summon as a plain neutral on your own land (large maps). -->
-              <local:PriceButton Classes="pill"
-                                 local:PlateChrome.TextureSeed="2"
-                                 Content="{local:Text 'Upgrade ceremony'}"
-                                 Status="{Binding CeremonyStatus}"
-                                 Command="{Binding #Screen.((local:SpellbookTabViewModel)DataContext).HoldCeremonyCommand}"
-                                 IsVisible="{Binding HasCeremony}" />
-              <ContentControl Content="{Binding CeremonyStatus}"
-                              Classes="caption"
-                              HorizontalAlignment="Center"
-                              IsVisible="{Binding CeremonyStatus.IsReasonVisible, FallbackValue=False}" />
+              <!-- Upstream's misclick zone around the action button; Gallean Upgrade: the ceremony button and its caption sit
+                   inside it too, so a near miss on either keeps the details open. -->
+              <Border Margin="-18,-16,-18,-10"
+                      Padding="18,16,18,10"
+                      Background="Transparent"
+                      PointerPressed="OnActionZonePointerPressed">
+                <Border.IsVisible>
+                  <MultiBinding Converter="{x:Static BoolConverters.Or}">
+                    <Binding Path="ActionText" Converter="{x:Static ObjectConverters.IsNotNull}" />
+                    <Binding Path="HasCeremony" />
+                  </MultiBinding>
+                </Border.IsVisible>
+                <StackPanel Spacing="10">
+                  <local:PriceButton Classes="pill"
+                                     local:PlateChrome.TextureSeed="1"
+                                     Content="{Binding ActionText}"
+                                     Status="{Binding Status}"
+                                     Command="{Binding #Screen.((local:SpellbookTabViewModel)DataContext).ActivateCommand}"
+                                     IsVisible="{Binding ActionText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  <!-- Gallean Upgrade: summon as a plain neutral on your own land (large maps). -->
+                  <local:PriceButton Classes="pill"
+                                     local:PlateChrome.TextureSeed="2"
+                                     Content="{local:Text 'Upgrade ceremony'}"
+                                     Status="{Binding CeremonyStatus}"
+                                     Command="{Binding #Screen.((local:SpellbookTabViewModel)DataContext).HoldCeremonyCommand}"
+                                     IsVisible="{Binding HasCeremony}" />
+                  <ContentControl Content="{Binding CeremonyStatus}"
+                                  Classes="caption"
+                                  HorizontalAlignment="Center"
+                                  IsVisible="{Binding CeremonyStatus.IsReasonVisible, FallbackValue=False}" />
+                </StackPanel>
+              </Border>
               <ContentControl Content="{Binding Status}"
                               Classes="caption"
                               HorizontalAlignment="Center"

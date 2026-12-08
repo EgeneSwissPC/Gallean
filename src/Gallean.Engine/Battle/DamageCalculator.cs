@@ -9,17 +9,16 @@ internal static class DamageCalculator
         IEngineContext context,
         BattleUnitId attackerId,
         BattleUnitId targetId,
-        UnitAttackDefinition attack,
         UnitAttackStats attackStats)
     {
         UnitStats targetStats = context.UnitStats.GetBattleUnitStats(state, targetId);
         BattleUnit attacker = state.GetUnit(attackerId);
         BattleSideModifiers attackerModifiers = state.Modifiers.GetModifiers(attacker.Side);
         int damageVariance = context.Globals.BattleDamageVariance + attackerModifiers.RandomDamageBonus;
-        int rawDamage = Math.Min(RollDamage(attackStats.Damage, damageVariance, context.Random), context.Globals.MaxAttackDamage);
+        int rawDamage = Math.Min(RollDamage(attackStats.Damage, damageVariance, context.Random), attackStats.MaxDamage);
         int damage = ApplyArmor(rawDamage, targetStats.Armor, context.Globals.MaxArmor, context.Globals.MinAttackDamage);
 
-        if (!HasCriticalHit(state, context, attackerId, attack))
+        if (attackStats.CriticalHitDamagePercent == 0)
         {
             return damage;
         }
@@ -29,7 +28,7 @@ internal static class DamageCalculator
             return damage;
         }
 
-        int criticalDamage = rawDamage * context.Globals.CriticalHitDamagePercent / 100;
+        int criticalDamage = rawDamage * attackStats.CriticalHitDamagePercent / 100;
 
         return damage + criticalDamage;
     }
@@ -52,19 +51,5 @@ internal static class DamageCalculator
         int damage = rawDamage - (rawDamage * clampedArmor / 100);
 
         return Math.Max(minDamage, damage);
-    }
-
-    private static bool HasCriticalHit(BattleState state, IEngineContext context, BattleUnitId attackerId, UnitAttackDefinition attack)
-    {
-        if (attack.Type is UnitAttackType.Damage)
-        {
-            LeaderAbility abilities = context.UnitStats.GetBattleUnitAbilities(state, attackerId);
-
-            return attack.HasCriticalHit || abilities.HasFlag(LeaderAbility.CriticalHit);
-        }
-        else
-        {
-            return false;
-        }
     }
 }

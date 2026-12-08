@@ -12,6 +12,7 @@ internal sealed class AudioPlayer : IAudioPlayer
 
     private readonly IAssetProvider assets;
     private readonly ILog log;
+    private readonly SoundDecoder.Pool ambientPool;
     private readonly MixingSampleProvider sounds = CreateMixer();
     private readonly MixingSampleProvider music = CreateMixer();
     private readonly CubicVolumeSampleProvider soundsVolume;
@@ -24,6 +25,7 @@ internal sealed class AudioPlayer : IAudioPlayer
         this.output = output;
         this.log = log;
 
+        ambientPool = new SoundDecoder.Pool(assets, 64);
         soundsVolume = new CubicVolumeSampleProvider(sounds, initialSoundVolume);
         musicVolume = new CubicVolumeSampleProvider(new VolumeSampleProvider(music) { Volume = MusicMixLevel }, initialMusicVolume);
 
@@ -43,23 +45,31 @@ internal sealed class AudioPlayer : IAudioPlayer
         set => musicVolume.Volume = value;
     }
 
-    public void PlaySound(AssetSoundKey key)
+    public IAudioPlayback? PlaySound(AssetSoundKey key)
     {
         if (!output.IsOpen)
         {
-            return;
+            return null;
         }
 
         using AssetCache<Sound>.Lease? lease = assets.GetOptionalSound(key);
 
         if (lease is null)
         {
-            return;
+            return null;
         }
 
         Sound sound = lease;
+        SoundSampleProvider samples = SoundSampleProvider.Single(sound, sounds.WaveFormat);
 
-        TryAddMixerInput(sounds, SoundSampleProvider.Single(sound, sounds.WaveFormat));
+        if (TryAddMixerInput(sounds, samples))
+        {
+            return samples;
+        }
+        else
+        {
+            return null;
+        }
     }
 
     public IMusicPlayback? PlayMusic(MusicQueue queue, MusicPosition position)
@@ -108,7 +118,7 @@ internal sealed class AudioPlayer : IAudioPlayer
             return null;
         }
 
-        MusicQueueSampleProvider loop = new(assets, MusicQueue.Create([key], isLooping: true), MusicPosition.Start);
+        SoundLoopSampleProvider loop = new(ambientPool, key);
         AmbientSoundSampleProvider samples = new(loop, volume, pan);
 
         if (TryAddMixerInput(sounds, samples))

@@ -175,11 +175,20 @@
   <Style Selector="Button.world-stack-card.exhausted Image.overlay, Button.world-stack-card.finished Image.overlay">
     <Setter Property="Opacity" Value="0.6" />
   </Style>
-  <Style Selector="Button.world-stack-card local|OutlinedTextBlock.moves">
+  <Style Selector="Button.world-stack-card StackPanel.world-stack-card-moves">
     <Setter Property="Margin" Value="0,36,0,0" />
-    <Setter Property="HorizontalAlignment" Value="Center" />
     <Setter Property="VerticalAlignment" Value="Top" />
     <Setter Property="IsHitTestVisible" Value="False" />
+    <Setter Property="Transitions">
+      <Transitions>
+        <ThicknessTransition Property="Margin" Duration="0:0:0.18" Easing="CubicEaseOut" />
+      </Transitions>
+    </Setter>
+  </Style>
+  <Style Selector="Button.world-stack-card.selected StackPanel.world-stack-card-moves">
+    <Setter Property="Margin" Value="0,43,0,0" />
+  </Style>
+  <Style Selector="Button.world-stack-card local|OutlinedTextBlock.moves">
     <Setter Property="Foreground" Value="{StaticResource WorldStackBarMovesBrush}" />
     <Setter Property="FontFamily" Value="{StaticResource FontFamilySerif}" />
     <Setter Property="FontSize" Value="{StaticResource FontSizeLg}" />
@@ -187,13 +196,11 @@
     <Setter Property="OutlineThickness" Value="1" />
     <Setter Property="Transitions">
       <Transitions>
-        <ThicknessTransition Property="Margin" Duration="0:0:0.18" Easing="CubicEaseOut" />
         <DoubleTransition Property="FontSize" Duration="0:0:0.18" Easing="CubicEaseOut" />
       </Transitions>
     </Setter>
   </Style>
   <Style Selector="Button.world-stack-card.selected local|OutlinedTextBlock.moves">
-    <Setter Property="Margin" Value="0,43,0,0" />
     <Setter Property="FontSize" Value="{StaticResource FontSizeXl}" />
   </Style>
   <Style Selector="Button.world-stack-card.exhausted local|OutlinedTextBlock.moves">
@@ -202,33 +209,6 @@
   <!-- Gallean Upgrade: move orders (docs/move-orders.md) -->
   <Style Selector="Button.world-stack-card.ordered local|OutlinedTextBlock.moves">
     <Setter Property="Foreground" Value="{StaticResource WorldStackBarOrderedMovesBrush}" />
-  </Style>
-  <Style Selector="Button.world-stack-card local|OutlinedTextBlock.order-turns">
-    <Setter Property="Margin" Value="0,60,0,0" />
-    <Setter Property="HorizontalAlignment" Value="Center" />
-    <Setter Property="VerticalAlignment" Value="Top" />
-    <Setter Property="IsHitTestVisible" Value="False" />
-    <Setter Property="Foreground" Value="{StaticResource WorldStackBarOrderedMovesBrush}" />
-    <Setter Property="FontFamily" Value="{StaticResource FontFamilySerif}" />
-    <Setter Property="FontSize" Value="{StaticResource FontSizeLg}" />
-    <Setter Property="Outline" Value="{StaticResource WorldStackBarTextOutlineBrush}" />
-    <Setter Property="OutlineThickness" Value="1" />
-  </Style>
-  <Style Selector="Button.world-stack-card.selected local|OutlinedTextBlock.order-turns">
-    <Setter Property="Margin" Value="0,72,0,0" />
-  </Style>
-  <!-- Gallean Upgrade: auto explore (docs/auto-explore.md): the eye where an order shows its turns. -->
-  <Style Selector="Button.world-stack-card local|IconVisual.explore-mark">
-    <Setter Property="Width" Value="18" />
-    <Setter Property="Height" Value="18" />
-    <Setter Property="Margin" Value="0,66,0,0" />
-    <Setter Property="HorizontalAlignment" Value="Center" />
-    <Setter Property="VerticalAlignment" Value="Top" />
-    <Setter Property="IsHitTestVisible" Value="False" />
-    <Setter Property="Foreground" Value="{StaticResource WorldStackBarOrderedMovesBrush}" />
-  </Style>
-  <Style Selector="Button.world-stack-card.selected local|IconVisual.explore-mark">
-    <Setter Property="Margin" Value="0,78,0,0" />
   </Style>
   <Style Selector="Button.world-stack-card local|OutlinedTextBlock.name">
     <Setter Property="Margin" Value="4,0,4,72" />
@@ -250,22 +230,13 @@
   <Style Selector="Button.world-stack-card Border.world-stack-card-badge">
     <Setter Property="Width" Value="18" />
     <Setter Property="Height" Value="18" />
-    <Setter Property="Margin" Value="0,40,30,0" />
-    <Setter Property="HorizontalAlignment" Value="Right" />
-    <Setter Property="VerticalAlignment" Value="Top" />
-    <Setter Property="IsHitTestVisible" Value="False" />
+    <Setter Property="Margin" Value="4,0,0,0" />
+    <Setter Property="HorizontalAlignment" Value="Left" />
+    <Setter Property="VerticalAlignment" Value="Center" />
     <Setter Property="Background" Value="{StaticResource BadgeBackgroundBrush}" />
     <Setter Property="BorderBrush" Value="{StaticResource BadgeBorderBrush}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="9" />
-    <Setter Property="Transitions">
-      <Transitions>
-        <ThicknessTransition Property="Margin" Duration="0:0:0.18" Easing="CubicEaseOut" />
-      </Transitions>
-    </Setter>
-  </Style>
-  <Style Selector="Button.world-stack-card.selected Border.world-stack-card-badge">
-    <Setter Property="Margin" Value="0,48,38,0" />
   </Style>
   <Style Selector="Button.world-stack-card Border.world-stack-card-badge > local|IconVisual">
     <Setter Property="Width" Value="11" />
@@ -273,6 +244,26 @@
     <Setter Property="HorizontalAlignment" Value="Center" />
     <Setter Property="VerticalAlignment" Value="Center" />
     <Setter Property="Foreground" Value="{StaticResource BadgeTextBrush}" />
+  </Style>
+  <!-- Gallean Upgrade: order markers in the badge row (move orders, auto explore, auto rod). -->
+  <Style Selector="Button.world-stack-card StackPanel.world-stack-card-markers">
+    <Setter Property="Orientation" Value="Horizontal" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.world-stack-card Border.world-stack-card-badge.order-turns">
+    <Setter Property="Width" Value="NaN" />
+    <Setter Property="MinWidth" Value="18" />
+    <Setter Property="Padding" Value="4,0" />
+  </Style>
+  <Style Selector="Button.world-stack-card Border.world-stack-card-badge.order-turns > TextBlock">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="HorizontalAlignment" Value="Center" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+    <Setter Property="Foreground" Value="{StaticResource WorldStackBarOrderedMovesBrush}" />
+  </Style>
+  <Style Selector="Button.world-stack-card Border.world-stack-card-badge.order-mark > local|IconVisual">
+    <Setter Property="Foreground" Value="{StaticResource WorldStackBarOrderedMovesBrush}" />
   </Style>
 
   <!-- The right margin keeps the cards clear of the End turn medallion; CenterShift (half of it) keeps a short bar centred on the window. -->
@@ -305,32 +296,14 @@
       <Setter Property="Width" Value="195" />
       <Setter Property="Height" Value="255" />
     </Style>
-    <Style Selector="^ Button.world-stack-card local|OutlinedTextBlock.moves">
+    <Style Selector="^ Button.world-stack-card StackPanel.world-stack-card-moves">
       <Setter Property="Margin" Value="0,45,0,0" />
     </Style>
-    <Style Selector="^ Button.world-stack-card.selected local|OutlinedTextBlock.moves">
+    <Style Selector="^ Button.world-stack-card.selected StackPanel.world-stack-card-moves">
       <Setter Property="Margin" Value="0,54,0,0" />
-    </Style>
-    <Style Selector="^ Button.world-stack-card local|OutlinedTextBlock.order-turns">
-      <Setter Property="Margin" Value="0,72,0,0" />
-    </Style>
-    <Style Selector="^ Button.world-stack-card.selected local|OutlinedTextBlock.order-turns">
-      <Setter Property="Margin" Value="0,86,0,0" />
-    </Style>
-    <Style Selector="^ Button.world-stack-card local|IconVisual.explore-mark">
-      <Setter Property="Margin" Value="0,78,0,0" />
-    </Style>
-    <Style Selector="^ Button.world-stack-card.selected local|IconVisual.explore-mark">
-      <Setter Property="Margin" Value="0,92,0,0" />
     </Style>
     <Style Selector="^ Button.world-stack-card local|OutlinedTextBlock.name">
       <Setter Property="Margin" Value="4,0,4,96" />
-    </Style>
-    <Style Selector="^ Button.world-stack-card Border.world-stack-card-badge">
-      <Setter Property="Margin" Value="0,49,38,0" />
-    </Style>
-    <Style Selector="^ Button.world-stack-card.selected Border.world-stack-card-badge">
-      <Setter Property="Margin" Value="0,59,47,0" />
     </Style>
     <Style Selector="^ StackPanel.world-stack-card-actions">
       <Setter Property="Margin" Value="0,-15,0,0" />

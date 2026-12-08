@@ -1065,11 +1065,11 @@ public sealed class StackAutoFitCalculatorTests
                 .Place(leader, GridPosition.FrontCenter, false)
                 .Build(),
             GarrisonUnits: UnitGrid<WorldUnit>.Empty,
-            StackInventory: new WorldInventory([revivePotionItem, boostPotionItem, healPotionItem]),
+            StackInventory: new WorldInventory([talismanItem, revivePotionItem, orbItem]),
             GarrisonInventory: WorldInventory.Empty,
             Equipment: LeaderEquipment.Empty
-                .With(LeaderEquipmentSlot.Battle1, talismanItem)
-                .With(LeaderEquipmentSlot.Battle2, orbItem)
+                .With(LeaderEquipmentSlot.Battle1, healPotionItem)
+                .With(LeaderEquipmentSlot.Battle2, boostPotionItem)
         )));
     }
 
@@ -1256,6 +1256,44 @@ public sealed class StackAutoFitCalculatorTests
                 .Place(mage, GridPosition.BackCenter, false)
                 .Build(),
             StackInventory: WorldInventory.Empty,
+            GarrisonInventory: WorldInventory.Empty,
+            Equipment: LeaderEquipment.Empty
+        )));
+    }
+
+    [Test]
+    public void PermanentPotionTest()
+    {
+        UnitDefinition leaderDefinition = CreateLeaderDefinition(LeaderAbility.None);
+        ItemDefinition permanentPotion = CreateItem("potion-permanent", ItemCategory.PotionPermanentBoost, 300, modifier: null);
+        IGameDefinitionProvider definitions = new TestGameDefinitionProviderBuilder()
+            .AddUnit(leaderDefinition)
+            .AddItem(permanentPotion)
+            .Build();
+
+        WorldUnit leader = new(new WorldUnitId("leader"), leaderDefinition.Id, 100, 0, 1, [], null, false);
+        WorldItem equippedPotionItem = new(new WorldItemId("EquippedPotion"), permanentPotion.Id, Charges: null);
+        WorldItem stackPotionItem = new(new WorldItemId("StackPotion"), permanentPotion.Id, Charges: null);
+
+        UnitGrid<WorldUnit> stack = new UnitGrid<WorldUnit>.Builder()
+            .Place(leader, GridPosition.FrontBottom, false)
+            .Build();
+
+        StackAutoFitCalculator.Result result = CheckCalculate(
+            stack,
+            UnitGrid<WorldUnit>.Empty,
+            new WorldInventory([stackPotionItem]),
+            WorldInventory.Empty,
+            LeaderEquipment.Empty.With(LeaderEquipmentSlot.Battle1, equippedPotionItem),
+            GridPosition.Count,
+            definitions);
+
+        Assert.That(result, Is.EqualTo(new StackAutoFitCalculator.Result(
+            StackUnits: new UnitGrid<WorldUnit>.Builder()
+                .Place(leader, GridPosition.FrontCenter, false)
+                .Build(),
+            GarrisonUnits: UnitGrid<WorldUnit>.Empty,
+            StackInventory: new WorldInventory([equippedPotionItem, stackPotionItem]),
             GarrisonInventory: WorldInventory.Empty,
             Equipment: LeaderEquipment.Empty
         )));

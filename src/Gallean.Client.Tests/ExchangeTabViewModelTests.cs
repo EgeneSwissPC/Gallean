@@ -497,8 +497,10 @@ public sealed class ExchangeTabViewModelTests
                 false,
                 false,
                 false,
-                new UnitAttackViewModel("attack", new UnitAttackSourceViewModel(IconMoniker.AttackSourceWeapon, "Weapon", Theme.AttackSource.WeaponColor), false, null),
+                new UnitAttackViewModel("attack", new UnitAttackSourceViewModel(IconMoniker.AttackSourceWeapon, "Weapon", Theme.AttackSource.WeaponColor), false, null, null),
                 new StatValueViewModel(TextSpans.FromText("10"), 0),
+                false,
+                null,
                 null,
                 null,
                 [
@@ -539,8 +541,10 @@ public sealed class ExchangeTabViewModelTests
                 false,
                 false,
                 false,
-                new UnitAttackViewModel("attack", new UnitAttackSourceViewModel(IconMoniker.AttackSourceWeapon, "Weapon", Theme.AttackSource.WeaponColor), false, null),
+                new UnitAttackViewModel("attack", new UnitAttackSourceViewModel(IconMoniker.AttackSourceWeapon, "Weapon", Theme.AttackSource.WeaponColor), false, null, null),
                 new StatValueViewModel(TextSpans.FromText("10"), 0),
+                false,
+                null,
                 null,
                 null,
                 [

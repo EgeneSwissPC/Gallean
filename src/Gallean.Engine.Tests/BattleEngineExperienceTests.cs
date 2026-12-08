@@ -286,6 +286,72 @@ public sealed class BattleEngineExperienceTests
     }
 
     [Test]
+    public void SummonKillTest()
+    {
+        UnitDefinition impDefinition = Fighter("imp", maxHitpoints: 10, initiative: 35, damage: 1, experienceNextLevel: 1000, experienceKilled: 6);
+        UnitDefinition summonerDefinition = Fighter("summoner", maxHitpoints: 30, initiative: 50, damage: 5, experienceNextLevel: 1000, experienceKilled: 0) with
+        {
+            Attack = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("summoner"), initiative: 50, damage: 5, accuracy: 100, reach: UnitAttackReach.Any) with
+            {
+                Type = UnitAttackType.Summon,
+                SummonUnitIds = [impDefinition.Id]
+            }
+        };
+        UnitDefinition slayerDefinition = Fighter("slayer", maxHitpoints: 100, initiative: 40, damage: 10, experienceNextLevel: 1000, experienceKilled: 0) with
+        {
+            Attack = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("slayer"), initiative: 40, damage: 10, accuracy: 100, reach: UnitAttackReach.Any)
+        };
+
+        BattleUnit slayer = TestHelpers.SimpleBattleUnit(new BattleUnitId(0), null, slayerDefinition.Id, BattleSide.Attacker, hitpoints: 100);
+        BattleUnit summoner = TestHelpers.SimpleBattleUnit(new BattleUnitId(1), null, summonerDefinition.Id, BattleSide.Defender, hitpoints: 30);
+
+        BattleEngine engine = new TestBattleEngineBuilder()
+            .WithDefinition(impDefinition)
+            .WithDefinition(summonerDefinition)
+            .WithDefinition(slayerDefinition)
+            .WithAttacker(slayer, GridPosition.FrontBottom)
+            .WithDefender(summoner, GridPosition.FrontBottom)
+            .Build();
+
+        BattleUnitId impId = new(2);
+
+        _ = engine.DispatchCommand(new BattleAttackCommand(summoner.Id, new BattleAttackTileTarget(BattleSide.Defender, GridPosition.FrontCenter)));
+
+        engine.CheckCommand(new BattleAttackCommand(slayer.Id, new BattleAttackUnitTarget(impId)), [
+            new BattleUnitAttackEvent(slayer.Id, new BattleAttackUnitTarget(impId), [new UnitAttackDefinitionId("slayer")]),
+            new BattleUnitAttackedEvent(slayer.Id, impId, new UnitAttackDefinitionId("slayer")),
+            new BattleUnitAttackHitEvent(slayer.Id, impId, new UnitAttackDefinitionId("slayer"), 10),
+            new BattleUnitDiedEvent(impId),
+            new BattleUnitExperienceGainedEvent(slayer.Id, 6),
+            new BattleUnitTurnEndingEvent(slayer.Id),
+            new BattleUnitUnsummonedEvent(impId),
+            new BattleUnitTurnEndedEvent(slayer.Id),
+            new BattleRoundEndedEvent(),
+            new BattleRoundStartedEvent(BattleRound.Normal(2), [new BattleUnitTurn(summoner.Id, BattleUnitTurnType.Normal), new BattleUnitTurn(slayer.Id, BattleUnitTurnType.Normal)]),
+            new BattleUnitTurnStartedEvent(new BattleUnitTurn(summoner.Id, BattleUnitTurnType.Normal))
+        ]);
+
+        UnitGrid<BattleUnit> expectedAttackerGrid = new UnitGrid<BattleUnit>.Builder()
+            .Place(slayer with { ExperienceGained = 6 }, GridPosition.FrontBottom, false)
+            .Build();
+        UnitGrid<BattleUnit> expectedDefenderGrid = new UnitGrid<BattleUnit>.Builder()
+            .Place(summoner, GridPosition.FrontBottom, false)
+            .Build();
+
+        Assert.That(engine.State, Is.EqualTo(new BattleState(
+            expectedAttackerGrid,
+            expectedDefenderGrid,
+            new BattleUnitTurn(summoner.Id, BattleUnitTurnType.Normal),
+            [new BattleUnitTurn(slayer.Id, BattleUnitTurnType.Normal)],
+            [],
+            [],
+            BattleRound.Normal(2),
+            null,
+            BattleModifiers.None,
+            TestHelpers.SimpleBattleInfo())));
+    }
+
+    [Test]
     public void ExperienceBonusesCompoundTest()
     {
         UnitDefinition leaderDefinition = Fighter("leader", maxHitpoints: 100, initiative: 50, damage: 10, experienceNextLevel: 1000, experienceKilled: 0) with
@@ -417,6 +483,170 @@ public sealed class BattleEngineExperienceTests
             BattleRound.Normal(1),
             new BattleOutcome(BattleSide.Attacker),
             BattleModifiers.None,
+            TestHelpers.SimpleBattleInfo())));
+    }
+
+    // Gallean Upgrade (docs/thief-experience.md): upstream 909d360b asserts thieves gain nothing; here the thief gets its
+    // share of the kill like any other unit.
+    [Test]
+    public void ThiefTest()
+    {
+        UnitDefinition thiefDefinition = Fighter("thief", maxHitpoints: 100, initiative: 50, damage: 10, experienceNextLevel: 1000, experienceKilled: 0) with
+        {
+            Category = UnitCategory.Thief,
+            LeaderCategory = UnitLeaderCategory.Thief,
+            Leadership = 1
+        };
+        UnitDefinition allyDefinition = Fighter("ally", maxHitpoints: 10, initiative: 30, damage: 1, experienceNextLevel: 1000, experienceKilled: 0);
+        UnitDefinition defenderDefinition = Fighter("defender", maxHitpoints: 10, initiative: 40, damage: 1, experienceNextLevel: 10, experienceKilled: 10);
+
+        BattleUnit thief = TestHelpers.SimpleBattleUnit(new BattleUnitId(0), null, thiefDefinition.Id, BattleSide.Attacker, hitpoints: 100);
+        BattleUnit ally = TestHelpers.SimpleBattleUnit(new BattleUnitId(1), null, allyDefinition.Id, BattleSide.Attacker, hitpoints: 10);
+        BattleUnit defender = TestHelpers.SimpleBattleUnit(new BattleUnitId(2), null, defenderDefinition.Id, BattleSide.Defender, hitpoints: 10);
+
+        BattleEngine engine = new TestBattleEngineBuilder()
+            .WithDefinition(thiefDefinition)
+            .WithDefinition(allyDefinition)
+            .WithDefinition(defenderDefinition)
+            .WithAttacker(thief, GridPosition.FrontBottom)
+            .WithAttacker(ally, GridPosition.FrontTop)
+            .WithDefender(defender, GridPosition.FrontBottom)
+            .Build();
+
+        engine.CheckCommand(new BattleAttackCommand(thief.Id, new BattleAttackUnitTarget(defender.Id)), [
+            new BattleUnitAttackEvent(thief.Id, new BattleAttackUnitTarget(defender.Id), [new UnitAttackDefinitionId("thief")]),
+            new BattleUnitAttackedEvent(thief.Id, defender.Id, new UnitAttackDefinitionId("thief")),
+            new BattleUnitAttackHitEvent(thief.Id, defender.Id, new UnitAttackDefinitionId("thief"), 10),
+            new BattleUnitDiedEvent(defender.Id),
+            new BattleUnitExperienceGainedEvent(thief.Id, 5),
+            new BattleUnitExperienceGainedEvent(ally.Id, 5),
+            new BattleUnitTurnEndingEvent(thief.Id),
+            new BattleRoundEndedEvent(),
+            new BattleEndedEvent(BattleSide.Attacker),
+            new BattleUnitExperienceGainedEvent(thief.Id, 5),
+            new BattleUnitExperienceGainedEvent(ally.Id, 5)
+        ]);
+
+        UnitGrid<BattleUnit> expectedAttackerGrid = new UnitGrid<BattleUnit>.Builder()
+            .Place(thief with { ExperienceGained = 5 }, GridPosition.FrontBottom, false)
+            .Place(ally with { ExperienceGained = 5 }, GridPosition.FrontTop, false)
+            .Build();
+        UnitGrid<BattleUnit> expectedDefenderGrid = new UnitGrid<BattleUnit>.Builder()
+            .Place(defender with { Hitpoints = 0 }, GridPosition.FrontBottom, false)
+            .Build();
+
+        Assert.That(engine.State, Is.EqualTo(new BattleState(
+            expectedAttackerGrid,
+            expectedDefenderGrid,
+            new BattleUnitTurn(thief.Id, BattleUnitTurnType.Normal),
+            [new BattleUnitTurn(ally.Id, BattleUnitTurnType.Normal)],
+            [],
+            [],
+            BattleRound.Normal(1),
+            new BattleOutcome(BattleSide.Attacker),
+            BattleModifiers.None,
+            TestHelpers.SimpleBattleInfo())));
+    }
+
+    // Gallean Upgrade (docs/thief-experience.md): a thief that wins a duel (alone against one leader) gets the whole kill.
+    [Test]
+    public void ThiefDuelGainsExperienceTest()
+    {
+        UnitDefinition thiefDefinition = Fighter("thief", maxHitpoints: 100, initiative: 50, damage: 10, experienceNextLevel: 1000, experienceKilled: 0) with
+        {
+            Category = UnitCategory.Thief,
+            LeaderCategory = UnitLeaderCategory.Thief,
+            Leadership = 1
+        };
+        UnitDefinition defenderDefinition = Fighter("defender", maxHitpoints: 10, initiative: 40, damage: 1, experienceNextLevel: 10, experienceKilled: 10) with
+        {
+            Category = UnitCategory.Leader,
+            LeaderCategory = UnitLeaderCategory.Fighter,
+            Leadership = 1
+        };
+
+        BattleUnit thief = TestHelpers.SimpleBattleUnit(new BattleUnitId(0), null, thiefDefinition.Id, BattleSide.Attacker, hitpoints: 100);
+        BattleUnit defender = TestHelpers.SimpleBattleUnit(new BattleUnitId(1), null, defenderDefinition.Id, BattleSide.Defender, hitpoints: 10);
+
+        BattleEngine engine = new TestBattleEngineBuilder()
+            .WithDefinition(thiefDefinition)
+            .WithDefinition(defenderDefinition)
+            .WithAttacker(thief, GridPosition.FrontBottom)
+            .WithDefender(defender, GridPosition.FrontBottom)
+            .Build();
+
+        engine.CheckCommand(new BattleAttackCommand(thief.Id, new BattleAttackUnitTarget(defender.Id)), [
+            new BattleUnitAttackEvent(thief.Id, new BattleAttackUnitTarget(defender.Id), [new UnitAttackDefinitionId("thief")]),
+            new BattleUnitAttackedEvent(thief.Id, defender.Id, new UnitAttackDefinitionId("thief")),
+            new BattleUnitAttackHitEvent(thief.Id, defender.Id, new UnitAttackDefinitionId("thief"), 10),
+            new BattleUnitDiedEvent(defender.Id),
+            new BattleUnitExperienceGainedEvent(thief.Id, 10),
+            new BattleUnitTurnEndingEvent(thief.Id),
+            new BattleRoundEndedEvent(),
+            new BattleEndedEvent(BattleSide.Attacker),
+            new BattleUnitExperienceGainedEvent(thief.Id, 10)
+        ]);
+
+        Assert.That(engine.State.AttackerGrid.GetUnits().Single(entry => entry.Unit.Id == thief.Id).Unit.ExperienceGained, Is.EqualTo(10));
+    }
+
+    [Test]
+    public void RetreatedLeaderTest()
+    {
+        UnitDefinition leaderDefinition = Fighter("leader", maxHitpoints: 100, initiative: 50, damage: 10, experienceNextLevel: 1000, experienceKilled: 0) with
+        {
+            Category = UnitCategory.Leader,
+            LeaderCategory = UnitLeaderCategory.Fighter,
+            Leadership = 6,
+            LeaderAbilities = LeaderAbility.WeaponMaster
+        };
+        UnitDefinition enemyDefinition = Fighter("enemy", maxHitpoints: 100, initiative: 30, damage: 20, experienceNextLevel: 1000, experienceKilled: 0);
+
+        BattleUnit leader = new(new BattleUnitId(0), null, leaderDefinition.Id, BattleSide.Attacker, 100, 3, 10, 1, [], [], null, [], null, false);
+        BattleUnit enemy = TestHelpers.SimpleBattleUnit(new BattleUnitId(1), null, enemyDefinition.Id, BattleSide.Defender, hitpoints: 100);
+
+        BattleEngine engine = new TestBattleEngineBuilder()
+            .WithDefinition(leaderDefinition)
+            .WithDefinition(enemyDefinition)
+            .WithModifiers(new BattleModifiers(new BattleSideModifiers(ExperiencePercent: 20, AccuracyBonus: 0, RandomDamageBonus: 0, CanRetreat: true), BattleSideModifiers.None))
+            .WithAttacker(leader, GridPosition.FrontBottom)
+            .WithDefender(enemy, GridPosition.FrontBottom)
+            .Build();
+
+        _ = engine.DispatchCommand(new BattleRetreatCommand(leader.Id));
+
+        engine.CheckCommand(new BattleSkipCommand(enemy.Id), [
+            new BattleUnitTurnSkippedEvent(enemy.Id),
+            new BattleUnitTurnEndingEvent(enemy.Id),
+            new BattleUnitTurnEndedEvent(enemy.Id),
+            new BattleRoundEndedEvent(),
+            new BattleRoundStartedEvent(BattleRound.Normal(2), [new BattleUnitTurn(leader.Id, BattleUnitTurnType.Normal), new BattleUnitTurn(enemy.Id, BattleUnitTurnType.Normal)]),
+            new BattleUnitTurnStartedEvent(new BattleUnitTurn(leader.Id, BattleUnitTurnType.Normal)),
+            new BattleUnitRetreatedEvent(leader.Id),
+            new BattleUnitTurnEndingEvent(leader.Id),
+            new BattleRoundEndedEvent(),
+            new BattleEndedEvent(BattleSide.Defender),
+            new BattleUnitExperienceGainedEvent(leader.Id, 14),
+            new BattleUnitExperienceGainedEvent(enemy.Id, 1)
+        ]);
+
+        UnitGrid<BattleUnit> expectedAttackerGrid = new UnitGrid<BattleUnit>.Builder()
+            .Place(leader with { ExperienceGained = 14, StatusEffects = [new BattleRetreatedStatusEffect()] }, GridPosition.FrontBottom, false)
+            .Build();
+        UnitGrid<BattleUnit> expectedDefenderGrid = new UnitGrid<BattleUnit>.Builder()
+            .Place(enemy with { ExperienceGained = 1 }, GridPosition.FrontBottom, false)
+            .Build();
+
+        Assert.That(engine.State, Is.EqualTo(new BattleState(
+            expectedAttackerGrid,
+            expectedDefenderGrid,
+            new BattleUnitTurn(leader.Id, BattleUnitTurnType.Normal),
+            [new BattleUnitTurn(enemy.Id, BattleUnitTurnType.Normal)],
+            [],
+            [],
+            BattleRound.Normal(2),
+            new BattleOutcome(BattleSide.Defender),
+            new BattleModifiers(new BattleSideModifiers(ExperiencePercent: 20, AccuracyBonus: 0, RandomDamageBonus: 0, CanRetreat: true), BattleSideModifiers.None),
             TestHelpers.SimpleBattleInfo())));
     }
 }

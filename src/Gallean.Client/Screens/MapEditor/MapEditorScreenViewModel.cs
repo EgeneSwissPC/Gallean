@@ -1230,7 +1230,7 @@ internal sealed partial class MapEditorScreenViewModel : AbstractScreenViewModel
         // The spread preview shows a later turn's land instead.
         WorldState shown = spreadState ?? (roadGhostTiles is { } ghost ? state with { Map = map.ToWorldMap(ghost) } : state);
 
-        return new WorldRenderRequest(shown, ViewPlayerId, cursor, FogEnabled: false, Animation: null, IsPlayingEvent: false, ReachHighlightEnabled: false);
+        return new WorldRenderRequest(shown, ViewPlayerId, cursor, FogEnabled: false, Animation: null, IsPlayingEvent: false, ReachHighlightEnabled: false, ObjectHighlightEnabled: false);
     }
 
     private void SetRenderRequest(WorldRenderRequest request)

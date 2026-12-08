@@ -169,12 +169,16 @@ internal sealed partial class WorldAiPlanner
                 return null;
             }
 
+            WorldPlan plan = WorldPlan.For(state);
             WorldMovementLimit movementLimit = new(stack.MovementPoints, stackStats.MaxMovementPoints, TurnLimit: int.MaxValue);
+            WorldMovementCalculator.MovementProfile profile = WorldMovementCalculator.GetMovementProfile(stack, Context.Engine.Definitions);
             Candidate? best = null;
 
             foreach (WorldPosition position in ScenarioLocationCalculator.EnumerateTiles(target.Position, target.Range, state.Map))
             {
-                if (position != target.Position && pathMap.TryGetPath(position, movementLimit, out WorldPath? path))
+                if (position != target.Position &&
+                    plan.CanPlaceStackAt(position, profile) &&
+                    pathMap.TryGetPath(position, movementLimit, out WorldPath? path))
                 {
                     int score = Score(context, stackStats, target, path);
 
@@ -234,9 +238,7 @@ internal sealed partial class WorldAiPlanner
                         {
                             foreach (WorldPosition position in ScenarioLocationCalculator.EnumerateTiles(node.Position, 1, state.Map))
                             {
-                                WorldMapCell cell = state.Map.GetCellAt(position);
-
-                                if (cell.Feature is not (WorldMapFeature.Forest or WorldMapFeature.Road))
+                                if (plan.CanPlaceRodAt(position))
                                 {
                                     if (pathMap.TryGetPath(position, WorldMovementLimit.Unlimited, out WorldPath? _))
                                     {

@@ -371,23 +371,36 @@
                   <Panel>
                     <local:SpriteVisual SpriteKey="{Binding PortraitKey}" />
                     <Image Classes="overlay" Source="{x:Static local:SolidTexture.Black}" Stretch="Fill" RenderOptions.BitmapBlendingMode="SourceAtop" />
-                    <local:OutlinedTextBlock Classes="moves">
-                      <local:OutlinedTextBlock.Text>
-                        <MultiBinding StringFormat="{}{0}/{1}">
-                          <Binding Path="MovementPoints" />
-                          <Binding Path="MaxMovementPoints" />
-                        </MultiBinding>
-                      </local:OutlinedTextBlock.Text>
-                    </local:OutlinedTextBlock>
+                    <!-- Gallean Upgrade: move points and badges are centred together as one row, so several badges fit the card.
+                         Spacing="0" is local on purpose: the bar's "^ StackPanel" style (Spacing -48, for 1-4 armies) would overlap the badges. -->
+                    <StackPanel Classes="world-stack-card-moves" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="0">
+                      <local:OutlinedTextBlock Classes="moves" VerticalAlignment="Center">
+                        <local:OutlinedTextBlock.Text>
+                          <MultiBinding StringFormat="{}{0}/{1}">
+                            <Binding Path="MovementPoints" />
+                            <Binding Path="MaxMovementPoints" />
+                          </MultiBinding>
+                        </local:OutlinedTextBlock.Text>
+                      </local:OutlinedTextBlock>
+                      <!-- Upstream's fortification badge; Gallean Upgrade: our order markers (order turns, auto explore, auto rod)
+                           follow it in the same row as badges of the same shape. -->
+                      <StackPanel Classes="world-stack-card-markers" Spacing="0">
+                        <Border Classes="world-stack-card-badge" IsVisible="{Binding IsInFortification}">
+                          <local:IconVisual Moniker="Fortification" />
+                        </Border>
+                        <Border Classes="world-stack-card-badge order-turns"
+                                IsVisible="{Binding OrderTurns, Converter={x:Static ObjectConverters.IsNotNull}}">
+                          <TextBlock Text="{Binding OrderTurns, StringFormat='» {0}'}" />
+                        </Border>
+                        <Border Classes="world-stack-card-badge order-mark" IsVisible="{Binding IsExploring}">
+                          <local:IconVisual Moniker="Vision" />
+                        </Border>
+                        <Border Classes="world-stack-card-badge order-mark" IsVisible="{Binding IsAutoRodding}">
+                          <local:IconVisual Moniker="PlantRod" />
+                        </Border>
+                      </StackPanel>
+                    </StackPanel>
                     <local:OutlinedTextBlock Classes="object-name compact name" Text="{Binding LeaderName}" />
-                    <Border Classes="world-stack-card-badge" IsVisible="{Binding IsInFortification}">
-                      <local:IconVisual Moniker="Fortification" />
-                    </Border>
-                    <local:OutlinedTextBlock Classes="order-turns"
-                                             IsVisible="{Binding OrderTurns, Converter={x:Static ObjectConverters.IsNotNull}}"
-                                             Text="{Binding OrderTurns, StringFormat='» {0}'}" />
-                    <local:IconVisual Classes="explore-mark" Moniker="Vision" IsVisible="{Binding IsExploring}" />
-                    <local:IconVisual Classes="explore-mark" Moniker="PlantRod" IsVisible="{Binding IsAutoRodding}" />
                   </Panel>
                 </Button>
                 <StackPanel Classes="world-stack-card-actions"

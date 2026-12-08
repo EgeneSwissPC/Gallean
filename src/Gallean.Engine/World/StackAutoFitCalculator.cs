@@ -127,10 +127,11 @@ internal static partial class StackAutoFitCalculator
         for (int index = 0; index < pool.Count; index++)
         {
             ItemDefinition item = definitions.GetItem(pool[index].DefinitionId);
+            EquipmentCategory? category = GetEquipmentCategory(item.Category);
 
-            if (IsEquippable(item, leaderAbilities.Value))
+            if (category is not null && IsEquippable(item, leaderAbilities.Value))
             {
-                equippableItems.Add((item, index, GetEquipmentCategory(item.Category), GetItemScore(item)));
+                equippableItems.Add((item, index, category.Value, GetItemScore(item)));
             }
         }
 
@@ -216,10 +217,7 @@ internal static partial class StackAutoFitCalculator
 
     private static bool IsEquippable(ItemDefinition item, LeaderAbility leaderAbilities)
     {
-        EquipmentCategory category = GetEquipmentCategory(item.Category);
-
-        if (CanEquip(category) &&
-            EquipmentSlots.Any(slot => LeaderEquipmentCalculator.CanPlace(item.Category, slot)))
+        if (EquipmentSlots.Any(slot => LeaderEquipmentCalculator.CanPlace(item.Category, slot)))
         {
             LeaderAbility? requiredAbility = LeaderEquipmentCalculator.GetRequiredAbility(item.Category);
 
@@ -244,36 +242,25 @@ internal static partial class StackAutoFitCalculator
         return null;
     }
 
-    private static bool CanEquip(EquipmentCategory category)
+    private static EquipmentCategory? GetEquipmentCategory(ItemCategory category)
     {
         return category switch
         {
-            EquipmentCategory.Active => true,
-            EquipmentCategory.Healing => true,
-            EquipmentCategory.Other => true,
-            EquipmentCategory.Revive => false
-        };
-    }
-
-    private static EquipmentCategory GetEquipmentCategory(ItemCategory category)
-    {
-        return category switch
-        {
-            ItemCategory.Orb => EquipmentCategory.Active,
-            ItemCategory.Talisman => EquipmentCategory.Active,
+            ItemCategory.Orb => EquipmentCategory.Other,
+            ItemCategory.Talisman => EquipmentCategory.Other,
             ItemCategory.PotionHeal => EquipmentCategory.Healing,
             ItemCategory.Armor => EquipmentCategory.Other,
             ItemCategory.Jewel => EquipmentCategory.Other,
             ItemCategory.Weapon => EquipmentCategory.Other,
             ItemCategory.Banner => EquipmentCategory.Other,
             ItemCategory.PotionTemporaryBoost => EquipmentCategory.Other,
-            ItemCategory.PotionRevive => EquipmentCategory.Revive,
-            ItemCategory.PotionPermanentBoost => EquipmentCategory.Other,
-            ItemCategory.Scroll => EquipmentCategory.Other,
-            ItemCategory.Wand => EquipmentCategory.Other,
-            ItemCategory.Valuable => EquipmentCategory.Other,
             ItemCategory.TravelItem => EquipmentCategory.Other,
-            ItemCategory.Special => EquipmentCategory.Other
+            ItemCategory.PotionRevive => null,
+            ItemCategory.PotionPermanentBoost => null,
+            ItemCategory.Scroll => null,
+            ItemCategory.Wand => null,
+            ItemCategory.Valuable => null,
+            ItemCategory.Special => null
         };
     }
 
@@ -281,10 +268,8 @@ internal static partial class StackAutoFitCalculator
     {
         return category switch
         {
-            EquipmentCategory.Active => 0,
-            EquipmentCategory.Healing => 1,
-            EquipmentCategory.Other => 2,
-            EquipmentCategory.Revive => 3
+            EquipmentCategory.Healing => 0,
+            EquipmentCategory.Other => 1
         };
     }
 

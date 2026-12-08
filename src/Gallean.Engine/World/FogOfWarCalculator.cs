@@ -34,19 +34,15 @@ internal static class FogOfWarCalculator
         return revealed.ToImmutable();
     }
 
-    public static ImmutableBitmap Update(
-        WorldState state,
-        WorldPlayerId playerId,
-        IEngineContext context)
+    public static ImmutableBitmap UpdatePlayer(WorldState state, WorldPlayerId playerId, IEngineContext context)
     {
-        ImmutableBitmap.Builder builder = state.Players[playerId].FogOfWar.ToBuilder();
+        ImmutableBitmap fog = state.Players[playerId].FogOfWar;
 
         foreach (WorldStack stack in state.Stacks.Values)
         {
             if (stack.OwnerId == playerId)
             {
-                StackStats stats = context.UnitStats.GetWorldStackStats(stack);
-                RevealAroundPosition(builder, stack.Position, stats.VisionRadius);
+                fog = UpdateStack(fog, stack, context);
             }
         }
 
@@ -54,16 +50,49 @@ internal static class FogOfWarCalculator
         {
             if (FortificationCalculator.GetOwner(fortification) == playerId)
             {
-                int visionRadius = FortificationCalculator.GetVisionRadius(fortification, context);
-
-                foreach (WorldPosition tile in fortification.Footprint.EnumerateTiles())
-                {
-                    RevealAroundPosition(builder, tile, visionRadius);
-                }
+                fog = UpdateFortification(fog, fortification, context);
             }
         }
 
+        return RevealOwnLand(fog, state, playerId);
+    }
+
+    /// <summary>
+    /// Gallean Upgrade: on large maps a playable race always sees its own land. Runs wherever the whole vision of a
+    /// player is rebuilt (game start, after a fog conceal) and at turn start, after the land has spread.
+    /// </summary>
+    public static ImmutableBitmap RevealOwnLand(ImmutableBitmap fog, WorldState state, WorldPlayerId playerId)
+    {
+        if (!OwnLandVisionCalculator.AppliesTo(state.Map))
+        {
+            return fog;
+        }
+
+        ImmutableBitmap.Builder builder = fog.ToBuilder();
         OwnLandVisionCalculator.Reveal(builder, state, playerId);
+
+        return builder.ToImmutable();
+    }
+
+    public static ImmutableBitmap UpdateStack(ImmutableBitmap fog, WorldStack stack, IEngineContext context)
+    {
+        ImmutableBitmap.Builder builder = fog.ToBuilder();
+        StackStats stats = context.UnitStats.GetWorldStackStats(stack);
+
+        RevealAroundPosition(builder, stack.Position, stats.VisionRadius);
+
+        return builder.ToImmutable();
+    }
+
+    public static ImmutableBitmap UpdateFortification(ImmutableBitmap fog, WorldFortification fortification, IEngineContext context)
+    {
+        ImmutableBitmap.Builder builder = fog.ToBuilder();
+        int visionRadius = FortificationCalculator.GetVisionRadius(fortification, context);
+
+        foreach (WorldPosition tile in fortification.Footprint.EnumerateTiles())
+        {
+            RevealAroundPosition(builder, tile, visionRadius);
+        }
 
         return builder.ToImmutable();
     }

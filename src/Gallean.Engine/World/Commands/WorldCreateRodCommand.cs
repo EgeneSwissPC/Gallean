@@ -69,7 +69,7 @@ public sealed record WorldCreateRodCommand(
             [new WorldRodCreatedEvent(rodId, currentPlayer, TargetPosition), new WorldStackMovementConsumedEvent(StackId, 0)]);
     }
 
-    // Can a rod go on this tile at all (spacing, terrain, free tile, not ally land)? Shared with auto rod
+    // Can a rod go on this tile at all (spacing, WorldPlan.CanPlaceRodAt, not ally land)? Shared with auto rod
     // (docs/auto-rod.md), which looks for spots before the planter stands next to them.
     internal static WorldCommandError? GetSpotError(WorldState state, WorldPlan plan, GlobalVariables globals, WorldPlayerId playerId, WorldPosition target)
     {
@@ -81,31 +81,10 @@ public sealed record WorldCreateRodCommand(
             }
         }
 
-        WorldMapCell cell = state.Map.GetCellAt(target);
-
-        if (cell.Terrain == WorldMapTerrain.Water || cell.Feature == WorldMapFeature.Mountain)
-        {
-            return WorldCommandError.TargetUnpassable;
-        }
-
-        if (cell.Feature is WorldMapFeature.Forest or WorldMapFeature.Road)
+        // Terrain, free tile, not next to a city: upstream's shared check (also used by the AI rod action).
+        if (!plan.CanPlaceRodAt(target))
         {
             return WorldCommandError.RodInvalidLocation;
-        }
-
-        if (plan.HasStructureAt(target) ||
-            plan.GetStackAt(target) is not null ||
-            plan.GetBagAt(target) is not null)
-        {
-            return WorldCommandError.TargetOccupied;
-        }
-
-        foreach (WorldPosition position in ScenarioLocationCalculator.EnumerateTiles(target, 1, state.Map))
-        {
-            if (plan.GetFortificationAt(position) is WorldCity or WorldCapital)
-            {
-                return WorldCommandError.RodInvalidLocation;
-            }
         }
 
         WorldPlayerId? landOwnerId = plan.GetLandOwner(target);

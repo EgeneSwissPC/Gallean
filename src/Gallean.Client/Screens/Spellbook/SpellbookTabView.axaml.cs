@@ -42,6 +42,11 @@ internal sealed partial class SpellbookTabView : UserControl
         ViewModel.IsTyping = sender is TextBox { IsFocused: true };
     }
 
+    private void OnActionZonePointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        e.Handled = true;
+    }
+
     private void OnSpellDoubleTapped(object? sender, TappedEventArgs e)
     {
         if (ViewModel.CastSelectedCommand.CanExecute(null))

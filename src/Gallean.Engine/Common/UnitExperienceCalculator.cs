@@ -39,6 +39,8 @@ internal static class UnitExperienceCalculator
         return category switch
         {
             UnitCategory.Soldier => true,
+            // Gallean Upgrade: thieves keep gaining battle experience and levelling up (upstream 909d360b stopped it, as in
+            // the original Disciples II); a deliberate divergence, see docs/thief-experience.md.
             UnitCategory.Thief => true,
             UnitCategory.Leader => true,
             UnitCategory.Summon => false,
