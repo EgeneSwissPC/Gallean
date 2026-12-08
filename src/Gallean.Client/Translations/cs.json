@@ -1452,6 +1452,11 @@
     "{0} · {1} · {2}": "{0} · {1} · {2}",
     "{0} · {1}, {2}": "{0} · {1}, {2}",
     "{0}: {1}, {2} -> {3}, {4} (snapped to the map edge) · Esc puts it back": "{0}: {1}, {2} -> {3}, {4} (snapped to the map edge) · Esc puts it back",
-    "{0}: {1}, {2} -> {3}, {4} · Esc puts it back": "{0}: {1}, {2} -> {3}, {4} · Esc puts it back"
+    "{0}: {1}, {2} -> {3}, {4} · Esc puts it back": "{0}: {1}, {2} -> {3}, {4} · Esc puts it back",
+    "Export as .sg": "Exportovat jako .sg",
+    "Exported as .sg": "Exportováno jako .sg",
+    "Exported to {0}": "Exportováno do {0}",
+    "Failed to export map: {0}": "Mapu se nepodařilo exportovat: {0}",
+    "Saved as {0}. Event extras and translations don't fit the .sg format and stay with the editor map.": "Uloženo jako {0}. Doplňky událostí a překlady se do formátu .sg nevejdou a zůstávají v mapě editoru."
   }
 }

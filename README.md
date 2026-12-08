@@ -56,6 +56,8 @@ The main menu's **Map editor** creates and edits skirmish maps. Paint land, wate
 
 Events (V) script a map without code: blocks for conditions and effects, recipes for common events, army templates, variables, chains and named locations (the Locations tool). The editor writes them as the scenario's own event tables, so the game plays them as it plays the original quests.
 
+**Export as .sg** writes the map as an original-format scenario file to `Exports/<map name>.sg`, which **Import custom quest** loads (the editor's own event data and translations stay with the editor map).
+
 - **Files:** each map is a scenario in the game's own table format: `Maps/<id>/*.json` next to `Saves` (`~/.local/share/Gallean/Maps` on Linux), indexed by `Maps/Sinfo.json`. The game loads it with its regular scenario loader.
 - **Limits:** square maps of 48x48 to 192x192, every playable race at most once, map IDs `S600SC0000`-`S899SC0000` (300 maps).
 

@@ -1452,6 +1452,11 @@
     "{0} · {1} · {2}": "{0} · {1} · {2}",
     "{0} · {1}, {2}": "{0} · {1}, {2}",
     "{0}: {1}, {2} -> {3}, {4} (snapped to the map edge) · Esc puts it back": "{0}: {1}, {2} -> {3}, {4} (snapped to the map edge) · Esc puts it back",
-    "{0}: {1}, {2} -> {3}, {4} · Esc puts it back": "{0}: {1}, {2} -> {3}, {4} · Esc puts it back"
+    "{0}: {1}, {2} -> {3}, {4} · Esc puts it back": "{0}: {1}, {2} -> {3}, {4} · Esc puts it back",
+    "Export as .sg": "Exportar como .sg",
+    "Exported as .sg": "Exportado como .sg",
+    "Exported to {0}": "Exportado a {0}",
+    "Failed to export map: {0}": "No se pudo exportar el mapa: {0}",
+    "Saved as {0}. Event extras and translations don't fit the .sg format and stay with the editor map.": "Guardado como {0}. Los extras de eventos y las traducciones no caben en el formato .sg y se quedan en el mapa del editor."
   }
 }
