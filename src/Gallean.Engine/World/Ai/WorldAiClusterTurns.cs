@@ -29,6 +29,15 @@ internal sealed class WorldAiClusterTurns
     public long ClustersPlanned { get; private set; }
     public long ClustersDropped { get; private set; }
 
+    // Tests: the commands still queued, and a callback after every planned round.
+    internal sealed record QueuedCommand(int Cluster, IWorldCommand<Empty> Command, WorldStackId Actor, bool EndedSequence, bool IsLast);
+
+    internal IReadOnlyList<QueuedCommand> Queued => [.. queue.Select(item => new QueuedCommand(item.Cluster, item.Plan.Command, item.Actor, item.EndedSequence, item.IsLast))];
+
+    internal Action<IReadOnlyList<QueuedCommand>>? RoundPlanned { get; set; }
+
+    internal int? LastTakenCluster => lastTaken?.Cluster;
+
     private readonly IEngineContext simulationEngine;
     private readonly Queue<Item> queue = new();
     private readonly HashSet<int> droppedClusters = [];
@@ -47,7 +56,8 @@ internal sealed class WorldAiClusterTurns
         WorldStackId Actor,
         WorldStack? ExpectedActor,
         ImmutableSortedSet<WorldStackId> ExhaustedAfter,
-        bool IsLast);
+        bool IsLast,
+        bool EndedSequence = false);
 
     public static bool AppliesTo(WorldAiProfile? profile, WorldState state)
     {
@@ -154,6 +164,7 @@ internal sealed class WorldAiClusterTurns
             }
         }
 
+        RoundPlanned?.Invoke(Queued);
         return memory with { Turn = turn };
     }
 
@@ -246,6 +257,7 @@ internal sealed class WorldAiClusterTurns
 
             if (result.Events.Any(EndsSequence))
             {
+                items[^1] = items[^1] with { EndedSequence = true };
                 break;
             }
         }

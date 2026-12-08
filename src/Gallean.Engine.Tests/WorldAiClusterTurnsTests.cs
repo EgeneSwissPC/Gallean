@@ -109,6 +109,103 @@ public sealed class WorldAiClusterTurnsTests
         Assert.That(traced, Is.EqualTo(first));
     }
 
+    // A cluster's run can't resolve battles: its sequence ends at the command that starts one.
+    [Test]
+    public void BattleEndsClusterSequenceTest()
+    {
+        int ended = 0;
+        Play(Clustered, turns: 12, onStart: turns => turns.RoundPlanned = queued =>
+        {
+            foreach (WorldAiClusterTurns.QueuedCommand command in queued.Where(command => command.EndedSequence))
+            {
+                Assert.That(command.IsLast, Is.True);
+                Assert.That(queued.SkipWhile(other => other != command).Skip(1).Any(other => other.Cluster == command.Cluster), Is.False);
+                ended++;
+            }
+        });
+
+        Assert.That(ended, Is.GreaterThan(0));
+    }
+
+    // When a handed-out command ends differently in the game than in its cluster's run, the rest of that cluster
+    // is dropped (its armies plan again next round).
+    [Test]
+    public void ChangedOutcomeDropsClusterTest()
+    {
+        (GameSession session, IEngineContext context) = CreateGame();
+        WorldAiController controller = new(context, Clustered);
+        WorldAiClusterTurns turns = WorldAiClusterTurns.For(context);
+        (WorldAiActionPlan plan, WorldAiMemory memory) = PlayUntil(session, controller, turns,
+            plan => turns.LastTakenCluster is { } cluster && turns.Queued.FirstOrDefault()?.Cluster == cluster && plan.Command is WorldAiMoveStackCommand);
+        int cluster = turns.LastTakenCluster!.Value;
+        WorldStackId actor = ((WorldAiMoveStackCommand)plan.Command).StackId;
+        Assert.That(session.World.DispatchCommand(plan.Command).Error, Is.Null);
+        WorldState state = session.World.State;
+        WorldStack stack = state.Stacks[actor];
+        // The army ends with other movement points than its cluster expected.
+        WorldState changed = state with { Stacks = state.Stacks.SetItem(actor, stack with { MovementPoints = stack.MovementPoints + 1 }) };
+        long dropped = turns.ClustersDropped;
+
+        WorldAiActionPlan next = controller.DecideAction(changed, memory);
+
+        Assert.That(turns.ClustersDropped, Is.EqualTo(dropped + 1));
+        Assert.That(turns.LastTakenCluster, Is.Not.EqualTo(cluster));
+        Assert.That(next.Command.Execute(changed, context).Failed, Is.False);
+    }
+
+    // A queued command that no longer works on the real state is not handed out.
+    [Test]
+    public void FailingCommandIsDroppedTest()
+    {
+        (GameSession session, IEngineContext context) = CreateGame();
+        WorldAiController controller = new(context, Clustered);
+        WorldAiClusterTurns turns = WorldAiClusterTurns.For(context);
+        (WorldAiActionPlan plan, WorldAiMemory memory) = PlayUntil(session, controller, turns,
+            plan => turns.LastTakenCluster is { } cluster && turns.Queued.FirstOrDefault() is { } next && next.Cluster != cluster &&
+                    next.Command is WorldAiMoveStackCommand);
+        Assert.That(session.World.DispatchCommand(plan.Command).Error, Is.Null);
+        WorldState state = session.World.State;
+        WorldAiClusterTurns.QueuedCommand queued = turns.Queued[0];
+        // The next cluster's army is gone, so its command fails.
+        WorldState changed = state with { Stacks = state.Stacks.Remove(queued.Actor) };
+        long dropped = turns.ClustersDropped;
+
+        WorldAiActionPlan next = controller.DecideAction(changed, memory);
+
+        Assert.That(turns.ClustersDropped, Is.EqualTo(dropped + 1));
+        Assert.That(next.Command, Is.Not.SameAs(queued.Command));
+        Assert.That(next.Command.Execute(changed, context).Failed, Is.False);
+    }
+
+    // Plays the AI (battles resolved) until the plan it just chose matches; returns that plan (not executed) and the
+    // player's memory after it.
+    private static (WorldAiActionPlan Plan, WorldAiMemory Memory) PlayUntil(GameSession session, WorldAiController controller, WorldAiClusterTurns turns, Func<WorldAiActionPlan, bool> match)
+    {
+        Dictionary<WorldPlayerId, WorldAiMemory> memories = [];
+
+        for (int action = 0; action < 2000; action++)
+        {
+            WorldPlayerId playerId = session.World.State.TurnInfo.CurrentPlayerId;
+            WorldAiActionPlan plan = controller.DecideAction(session.World.State, memories.GetValueOrDefault(playerId, WorldAiMemory.Empty));
+            memories[playerId] = plan.Memory;
+
+            if (match(plan))
+            {
+                return (plan, plan.Memory);
+            }
+
+            Assert.That(session.World.DispatchCommand(plan.Command).Error, Is.Null);
+
+            while (session.Battle is not null)
+            {
+                Assert.That(session.Battle.DispatchCommand(new BattleAutoResolveCommand()).Error, Is.Null);
+            }
+        }
+
+        Assert.Fail("No matching plan.");
+        return default;
+    }
+
     [Test]
     public void PartitionFarArmiesTest()
     {
@@ -209,10 +306,11 @@ public sealed class WorldAiClusterTurnsTests
         return armies.Single(stack => stack.Position == position).Id;
     }
 
-    private List<string> Play(WorldAiProfile profile, int turns, bool traced = false, int size = LargeSize, bool small = false, Action<WorldAiClusterTurns>? onEnd = null)
+    private List<string> Play(WorldAiProfile profile, int turns, bool traced = false, int size = LargeSize, bool small = false, Action<WorldAiClusterTurns>? onEnd = null, Action<WorldAiClusterTurns>? onStart = null)
     {
         (GameSession session, IEngineContext context) = CreateGame(size, small);
         WorldAiController controller = new(context, profile);
+        onStart?.Invoke(WorldAiClusterTurns.For(context));
         Dictionary<WorldPlayerId, WorldAiMemory> memories = [];
         List<string> commands = [];
         int startTurn = session.World.State.TurnInfo.TurnNumber;
