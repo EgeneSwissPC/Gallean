@@ -1,4 +1,10 @@
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
+using Avalonia.Input;
+using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Gallean.Configuration;
 using Gallean.Engine;
 using Gallean.Tests.Common;
@@ -28,6 +34,8 @@ public sealed partial class VisualTests
             await CaptureAsync(window, "empty");
 
             await BattleSandboxTests.BuildArmiesAsync(game, screen);
+            Assert.That(screen.Defender.HasSelectedUnit, Is.True, "the last unit added is selected");
+            await CaptureAsync(window, "defender-selected");
             screen.Attacker.PresetName = "Empire raiders";
             screen.Attacker.SavePresetCommand.Execute(null);
             screen.SetPlaceCommand.Execute(screen.Places.Single(option => option.Value == BattleBenchPlace.City));
@@ -81,12 +89,99 @@ public sealed partial class VisualTests
             screen.SetPlaceCommand.Execute(screen.Places.Single(option => option.Value == BattleBenchPlace.City));
             screen.Defender.SelectedPreset = "Empire raiders";
             await CaptureAsync(window, "ru");
+            await screen.Attacker.UnitGrid.Slots.First(slot => slot.Position == GridPosition.FrontCenter).SelectCommand.ExecuteAsync(null);
+            screen.LevelUpTenCommand.Execute(null);
+            await CaptureAsync(window, "ru-attacker-selected");
             screen.NextSeed = () => 1;
             screen.RunCount = 200;
             await screen.RunCommand.ExecuteAsync(null);
             await CaptureAsync(window, "ru-results");
             Assert.IsOfType<BattleSandboxRunViewModel>(game.TopScreen).CloseCommand.Execute(null);
             settings.InterfaceLanguage = Language.English;
+        }
+        finally
+        {
+            BattleSandboxScreenViewModel.ArmiesDirectory = previous;
+        }
+    }
+
+    // Moving and removing units with the real mouse path: the view must hand drags to the screen (it once lacked
+    // DragDropBehavior, so drags did nothing in the game while the view model tests passed). Headless input runs
+    // synchronously, so the test needs no frame waits.
+    [AvaloniaTest]
+    [NonParallelizable]
+    public async Task BattleSandboxDragTest()
+    {
+        using Sandbox sb = Sandbox.Create();
+        string previous = BattleSandboxScreenViewModel.ArmiesDirectory;
+        BattleSandboxScreenViewModel.ArmiesDirectory = sb.GetPath("Battles/armies");
+
+        try
+        {
+            (GameViewModel game, GameView window, _) = InitializeMapEditor(sb);
+            await game.ShowMainMenuCommand.ExecuteAsync(null);
+            await game.ShowBattleSandboxCommand.ExecuteAsync(null);
+            BattleSandboxScreenViewModel screen = Assert.IsOfType<BattleSandboxScreenViewModel>(game.RootScreen);
+            await BattleSandboxTests.BuildArmiesAsync(game, screen);
+            window.UpdateLayout();
+            BattleSandboxScreenView view = window.GetVisualDescendants().OfType<BattleSandboxScreenView>().Single();
+
+            // Every headless pointer event renders a frame; the animated backdrop makes each one take seconds.
+            foreach (MainMenuBackgroundView background in view.GetVisualDescendants().OfType<MainMenuBackgroundView>())
+            {
+                background.IsVisible = false;
+            }
+
+            Point Center(Control control) => Assert.NotNull(control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window));
+            Point SlotPoint(BattleSandboxSideViewModel side, GridPosition position)
+            {
+                window.UpdateLayout();
+                UnitGridSlotViewModel slot = side.UnitGrid.Slots.First(item => item.Position == position);
+                return Center(view.GetVisualDescendants().OfType<Control>().First(control => control.DataContext == slot && control.Bounds.Width > 30));
+            }
+
+            void Press(Point start)
+            {
+                window.MouseMove(start);
+                window.MouseDown(start, MouseButton.Left);
+                window.MouseMove(start + new Point(10, 10));
+            }
+
+            void Release(Point start, Point end)
+            {
+                for (int step = 1; step <= 4; step++)
+                {
+                    window.MouseMove(start + ((end - start) * (step / 4.0)));
+                }
+
+                window.MouseUp(end, MouseButton.Left);
+                Dispatcher.UIThread.RunJobs();
+            }
+
+            // Within the attacker's grid.
+            Point from = SlotPoint(screen.Attacker, GridPosition.BackBottom);
+            Press(from);
+            Release(from, SlotPoint(screen.Attacker, GridPosition.BackTop));
+            Assert.That(screen.Attacker.Group.Slots[GridPosition.BackTop.ToIndex()]?.TypeId, Is.EqualTo(new UnitDefinitionId("g000uu0001")));
+            Assert.That(screen.Attacker.Group.Slots[GridPosition.BackBottom.ToIndex()], Is.Null);
+
+            // Across to the defender's grid.
+            from = SlotPoint(screen.Attacker, GridPosition.BackTop);
+            Press(from);
+            Release(from, SlotPoint(screen.Defender, GridPosition.FrontTop));
+            Assert.That(screen.Defender.Group.Slots[GridPosition.FrontTop.ToIndex()]?.TypeId, Is.EqualTo(new UnitDefinitionId("g000uu0001")));
+            Assert.That(screen.Attacker.Group.Slots[GridPosition.BackTop.ToIndex()], Is.Null);
+
+            // Onto the Remove zone, which shows while the unit is held.
+            from = SlotPoint(screen.Defender, GridPosition.FrontTop);
+            Press(from);
+            Assert.That(screen.RemoveDropZone.IsVisible, Is.True);
+            window.UpdateLayout();
+            Control zone = view.GetVisualDescendants().OfType<Control>().Last(control => control.DataContext == screen.RemoveDropZone && control.IsEffectivelyVisible && control.Bounds.Width > 30);
+            Release(from, Center(zone));
+            Assert.That(screen.Defender.Group.Slots[GridPosition.FrontTop.ToIndex()], Is.Null);
+            Assert.That(screen.ToArmy(screen.Defender).Units, Has.Length.EqualTo(2));
+            Assert.That(screen.RemoveDropZone.IsVisible, Is.False);
         }
         finally
         {

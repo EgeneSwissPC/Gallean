@@ -102,6 +102,17 @@
                           ItemContainerTheme="{StaticResource UnitGridSlotContainerTheme}" />
           </Viewbox>
 
+          <!-- The selected unit's level, under the grid it stands in (the map editor's level bar). -->
+          <Panel Height="34">
+            <local:MapEditorUnitLevelBar DataContext="{Binding Screen}" IsVisible="{Binding $parent[Panel].((local:BattleSandboxSideViewModel)DataContext).HasSelectedUnit}" />
+            <TextBlock IsVisible="{Binding ShowsLevelHint}"
+                       Text="{local:Text 'Click a unit to change its level.'}"
+                       Classes="caption"
+                       Foreground="{StaticResource SecondaryTextBrush}"
+                       HorizontalAlignment="Center"
+                       VerticalAlignment="Center" />
+          </Panel>
+
           <!-- The leader's items, like the army tab's equipment sockets (phase 4). -->
           <ItemsControl ItemsSource="{Binding EquipmentSlots}" HorizontalAlignment="Center" IsVisible="{Binding CanEquip}">
             <ItemsControl.ItemsPanel>
@@ -251,7 +262,6 @@
       </Grid>
 
       <StackPanel Grid.Row="2" Margin="0,10,0,0" Spacing="6">
-        <local:MapEditorUnitLevelBar />
         <TextBlock Text="{Binding Problem}"
                    Classes="body"
                    HorizontalAlignment="Center"
