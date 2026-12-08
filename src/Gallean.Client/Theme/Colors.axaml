@@ -214,6 +214,7 @@
   </LinearGradientBrush>
   <SolidColorBrush x:Key="UnitDetailsPrimaryStatBrush" Color="{DynamicResource AccentColor}" />
   <SolidColorBrush x:Key="UnitDetailsWarningBrush" Color="{x:Static local:Theme+OfferStatus.ReasonColor}" />
+  <SolidColorBrush x:Key="UnitDetailsMaxDamageBrush" Color="{x:Static local:Theme+UnitDetails.MaxDamageColor}" />
 
   <SolidColorBrush x:Key="MainMenuBackdropBrush" Color="{x:Static local:Theme+MainMenu.BackdropColor}" />
   <SolidColorBrush x:Key="MainMenuDividerBrush" Color="{DynamicResource AccentColor}" Opacity="0.37" />
@@ -1032,6 +1033,7 @@
   <SolidColorBrush x:Key="WorldHighlightExhaustedBrush" Color="{x:Static local:Theme+World+Highlight.ExhaustedColor}" />
   <SolidColorBrush x:Key="WorldHighlightHostileBrush" Color="{x:Static local:Theme+World+Highlight.HostileColor}" />
   <SolidColorBrush x:Key="WorldHighlightRiotBrush" Color="{x:Static local:Theme+World+Highlight.RiotColor}" />
+  <SolidColorBrush x:Key="WorldHighlightObjectBrush" Color="{x:Static local:Theme+World+Highlight.ObjectColor}" />
 
   <SolidColorBrush x:Key="WorldReachFillBrush" Color="{x:Static local:Theme+World+Reach.FillColor}" />
   <SolidColorBrush x:Key="WorldReachFeatherBrush" Color="{x:Static local:Theme+World+Reach.FeatherColor}" />

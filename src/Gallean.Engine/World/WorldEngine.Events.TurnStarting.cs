@@ -41,6 +41,7 @@ internal partial class WorldEngine
         }
 
         ImmutableSortedDictionary<WorldFortificationId, WorldFortification> updatedFortifications = state.Fortifications;
+        ImmutableBitmap updatedFog = player.FogOfWar;
 
         foreach (WorldFortification fortification in state.Fortifications.Values)
         {
@@ -58,12 +59,14 @@ internal partial class WorldEngine
                 }
 
                 updatedFortifications = updatedFortifications.SetItem(fortification.Id, fortification with { Garrison = updatedGarrison });
+                updatedFog = FogOfWarCalculator.UpdateFortification(updatedFog, fortification, Context);
             }
         }
 
         state = state with { Stacks = updatedStacks, Fortifications = updatedFortifications };
 
-        ImmutableBitmap updatedFog = FogOfWarCalculator.Update(state, ev.PlayerId, Context);
+        // Gallean Upgrade: own land (large maps) stays visible after it spreads at turn start.
+        updatedFog = FogOfWarCalculator.RevealOwnLand(updatedFog, state, ev.PlayerId);
 
         ImmutableSortedDictionary<WorldPlayerId, WorldPlayer> updatedPlayers = state.Players.SetItem(ev.PlayerId, player with
         {

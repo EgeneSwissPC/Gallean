@@ -94,7 +94,7 @@ public sealed class WorldObjectFogTests
             .State;
     }
 
-    private static WorldRenderRequest MakeRequest(WorldState state, bool fogEnabled)
+    private static WorldRenderRequest MakeRequest(WorldState state, bool fogEnabled, bool objectHighlightEnabled = false)
     {
         return new WorldRenderRequest(
             state,
@@ -102,7 +102,9 @@ public sealed class WorldObjectFogTests
             Cursor: WorldCursor.Empty,
             FogEnabled: fogEnabled,
             Animation: null,
-            IsPlayingEvent: false, ReachHighlightEnabled: false);
+            IsPlayingEvent: false,
+            ReachHighlightEnabled: false,
+            ObjectHighlightEnabled: objectHighlightEnabled);
     }
 
     private static WorldRenderComposer CreateComposer()
@@ -306,5 +308,26 @@ public sealed class WorldObjectFogTests
 
         Assert.That(content.MountainClouds.Select(cloud => cloud.FogFootprint), Is.EqualTo(new WorldFootprint?[] { footprint }));
         Assert.That(withCloud.ObjectFog.IsVisible(footprint), Is.False);
+    }
+
+    // Upstream's Alt object highlight runs over the object lists, which keep fogged objects here: it must skip them.
+    [Test]
+    public void ObjectHighlightSkipsFoggedObjectsTest()
+    {
+        WorldState state = BuildState(withFoggedTrees: false);
+        WorldPosition visibleBag = new(9, 10);
+        WorldPosition foggedBag = new(3, 4);
+        state = state with
+        {
+            Bags = state.Bags
+                .Add(new WorldBagId("BagVisible"), new WorldBag(new WorldBagId("BagVisible"), visibleBag, new WorldObjectVariant(0), WorldInventory.Empty, AiPriority: 0))
+                .Add(new WorldBagId("BagFogged"), new WorldBag(new WorldBagId("BagFogged"), foggedBag, new WorldObjectVariant(0), WorldInventory.Empty, AiPriority: 0))
+        };
+
+        WorldRenderState fogged = CreateComposer().Compose(MakeRequest(state, fogEnabled: true, objectHighlightEnabled: true));
+        WorldRenderState unfogged = CreateComposer().Compose(MakeRequest(state, fogEnabled: false, objectHighlightEnabled: true));
+
+        Assert.That(fogged.Highlights.Items.Select(highlight => highlight.Target.Position), Is.EqualTo(new[] { visibleBag }));
+        Assert.That(unfogged.Highlights.Items.Select(highlight => highlight.Target.Position), Is.EquivalentTo(new[] { visibleBag, foggedBag }));
     }
 }

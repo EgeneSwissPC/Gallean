@@ -111,9 +111,11 @@ public sealed class WorldEngineBoostPotionTests
             Accuracy: 100,
             AccuracyReductionPerTarget: 0,
             Damage: 13,
+            MaxDamage: 300,
             Heal: 0,
             DrainPercent: 0,
-            IncreaseDamagePercent: 0)));
+            IncreaseDamagePercent: 0,
+            CriticalHitDamagePercent: 0)));
     }
 
     [Test]
@@ -256,9 +258,11 @@ public sealed class WorldEngineBoostPotionTests
             Accuracy: 100,
             AccuracyReductionPerTarget: 0,
             Damage: 11,
+            MaxDamage: 300,
             Heal: 0,
             DrainPercent: 0,
-            IncreaseDamagePercent: 0)));
+            IncreaseDamagePercent: 0,
+            CriticalHitDamagePercent: 0)));
     }
 
     [Test]

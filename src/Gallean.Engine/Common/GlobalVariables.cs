@@ -85,7 +85,14 @@ public sealed record GlobalVariables
     internal int DisableEffectMinDurationTurns { get; init; } = 1;
     internal int DisableEffectMaxDurationTurns { get; init; } = 3;
     internal int DoppelgangerEffectDurationTurns { get; init; } = 1;
-    internal ImmutableArray<UnitDefinitionId> DoppelgangerBlockList { get; init; } = [new("G000UU8003"), new("G000UU8006"), new("G000UU8103"), new("G000UU8106"), new("G000UU8150")];
+    internal ImmutableArray<UnitDefinitionId> DoppelgangerBlockedUnits { get; init; } =
+    [
+        new("G000UU8003"),
+        new("G000UU8006"),
+        new("G000UU8103"),
+        new("G000UU8106"),
+        new("G000UU8150")
+    ];
     internal int DrainHealPercent { get; init; } = 50;
     internal int DrainOverflowHealPercent { get; init; } = 50;
     internal int ExperienceBonusAiEasy { get; init; } = 0;
@@ -120,9 +127,22 @@ public sealed record GlobalVariables
     internal int MaxAttackAccuracy { get; init; } = 100;
     internal int MaxAttackDamage { get; init; } = 300;
     internal int MaxAttackInitiative { get; init; } = 150;
+    internal int MaxCustomAttackDamage { get; init; } = 400;
+    internal ImmutableArray<UnitDefinitionId> MaxCustomAttackDamageUnits { get; init; } =
+    [
+        new("G000UU0019"),
+        new("G000UU0020"),
+        new("G000UU0044"),
+        new("G000UU0045"),
+        new("G000UU0047"),
+        new("G000UU0070"),
+        new("G000UU0071"),
+        new("G000UU0096"),
+        new("G000UU8009"),
+        new("G000UU8011")
+    ];
     internal int MaxLeaderAbilities { get; init; } = 15;
     internal int MaxLeaderNameLength { get; init; } = 20;
-    internal int MaxModifiedAttackDamage { get; init; } = 400;
     internal int MaxStackMovement { get; init; } = 100;
     internal int MaxStackVisionRadius { get; init; } = 8;
     internal int MaxHitpoints { get; init; } = 9999;

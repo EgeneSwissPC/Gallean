@@ -38,6 +38,7 @@ internal sealed partial class WorldVisual : AbstractAnimatedVisual
     private int lastFrameIndex = -1;
     private long lastFrameTimestamp;
     private WorldRenderState? lastWorldState;
+    private IAudioPlayback? animationSound;
 
     static WorldVisual()
     {
@@ -301,17 +302,24 @@ internal sealed partial class WorldVisual : AbstractAnimatedVisual
     {
         pressedKeys.Add(e.Key);
         UpdateAlternatePathing();
+        UpdateObjectHighlight();
     }
 
     private void OnTopLevelKeyUp(object? sender, KeyEventArgs e)
     {
         pressedKeys.Remove(e.Key);
         UpdateAlternatePathing();
+        UpdateObjectHighlight();
     }
 
     private void UpdateAlternatePathing()
     {
         ViewModel.UpdateAlternatePathing(pressedKeys.Contains(Key.LeftCtrl) || pressedKeys.Contains(Key.RightCtrl));
+    }
+
+    private void UpdateObjectHighlight()
+    {
+        ViewModel.UpdateObjectHighlight(pressedKeys.Contains(Key.LeftAlt) || pressedKeys.Contains(Key.RightAlt));
     }
 
     private void OnLostFocus(object? sender, RoutedEventArgs e)
@@ -331,6 +339,7 @@ internal sealed partial class WorldVisual : AbstractAnimatedVisual
         panAnchor = null;
 
         ViewModel.UpdateAlternatePathing(false);
+        ViewModel.UpdateObjectHighlight(false);
         ViewModel.HidePositionInfo();
     }
 
@@ -514,6 +523,9 @@ internal sealed partial class WorldVisual : AbstractAnimatedVisual
             {
                 if (animationPlayback.TryComplete(now))
                 {
+                    animationSound?.Stop();
+                    animationSound = null;
+
                     ViewModel.CompleteAnimation();
                 }
             }
@@ -729,7 +741,12 @@ internal sealed partial class WorldVisual : AbstractAnimatedVisual
         {
             if (animation.Accept(WorldAnimationSoundVisitor.Instance, Empty.Value) is { } soundKey)
             {
-                Audio.PlaySound(soundKey);
+                IAudioPlayback? playback = Audio.PlaySound(soundKey);
+
+                if (animation.StopsSoundOnCompletion)
+                {
+                    animationSound = playback;
+                }
             }
         }
     }

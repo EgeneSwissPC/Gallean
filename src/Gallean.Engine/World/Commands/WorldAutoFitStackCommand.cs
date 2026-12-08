@@ -25,6 +25,13 @@ public sealed record WorldAutoFitStackCommand(WorldStackId StackId) : IWorldComm
             return WorldCommandResult.Fail(WorldCommandError.CityRioting);
         }
 
+        (WorldUnit leader, _, _) = stack.GetLeader(context.Definitions);
+
+        if (!leader.IsAlive)
+        {
+            return WorldCommandResult.Fail(WorldCommandError.LeaderDead);
+        }
+
         UnitGrid<WorldUnit> garrisonUnits = fortification.Garrison;
         WorldInventory garrisonInventory = fortification.Inventory;
 

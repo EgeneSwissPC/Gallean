@@ -10,7 +10,7 @@ internal partial class WorldEngine
         public override EventRuleResult<WorldEvent> Visit(WorldFogConcealedEvent ev, WorldState state)
         {
             ImmutableBitmap before = state.Players[ev.PlayerId].FogOfWar;
-            ImmutableBitmap after = FogOfWarCalculator.Update(state, ev.PlayerId, Context);
+            ImmutableBitmap after = FogOfWarCalculator.UpdatePlayer(state, ev.PlayerId, Context);
             ImmutableArray<WorldPosition> revealed = FogOfWarCalculator.Diff(before, after);
 
             if (revealed.IsEmpty)

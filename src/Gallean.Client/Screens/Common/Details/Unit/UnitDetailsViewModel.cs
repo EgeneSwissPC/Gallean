@@ -19,8 +19,10 @@ internal sealed record UnitDetailsViewModel(
     bool IsTypeLocked,
     UnitAttackViewModel Attack,
     StatValueViewModel Damage,
+    bool IsMaxDamage,
     UnitDamageOverTimeViewModel? DamageOverTime,
     UnitAttackViewModel? SecondaryAttack,
+    UnitAttackViewModel? AlternativeAttack,
     IReadOnlyList<StatRowViewModel> Stats,
     UnitWardGridViewModel? Immunities,
     UnitWardGridViewModel? Wards,
@@ -77,8 +79,10 @@ internal sealed record UnitDetailsViewModel(
                IsTypeLocked == other.IsTypeLocked &&
                Attack == other.Attack &&
                Damage == other.Damage &&
+               IsMaxDamage == other.IsMaxDamage &&
                DamageOverTime == other.DamageOverTime &&
                SecondaryAttack == other.SecondaryAttack &&
+               AlternativeAttack == other.AlternativeAttack &&
                Stats.SequenceEqual(other.Stats) &&
                Immunities == other.Immunities &&
                Wards == other.Wards &&
@@ -131,7 +135,6 @@ internal sealed record UnitDetailsViewModel(
         IReadOnlyList<UnitPermanentModifierViewModel> permanentModifiers = UnitPermanentModifierBuilder.Build(
             stats.GetWorldUnitAbilities(baseUnit),
             definition.MoveAbility,
-            definition.Attack,
             unit.Modifiers,
             GetLeaderUpgrades(owner, definitions),
             definitions,
@@ -151,6 +154,21 @@ internal sealed record UnitDetailsViewModel(
             secondaryAttackDetails = null;
         }
 
+        AttackDetails? alternativeAttackDetails;
+        if (definition.Attack.AlternativeAttackId is { } alternativeAttackId)
+        {
+            UnitAttackDefinition alternativeAttack = definitions.GetAttack(alternativeAttackId);
+
+            alternativeAttackDetails = new AttackDetails(
+                alternativeAttack,
+                stats.GetWorldAttackStats(baseUnit, alternativeAttack),
+                stats.GetBattleAttackStats(state, unitId, alternativeAttack));
+        }
+        else
+        {
+            alternativeAttackDetails = null;
+        }
+
         return Build(
             unit.DefinitionId,
             definition,
@@ -159,6 +177,7 @@ internal sealed record UnitDetailsViewModel(
             baseStats,
             attackDetails,
             secondaryAttackDetails,
+            alternativeAttackDetails,
             unit.Hitpoints,
             unit.Level,
             experience,
@@ -196,7 +215,6 @@ internal sealed record UnitDetailsViewModel(
         IReadOnlyList<UnitPermanentModifierViewModel> permanentModifiers = UnitPermanentModifierBuilder.Build(
             stats.GetWorldUnitAbilities(baseUnit),
             definition.MoveAbility,
-            definition.Attack,
             unit.Modifiers,
             GetLeaderUpgrades(owner, definitions),
             definitions,
@@ -215,6 +233,21 @@ internal sealed record UnitDetailsViewModel(
             secondaryAttackDetails = null;
         }
 
+        AttackDetails? alternativeAttackDetails;
+        if (definition.Attack.AlternativeAttackId is { } alternativeAttackId)
+        {
+            UnitAttackDefinition alternativeAttack = definitions.GetAttack(alternativeAttackId);
+
+            alternativeAttackDetails = new AttackDetails(
+                alternativeAttack,
+                stats.GetWorldAttackStats(baseUnit, alternativeAttack),
+                stats.GetWorldAttackStats(unit, alternativeAttack));
+        }
+        else
+        {
+            alternativeAttackDetails = null;
+        }
+
         return Build(
             unit.DefinitionId,
             definition,
@@ -223,6 +256,7 @@ internal sealed record UnitDetailsViewModel(
             baseStats,
             attackDetails,
             secondaryAttackDetails,
+            alternativeAttackDetails,
             unit.Hitpoints,
             unit.Level,
             experience,
@@ -262,6 +296,7 @@ internal sealed record UnitDetailsViewModel(
         UnitStats baseStats,
         AttackDetails attackDetails,
         AttackDetails? secondaryAttackDetails,
+        AttackDetails? alternativeAttackDetails,
         int hitpoints,
         int level,
         UnitExperience experience,
@@ -276,25 +311,36 @@ internal sealed record UnitDetailsViewModel(
         IReadOnlyList<UnitBattleItemViewModel> battleItems)
     {
         StatValueViewModel damage;
+        bool isMaxDamage;
         if (attackDetails.BaseStats.Heal > 0)
         {
             damage = new StatValueViewModel(TextSpans.FromText(attackDetails.BaseStats.Heal.ToString()), attackDetails.Stats.Heal - attackDetails.BaseStats.Heal);
+            isMaxDamage = false;
         }
         else if (attackDetails.BaseStats.Damage > 0 && attackDetails.Stats.Damage > 0)
         {
             damage = new StatValueViewModel(TextSpans.FromText(attackDetails.BaseStats.Damage.ToString()), attackDetails.Stats.Damage - attackDetails.BaseStats.Damage);
+            isMaxDamage = attackDetails.Stats.Damage >= attackDetails.Stats.MaxDamage;
         }
         else if (attackDetails.BaseStats.IncreaseDamagePercent > 0)
         {
             damage = new StatValueViewModel(TextSpans.FromText($"+{attackDetails.BaseStats.IncreaseDamagePercent}%"), attackDetails.Stats.IncreaseDamagePercent - attackDetails.BaseStats.IncreaseDamagePercent);
+            isMaxDamage = false;
+        }
+        else if (alternativeAttackDetails is not null && alternativeAttackDetails.BaseStats.Damage > 0 && alternativeAttackDetails.Stats.Damage > 0)
+        {
+            damage = new StatValueViewModel(TextSpans.FromText(alternativeAttackDetails.BaseStats.Damage.ToString()), alternativeAttackDetails.Stats.Damage - alternativeAttackDetails.BaseStats.Damage);
+            isMaxDamage = alternativeAttackDetails.Stats.Damage >= alternativeAttackDetails.Stats.MaxDamage;
         }
         else if (secondaryAttackDetails is not null && secondaryAttackDetails.BaseStats.Heal > 0)
         {
             damage = new StatValueViewModel(TextSpans.FromText(secondaryAttackDetails.BaseStats.Heal.ToString()), secondaryAttackDetails.Stats.Heal - secondaryAttackDetails.BaseStats.Heal);
+            isMaxDamage = false;
         }
         else
         {
             damage = new StatValueViewModel(TextSpans.FromText("—"), 0);
+            isMaxDamage = false;
         }
 
         UnitAttackViewModel? secondaryAttack;
@@ -311,6 +357,29 @@ internal sealed record UnitDetailsViewModel(
             secondaryAttack = null;
             secondaryAccuracy = null;
             damageOverTime = null;
+        }
+
+        UnitAttackViewModel? alternativeAttack;
+        StatValueViewModel? alternativeTargets;
+        StatValueViewModel? alternativeAccuracy;
+        if (alternativeAttackDetails is not null)
+        {
+            GlobalText alternativeAttackName = texts.GetGlobalText(alternativeAttackDetails.Attack.NameTextId);
+
+            alternativeAttack = new UnitAttackViewModel(
+                Tr("or {0}", alternativeAttackName.Text),
+                UnitAttackSourceViewModel.Create(alternativeAttackDetails.Attack.Source),
+                false,
+                CreateDrain(alternativeAttackDetails),
+                CreateCriticalHit(alternativeAttackDetails));
+            alternativeTargets = CreateTargets(alternativeAttackDetails.Attack.Reach);
+            alternativeAccuracy = CreateAccuracy(alternativeAttackDetails);
+        }
+        else
+        {
+            alternativeAttack = null;
+            alternativeTargets = null;
+            alternativeAccuracy = null;
         }
 
         int currentExperience;
@@ -335,9 +404,9 @@ internal sealed record UnitDetailsViewModel(
 
         List<StatRowViewModel> rows =
         [
-            new(IconMoniker.Target, Tr("Targets"), CreateTargets(attackDetails.Attack.Reach), null, null),
+            new(IconMoniker.Target, Tr("Targets"), CreateTargets(attackDetails.Attack.Reach), alternativeTargets, null),
             new(IconMoniker.Armor, Tr("Armor"), new StatValueViewModel(TextSpans.FromText(baseStats.Armor.ToString()), unitStats.Armor - baseStats.Armor), null, null),
-            new(IconMoniker.Accuracy, Tr("Accuracy"), CreateAccuracy(attackDetails), secondaryAccuracy, accuracyNote),
+            new(IconMoniker.Accuracy, Tr("Accuracy"), CreateAccuracy(attackDetails), secondaryAccuracy ?? alternativeAccuracy, accuracyNote),
             new(IconMoniker.Initiative, Tr("Initiative"), new StatValueViewModel(TextSpans.FromText(baseStats.Initiative.ToString()), unitStats.Initiative - baseStats.Initiative), null, null)
         ];
 
@@ -354,7 +423,7 @@ internal sealed record UnitDetailsViewModel(
         GlobalText description = texts.GetGlobalText(definition.DescriptionTextId);
         GlobalText attackName = texts.GetGlobalText(attackDetails.Attack.NameTextId);
         UnitAttackSourceViewModel attackSourceViewModel = UnitAttackSourceViewModel.Create(attackDetails.Attack.Source);
-        UnitAttackViewModel attackViewModel = new(attackName.Text, attackSourceViewModel, definition.AttacksTwice, CreateDrain(attackDetails));
+        UnitAttackViewModel attackViewModel = new(attackName.Text, attackSourceViewModel, definition.AttacksTwice, CreateDrain(attackDetails), CreateCriticalHit(attackDetails));
 
         return new UnitDetailsViewModel(
             new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(definitionId)),
@@ -371,8 +440,10 @@ internal sealed record UnitDetailsViewModel(
             isTypeLocked,
             attackViewModel,
             damage,
+            isMaxDamage,
             damageOverTime,
             secondaryAttack,
+            alternativeAttack,
             rows,
             CreateWardGrid(wards, UnitWardCategory.Always),
             CreateWardGrid(wards, UnitWardCategory.Once),
@@ -487,6 +558,21 @@ internal sealed record UnitDetailsViewModel(
             attackDetails.Stats.Accuracy - attackDetails.BaseStats.Accuracy);
     }
 
+    private static StatValueViewModel? CreateCriticalHit(AttackDetails attackDetails)
+    {
+        if (attackDetails.Stats.CriticalHitDamagePercent > 0)
+        {
+            int damage = attackDetails.Stats.Damage * attackDetails.Stats.CriticalHitDamagePercent / 100;
+            int baseDamage = attackDetails.BaseStats.Damage * attackDetails.BaseStats.CriticalHitDamagePercent / 100;
+
+            return new StatValueViewModel(TextSpans.FromText(Tr("+{0} Critical damage", damage)), damage - baseDamage);
+        }
+        else
+        {
+            return null;
+        }
+    }
+
     private static StatValueViewModel? CreateDrain(AttackDetails attackDetails)
     {
         if (attackDetails.Stats.DrainPercent > 0)
@@ -529,8 +615,10 @@ internal sealed record UnitDetailsViewModel(
         hash.Add(IsTypeLocked);
         hash.Add(Attack);
         hash.Add(Damage);
+        hash.Add(IsMaxDamage);
         hash.Add(DamageOverTime);
         hash.Add(SecondaryAttack);
+        hash.Add(AlternativeAttack);
         hash.AddSequence(Stats);
         hash.Add(Immunities);
         hash.Add(Wards);

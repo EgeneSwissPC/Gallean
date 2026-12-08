@@ -178,6 +178,11 @@ internal static class Theme
         public static Color DecreaseColor { get; } = Color.FromRgb(244, 122, 112);
     }
 
+    public static class UnitDetails
+    {
+        public static Color MaxDamageColor { get; } = Color.FromRgb(176, 98, 88);
+    }
+
     public static class AttackSource
     {
         public static Color WeaponColor { get; } = Color.FromRgb(206, 208, 216);
@@ -841,6 +846,7 @@ internal static class Theme
             public static Color ExhaustedColor { get; } = Color.FromRgb(168, 170, 176);
             public static Color HostileColor { get; } = Color.FromRgb(232, 64, 52);
             public static Color RiotColor { get; } = Color.FromArgb(128, 255, 150, 40);
+            public static Color ObjectColor { get; } = Color.FromRgb(243, 217, 147);
         }
 
         public static class Reach

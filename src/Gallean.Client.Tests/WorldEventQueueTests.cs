@@ -1,4 +1,5 @@
 using System.Reactive.Subjects;
+using Gallean.Common;
 using Gallean.Configuration;
 using Gallean.Engine;
 using Gallean.Engine.Tests;
@@ -59,7 +60,7 @@ public sealed class WorldEventQueueTests
         return session.World.State;
     }
 
-    private static EngineStep<WorldState, WorldEvent> Moved(
+    private static EngineStep<WorldState, WorldEvent> StackMoving(
         WorldState state,
         WorldStackId stackId,
         WorldPosition from,
@@ -72,7 +73,7 @@ public sealed class WorldEventQueueTests
             new WorldStackMovingEvent(stackId, from, target, direction, NewMovementPoints: 4, RemainingPath: [], EncounterPosition: null));
     }
 
-    private static EngineStep<WorldState, WorldEvent> Relocated(
+    private static EngineStep<WorldState, WorldEvent> StackRelocated(
         WorldState state,
         WorldStackId stackId,
         WorldPosition from,
@@ -93,7 +94,43 @@ public sealed class WorldEventQueueTests
             new WorldFogRevealedEvent(playerId, []));
     }
 
-    private static EngineStep<WorldState, WorldEvent> UpgradeGranted(WorldState state, WorldStackId stackId)
+    private static EngineStep<WorldState, WorldEvent> FogRevealed(WorldState state, WorldPlayerId playerId, WorldPosition position)
+    {
+        WorldPlayer player = state.Players[playerId];
+        ImmutableBitmap.Builder fog = player.FogOfWar.ToBuilder();
+        fog.Set(position.X, position.Y);
+
+        return new EngineStep<WorldState, WorldEvent>(
+            state,
+            state with { Players = state.Players.SetItem(playerId, player with { FogOfWar = fog.ToImmutable() }) },
+            new WorldFogRevealedEvent(playerId, [position]));
+    }
+
+    private static EngineStep<WorldState, WorldEvent> FogConcealed(WorldState state, WorldPlayerId playerId, WorldPosition position)
+    {
+        WorldPlayer player = state.Players[playerId];
+        ImmutableBitmap.Builder fog = player.FogOfWar.ToBuilder();
+        fog.Clear(position.X, position.Y);
+
+        return new EngineStep<WorldState, WorldEvent>(
+            state,
+            state with { Players = state.Players.SetItem(playerId, player with { FogOfWar = fog.ToImmutable() }) },
+            new WorldFogConcealedEvent(playerId, [position]));
+    }
+
+    private static EngineStep<WorldState, WorldEvent> ScenarioUnfog(
+        WorldState state,
+        ScenarioLocationId location,
+        WorldPlayerId playerId,
+        bool reveal)
+    {
+        return new EngineStep<WorldState, WorldEvent>(
+            state,
+            state,
+            new WorldScenarioUnfogEvent(location, playerId, reveal));
+    }
+
+    private static EngineStep<WorldState, WorldEvent> LeaderUpgradeGranted(WorldState state, WorldStackId stackId)
     {
         return new EngineStep<WorldState, WorldEvent>(
             state,
@@ -117,15 +154,7 @@ public sealed class WorldEventQueueTests
             new WorldStackRemovedEvent(stackId));
     }
 
-    private static EngineStep<WorldState, WorldEvent> StackSummoned(WorldState state, WorldStack stack)
-    {
-        return new EngineStep<WorldState, WorldEvent>(
-            state,
-            state with { Stacks = state.Stacks.Add(stack.Id, stack) },
-            new WorldStackCreatedEvent(stack, WorldResourceSet.Empty));
-    }
-
-    private static EngineStep<WorldState, WorldEvent> LeaderPurchased(WorldState state, WorldStack stack)
+    private static EngineStep<WorldState, WorldEvent> StackCreated(WorldState state, WorldStack stack)
     {
         return new EngineStep<WorldState, WorldEvent>(
             state,
@@ -145,7 +174,7 @@ public sealed class WorldEventQueueTests
             new WorldSpellCastEvent(casterId, spellId, target, WorldResourceSet.Empty, WorldSpellCastSource.Player));
     }
 
-    private static WorldScenarioMessage Message(WorldPlayerId triggererId)
+    private static WorldScenarioMessage ScenarioMessage(WorldPlayerId triggererId)
     {
         return new WorldScenarioMessage(
             TurnNumber: 1,
@@ -158,7 +187,7 @@ public sealed class WorldEventQueueTests
             [triggererId]);
     }
 
-    private static WorldScenarioPopupEvent Popup(WorldPlayerId triggererId, WorldPosition? triggererPosition)
+    private static WorldScenarioPopupEvent ScenarioPopup(WorldPlayerId triggererId, WorldPosition? triggererPosition)
     {
         return new WorldScenarioPopupEvent(
             new ScenarioEventId("Event1"),
@@ -171,7 +200,7 @@ public sealed class WorldEventQueueTests
             [triggererId]);
     }
 
-    private static EngineStep<WorldState, WorldEvent> BattleStarted(WorldState state)
+    private static EngineStep<WorldState, WorldEvent> StackBattleStarted(WorldState state)
     {
         BattleState battleState = new(
             AttackerGrid: new UnitGrid<BattleUnit>.Builder().Build(),
@@ -200,7 +229,7 @@ public sealed class WorldEventQueueTests
 
         Assert.That(queue.IsIdle, Is.True);
 
-        events.OnNext(Moved(state, new WorldStackId("s1"), new WorldPosition(0, 0), new WorldPosition(0, 1), WorldStackDirection.SouthWest));
+        events.OnNext(StackMoving(state, new WorldStackId("s1"), new WorldPosition(0, 0), new WorldPosition(0, 1), WorldStackDirection.SouthWest));
 
         Assert.That(queue.IsIdle, Is.False);
         Assert.That(queue.PlayingEntry, Is.Null);
@@ -229,8 +258,8 @@ public sealed class WorldEventQueueTests
         Subject<EngineStep<WorldState, WorldEvent>> events = new();
         WorldEventQueue queue = new(GameScenarioProvider.Empty, events);
 
-        events.OnNext(Moved(firstState, new WorldStackId("s1"), new WorldPosition(0, 0), new WorldPosition(0, 1), WorldStackDirection.SouthWest));
-        events.OnNext(Moved(secondState, new WorldStackId("s1"), new WorldPosition(0, 1), new WorldPosition(1, 1), WorldStackDirection.SouthEast));
+        events.OnNext(StackMoving(firstState, new WorldStackId("s1"), new WorldPosition(0, 0), new WorldPosition(0, 1), WorldStackDirection.SouthWest));
+        events.OnNext(StackMoving(secondState, new WorldStackId("s1"), new WorldPosition(0, 1), new WorldPosition(1, 1), WorldStackDirection.SouthEast));
 
         Entry entry = Assert.NotNull(queue.PlayNext());
         Assert.That(entry, Is.EqualTo(new Entry.StackMove(
@@ -257,8 +286,8 @@ public sealed class WorldEventQueueTests
         Subject<EngineStep<WorldState, WorldEvent>> events = new();
         WorldEventQueue queue = new(GameScenarioProvider.Empty, events);
 
-        events.OnNext(Relocated(firstState, stackId, new WorldPosition(0, 0), new WorldPosition(1, 0), WorldStackDirection.SouthEast));
-        events.OnNext(Relocated(secondState, stackId, new WorldPosition(1, 0), new WorldPosition(1, 1), WorldStackDirection.South));
+        events.OnNext(StackRelocated(firstState, stackId, new WorldPosition(0, 0), new WorldPosition(1, 0), WorldStackDirection.SouthEast));
+        events.OnNext(StackRelocated(secondState, stackId, new WorldPosition(1, 0), new WorldPosition(1, 1), WorldStackDirection.South));
 
         Entry? entry = queue.PlayNext();
         Assert.That(entry, Is.EqualTo(new Entry.StackMove(
@@ -282,8 +311,8 @@ public sealed class WorldEventQueueTests
         Subject<EngineStep<WorldState, WorldEvent>> events = new();
         WorldEventQueue queue = new(GameScenarioProvider.Empty, events);
 
-        events.OnNext(Moved(state, new WorldStackId("s1"), new WorldPosition(0, 0), new WorldPosition(0, 1), WorldStackDirection.SouthWest));
-        events.OnNext(Moved(state, new WorldStackId("s2"), new WorldPosition(3, 3), new WorldPosition(3, 2), WorldStackDirection.NorthEast));
+        events.OnNext(StackMoving(state, new WorldStackId("s1"), new WorldPosition(0, 0), new WorldPosition(0, 1), WorldStackDirection.SouthWest));
+        events.OnNext(StackMoving(state, new WorldStackId("s2"), new WorldPosition(3, 3), new WorldPosition(3, 2), WorldStackDirection.NorthEast));
 
         Entry? first = queue.PlayNext();
         Assert.That(first, Is.EqualTo(new Entry.StackMove(
@@ -317,8 +346,8 @@ public sealed class WorldEventQueueTests
         Subject<EngineStep<WorldState, WorldEvent>> events = new();
         WorldEventQueue queue = new(GameScenarioProvider.Empty, events);
 
-        events.OnNext(Moved(state, new WorldStackId("s1"), new WorldPosition(0, 0), new WorldPosition(0, 1), WorldStackDirection.SouthWest));
-        events.OnNext(Moved(state, new WorldStackId("s1"), new WorldPosition(2, 2), new WorldPosition(2, 3), WorldStackDirection.SouthWest));
+        events.OnNext(StackMoving(state, new WorldStackId("s1"), new WorldPosition(0, 0), new WorldPosition(0, 1), WorldStackDirection.SouthWest));
+        events.OnNext(StackMoving(state, new WorldStackId("s1"), new WorldPosition(2, 2), new WorldPosition(2, 3), WorldStackDirection.SouthWest));
 
         Entry? first = queue.PlayNext();
         Assert.That(first, Is.EqualTo(new Entry.StackMove(
@@ -348,7 +377,7 @@ public sealed class WorldEventQueueTests
         Subject<EngineStep<WorldState, WorldEvent>> events = new();
         WorldEventQueue queue = new(GameScenarioProvider.Empty, events);
 
-        events.OnNext(Moved(state, new WorldStackId("s1"), new WorldPosition(0, 0), new WorldPosition(0, 1), WorldStackDirection.SouthWest));
+        events.OnNext(StackMoving(state, new WorldStackId("s1"), new WorldPosition(0, 0), new WorldPosition(0, 1), WorldStackDirection.SouthWest));
 
         Entry? first = queue.PlayNext();
         Assert.That(first, Is.EqualTo(new Entry.StackMove(
@@ -359,7 +388,7 @@ public sealed class WorldEventQueueTests
                 new Entry.StackMove.Step(new WorldPosition(0, 1), WorldStackDirection.SouthWest)
             ])));
 
-        events.OnNext(Moved(state, new WorldStackId("s1"), new WorldPosition(0, 1), new WorldPosition(0, 2), WorldStackDirection.SouthWest));
+        events.OnNext(StackMoving(state, new WorldStackId("s1"), new WorldPosition(0, 1), new WorldPosition(0, 2), WorldStackDirection.SouthWest));
 
         Assert.That(queue.PlayingEntry, Is.SameAs(first));
 
@@ -382,8 +411,8 @@ public sealed class WorldEventQueueTests
         Subject<EngineStep<WorldState, WorldEvent>> events = new();
         WorldEventQueue queue = new(GameScenarioProvider.Empty, events);
 
-        events.OnNext(Moved(state, new WorldStackId("s1"), new WorldPosition(0, 0), new WorldPosition(0, 1), WorldStackDirection.SouthWest));
-        events.OnNext(BattleStarted(state));
+        events.OnNext(StackMoving(state, new WorldStackId("s1"), new WorldPosition(0, 0), new WorldPosition(0, 1), WorldStackDirection.SouthWest));
+        events.OnNext(StackBattleStarted(state));
 
         Entry? first = queue.PlayNext();
         Assert.That(first, Is.EqualTo(new Entry.StackMove(
@@ -624,7 +653,7 @@ public sealed class WorldEventQueueTests
         Subject<EngineStep<WorldState, WorldEvent>> events = new();
         WorldEventQueue queue = new(GameScenarioProvider.Empty, events);
 
-        events.OnNext(Moved(state, stackId, new WorldPosition(0, 0), new WorldPosition(1, 0), WorldStackDirection.SouthEast));
+        events.OnNext(StackMoving(state, stackId, new WorldPosition(0, 0), new WorldPosition(1, 0), WorldStackDirection.SouthEast));
         events.OnNext(FogRevealed(revealedState, ownerId));
 
         Entry? entry = queue.PlayNext();
@@ -662,7 +691,7 @@ public sealed class WorldEventQueueTests
         Subject<EngineStep<WorldState, WorldEvent>> events = new();
         WorldEventQueue queue = new(GameScenarioProvider.Empty, events);
 
-        events.OnNext(Moved(state, stackId, new WorldPosition(0, 0), new WorldPosition(1, 0), WorldStackDirection.SouthEast));
+        events.OnNext(StackMoving(state, stackId, new WorldPosition(0, 0), new WorldPosition(1, 0), WorldStackDirection.SouthEast));
 
         Entry entry = Assert.NotNull(queue.PlayNext());
 
@@ -688,7 +717,7 @@ public sealed class WorldEventQueueTests
         Subject<EngineStep<WorldState, WorldEvent>> events = new();
         WorldEventQueue queue = new(GameScenarioProvider.Empty, events);
 
-        events.OnNext(Moved(state, stackId, new WorldPosition(0, 0), new WorldPosition(1, 0), WorldStackDirection.SouthEast));
+        events.OnNext(StackMoving(state, stackId, new WorldPosition(0, 0), new WorldPosition(1, 0), WorldStackDirection.SouthEast));
         events.OnNext(FogRevealed(revealedState, otherId));
 
         Entry? entry = queue.PlayNext();
@@ -720,9 +749,9 @@ public sealed class WorldEventQueueTests
         Subject<EngineStep<WorldState, WorldEvent>> events = new();
         WorldEventQueue queue = new(GameScenarioProvider.Empty, events);
 
-        events.OnNext(UpgradeGranted(state, stackId));
-        events.OnNext(UpgradeGranted(laterState, stackId));
-        events.OnNext(UpgradeGranted(laterState, otherStackId));
+        events.OnNext(LeaderUpgradeGranted(state, stackId));
+        events.OnNext(LeaderUpgradeGranted(laterState, stackId));
+        events.OnNext(LeaderUpgradeGranted(laterState, otherStackId));
 
         Entry? first = queue.PlayNext();
         Assert.That(first, Is.EqualTo(new Entry.LeaderUpgrade(state, stackId)));
@@ -757,7 +786,7 @@ public sealed class WorldEventQueueTests
         Subject<EngineStep<WorldState, WorldEvent>> events = new();
         WorldEventQueue queue = new(GameScenarioProvider.Empty, events);
 
-        events.OnNext(UpgradeGranted(state, stackId));
+        events.OnNext(LeaderUpgradeGranted(state, stackId));
 
         Assert.That(queue.IsIdle, Is.True);
     }
@@ -781,7 +810,7 @@ public sealed class WorldEventQueueTests
         Subject<EngineStep<WorldState, WorldEvent>> events = new();
         WorldEventQueue queue = new(GameScenarioProvider.Empty, events);
 
-        events.OnNext(UpgradeGranted(otherTurnState, stackId));
+        events.OnNext(LeaderUpgradeGranted(otherTurnState, stackId));
         events.OnNext(new EngineStep<WorldState, WorldEvent>(otherTurnState, grantedState, new WorldTurnStartedEvent(ownerId)));
 
         Entry? first = queue.PlayNext();
@@ -839,7 +868,7 @@ public sealed class WorldEventQueueTests
         Subject<EngineStep<WorldState, WorldEvent>> events = new();
         WorldEventQueue queue = new(GameScenarioProvider.Empty, events);
 
-        events.OnNext(UpgradeGranted(state, stackId));
+        events.OnNext(LeaderUpgradeGranted(state, stackId));
 
         Assert.That(queue.IsIdle, Is.True);
     }
@@ -938,7 +967,7 @@ public sealed class WorldEventQueueTests
         WorldStackId stackId = new("Stack1");
         WorldState state = BuildStateWithStack(new WorldUnitId("leader"), stackId, new WorldPlayerId(1), new WorldPlayerId(2));
         WorldStack summoned = state.Stacks[stackId] with { Id = new WorldStackId("Summoned"), Position = new WorldPosition(2, 0) };
-        EngineStep<WorldState, WorldEvent> step = StackSummoned(state, summoned);
+        EngineStep<WorldState, WorldEvent> step = StackCreated(state, summoned);
 
         Subject<EngineStep<WorldState, WorldEvent>> events = new();
         WorldEventQueue queue = new(GameScenarioProvider.Empty, events);
@@ -959,7 +988,7 @@ public sealed class WorldEventQueueTests
         WorldStackId stackId = new("Stack1");
         WorldState state = BuildStateWithStack(new WorldUnitId("leader"), stackId, new WorldPlayerId(1), new WorldPlayerId(2));
         WorldStack purchased = state.Stacks[stackId] with { Id = new WorldStackId("Hired"), Position = new WorldPosition(1, 1) };
-        EngineStep<WorldState, WorldEvent> step = LeaderPurchased(state, purchased);
+        EngineStep<WorldState, WorldEvent> step = StackCreated(state, purchased);
 
         Subject<EngineStep<WorldState, WorldEvent>> events = new();
         WorldEventQueue queue = new(GameScenarioProvider.Empty, events);
@@ -1016,7 +1045,7 @@ public sealed class WorldEventQueueTests
         Subject<EngineStep<WorldState, WorldEvent>> events = new();
         WorldEventQueue queue = new(GameScenarioProvider.Empty, events);
 
-        events.OnNext(LeaderPurchased(session.World.State, hired));
+        events.OnNext(StackCreated(session.World.State, hired));
 
         Assert.That(queue.IsIdle, Is.True);
     }
@@ -1029,8 +1058,8 @@ public sealed class WorldEventQueueTests
         WorldStack first = state.Stacks[stackId] with { Id = new WorldStackId("Summoned1"), Position = new WorldPosition(2, 0) };
         WorldStack second = state.Stacks[stackId] with { Id = new WorldStackId("Summoned2"), Position = new WorldPosition(2, 1) };
 
-        EngineStep<WorldState, WorldEvent> firstStep = StackSummoned(state, first);
-        EngineStep<WorldState, WorldEvent> secondStep = LeaderPurchased(firstStep.NewState, second);
+        EngineStep<WorldState, WorldEvent> firstStep = StackCreated(state, first);
+        EngineStep<WorldState, WorldEvent> secondStep = StackCreated(firstStep.NewState, second);
 
         Subject<EngineStep<WorldState, WorldEvent>> events = new();
         WorldEventQueue queue = new(GameScenarioProvider.Empty, events);
@@ -1061,7 +1090,7 @@ public sealed class WorldEventQueueTests
         WorldState state = BuildStateWithStack(new WorldUnitId("leader"), stackId, casterId, new WorldPlayerId(2));
         WorldStack summoned = state.Stacks[stackId] with { Id = new WorldStackId("Summoned"), Position = target };
         EngineStep<WorldState, WorldEvent> cast = SpellCast(state, casterId, spellId, new WorldSpellTarget(target, Radius: 0));
-        EngineStep<WorldState, WorldEvent> created = StackSummoned(state, summoned);
+        EngineStep<WorldState, WorldEvent> created = StackCreated(state, summoned);
 
         Subject<EngineStep<WorldState, WorldEvent>> events = new();
         WorldEventQueue queue = new(GameScenarioProvider.Empty, events);
@@ -1155,7 +1184,7 @@ public sealed class WorldEventQueueTests
         WorldState state = BuildStateWithStack(new WorldUnitId("leader"), stackId, casterId, new WorldPlayerId(2));
         WorldStack summoned = state.Stacks[stackId] with { Id = new WorldStackId("Summoned"), Position = new WorldPosition(1, 1) };
         EngineStep<WorldState, WorldEvent> cast = SpellCast(state, casterId, spellId, new WorldSpellTarget(target, Radius: 0));
-        EngineStep<WorldState, WorldEvent> created = StackSummoned(state, summoned);
+        EngineStep<WorldState, WorldEvent> created = StackCreated(state, summoned);
 
         Subject<EngineStep<WorldState, WorldEvent>> events = new();
         WorldEventQueue queue = new(GameScenarioProvider.Empty, events);
@@ -1181,7 +1210,7 @@ public sealed class WorldEventQueueTests
         WorldState state = BuildStateWithStack(new WorldUnitId("leader"), stackId, casterId, new WorldPlayerId(2));
         WorldStack summoned = state.Stacks[stackId] with { Id = new WorldStackId("Summoned"), Position = new WorldPosition(1, 1) };
         EngineStep<WorldState, WorldEvent> cast = SpellCast(state, casterId, spellId, new WorldSpellTarget(new WorldPosition(2, 0), Radius: 1));
-        EngineStep<WorldState, WorldEvent> created = StackSummoned(state, summoned);
+        EngineStep<WorldState, WorldEvent> created = StackCreated(state, summoned);
 
         Subject<EngineStep<WorldState, WorldEvent>> events = new();
         WorldEventQueue queue = new(GameScenarioProvider.Empty, events);
@@ -1219,7 +1248,7 @@ public sealed class WorldEventQueueTests
         Subject<EngineStep<WorldState, WorldEvent>> events = new();
         WorldEventQueue queue = new(GameScenarioProvider.Empty, events);
 
-        events.OnNext(Relocated(state, stackId, new WorldPosition(0, 0), new WorldPosition(1, 0), WorldStackDirection.SouthEast));
+        events.OnNext(StackRelocated(state, stackId, new WorldPosition(0, 0), new WorldPosition(1, 0), WorldStackDirection.SouthEast));
 
         Entry entry = Assert.NotNull(queue.PlayNext());
         Assert.That(entry, Is.EqualTo(new Entry.StackMove(
@@ -1242,7 +1271,7 @@ public sealed class WorldEventQueueTests
         Subject<EngineStep<WorldState, WorldEvent>> events = new();
         WorldEventQueue queue = new(GameScenarioProvider.Empty, events);
 
-        events.OnNext(Moved(state, stackId, new WorldPosition(0, 0), new WorldPosition(1, 0), WorldStackDirection.SouthEast));
+        events.OnNext(StackMoving(state, stackId, new WorldPosition(0, 0), new WorldPosition(1, 0), WorldStackDirection.SouthEast));
 
         Entry entry = Assert.NotNull(queue.PlayNext());
         Assert.That(entry.GetFocusPosition(owner), Is.EqualTo(new WorldPosition(1, 0)));
@@ -1256,7 +1285,7 @@ public sealed class WorldEventQueueTests
         WorldPlayerId owner = new(1);
         WorldState state = BuildStateWithStack(new WorldUnitId("leader"), stackId, owner, new WorldPlayerId(2));
         WorldStack purchased = state.Stacks[stackId] with { Id = new WorldStackId("Hired"), Position = new WorldPosition(1, 1) };
-        EngineStep<WorldState, WorldEvent> step = LeaderPurchased(state, purchased);
+        EngineStep<WorldState, WorldEvent> step = StackCreated(state, purchased);
 
         Subject<EngineStep<WorldState, WorldEvent>> events = new();
         WorldEventQueue queue = new(GameScenarioProvider.Empty, events);
@@ -1492,9 +1521,9 @@ public sealed class WorldEventQueueTests
     {
         WorldPlayerId triggerer = new(1);
         WorldState state = BuildState();
-        WorldScenarioMessage message = Message(triggerer);
+        WorldScenarioMessage message = ScenarioMessage(triggerer);
         WorldState newState = state with { ScenarioState = state.ScenarioState with { Messages = [message] } };
-        WorldScenarioPopupEvent popup = Popup(triggerer, new WorldPosition(2, 0));
+        WorldScenarioPopupEvent popup = ScenarioPopup(triggerer, new WorldPosition(2, 0));
         Subject<EngineStep<WorldState, WorldEvent>> events = new();
         WorldEventQueue queue = new(GameScenarioProvider.Empty, events);
 
@@ -1517,9 +1546,9 @@ public sealed class WorldEventQueueTests
     {
         WorldPlayerId triggerer = new(1);
         WorldState state = BuildState();
-        WorldScenarioMessage message = Message(triggerer);
+        WorldScenarioMessage message = ScenarioMessage(triggerer);
         WorldState newState = state with { ScenarioState = state.ScenarioState with { Messages = [message] } };
-        WorldScenarioPopupEvent popup = Popup(triggerer, triggererPosition: null);
+        WorldScenarioPopupEvent popup = ScenarioPopup(triggerer, triggererPosition: null);
         Subject<EngineStep<WorldState, WorldEvent>> events = new();
         WorldEventQueue queue = new(GameScenarioProvider.Empty, events);
 
@@ -1582,7 +1611,10 @@ public sealed class WorldEventQueueTests
     public void ScenarioUnfogTest()
     {
         WorldMap map = TestHelpers.SimpleMap(3, 1);
-        WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Undead, map);
+        WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Undead, map) with
+        {
+            FogOfWar = TestHelpers.BuildFogOfWar(["..?"])
+        };
         WorldPlayer other = TestHelpers.SimplePlayer(new WorldPlayerId(2), WorldRace.Heretic, map);
 
         ScenarioLocationDefinition watchtower = new(
@@ -1597,21 +1629,6 @@ public sealed class WorldEventQueueTests
             new WorldPosition(0, 0),
             Radius: 1);
 
-        ScenarioEventDefinition scenarioEvent = new(
-            Id: new ScenarioEventId("Event1"),
-            AffectedRaces: [WorldRace.Undead],
-            VerifiedRaces: [WorldRace.Undead],
-            Conditions: [new ScenarioEventFrequencyCondition(1)],
-            Effects:
-            [
-                new ScenarioEventUnfogEffect(watchtower.Id, Reveal: true, Radius: null, [player.Id, other.Id]),
-                new ScenarioEventUnfogEffect(crypt.Id, Reveal: false, Radius: null, [player.Id])
-            ],
-            Enabled: true,
-            OccurOnce: true,
-            Chance: 100,
-            Order: 0);
-
         (GameSession session, IEngineContext engine) = new TestWorldEngineBuilder()
             .WithMap(map)
             .WithDefinition(TestHelpers.SimpleLord(player.LordId, player.Race, LordCategory.Warrior))
@@ -1620,28 +1637,37 @@ public sealed class WorldEventQueueTests
             .WithPlayer(other)
             .WithScenarioLocation(watchtower)
             .WithScenarioLocation(crypt)
-            .WithScenarioEvent(scenarioEvent)
             .BuildSession();
 
         WorldState state = session.World.State;
         Subject<EngineStep<WorldState, WorldEvent>> events = new();
         WorldEventQueue queue = new(engine.Scenario, events);
+        EngineStep<WorldState, WorldEvent> reveal = FogRevealed(state, player.Id, new WorldPosition(2, 0));
+        EngineStep<WorldState, WorldEvent> conceal = FogConcealed(reveal.NewState, player.Id, new WorldPosition(0, 0));
 
-        events.OnNext(new EngineStep<WorldState, WorldEvent>(
-            state,
-            state,
-            new WorldScenarioEventTriggeredEvent(scenarioEvent.Id, player.Id, new ScenarioEventTurnStartedTrigger(player.Id))));
+        events.OnNext(ScenarioUnfog(state, watchtower.Id, player.Id, reveal: true));
+        events.OnNext(reveal);
+        events.OnNext(ScenarioUnfog(reveal.NewState, watchtower.Id, other.Id, reveal: true));
+        events.OnNext(ScenarioUnfog(reveal.NewState, crypt.Id, player.Id, reveal: false));
+        events.OnNext(conceal);
 
         Entry playerEntry = Assert.NotNull(queue.PlayNext());
 
-        Assert.That(playerEntry, Is.EqualTo(new Entry.Unfog(state, new WorldPosition(2, 0), player.Id)));
+        Assert.That(playerEntry, Is.EqualTo(new Entry.Unfog(reveal.NewState, new WorldPosition(2, 0), player.Id)));
         Assert.That(playerEntry.GetFocusPosition(player.Id), Is.EqualTo(new WorldPosition(2, 0)));
 
         queue.Stop();
 
         Entry otherEntry = Assert.NotNull(queue.PlayNext());
 
-        Assert.That(otherEntry, Is.EqualTo(new Entry.Unfog(state, new WorldPosition(2, 0), other.Id)));
+        Assert.That(otherEntry, Is.EqualTo(new Entry.Unfog(reveal.NewState, new WorldPosition(2, 0), other.Id)));
+
+        queue.Stop();
+
+        Entry fogEntry = Assert.NotNull(queue.PlayNext());
+
+        Assert.That(fogEntry, Is.EqualTo(new Entry.Unfog(conceal.NewState, new WorldPosition(0, 0), player.Id)));
+        Assert.That(fogEntry.GetFocusPosition(player.Id), Is.EqualTo(new WorldPosition(0, 0)));
 
         queue.Stop();
 
@@ -1917,7 +1943,7 @@ public sealed class WorldEventQueueTests
             state,
             state,
             new WorldStackMovementConsumedEvent(new WorldStackId("s1"), 0)));
-        events.OnNext(BattleStarted(state));
+        events.OnNext(StackBattleStarted(state));
 
         Entry? entry = queue.PlayNext();
         Assert.That(entry, Is.EqualTo(new Entry.Battle(
@@ -2061,11 +2087,11 @@ public sealed class WorldEventQueueTests
         Subject<EngineStep<WorldState, WorldEvent>> events = new();
         WorldEventQueue queue = new(GameScenarioProvider.Empty, events);
 
-        events.OnNext(Moved(firstState, new WorldStackId("s1"), new WorldPosition(0, 0), new WorldPosition(0, 1), WorldStackDirection.SouthWest));
+        events.OnNext(StackMoving(firstState, new WorldStackId("s1"), new WorldPosition(0, 0), new WorldPosition(0, 1), WorldStackDirection.SouthWest));
 
         Entry? first = queue.PlayNext();
 
-        events.OnNext(Moved(secondState, new WorldStackId("s1"), new WorldPosition(0, 1), new WorldPosition(1, 1), WorldStackDirection.SouthEast));
+        events.OnNext(StackMoving(secondState, new WorldStackId("s1"), new WorldPosition(0, 1), new WorldPosition(1, 1), WorldStackDirection.SouthEast));
 
         Assert.That(queue.TryExtendPlaying(out Entry? extended), Is.True);
         Assert.That(first, Is.EqualTo(new Entry.StackMove(
@@ -2150,7 +2176,7 @@ public sealed class WorldEventQueueTests
         Subject<EngineStep<WorldState, WorldEvent>> events = new();
         WorldEventQueue queue = new(GameScenarioProvider.Empty, events);
 
-        events.OnNext(BattleStarted(state));
+        events.OnNext(StackBattleStarted(state));
 
         Entry? first = queue.PlayNext();
         Assert.That(first, Is.EqualTo(new Entry.HotseatTurn(state, new WorldPlayerId(1))));

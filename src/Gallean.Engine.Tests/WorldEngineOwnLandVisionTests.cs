@@ -175,4 +175,44 @@ public sealed class WorldEngineOwnLandVisionTests
         }));
         Assert.That(engine.State.Players[player.Id].FogOfWar, Is.EqualTo(ImmutableBitmap.Create(map.Width, map.Height, initialValue: true)));
     }
+
+    // Upstream rebuilds a player's vision after a fog conceal (scenario event or Fog spell): own land must stay visible.
+    [Test]
+    public void OwnLandStaysVisibleAfterScenarioFogConcealTest()
+    {
+        WorldMap map = Map(256, (200, 200, 'U'), (201, 200, 'U'), (50, 50, 'H'));
+        WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Undead, map) with
+        {
+            FogOfWar = ImmutableBitmap.Create(map.Width, map.Height)
+        };
+        ScenarioLocationDefinition zone = new(new ScenarioLocationId("Zone1"), new ScenarioTextId("Watchtower"), new WorldPosition(200, 200), 3);
+        ScenarioEventDefinition conceal = new(
+            new ScenarioEventId("Event1"),
+            [WorldRace.Undead],
+            [WorldRace.Undead],
+            [new ScenarioEventFrequencyCondition(1)],
+            [new ScenarioEventUnfogEffect(zone.Id, Reveal: false, Radius: null, [player.Id])],
+            Enabled: true,
+            OccurOnce: true,
+            Chance: 100,
+            Order: 0);
+
+        WorldEngine engine = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(TestHelpers.SimpleLord(player.LordId, player.Race, LordCategory.Warrior))
+            .WithPlayer(player)
+            .WithScenarioLocation(zone)
+            .WithScenarioEvent(conceal)
+            .Build();
+
+        IReadOnlyList<WorldEvent> events = engine.DispatchCommand(new WorldStartGameCommand()).Events;
+
+        // The event did conceal the own land, and the vision rebuild revealed it again.
+        Assert.That(events.OfType<WorldFogConcealedEvent>().SelectMany(ev => ev.Positions), Is.SupersetOf(new[] { new WorldPosition(200, 200), new WorldPosition(201, 200) }));
+        Assert.That(Revealed(engine.State.Players[player.Id].FogOfWar), Is.EquivalentTo(new[]
+        {
+            new WorldPosition(200, 200),
+            new WorldPosition(201, 200)
+        }));
+    }
 }

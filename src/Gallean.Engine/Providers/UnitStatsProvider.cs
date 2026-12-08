@@ -150,7 +150,7 @@ public sealed class UnitStatsProvider(
             }
         }
 
-        return stats with { Damage = Math.Min(stats.Damage + damageChange, globals.MaxAttackDamage) };
+        return stats with { Damage = Math.Min(stats.Damage + damageChange, stats.MaxDamage) };
     }
 
     private static int GetDamageChange(BattleAbstractStatusEffect effect, int damage)
@@ -177,17 +177,19 @@ public sealed class UnitStatsProvider(
 
     private UnitAttackStats GetAttackStats(UnitDefinition definition, int level, ImmutableArray<UnitModifier> modifiers, UnitAttackDefinition attack)
     {
+        LeaderAbility abilities = UnitStatsCalculator.GetLeaderAbilities(definition, modifiers, definitions);
+
         if (attack.Id == definition.Attack.Id || attack.Id == definition.Attack.AlternativeAttackId)
         {
-            return UnitAttackStatsCalculator.CalculateForUnit(definition, attack, level, modifiers, definitions, globals);
+            return UnitAttackStatsCalculator.CalculateForUnit(definition, attack, level, modifiers, abilities, definitions, globals);
         }
         else if (attack.Id == definition.SecondaryAttack?.Id)
         {
-            return UnitAttackStatsCalculator.CalculateForUnit(definition, attack, level, [], definitions, globals);
+            return UnitAttackStatsCalculator.CalculateForUnit(definition, attack, level, [], abilities, definitions, globals);
         }
         else
         {
-            return UnitAttackStatsCalculator.CalculateForItem(definition, attack, definitions, globals);
+            return UnitAttackStatsCalculator.CalculateForItem(definition, attack, abilities, definitions, globals);
         }
     }
 

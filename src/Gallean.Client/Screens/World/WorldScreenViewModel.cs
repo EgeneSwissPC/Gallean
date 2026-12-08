@@ -22,8 +22,8 @@ internal sealed partial class WorldScreenViewModel :
 
     private const double BattleMusicShuffleChance = 0.25;
 
-    private static readonly TimeSpan StackIdleDelay = TimeSpan.FromMinutes(1);
-    private static readonly TimeSpan StackIdleInterval = TimeSpan.FromMinutes(2);
+    private static readonly TimeSpan StackIdleDelay = TimeSpan.FromSeconds(20);
+    private static readonly TimeSpan StackIdleInterval = TimeSpan.FromSeconds(40);
     private static readonly TimeSpan StackStepThreshold = TimeSpan.FromMilliseconds(100);
 
     private readonly EventActionPlayer eventActionPlayer;
@@ -34,12 +34,14 @@ internal sealed partial class WorldScreenViewModel :
     private MusicQueue battleMusicQueue;
     private WorldCursor cursor = WorldCursor.Empty;
     private bool useAlternatePathing;
+    private bool objectHighlightEnabled;
     private ImmutableDictionary<WorldStackId, WorldPathDestination> stackDestinations = ImmutableDictionary<WorldStackId, WorldPathDestination>.Empty;
     private WorldPosition? infoTile;
     private WorldPosition? infoObject;
     private WorldStackId? infoStackId;
     private ScenarioTextId? objectiveTextId;
-    private TimeSpan stackIdleRemaining;
+    private TimeSpan stackIdleTimeout;
+    private TimeSpan stackIdleElapsed;
     private WorldRenderRequest? renderRequest;
     private ActiveMove? activeMove;
     private WorldStackId? hoveredStackItemId;
@@ -673,6 +675,15 @@ internal sealed partial class WorldScreenViewModel :
         }
     }
 
+    public void UpdateObjectHighlight(bool objectHighlightEnabled)
+    {
+        if (this.objectHighlightEnabled != objectHighlightEnabled)
+        {
+            this.objectHighlightEnabled = objectHighlightEnabled;
+            RefreshRenderRequest();
+        }
+    }
+
     public void ClearHover()
     {
         SetCursor(cursor with { HoverTile = null, HoverTarget = null, HoverObject = null, HoverArea = [] });
@@ -1128,6 +1139,7 @@ internal sealed partial class WorldScreenViewModel :
             bool pathChanged = newCursor.Path != cursor.Path;
 
             cursor = newCursor;
+            stackIdleElapsed = TimeSpan.Zero;
             ActionPromptText = newCursor.Action?.SelectionText;
             ActionPromptCost = newCursor.Action?.SelectionCost;
             HasSelectedAction = newCursor.Action is not null;
@@ -1427,9 +1439,10 @@ internal sealed partial class WorldScreenViewModel :
                 FocusCamera(value.Position, value.Duration);
             }
 
-            UpdateStackIdleTimer(delta);
             UpdateMove(animationElapsed);
         }
+
+        UpdateStackIdleTimer(delta);
     }
 
     private void UpdateMove(TimeSpan animationElapsed)
@@ -1450,9 +1463,16 @@ internal sealed partial class WorldScreenViewModel :
 
     private void UpdateStackIdleTimer(TimeSpan delta)
     {
-        stackIdleRemaining -= delta;
+        if (IsActive && !IsBusy)
+        {
+            stackIdleElapsed += delta;
+        }
+        else
+        {
+            stackIdleElapsed = TimeSpan.Zero;
+        }
 
-        if (stackIdleRemaining <= TimeSpan.Zero)
+        if (stackIdleElapsed >= stackIdleTimeout)
         {
             WorldStack? stack = ResolveSelectedStack();
 
@@ -1467,7 +1487,8 @@ internal sealed partial class WorldScreenViewModel :
 
     private void RestartStackIdleTimer()
     {
-        stackIdleRemaining = StackIdleDelay + (StackIdleInterval * random.NextDouble());
+        stackIdleTimeout = StackIdleDelay + (StackIdleInterval * random.NextDouble());
+        stackIdleElapsed = TimeSpan.Zero;
     }
 
     public void CompleteAnimation()
@@ -2204,7 +2225,7 @@ internal sealed partial class WorldScreenViewModel :
             WorldPlan plan = WorldPlan.For(WorldState);
             WorldStack? stack = plan.GetStackAt(objectPosition.Value);
 
-            if (stack is not null && stack.OwnerId == ViewPlayerId && stack.Id != cursor.StackId)
+            if (stack is not null && stack.Id != cursor.StackId)
             {
                 return stack.Position;
             }
@@ -2481,7 +2502,8 @@ internal sealed partial class WorldScreenViewModel :
             FogEnabled,
             eventActionPlayer.ActiveAnimation,
             eventQueue.PlayingEntry is not null,
-            Game.Settings.ReachHighlight));
+            Game.Settings.ReachHighlight,
+            objectHighlightEnabled));
     }
 
     private void SetRenderRequest(WorldRenderRequest request)
