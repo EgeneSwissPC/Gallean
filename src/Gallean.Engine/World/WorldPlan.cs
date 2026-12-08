@@ -355,6 +355,14 @@ public sealed class WorldPlan
         return cost;
     }
 
+    // Gallean Upgrade (AI speed): the largest cost of one step on this map for the profile (zero-cost entrances only
+    // lower a step). WorldPathMap.GetReachablePositions(mp) only returns cells whose last step begins below mp, so
+    // every such cell costs at most mp - 1 + GetMaxStepCost: a search bounded there gives the same reachable cells.
+    internal int GetMaxStepCost(WorldMovementCalculator.MovementProfile profile)
+    {
+        return MapCells.For(state.Map).GetMaxStepCost(profile);
+    }
+
     // Gallean Upgrade (AI speed): GetStepCost for a whole search, with the cell costs taken from a per-map-layout table
     // (MapCells) instead of WorldMovementCalculator.GetMovementCost per step. Same costs; searches only ask for valid cells.
     private Func<WorldPosition, WorldPosition, int> CreateStepCost(WorldMovementCalculator.MovementProfile profile)
@@ -750,6 +758,23 @@ public sealed class WorldPlan
         return pathMap;
     }
 
+    // Gallean Upgrade (AI speed): GetPathMap without the cache (neither read nor written), for the verify switch.
+    internal WorldPathMap? CalculatePathMapUncached(
+        WorldPosition start,
+        ImmutableBitmap? fogOfWar,
+        WorldMovementCalculator.MovementProfile profile,
+        ImmutableBitmap? interceptingCells)
+    {
+        return PathMapCalculator.Calculate(
+            state.Map,
+            start,
+            fogOfWar,
+            GetBlockedCells(profile),
+            terminalCells.Value,
+            interceptingCells,
+            CreateStepCost(profile));
+    }
+
     // Gallean Upgrade (AI speed): like GetPathMap, but the search stops once every target is settled, which gives the
     // same paths to them as a full search. A cached map that already settles all targets is reused; the new map only
     // replaces a cached one that covers less. interceptingCells is part of the cache key, as in GetPathMap.
@@ -1037,6 +1062,7 @@ public sealed class WorldPlan
         private readonly Lazy<ImmutableBitmap> mountains;
         private readonly Dictionary<WorldMovementCalculator.MovementProfile, ImmutableBitmap> impassable = [];
         private readonly Dictionary<WorldMovementCalculator.MovementProfile, byte[]> costs = [];
+        private readonly Dictionary<WorldMovementCalculator.MovementProfile, int> maxStepCosts = [];
 
         public const byte Impassable = byte.MaxValue;
 
@@ -1126,6 +1152,32 @@ public sealed class WorldPlan
                 }
 
                 return cells;
+            }
+        }
+
+        // Gallean Upgrade (AI speed): the largest finite cost in GetCosts(profile), 0 when every cell is impassable.
+        public int GetMaxStepCost(WorldMovementCalculator.MovementProfile profile)
+        {
+            byte[] cells = GetCosts(profile);
+
+            lock (maxStepCosts)
+            {
+                if (!maxStepCosts.TryGetValue(profile, out int result))
+                {
+                    result = 0;
+
+                    foreach (byte cost in cells)
+                    {
+                        if (cost != Impassable && cost > result)
+                        {
+                            result = cost;
+                        }
+                    }
+
+                    maxStepCosts.Add(profile, result);
+                }
+
+                return result;
             }
         }
 
