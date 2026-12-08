@@ -86,6 +86,11 @@
                   local:PlateChrome.TextureSeed="6"
                   Content="{local:Text 'Settings'}"
                   Command="{Binding Game.OpenSettingsCommand}" />
+          <Button x:Name="MapEditor"
+                  Classes="plate"
+                  local:PlateChrome.TextureSeed="8"
+                  Content="{local:Text 'Map editor'}"
+                  Command="{Binding Game.ShowMapEditorCommand}" />
           <Button x:Name="Exit"
                   Classes="plate"
                   local:PlateChrome.TextureSeed="7"

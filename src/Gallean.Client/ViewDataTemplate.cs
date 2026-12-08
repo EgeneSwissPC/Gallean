@@ -71,6 +71,16 @@ internal sealed class ViewDataTemplate : IDataTemplate
             UnitPurchaseViewModel => new UnitPurchaseView(),
             UpdatePromptViewModel => new UpdatePromptView(),
             VictoryVideoScreenViewModel => new VictoryVideoScreenView(),
+            MapEditorMenuScreenViewModel => new MapEditorMenuScreenView(),
+            MapEditorArmyScreenViewModel => new MapEditorArmyScreenView(),
+            MapEditorVillageScreenViewModel => new MapEditorVillageScreenView(),
+            MapEditorRuinScreenViewModel => new MapEditorRuinScreenView(),
+            MapEditorCapitalScreenViewModel => new MapEditorCapitalScreenView(),
+            MapEditorBagScreenViewModel => new MapEditorBagScreenView(),
+            MapEditorSiteScreenViewModel => new MapEditorSiteScreenView(),
+            MapEditorListPickerViewModel => new MapEditorListPickerView(),
+            MapEditorUnitPickerViewModel => new MapEditorUnitPickerView(),
+            MapEditorScreenViewModel editor => new MapEditorScreenView(editor.Definitions, editor.Scenario, editor.Game.DevTools.Diagnostics),
             WorldScreenViewModel world => new WorldScreenView(world.GameModel.Definitions, world.GameModel.Scenario, world.Game.DevTools.Diagnostics),
             _ => throw new NotSupportedException()
         };
