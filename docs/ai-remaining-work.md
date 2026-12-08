@@ -250,6 +250,24 @@ thieves, summons and illusions are ignored and don't count):
   167 (662), -20 %; Expansionist 233 (1039) -> 204 (887), -13 %. Not done (no exact win found or too small): skipping
   pass 2 (it would need proof that no intercepting cell influenced pass 1, and it costs ~3 %); caching intercepting
   cells per owner instead of per army (~2.5 %); the full-map path map arrays (2 x 4 MB per unbounded search).
+- AI time with a human player: threat estimate (branch upgrade/ai-threat-speedup 98cfacda, merged 6940302d; exact, every AI
+  incl. Classic, no knob). The user waited minutes per round in his War of the Ring game (save 876, turn 138, Dwarves, Classic+). Headless
+  bench on that save (4 cores via taskset, host CPU): 163 s per AI round, and the regression bisected to the upstream
+  v0.20.2 merge d09ea152 (save 691: bcdb2e19 2.0 s per round, d09ea152 167-183 s). Profile (dotnet-trace, 90 s of AI
+  turns): 97.8 % in `WorldAiEstimator.EstimateThreat` -> `EnumerateReach`, which ran a full-map path search (1M cells)
+  for every outmatching human army at every AI army decision, then kept only the cells reachable in one turn. The
+  AI-only benches above (S601 20 turns, tournaments) have no human player, so `IsHumanStack` is never true there and
+  the threat cost showed as < 1 %. Fix: `EnumerateReach` bounds the search at
+  `WorldAiEstimator.GetReachMaxCost` = max(MP - 1, 0) + `WorldPlan.GetMaxStepCost(profile)` (largest finite cell cost
+  for the profile, from the `MapCells` cost table): `GetReachablePositions(MP)` only returns cells whose last step
+  begins below MP, and a bounded search gives every cell within the bound the same cost and predecessor. Proof: save
+  876 per-player action digests (26 over 2 rounds) and the end state identical to the base for Classic and Classic+;
+  S099 tournament CSVs cols 1-13 identical (Classic, Classic+); `WorldAiThreatSpeedupTests` (250 random maps: bounded
+  reach = full search; in-game turns with the verify switch = without); mutation check: the bound minus 1, and the bound
+  without the step cost, both fail both tests; verify switch `GALLEAN_AI_VERIFY_AVOID_SPEEDUP=1` also checks the reach.
+  Numbers, AI seconds per round (round 1 includes JIT): save 876 Classic+ 162.7 / 185.9 -> 9.2 / 4.8, Classic 147.2 /
+  155.2 -> 8.8 / 4.1; save 691 Classic+ 6.6 / 2.6 / 2.2 (pre-upstream 5.2 / 2.0). The user's CPU is ~2-2.5x slower per
+  core. Not measured: the client's own work per AI action (snapshot, fog, redraw) during computer turns.
 
 ---
 
