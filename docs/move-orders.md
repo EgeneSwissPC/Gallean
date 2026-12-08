@@ -163,3 +163,9 @@ Known limits: thief actions open the thief window without our prompt (it has its
 ~~J. **Cancel and skip.**~~ Answered: J1, X / Stop cancels, Finish waits a turn and keeps the order (see Decisions).
 
 ~~K. **An army arrives with move points left during the End turn walk.**~~ Answered: K2, End turn stops and selects the army (see Decisions).
+
+## Upstream v0.20.4 merge (2f56b429)
+Upstream moved the fortification badge next to the move points on the army card (43498bf8). Our order marks now sit in
+that same row as badges of the same round shape: the turn count `» N` (green text), the auto-explore eye and the
+auto-rod PlantRod icon (`StackPanel.world-stack-card-markers` in `WorldScreenView.axaml`, styles in
+`WorldChrome.axaml`), instead of under the move points.

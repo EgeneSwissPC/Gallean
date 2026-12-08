@@ -185,3 +185,7 @@ User request after phase 2: with many scouts, End turn waited for every explorer
 
 - Scenario messages or other events that happen during an explorer's background steps play after the group, not at the moment the army stepped.
 - Explorers that walk off-screen are not shown; the turn still waits for the longest walk (all walks play in parallel, so the wait is one walk, not the sum).
+
+## Upstream v0.20.4 merge (2f56b429)
+The eye mark on the card moved into the badge row next to the move points, after upstream's fortification badge
+(see `docs/move-orders.md`).

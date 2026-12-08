@@ -78,3 +78,8 @@ no, 10159 yes; an enemy army in reach blocks it; small map and foreign land bloc
 
 Not measured: cost per AI step on a 1024 map while very rich (the action returns at once when no ceremony is
 affordable), and how often it fires in a real long game (needs a tournament/bench run).
+
+## Upstream v0.20.4 merge (2f56b429)
+Upstream added a misclick zone around the spell popup's Cast button (93930aef: a click near it no longer closes the
+details). The Upgrade ceremony button and its reason caption sit inside the same zone, so a near miss on them keeps
+the popup open too.
