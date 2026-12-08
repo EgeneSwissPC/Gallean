@@ -127,6 +127,11 @@ internal abstract partial class MapEditorUnitsScreenViewModel
 
     public bool HasSelectedUnit => SelectedUnitName is not null;
 
+    // Gallean Upgrade (battle sandbox): the grid of the selected unit, so a screen with one level bar per grid can
+    // show it under that grid only.
+    [ObservableProperty]
+    public partial MapEditorUnitGroup? SelectedGroup { get; private set; }
+
     [ObservableProperty]
     public partial string SelectedUnitLevel { get; private set; } = string.Empty;
 
@@ -365,6 +370,7 @@ internal abstract partial class MapEditorUnitsScreenViewModel
             SelectedUnitLevel = Tr("Level {0}", unit.Level);
             CanLevelDown = unit.Level > baseLevel;
             CanLevelUp = unit.Level < CustomMapUnit.MaxLevel;
+            SelectedGroup = group;
         }
         else
         {
@@ -372,6 +378,7 @@ internal abstract partial class MapEditorUnitsScreenViewModel
             SelectedUnitLevel = string.Empty;
             CanLevelDown = false;
             CanLevelUp = false;
+            SelectedGroup = null;
         }
     }
 

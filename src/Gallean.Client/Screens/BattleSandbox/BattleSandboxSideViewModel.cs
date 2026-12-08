@@ -50,6 +50,9 @@ internal sealed partial class BattleSandboxSideViewModel : ObservableObject
     }
 
     public string Title { get; }
+
+    // The screen, for this side's level bar (the shared MapEditorUnitLevelBar binds to the screen's level commands).
+    public BattleSandboxScreenViewModel Screen => screen;
     public MapEditorUnitGroup Group { get; }
     public UnitGridViewModel UnitGrid => Group.UnitGrid;
     public IReadOnlyList<BattleSandboxOwnerViewModel> Owners { get; }
@@ -75,6 +78,14 @@ internal sealed partial class BattleSandboxSideViewModel : ObservableObject
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(LoadPresetCommand), nameof(DeletePresetCommand))]
     public partial string? SelectedPreset { get; set; }
+
+    // The level bar under this side's grid shows when the selected unit is in it; the hint shows under both grids
+    // while no unit is selected.
+    [ObservableProperty]
+    public partial bool HasSelectedUnit { get; set; }
+
+    [ObservableProperty]
+    public partial bool ShowsLevelHint { get; set; } = true;
 
     public string AiId => SelectedAi?.Value ?? AiBrainRegistry.ClassicId;
 
