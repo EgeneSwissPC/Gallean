@@ -548,6 +548,19 @@ Merged in 2d5bb2fe (+ 2b0333ff removing a test-run file the merge carried).
   closes).
 - No "watch seed N" box; the results' Win/Loss buttons and the random Watch cover it for now.
 
+### Follow-up — done (level bar per army, drag and drop fixed)
+- Bug: the setup screen's view never attached `DragDropBehavior`, so moving units (within a grid or between the
+  attacker and defender) and dragging them onto Remove did nothing in the game; the view model tests passed because
+  they call the model directly. Fixed in 359971fe; `VisualTests.BattleSandboxDragTest` drags with the headless mouse
+  (fails without the fix, 4 s: it hides the animated backdrop, whose CPU shader makes each headless frame take seconds).
+- The level bar moved from the bottom of the screen to under each army's grid (711e1d90): `MapEditorUnitsScreenViewModel.SelectedGroup`
+  tells which grid holds the selected unit; each side shows the shared `MapEditorUnitLevelBar` only for its own unit, and
+  the hint under both grids while nothing is selected. Map editor screens unchanged.
+- Tests: `BattleSandboxTests` MoveUnit, MoveUnitAcrossGrids, RemoveUnit, LevelBar (+/-, +10/-10, per-side bar); suite
+  6292 passed; BattleSandbox and map editor army/village/ruin/garrison visual tests green; 1366x768 EN/RU shots fit
+  (Load/Delete visible). AOT client click-through: move within and across grids, Remove zone, level bar on both sides.
+  Merge 544f24b1.
+
 ### Sandbox complete
 Phases 2–6 are done. Next on the roadmap: the battle AI designer itself (phases 7–9, open questions BA–BD), whose
 Test button will open this sandbox with the designed AI selected.
