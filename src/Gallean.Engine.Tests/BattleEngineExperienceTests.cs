@@ -486,6 +486,8 @@ public sealed class BattleEngineExperienceTests
             TestHelpers.SimpleBattleInfo())));
     }
 
+    // Gallean Upgrade (docs/thief-experience.md): upstream 909d360b asserts thieves gain nothing; here the thief gets its
+    // share of the kill like any other unit.
     [Test]
     public void ThiefTest()
     {
@@ -516,15 +518,17 @@ public sealed class BattleEngineExperienceTests
             new BattleUnitAttackedEvent(thief.Id, defender.Id, new UnitAttackDefinitionId("thief")),
             new BattleUnitAttackHitEvent(thief.Id, defender.Id, new UnitAttackDefinitionId("thief"), 10),
             new BattleUnitDiedEvent(defender.Id),
+            new BattleUnitExperienceGainedEvent(thief.Id, 5),
             new BattleUnitExperienceGainedEvent(ally.Id, 5),
             new BattleUnitTurnEndingEvent(thief.Id),
             new BattleRoundEndedEvent(),
             new BattleEndedEvent(BattleSide.Attacker),
+            new BattleUnitExperienceGainedEvent(thief.Id, 5),
             new BattleUnitExperienceGainedEvent(ally.Id, 5)
         ]);
 
         UnitGrid<BattleUnit> expectedAttackerGrid = new UnitGrid<BattleUnit>.Builder()
-            .Place(thief, GridPosition.FrontBottom, false)
+            .Place(thief with { ExperienceGained = 5 }, GridPosition.FrontBottom, false)
             .Place(ally with { ExperienceGained = 5 }, GridPosition.FrontTop, false)
             .Build();
         UnitGrid<BattleUnit> expectedDefenderGrid = new UnitGrid<BattleUnit>.Builder()
@@ -542,6 +546,48 @@ public sealed class BattleEngineExperienceTests
             new BattleOutcome(BattleSide.Attacker),
             BattleModifiers.None,
             TestHelpers.SimpleBattleInfo())));
+    }
+
+    // Gallean Upgrade (docs/thief-experience.md): a thief that wins a duel (alone against one leader) gets the whole kill.
+    [Test]
+    public void ThiefDuelGainsExperienceTest()
+    {
+        UnitDefinition thiefDefinition = Fighter("thief", maxHitpoints: 100, initiative: 50, damage: 10, experienceNextLevel: 1000, experienceKilled: 0) with
+        {
+            Category = UnitCategory.Thief,
+            LeaderCategory = UnitLeaderCategory.Thief,
+            Leadership = 1
+        };
+        UnitDefinition defenderDefinition = Fighter("defender", maxHitpoints: 10, initiative: 40, damage: 1, experienceNextLevel: 10, experienceKilled: 10) with
+        {
+            Category = UnitCategory.Leader,
+            LeaderCategory = UnitLeaderCategory.Fighter,
+            Leadership = 1
+        };
+
+        BattleUnit thief = TestHelpers.SimpleBattleUnit(new BattleUnitId(0), null, thiefDefinition.Id, BattleSide.Attacker, hitpoints: 100);
+        BattleUnit defender = TestHelpers.SimpleBattleUnit(new BattleUnitId(1), null, defenderDefinition.Id, BattleSide.Defender, hitpoints: 10);
+
+        BattleEngine engine = new TestBattleEngineBuilder()
+            .WithDefinition(thiefDefinition)
+            .WithDefinition(defenderDefinition)
+            .WithAttacker(thief, GridPosition.FrontBottom)
+            .WithDefender(defender, GridPosition.FrontBottom)
+            .Build();
+
+        engine.CheckCommand(new BattleAttackCommand(thief.Id, new BattleAttackUnitTarget(defender.Id)), [
+            new BattleUnitAttackEvent(thief.Id, new BattleAttackUnitTarget(defender.Id), [new UnitAttackDefinitionId("thief")]),
+            new BattleUnitAttackedEvent(thief.Id, defender.Id, new UnitAttackDefinitionId("thief")),
+            new BattleUnitAttackHitEvent(thief.Id, defender.Id, new UnitAttackDefinitionId("thief"), 10),
+            new BattleUnitDiedEvent(defender.Id),
+            new BattleUnitExperienceGainedEvent(thief.Id, 10),
+            new BattleUnitTurnEndingEvent(thief.Id),
+            new BattleRoundEndedEvent(),
+            new BattleEndedEvent(BattleSide.Attacker),
+            new BattleUnitExperienceGainedEvent(thief.Id, 10)
+        ]);
+
+        Assert.That(engine.State.AttackerGrid.GetUnits().Single(entry => entry.Unit.Id == thief.Id).Unit.ExperienceGained, Is.EqualTo(10));
     }
 
     [Test]
