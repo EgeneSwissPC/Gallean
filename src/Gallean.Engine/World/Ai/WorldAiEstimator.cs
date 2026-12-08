@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Gallean.Common;
 
 namespace Gallean.Engine;
@@ -113,19 +114,36 @@ internal sealed partial class WorldAiEstimator(IEngineContext context)
     {
         WorldPlan plan = WorldPlan.For(state);
         WorldMovementCalculator.MovementProfile profile = WorldMovementCalculator.GetMovementProfile(stack, context.Definitions);
-        WorldPathMap? pathMap = plan.GetPathMap(stack.Position, fogOfWar: null, profile, interceptingCells: null);
+        StackStats stackStats = context.UnitStats.GetWorldStackStats(stack);
+        // Gallean Upgrade (AI speed): search only as far as the stack can get in one turn (exact, see
+        // WorldPlan.GetMaxStepCost) instead of the whole map; on a 1024 map that was a 1M-cell search per human army
+        // for every AI army decision.
+        int maxCost = GetReachMaxCost(plan, profile, stackStats.MaxMovementPoints);
+        WorldPathMap? pathMap = plan.GetPathMap(stack.Position, fogOfWar: null, profile, interceptingCells: null, maxCost);
 
         yield return stack.Position;
 
+        if (WorldAiSpeedupVerification.Enabled)
+        {
+            WorldPathMap? full = plan.CalculatePathMapUncached(stack.Position, fogOfWar: null, profile, interceptingCells: null);
+            ImmutableArray<WorldPosition> expected = full?.GetReachablePositions(stackStats.MaxMovementPoints) ?? [];
+            ImmutableArray<WorldPosition> actual = pathMap?.GetReachablePositions(stackStats.MaxMovementPoints) ?? [];
+            WorldAiSpeedupVerification.Check(expected.ToHashSet().SetEquals(actual), $"threat reach of {stack.Id}");
+        }
+
         if (pathMap is not null)
         {
-            StackStats stackStats = context.UnitStats.GetWorldStackStats(stack);
-
             foreach (WorldPosition position in pathMap.GetReachablePositions(stackStats.MaxMovementPoints))
             {
                 yield return position;
             }
         }
+    }
+
+    // Gallean Upgrade (AI speed): the search bound that keeps GetReachablePositions(movementPoints) exact.
+    internal static int GetReachMaxCost(WorldPlan plan, WorldMovementCalculator.MovementProfile profile, int movementPoints)
+    {
+        return Math.Max(movementPoints - 1, 0) + plan.GetMaxStepCost(profile);
     }
 
     private bool IsAttackerLeaderAlive(BattleState state)
