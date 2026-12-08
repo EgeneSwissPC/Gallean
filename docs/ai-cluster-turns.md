@@ -109,7 +109,7 @@ Code: `World/Ai/WorldAiClusterTurns.cs` (rounds, cluster runs, queue, checks, me
 ## Phase 1 — done
 
 Branch `upgrade/ai-cluster-turns`, feature commits ddc314f9 (knob, partition, cluster runs, controller) and 8febec9b
-(tests for drops and battle caps), merged with gallean-upgrade 678336d8 in f1fad54a. 
+(tests for drops and battle caps), merged with gallean-upgrade 678336d8 in f1fad54a; merged into gallean-upgrade as 722ad530.
 
 - Full non-visual suite at the merged tip: 6305 passed, 0 failed, 13 assemblies (base 678336d8: 6294; +11 new
   tests).
