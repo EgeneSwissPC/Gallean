@@ -21,7 +21,8 @@ internal enum MapEditorTool
     Site,
     Landmark,
     Road,
-    Rod
+    Rod,
+    Location
 }
 
 // Paints a CustomMap and shows it through the game's world renderer. Terrain strokes update the preview state
@@ -83,7 +84,8 @@ internal sealed partial class MapEditorScreenViewModel : AbstractScreenViewModel
             new MapEditorOption<MapEditorTool>(MapEditorTool.Site, Tr("Site")),
             new MapEditorOption<MapEditorTool>(MapEditorTool.Landmark, Tr("Landmark")),
             new MapEditorOption<MapEditorTool>(MapEditorTool.Road, Tr("Road")),
-            new MapEditorOption<MapEditorTool>(MapEditorTool.Rod, Tr("Rods"))
+            new MapEditorOption<MapEditorTool>(MapEditorTool.Rod, Tr("Rods")),
+            new MapEditorOption<MapEditorTool>(MapEditorTool.Location, Tr("Locations"))
         ];
         SelectedTool = Tools[0];
         LandTerrains =
@@ -118,6 +120,7 @@ internal sealed partial class MapEditorScreenViewModel : AbstractScreenViewModel
         ];
         SelectedSiteType = SiteTypes[0];
         allLandmarks = MapEditorLandmarkOption.Create(library.Landmarks ?? [], editorGame);
+        InitRecipes();
         LandmarkCategories =
         [
             .. new[] { WorldLandmarkType.Misc, WorldLandmarkType.Building, WorldLandmarkType.Structure, WorldLandmarkType.Terrain }
@@ -252,6 +255,7 @@ internal sealed partial class MapEditorScreenViewModel : AbstractScreenViewModel
     {
         roadStart = null;
         renderRequest = CreateRenderRequest();
+        OnToolChangedForLocations(value.Value);
         RefreshPreview();
     }
 
@@ -317,6 +321,14 @@ internal sealed partial class MapEditorScreenViewModel : AbstractScreenViewModel
     // alternate: Shift is held (the road tool then removes a road tile, the rod tool a rod).
     public void BeginStroke(WorldPosition tile, bool alternate = false)
     {
+        if (IsPickingEventTarget)
+        {
+            // The press picks an event target; its move and release do nothing else.
+            swallowStroke = true;
+            ClickEventPick(tile);
+            return;
+        }
+
         if (!map.IsValidPosition(tile) || LeaveSpreadPreview())
         {
             return;
@@ -331,6 +343,12 @@ internal sealed partial class MapEditorScreenViewModel : AbstractScreenViewModel
         if (SelectedTool.Value == MapEditorTool.Rod)
         {
             ClickRod(tile, alternate);
+            return;
+        }
+
+        if (SelectedTool.Value == MapEditorTool.Location)
+        {
+            PressLocation(tile, alternate);
             return;
         }
 
@@ -397,6 +415,16 @@ internal sealed partial class MapEditorScreenViewModel : AbstractScreenViewModel
 
     public void ContinueStroke(WorldPosition tile)
     {
+        if (swallowStroke)
+        {
+            return;
+        }
+
+        if (MoveLocationPress(tile))
+        {
+            return;
+        }
+
         if (!HasBrush || lastStrokeTile == tile || !map.IsValidPosition(tile) || IsSpreadPreview)
         {
             return;
@@ -415,6 +443,17 @@ internal sealed partial class MapEditorScreenViewModel : AbstractScreenViewModel
 
     public void EndStroke()
     {
+        if (swallowStroke)
+        {
+            swallowStroke = false;
+            return;
+        }
+
+        if (ReleaseLocationPress())
+        {
+            return;
+        }
+
         if (lastStrokeTile is null)
         {
             return;
@@ -530,7 +569,7 @@ internal sealed partial class MapEditorScreenViewModel : AbstractScreenViewModel
                 library,
                 existing,
                 (variant, name, gold, item, guards) => Commit(current => current.UpdateRuin(existing.Id, variant, name, gold, item, guards)),
-                () => CommitRemoval(current => current.RemoveRuin(existing.Id))));
+                () => ConfirmRemoval(new CustomMapEventTarget.Ruin(existing.Id), existing.Name, () => CommitRemoval(current => current.RemoveRuin(existing.Id)))));
             return;
         }
 
@@ -691,12 +730,15 @@ internal sealed partial class MapEditorScreenViewModel : AbstractScreenViewModel
 
     private void DeleteArmy(int armyId)
     {
-        CustomMap before = map.Clone();
-
-        if (map.RemoveStack(armyId))
+        ConfirmRemoval(new CustomMapEventTarget.Army(armyId), Tr("this army"), () =>
         {
-            CommitArmyChange(before);
-        }
+            CustomMap before = map.Clone();
+
+            if (map.RemoveStack(armyId))
+            {
+                CommitArmyChange(before);
+            }
+        });
     }
 
     // Village tool: clicking free land places a village centred on the tile, clicking a village opens it.
@@ -827,12 +869,16 @@ internal sealed partial class MapEditorScreenViewModel : AbstractScreenViewModel
 
     private void DeleteVillage(int id)
     {
-        CustomMap before = map.Clone();
-
-        if (map.RemoveVillage(id))
+        string name = map.Villages.FirstOrDefault(village => village.Id == id)?.Name ?? string.Empty;
+        ConfirmRemoval(new CustomMapEventTarget.Village(id), name, () =>
         {
-            CommitArmyChange(before);
-        }
+            CustomMap before = map.Clone();
+
+            if (map.RemoveVillage(id))
+            {
+                CommitArmyChange(before);
+            }
+        });
     }
 
     // Resource tool: clicking land places the chosen resource; clicking a resource of that type removes it, one of
@@ -957,6 +1003,11 @@ internal sealed partial class MapEditorScreenViewModel : AbstractScreenViewModel
                                !previous.Landmarks.SequenceEqual(map.Landmarks);
         map = undoSteps.Pop();
         roadStart = null;
+        RebuildLocationRows();
+        RebuildEventRows();
+        RefreshTemplatesScreen();
+        RefreshVariablesScreen();
+        RefreshChainScreen();
 
         CanUndo = undoSteps.Count > 0;
         IsDirty = true;
@@ -1009,7 +1060,14 @@ internal sealed partial class MapEditorScreenViewModel : AbstractScreenViewModel
         }
 
         IsDirty = false;
-        Status = Tr("Saved. Play it from New quest.");
+        string skipped = SkippedEventsText();
+        Status = skipped.Length == 0 ? Tr("Saved. Play it from New quest.") : Tr("Saved. Play it from New quest. {0}", skipped);
+
+        if (skipped.Length > 0)
+        {
+            // The status line can be out of view at 1366x768; the alert can't.
+            Game.ShowInfo(IconMoniker.Warning, Tr("Saved"), skipped);
+        }
         HasProblems = false;
 
         return true;
