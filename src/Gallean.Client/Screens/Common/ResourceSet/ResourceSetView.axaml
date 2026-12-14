@@ -13,7 +13,8 @@
     </ItemsControl.ItemsPanel>
     <ItemsControl.ItemTemplate>
       <DataTemplate x:DataType="local:ResourceSetItemViewModel">
-        <StackPanel Orientation="Horizontal" Spacing="4" Background="Transparent" ToolTip.Tip="{Binding ToolTipText}">
+        <!-- Gallean Upgrade (live language refresh): the converter lets GameView re-read the tooltip after a language switch. -->
+        <StackPanel Orientation="Horizontal" Spacing="4" Background="Transparent" ToolTip.Tip="{Binding ToolTipText, Converter={x:Static local:LiveTextConverter.Instance}}">
           <local:AnimatedNumberTextBlock Value="{Binding Value}"
                                          Animation="{Binding ValueAnimation}"
                                          VerticalAlignment="Center" />
