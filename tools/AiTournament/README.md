@@ -14,7 +14,8 @@ DOTNET_ROOT=~/.dotnet ./AiTournament S600SC0000 --maps ~/.local/share/GalleanUpg
 DOTNET_ROOT=~/.dotnet ./AiTournament --list
 ```
 
-- `<map id>`: a built-in scenario (`S099SC0000`, from the build output's `RiseOfTheElves/Scens`) or, with `--maps <dir>`,
+- `<map id>`: a built-in scenario (`S099SC0000`, from the build output's packed game data `Common.galleandata` and its
+  overlay folder `CommonOverlay`, where `tools/LargeMapGenerator` puts S900) or, with `--maps <dir>`,
   a custom map from that folder. The map needs at least two playable races. Built-in quests load with their own default
   difficulty and scenario events, so some end early ("scenario ended").
 - `--ai world/battle`: a contender; repeat it for more. `--ai builder` alone uses `builder` for battles too when such a

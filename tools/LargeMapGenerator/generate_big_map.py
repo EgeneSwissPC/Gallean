@@ -5,14 +5,22 @@ The source scenario is placed unchanged (players, cities, stacks, events) in the
 The rest of the map repeats the source terrain as neutral land, together with copies of its mountains,
 landmarks, roads and resource crystals (objects without cross references), so the whole map has content.
 
-Usage: generate_big_map.py <RiseOfTheElves dir> [--source S216SC0000] [--prefix S900] [--size 512] [--name ...]
-Writes the new scenario into the given RiseOfTheElves directory (use a copy, e.g. a published build).
+Usage: generate_big_map.py <build output> [--source S216SC0000] [--prefix S900] [--size 512] [--name ...]
+                           [--overlay DIR]
+<build output> is a game build folder holding the packed game data (Common.galleandata), e.g.
+src/Gallean.Client.Linux/bin/Release/net11.0, or the archive itself. The source scenario is read from the archive
+(with python zipfile) and the new scenario is written into the build's overlay data folder (CommonOverlay next to the
+archive, or $GALLEAN_DATA_OVERLAY / --overlay), which the game reads after a mod and before the archive: the scenario
+folder Scens/<id>, and full copies of Scens/Sinfo.json, Languages/<code>/Scens/Sinfo.json (+ the translations of the
+scenario) and Campaign/CScen.json with the new scenario added. Rerunning, or running tools/NeutralSplitter on the same
+build, adds to the files already in the overlay. The archive is never changed.
 """
 import argparse
 import copy
 import json
 import os
 import sys
+import zipfile
 
 TILE_BLOCK_W, TILE_BLOCK_H = 8, 4
 NEUTRAL = 5
@@ -28,6 +36,51 @@ def save(path, data):
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, 'w', encoding='utf-8') as f:
         json.dump(data, f, ensure_ascii=False, indent=1)
+
+
+def resolve_data(target, overlay):
+    """The packed game data and the overlay folder of a build output (the folder holding Common.galleandata)."""
+    archive = target if os.path.isfile(target) else os.path.join(target, 'Common.galleandata')
+    if not os.path.isfile(archive):
+        sys.exit(f'{archive} not found: pass a build output folder (with Common.galleandata) or the archive itself')
+    overlay = overlay or os.environ.get('GALLEAN_DATA_OVERLAY') or \
+        os.path.join(os.path.dirname(os.path.abspath(archive)), 'CommonOverlay')
+    return archive, overlay
+
+
+class GameData:
+    """The game data as the game reads it with its overlay folder (src/Gallean.Entities/DbArchive.Overlay.cs): a file
+    in the overlay replaces the archive's whole file, folders list the entries of both. Writes go to the overlay."""
+
+    def __init__(self, archive, overlay):
+        self.zip = zipfile.ZipFile(archive)
+        self.names = set(self.zip.namelist())
+        self.overlay = overlay
+
+    def local(self, rel):
+        return os.path.join(self.overlay, *rel.split('/'))
+
+    def isfile(self, rel):
+        return os.path.isfile(self.local(rel)) or rel in self.names
+
+    def isdir(self, rel):
+        prefix = rel.rstrip('/') + '/'
+        return os.path.isdir(self.local(rel)) or any(n.startswith(prefix) for n in self.names)
+
+    def listdir(self, rel):
+        prefix = rel.rstrip('/') + '/'
+        found = {n[len(prefix):].split('/')[0] for n in self.names if n.startswith(prefix) and len(n) > len(prefix)}
+        if os.path.isdir(self.local(rel)):
+            found |= set(os.listdir(self.local(rel)))
+        return sorted(found)
+
+    def load(self, rel):
+        if os.path.isfile(self.local(rel)):
+            return load(self.local(rel))
+        return json.loads(self.zip.read(rel).decode('utf-8-sig'))
+
+    def save(self, rel, data):
+        save(self.local(rel), data)
 
 
 def sixbit_decode(text):
@@ -69,27 +122,30 @@ def rename(value, old, new):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('root')
+    ap.add_argument('target', help='build output folder with Common.galleandata (or the archive itself)')
+    ap.add_argument('--overlay', default=None,
+                    help='overlay data folder to write (default: $GALLEAN_DATA_OVERLAY, else <target>/CommonOverlay)')
     ap.add_argument('--source', default='S216SC0000')
     ap.add_argument('--prefix', default='S900')
     ap.add_argument('--size', type=int, default=512)
     ap.add_argument('--name', default=None)
     a = ap.parse_args()
 
-    root, src_id, size = a.root, a.source, a.size
+    src_id, size = a.source, a.size
     old, new = src_id[:4], a.prefix
     new_id = new + src_id[4:]
-    scens = os.path.join(root, 'Scens')
-    src_dir = os.path.join(scens, src_id)
-    dst_dir = os.path.join(scens, new_id)
+    game = GameData(*resolve_data(a.target, a.overlay))
+    scens = 'Scens'
+    src_dir = f'{scens}/{src_id}'
+    dst_dir = f'{scens}/{new_id}'
     assert size % TILE_BLOCK_W == 0 and size % TILE_BLOCK_H == 0 and size <= 4096
 
-    info_file = load(os.path.join(scens, 'Sinfo.json'))
+    info_file = game.load(f'{scens}/Sinfo.json')
     src_info = next(r for r in info_file['rows'] if r['NO_SCEN'] == src_id)
     n = src_info['MAP_SIZE']
     off = (size - n) // 2
 
-    tables = {f: rename(load(os.path.join(src_dir, f)), old, new) for f in os.listdir(src_dir) if f.endswith('.json')}
+    tables = {f: rename(game.load(f'{src_dir}/{f}'), old, new) for f in game.listdir(src_dir) if f.endswith('.json')}
     rows = lambda f: tables[f]['rows'] if f in tables else []
 
     def in_center(x, y):
@@ -208,7 +264,7 @@ def main():
         tables['Sfog.json']['rows'] = [{'NO_SCEN': new_id, 'FOG_ID': f, 'POS_Y': y, 'FOG': '!' * width} for f in fog_ids for y in range(size)]
 
     for f, t in tables.items():
-        save(os.path.join(dst_dir, f), t)
+        game.save(f'{dst_dir}/{f}', t)
 
     name = a.name or f'{src_info["NAME"].strip()} {size}x{size}'
 
@@ -219,33 +275,33 @@ def main():
         return row
 
     info_file['rows'] = [r for r in info_file['rows'] if r['NO_SCEN'] != new_id] + [info_row(src_info)]
-    save(os.path.join(scens, 'Sinfo.json'), info_file)
+    game.save(f'{scens}/Sinfo.json', info_file)
 
     # Localized scenario texts and names, where the source has them.
-    lang_root = os.path.join(root, 'Languages')
-    for lang in sorted(os.listdir(lang_root)) if os.path.isdir(lang_root) else []:
-        lscens = os.path.join(lang_root, lang, 'Scens')
-        lsrc = os.path.join(lscens, src_id)
-        if os.path.isdir(lsrc):
-            for f in os.listdir(lsrc):
-                save(os.path.join(lscens, new_id, f), rename(load(os.path.join(lsrc, f)), old, new))
-        linfo_path = os.path.join(lscens, 'Sinfo.json')
-        if os.path.isfile(linfo_path):
-            linfo = load(linfo_path)
+    lang_root = 'Languages'
+    for lang in game.listdir(lang_root) if game.isdir(lang_root) else []:
+        lscens = f'{lang_root}/{lang}/Scens'
+        lsrc = f'{lscens}/{src_id}'
+        if game.isdir(lsrc):
+            for f in game.listdir(lsrc):
+                game.save(f'{lscens}/{new_id}/{f}', rename(game.load(f'{lsrc}/{f}'), old, new))
+        linfo_path = f'{lscens}/Sinfo.json'
+        if game.isfile(linfo_path):
+            linfo = game.load(linfo_path)
             src_row = next((r for r in linfo['rows'] if r['NO_SCEN'] == src_id), None)
             if src_row:
                 linfo['rows'] = [r for r in linfo['rows'] if r['NO_SCEN'] != new_id] + [info_row(src_row)]
-                save(linfo_path, linfo)
+                game.save(linfo_path, linfo)
 
     # Campaign scenario list (used for ordering and scenario metadata).
-    cscen_path = os.path.join(root, 'Campaign', 'CScen.json')
-    cscen = load(cscen_path)
+    cscen_path = 'Campaign/CScen.json'
+    cscen = game.load(cscen_path)
     src_c = next(r for r in cscen['rows'] if r['SCEN_ID'] == src_id)
     others = [r for r in cscen['rows'] if r['SCEN_ID'] != new_id]
     # Every listed scenario needs an order number within its campaign, or the quest list fails to load.
     order = max((r['SCEN_NO'] for r in others if r['CAMP_ID'] == src_c['CAMP_ID'] and r['SCEN_NO'] is not None), default=0) + 1
     cscen['rows'] = others + [{**src_c, 'SCEN_ID': new_id, 'SCEN_NO': order}]
-    save(cscen_path, cscen)
+    game.save(cscen_path, cscen)
 
     print(f'{new_id}: {size}x{size}, source {src_id} ({n}x{n}) at offset {off}; {len(blocks)} map blocks, '
           f'{copies} terrain copies, {len(crystals)} crystals, {len(landmarks)} landmarks, {len(roads)} roads, '

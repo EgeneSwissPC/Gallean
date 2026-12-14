@@ -16,11 +16,13 @@ internal sealed partial class DbArchive
         private readonly string root;
         private readonly bool isScenariosFolder;
 
-        public Folder(string root)
+        // dataFolder: always the data layout (the overlay folder, which may hold only Campaign or Languages files).
+        public Folder(string root, bool dataFolder = false)
         {
             this.root = root;
 
-            isScenariosFolder = !System.IO.Directory.Exists(Path.Combine(root, ScenariosDirectoryName)) &&
+            isScenariosFolder = !dataFolder &&
+                                !System.IO.Directory.Exists(Path.Combine(root, ScenariosDirectoryName)) &&
                                 !System.IO.Directory.Exists(Path.Combine(root, "Globals"));
         }
 

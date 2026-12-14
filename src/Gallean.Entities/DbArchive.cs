@@ -4,7 +4,7 @@ namespace Gallean.Entities;
 
 // The game data: a zip archive (Common.galleandata) or, Gallean Upgrade, an unpacked folder served through the same
 // Directory/File API (DbArchive.Folder.cs), so every generated loader also reads loose data folders such as the map
-// editor's maps.
+// editor's maps. Gallean Upgrade: a zip archive also gets an optional overlay data folder (DbArchive.Overlay.cs).
 internal sealed partial class DbArchive : IDisposable
 {
     private const int BufferSize = 64 * 1024;
@@ -12,13 +12,15 @@ internal sealed partial class DbArchive : IDisposable
     private readonly string path;
     private readonly ZipArchive? archive;
     private readonly Folder? folder;
+    private readonly DbArchive? overlay;
     private readonly Dictionary<string, ZipArchiveEntry> files = new(StringComparer.Ordinal);
     private readonly Dictionary<string, List<string>> directories = new(StringComparer.Ordinal);
 
-    private DbArchive(string path, ZipArchive archive)
+    private DbArchive(string path, ZipArchive archive, DbArchive? overlay = null)
     {
         this.path = path;
         this.archive = archive;
+        this.overlay = overlay;
 
         directories.Add(string.Empty, []);
 
@@ -72,16 +74,25 @@ internal sealed partial class DbArchive : IDisposable
         return modDirectory;
     }
 
+    // Gallean Upgrade: the overlay folder sits between the mod and the game data, with a mod's semantics (a file
+    // replaces the game's whole file, scenario folders are added).
     public IReadOnlyList<Directory> GetDataDirectories(Db.ModId? modId)
     {
+        List<Directory> directories = [];
+
         if (modId is not null)
         {
-            return [GetModDirectory(modId.Value), Root];
+            directories.Add(GetModDirectory(modId.Value));
         }
-        else
+
+        if (overlay is not null)
         {
-            return [Root];
+            directories.Add(overlay.Root);
         }
+
+        directories.Add(Root);
+
+        return directories;
     }
 
     // A file opens as a zip archive; Gallean Upgrade: a folder is served as an unpacked archive (see Folder).
@@ -96,7 +107,7 @@ internal sealed partial class DbArchive : IDisposable
 
         try
         {
-            return new DbArchive(path, new ZipArchive(stream, ZipArchiveMode.Read));
+            return new DbArchive(path, new ZipArchive(stream, ZipArchiveMode.Read), OpenOverlay(path));
         }
         catch
         {
