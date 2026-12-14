@@ -2,12 +2,16 @@ using System.IO.Compression;
 
 namespace Gallean.Entities;
 
+// The game data: a zip archive (Common.galleandata) or an unpacked folder served through the same
+// Directory/File API (DbArchive.Folder.cs), so every generated loader also reads loose data folders such as the map
+// editor's maps.
 internal sealed partial class DbArchive : IDisposable
 {
     private const int BufferSize = 64 * 1024;
 
     private readonly string path;
-    private readonly ZipArchive archive;
+    private readonly ZipArchive? archive;
+    private readonly Folder? folder;
     private readonly Dictionary<string, ZipArchiveEntry> files = new(StringComparer.Ordinal);
     private readonly Dictionary<string, List<string>> directories = new(StringComparer.Ordinal);
 
@@ -47,6 +51,12 @@ internal sealed partial class DbArchive : IDisposable
         }
     }
 
+    private DbArchive(string path, Folder folder)
+    {
+        this.path = path;
+        this.folder = folder;
+    }
+
     public Directory Root => new(this, string.Empty, path);
 
     public Directory GetModDirectory(Db.ModId modId)
@@ -74,8 +84,14 @@ internal sealed partial class DbArchive : IDisposable
         }
     }
 
+    // A file opens as a zip archive; a folder is served as an unpacked archive (see Folder).
     public static DbArchive Open(string path)
     {
+        if (System.IO.Directory.Exists(path))
+        {
+            return new DbArchive(path, new Folder(path));
+        }
+
         FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, BufferSize);
 
         try
@@ -92,6 +108,36 @@ internal sealed partial class DbArchive : IDisposable
 
     public void Dispose()
     {
-        archive.Dispose();
+        archive?.Dispose();
+    }
+
+    private bool DirectoryExists(string entryName)
+    {
+        return folder?.DirectoryExists(entryName) ?? directories.ContainsKey(entryName);
+    }
+
+    private bool FileExists(string entryName)
+    {
+        return folder?.FileExists(entryName) ?? files.ContainsKey(entryName);
+    }
+
+    private IReadOnlyList<string>? GetDirectoryNames(string entryName)
+    {
+        if (folder is not null)
+        {
+            return folder.GetDirectoryNames(entryName);
+        }
+
+        return directories.TryGetValue(entryName, out List<string>? names) ? names : null;
+    }
+
+    private Stream? OpenFile(string entryName)
+    {
+        if (folder is not null)
+        {
+            return folder.OpenFile(entryName);
+        }
+
+        return files.TryGetValue(entryName, out ZipArchiveEntry? entry) ? entry.Open() : null;
     }
 }

@@ -19,7 +19,7 @@ internal sealed partial class DbArchive
 
         public string Name => Path.GetFileName(FullName);
 
-        public bool Exists => archive.directories.ContainsKey(entryName);
+        public bool Exists => archive.DirectoryExists(entryName);
 
         public Directory GetDirectory(string name)
         {
@@ -33,7 +33,7 @@ internal sealed partial class DbArchive
 
         public IEnumerable<Directory> EnumerateDirectories()
         {
-            if (!archive.directories.TryGetValue(entryName, out List<string>? names))
+            if (archive.GetDirectoryNames(entryName) is not { } names)
             {
                 throw new DirectoryNotFoundException($"The data directory '{FullName}' was not found.");
             }
