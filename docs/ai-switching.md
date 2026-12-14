@@ -206,3 +206,9 @@ In the economy panel (where the starting bank and the neutrals switch live), a n
 ### Open questions
 - **L.** Should the race screen's panel mark map-set choices (e.g. "(map)" after the name), or just prefill them? Recommendation: just prefill; the bold name already shows "has its own AI".
 - **M.** MapFromPlan: add an `ai` section to plans (race -> map/battle AI)? Recommendation: yes, small, same phase.
+
+## Upstream v0.21.0 merge
+- Classic = upstream: AttackItemAction (orbs/talismans in live battles), healer targeting, quasi-random battle estimates (7bd04769), leader safety vs neutrals, thief value, auto-fit categories. Proof: 12 replayed games (S099/S100/S095/S107 x 3 seeds, 50 turns), 9,378 AI actions identical to upstream's Classic in command, score, battle result and state digest (with our thief-XP divergence applied to the upstream copy). Movement costs come from GlobalVariables; our bounded searches derive their bound from them.
+- New S099 Classic baseline (4x50, seeds 1-4) digest 87dbf710fae0 (was 76e93dca14b1); Classic's first capture 27.2 -> 22.3.
+- S100, 120 games per pairing, personality vs Classic wins before -> after: Classic+ 21:12 -> 10:16, Aggressive 12:15 -> 12:20, Builder 11:25 -> 5:17, Expansionist 20:18 -> 16:19, Cautious 16:19 -> 18:15, Ruthless 16:16 -> 13:15. Only Aggressive moved beyond noise: it lost its early captures (first capture 12.1 vs Classic 15.1 -> 16.0 vs 15.7), caused by the quasi-random estimates. User decision: a knob giving Aggressive the old estimates, measured on branch upgrade/aggressive-estimates before it is kept.
+- Designed battle AIs: target preferences and protect-the-leader also steer orb/talisman targets (2c612471).
