@@ -8,30 +8,114 @@ namespace Gallean.Client;
 
 internal sealed partial class WorldRenderContentProvider
 {
-    private sealed record MapGridContent(IReadOnlyList<MapGridLayer> Layers);
+    internal sealed record MapGridContent(IReadOnlyList<MapGridLayer> Layers);
 
-    private static class MapGrid
+    // Upstream builds one mesh of the whole map per line colour and draws all of it every frame; with 16-bit indexes
+    // it also breaks above about 255 x 255 tiles. Here each colour's tiles are split into TileMeshChunks squares (one
+    // mesh per colour per chunk, so the indexes always fit 16 bits) and the renderer draws only the chunks on screen.
+    // The chunks are kept between builds: when the map changes, only the chunks whose tiles of that colour changed are
+    // rebuilt (a chunk's corners sit on the plain tile lattice, so a rebuilt chunk equals a fresh whole build).
+    internal sealed class MapGrid
     {
         private const int TextureScale = 4;
         private const float LineWidth = 1.0f;
+        private const int ChunkWords = TileMeshChunks.ChunkTiles * TileMeshChunks.ChunkTiles / 64;
 
         private static readonly SKSamplingOptions Sampling = new(SKFilterMode.Linear, SKMipmapMode.Linear);
 
-        public static MapGridContent Build(MapGridOverlay? overlay, SKShader mask)
+        private Dictionary<(Color Color, int X, int Y), BuiltChunk> built = [];
+
+        // The tiles of one colour in one chunk, one bit per tile (row-major inside the chunk), and their mesh.
+        internal sealed record BuiltChunk(ulong[] Tiles, TileMeshChunks.Chunk Chunk);
+
+        // How many chunk meshes the last Build created (the rest were reused); for tests.
+        internal int LastRebuiltChunks { get; private set; }
+
+        // The chunks of the last Build by line colour and chunk coordinates; for tests.
+        internal IReadOnlyDictionary<(Color Color, int X, int Y), BuiltChunk> Chunks => built;
+
+        public MapGridContent Build(MapGridOverlay? overlay, SKShader mask)
         {
             List<MapGridLayer> layers = [];
+            Dictionary<(Color Color, int X, int Y), BuiltChunk> next = [];
+            int rebuilt = 0;
 
             if (overlay is not null)
             {
                 foreach (MapGridArea area in overlay.Areas)
                 {
+                    List<TileMeshChunks.Chunk> chunks = [];
+
+                    foreach (((int X, int Y) key, List<WorldPosition> tiles) in GroupByChunk(area.Tiles))
+                    {
+                        ulong[] bits = GetTileBits(tiles);
+                        (Color Color, int X, int Y) id = (area.Color, key.X, key.Y);
+
+                        if (!built.TryGetValue(id, out BuiltChunk? chunk) || !chunk.Tiles.AsSpan().SequenceEqual(bits))
+                        {
+                            chunk = new BuiltChunk(bits, TileMeshChunks.CreateLattice(tiles));
+                            rebuilt++;
+                        }
+
+                        next[id] = chunk;
+                        chunks.Add(chunk.Chunk);
+                    }
+
                     using SKColorFilter tint = SKColorFilter.CreateBlendMode(area.Color.ToSKColor(), SKBlendMode.SrcIn);
 
-                    layers.Add(new MapGridLayer(BuildTileMesh(area.Tiles, 0), mask.WithColorFilter(tint)));
+                    layers.Add(new MapGridLayer(new TileMeshChunks(chunks), mask.WithColorFilter(tint)));
                 }
             }
 
+            built = next;
+            LastRebuiltChunks = rebuilt;
+
             return new MapGridContent(layers);
+        }
+
+        // Chunks in row-major chunk order, tiles in their area order (like TileMeshChunks.Create).
+        private static IEnumerable<((int X, int Y) Key, List<WorldPosition> Tiles)> GroupByChunk(IReadOnlyList<WorldPosition> tiles)
+        {
+            Dictionary<(int X, int Y), List<WorldPosition>> groups = [];
+            (int X, int Y) lastKey = (-1, -1);
+            List<WorldPosition>? members = null;
+
+            foreach (WorldPosition tile in tiles)
+            {
+                (int X, int Y) key = (tile.X / TileMeshChunks.ChunkTiles, tile.Y / TileMeshChunks.ChunkTiles);
+
+                // Area tiles come row by row, so runs of up to ChunkTiles tiles share a chunk.
+                if (members is null || key != lastKey)
+                {
+                    if (!groups.TryGetValue(key, out members))
+                    {
+                        members = [];
+                        groups[key] = members;
+                    }
+
+                    lastKey = key;
+                }
+
+                members.Add(tile);
+            }
+
+            return groups
+                .OrderBy(group => group.Key.Y)
+                .ThenBy(group => group.Key.X)
+                .Select(group => (group.Key, group.Value));
+        }
+
+        private static ulong[] GetTileBits(List<WorldPosition> tiles)
+        {
+            ulong[] bits = new ulong[ChunkWords];
+
+            foreach (WorldPosition tile in tiles)
+            {
+                int bit = tile.Y % TileMeshChunks.ChunkTiles * TileMeshChunks.ChunkTiles + tile.X % TileMeshChunks.ChunkTiles;
+                bits[bit >> 6] |= 1UL << (bit & 63);
+            }
+
+            return bits;
         }
 
         public static SKShader BuildMask()
