@@ -27,7 +27,7 @@ internal static class AiBrainFormatter
         {
             AiBrainRegistry.ClassicId => Tr("The original AI: balances economy, armies and exploration."),
             "classic-plus" => Tr("The original AI, but it no longer waits in the capital to save up for a leader."),
-            "aggressive" => Tr("Attacks with less advantage and sends armies out earlier, before they are full or healed."),
+            "aggressive" => Tr("Attacks with less advantage, judges battles more optimistically and sends armies out earlier, before they are full."),
             "builder" => Tr("Attacks only with a clear advantage and keeps its armies full and healed."),
             "expansionist" => Tr("Hires leaders early, plants rods first and sends armies out with fewer units."),
             _ when id.StartsWith(DesignedWorldAi.IdPrefix, StringComparison.Ordinal) => Tr("Designed in the AI editor."),

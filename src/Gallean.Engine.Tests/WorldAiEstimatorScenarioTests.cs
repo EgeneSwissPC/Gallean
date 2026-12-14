@@ -1,3 +1,4 @@
+using Gallean.Common;
 using Gallean.Entities.GameData;
 
 namespace Gallean.Engine.Tests;
@@ -112,5 +113,36 @@ public sealed class WorldAiEstimatorScenarioTests
         Assert.That(
             FormatFortificationBattle("S099SC0000", "S099KC005d", "S099RU0000"),
             Is.EqualTo("S099KC005d (732) vs S099RU0000 (533): Defender wins, leader dead"));
+    }
+
+    // Gallean Upgrade: WorldAiProfile.LegacyBattleEstimates. Only Aggressive estimates with the pre-7bd04769 midpoint
+    // random; on this accuracy-dependent battle it predicts a win where upstream's estimate (Classic) predicts a loss.
+    [Test]
+    public void LegacyBattleEstimatesOnlyForAggressiveTest()
+    {
+        ScenarioFixture fixture = scenarios["S099SC0000"];
+        WorldStack attacker = fixture.State.Stacks[new WorldStackId("S099KC0079")];
+        WorldStack defender = fixture.State.Stacks[new WorldStackId("S099KC0041")];
+        BattleState battleState = WorldCommandHelpers.CreateStackBattleState(fixture.State, attacker, defender, fixture.Context);
+
+        string Estimate(WorldAiProfile? profile)
+        {
+            WorldAiEstimator.BattleEstimate estimate = new WorldAiContext(fixture.Context, NullWorldAiTrace.Instance, profile).Estimator.EstimateBattle(battleState);
+
+            return $"{estimate.Outcome.WinningSide} wins, leader {(estimate.IsLeaderAlive ? "alive" : "dead")}";
+        }
+
+        WorldAiProfile Personality(string id) => ((ProfileWorldAiBrain)AiBrainRegistry.ResolveWorld(id)).Profile;
+
+        Assert.That(Estimate(null), Is.EqualTo("Defender wins, leader dead"));
+        Assert.That(Estimate(WorldAiProfile.Classic), Is.EqualTo("Defender wins, leader dead"));
+        Assert.That(Estimate(Personality(AiPersonalities.AggressiveId)), Is.EqualTo("Attacker wins, leader alive"));
+        Assert.That(Estimate(WorldAiProfile.Classic with { LegacyBattleEstimates = true }), Is.EqualTo("Attacker wins, leader alive"));
+        Assert.That(new WorldAiEstimator(fixture.Context).LegacyBattleEstimates, Is.False);
+        Assert.That(Personality(AiPersonalities.AggressiveId).LegacyBattleEstimates, Is.True);
+        foreach (string id in new[] { AiPersonalities.ClassicPlusId, AiPersonalities.BuilderId, AiPersonalities.ExpansionistId })
+        {
+            Assert.That(Personality(id).LegacyBattleEstimates, Is.False, id);
+        }
     }
 }

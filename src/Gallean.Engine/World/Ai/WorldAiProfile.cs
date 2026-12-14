@@ -70,4 +70,8 @@ internal sealed record WorldAiProfile
     // Gallean Upgrade, clustered army turns (docs/ai-cluster-turns.md): on large maps, play the armies in rounds of
     // clusters that can't interact, each cluster planned on its own thread. False = Classic (one army after another).
     public bool ClusterTurns { get; init; }
+    // Gallean Upgrade, Aggressive after the 0.21.0 merge (docs/ai-switching.md): battle estimates use the fixed midpoint
+    // random of before upstream 7bd04769 (an attacker above 50 % accuracy always hits), so marginal fights look winnable.
+    // False = Classic (upstream's evenly spread estimate).
+    public bool LegacyBattleEstimates { get; init; }
 }

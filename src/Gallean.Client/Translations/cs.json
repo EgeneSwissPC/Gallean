@@ -1578,7 +1578,6 @@
     "Cautious": "Cautious",
     "Ruthless": "Ruthless",
     "The original AI, but it no longer waits in the capital to save up for a leader.": "The original AI, but it no longer waits in the capital to save up for a leader.",
-    "Attacks with less advantage and sends armies out earlier, before they are full or healed.": "Attacks with less advantage and sends armies out earlier, before they are full or healed.",
     "Attacks only with a clear advantage and keeps its armies full and healed.": "Attacks only with a clear advantage and keeps its armies full and healed.",
     "Hires leaders early, plants rods first and sends armies out with fewer units.": "Hires leaders early, plants rods first and sends armies out with fewer units.",
     "Leaders flee as soon as the battle turns against them.": "Leaders flee as soon as the battle turns against them.",
@@ -2047,6 +2046,7 @@
     "F": "F",
     "K": "K",
     "Shift+I": "Shift+I",
-    "Left button: paint · Right button: info · Screen edge, WASD or middle button: move map · Wheel: zoom · Ctrl+Z: undo · Ctrl+S: save · Ctrl+G: grid · P: placement preview": "Left button: paint · Right button: info · Screen edge, WASD or middle button: move map · Wheel: zoom · Ctrl+Z: undo · Ctrl+S: save · Ctrl+G: grid · P: placement preview"
+    "Left button: paint · Right button: info · Screen edge, WASD or middle button: move map · Wheel: zoom · Ctrl+Z: undo · Ctrl+S: save · Ctrl+G: grid · P: placement preview": "Left button: paint · Right button: info · Screen edge, WASD or middle button: move map · Wheel: zoom · Ctrl+Z: undo · Ctrl+S: save · Ctrl+G: grid · P: placement preview",
+    "Attacks with less advantage, judges battles more optimistically and sends armies out earlier, before they are full.": "Attacks with less advantage, judges battles more optimistically and sends armies out earlier, before they are full."
   }
 }

@@ -119,6 +119,8 @@ internal static class DesignedStageEvaluator
             UpgradeMines = true,
             HoldUpgradeCeremonies = true,
             ClusterTurns = true,
+            // No designer block: a designed AI (also a copy of Aggressive) estimates battles like Classic.
+            LegacyBattleEstimates = false,
             MinePaybackTurns = rules.MinePaybackTurns ?? WorldAiSpending.DefaultMinePaybackTurns
         };
     }

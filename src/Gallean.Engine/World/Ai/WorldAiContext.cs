@@ -6,7 +6,7 @@ internal sealed class WorldAiContext(IEngineContext engine, IWorldAiTrace trace,
     public WorldAiProfile Profile { get; } = profile ?? WorldAiProfile.Classic;
     public IEngineContext Engine { get; } = engine;
     public IWorldAiTrace Trace { get; } = trace;
-    public WorldAiEstimator Estimator { get; } = new(engine);
+    public WorldAiEstimator Estimator { get; } = new(engine, profile?.LegacyBattleEstimates ?? false);
     public WorldAiPathfinding Pathfinding { get; } = new(engine);
     public WorldAiScenario Scenario { get; } = new(engine);
     public WorldAiSpellcasting Spellcasting { get; } = new(engine);
