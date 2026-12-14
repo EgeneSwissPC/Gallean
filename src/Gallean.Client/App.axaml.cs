@@ -82,7 +82,7 @@ internal sealed class App(ILog log, GCMemoryInfo memoryInfo) : Application
         }
 
         FreeThreadedRandomProvider random = new();
-        List<GameLoader> gameLoaders = [new(random, GameDataCommon.Path, mod: null)];
+        List<GameLoader> gameLoaders = [new(random, GameDataCommon.Path, mod: null, AppDirectories.Maps)];
 
         foreach (ModInfo mod in ScenarioLibrary.LoadMods(GameDataCommon.Path))
         {
