@@ -1788,7 +1788,8 @@ public static class ScenarioLoader
         ImmutableSortedDictionary<WorldFortificationId, WorldFortification>.Builder result = ImmutableSortedDictionary.CreateBuilder<WorldFortificationId, WorldFortification>();
 
         IReadOnlyDictionary<Db.Id, Db.ScenarioUnit> scenarioUnits = GetScenarioObjects(scenarioDb.ScenarioUnitsByScenarioAndUnitId, scenarioId);
-        IReadOnlyDictionary<Db.Id, Db.ScenarioUnitGroup> scenarioUnitGroups = GetScenarioObjects(scenarioDb.ScenarioUnitGroupsByScenarioAndGroupId, scenarioId);
+        // Gallean Upgrade (v0.21.0 merge Q1): editor maps saved before the merge use the old POS order.
+        IReadOnlyDictionary<Db.Id, Db.ScenarioUnitGroup> scenarioUnitGroups = CustomMapGridOrder.Upgrade(GetScenarioObjects(scenarioDb.ScenarioUnitGroupsByScenarioAndGroupId, scenarioId), CustomMapGridOrder.IsLegacy(scenarioDb, scenarioId));
         IReadOnlyDictionary<Db.Id, Db.ScenarioSubrace> scenarioSubraces = GetScenarioObjects(scenarioDb.ScenarioSubracesByScenarioAndSubraceId, scenarioId);
         IReadOnlyDictionary<Db.Id, Db.ScenarioPlayer> scenarioPlayers = GetScenarioObjects(scenarioDb.ScenarioPlayersByScenarioAndPlayerId, scenarioId);
         ILookup<Db.Id, Db.ScenarioUnitModifier> scenarioUnitModifiers = GetScenarioObjectsLookup(scenarioDb.ScenarioUnitModifiersByScenarioAndUnitId, scenarioId);
@@ -1906,7 +1907,8 @@ public static class ScenarioLoader
         ImmutableSortedDictionary<WorldStackId, WorldStack>.Builder result = ImmutableSortedDictionary.CreateBuilder<WorldStackId, WorldStack>();
 
         IReadOnlyDictionary<Db.Id, Db.ScenarioUnit> units = GetScenarioObjects(scenarioDb.ScenarioUnitsByScenarioAndUnitId, scenarioId);
-        IReadOnlyDictionary<Db.Id, Db.ScenarioUnitGroup> unitGroups = GetScenarioObjects(scenarioDb.ScenarioUnitGroupsByScenarioAndGroupId, scenarioId);
+        // Gallean Upgrade (v0.21.0 merge Q1): editor maps saved before the merge use the old POS order.
+        IReadOnlyDictionary<Db.Id, Db.ScenarioUnitGroup> unitGroups = CustomMapGridOrder.Upgrade(GetScenarioObjects(scenarioDb.ScenarioUnitGroupsByScenarioAndGroupId, scenarioId), CustomMapGridOrder.IsLegacy(scenarioDb, scenarioId));
         ILookup<Db.Id, Db.ScenarioUnitModifier> unitModifiers = GetScenarioObjectsLookup(scenarioDb.ScenarioUnitModifiersByScenarioAndUnitId, scenarioId);
         ILookup<Db.Id, Db.TextScenario> unitNames = GetScenarioTextsLookup(scenarioDb, scenarioId, Db.TextScenario.NameTextId);
         ILookup<Db.Id, Db.ScenarioInventory> inventories = GetScenarioObjectsLookup(scenarioDb.ScenarioInventoriesByScenarioAndInventoryId, scenarioId);
@@ -2260,9 +2262,14 @@ public static class ScenarioLoader
         ILookup<Db.Id, Db.TextScenario> templateNames =
             GetScenarioTextsLookup(scenarioDb, scenarioId, Db.TextScenario.NameTextId);
 
-        foreach (Db.ScenarioStackTemplate template in scenarioDb.ScenarioStackTemplatesByScenario[scenarioId])
+        // Gallean Upgrade (v0.21.0 merge Q1): editor maps saved before the merge use the old POS order.
+        bool legacyGridOrder = CustomMapGridOrder.IsLegacy(scenarioDb, scenarioId);
+
+        foreach (Db.ScenarioStackTemplate row in scenarioDb.ScenarioStackTemplatesByScenario[scenarioId])
         {
-            UnitGrid<ScenarioStackTemplateUnit> units = LoadStackTemplateUnits(template, templateModifiers[template.Id], templateNames, definitions, globals);
+            Db.ScenarioStackTemplate template = legacyGridOrder ? CustomMapGridOrder.Upgrade(row) : row;
+            IEnumerable<Db.ScenarioStackTemplateModifier> modifiers = legacyGridOrder ? templateModifiers[template.Id].Select(CustomMapGridOrder.Upgrade) : templateModifiers[template.Id];
+            UnitGrid<ScenarioStackTemplateUnit> units = LoadStackTemplateUnits(template, modifiers, templateNames, definitions, globals);
 
             WorldStackDirection? direction = null;
             if (template.UseFacing)

@@ -63,6 +63,9 @@ public static class CustomMapSgExporter
             return File.Exists(path) ? DbTableFile.Read<T>(path) : [];
         }
 
+        // Maps saved before the v0.21.0 merge hold unit groups in the old POS order; the .sg format uses the new one.
+        bool legacyGridOrder = CustomMapStore.IsCustomMapId(mapId) && CustomMapGridOrder.IsLegacy(Read<Db.ScenarioRules>("SRules.json").FirstOrDefault());
+
         return new ScenarioFileTables
         {
             ScenarioBags = Read<Db.ScenarioBag>("SBag.json"),
@@ -92,12 +95,12 @@ public static class CustomMapSgExporter
             ScenarioSites = Read<Db.ScenarioSite>("SSite.json"),
             ScenarioSpells = Read<Db.ScenarioSpell>("Sspell.json"),
             ScenarioStacks = Read<Db.ScenarioStack>("Sstack.json"),
-            ScenarioStackTemplates = Read<Db.ScenarioStackTemplate>("SStkTemp.json"),
-            ScenarioStackTemplateModifiers = Read<Db.ScenarioStackTemplateModifier>("SStkTemM.json"),
+            ScenarioStackTemplates = [.. Read<Db.ScenarioStackTemplate>("SStkTemp.json").Select(row => legacyGridOrder ? CustomMapGridOrder.Upgrade(row) : row)],
+            ScenarioStackTemplateModifiers = [.. Read<Db.ScenarioStackTemplateModifier>("SStkTemM.json").Select(row => legacyGridOrder ? CustomMapGridOrder.Upgrade(row) : row)],
             ScenarioSubraces = Read<Db.ScenarioSubrace>("SSubRace.json"),
             ScenarioTalismanCharges = Read<Db.ScenarioTalismanCharges>("STalisCh.json"),
             ScenarioUnits = Read<Db.ScenarioUnit>("SUnit.json"),
-            ScenarioUnitGroups = Read<Db.ScenarioUnitGroup>("SUGroup.json"),
+            ScenarioUnitGroups = [.. Read<Db.ScenarioUnitGroup>("SUGroup.json").Select(row => legacyGridOrder ? CustomMapGridOrder.Upgrade(row) : row)],
             ScenarioUnitModifiers = Read<Db.ScenarioUnitModifier>("SUnitM.json"),
             ScenarioVariables = Read<Db.ScenarioVariable>("SVars.json"),
             TextScenarios = Read<Db.TextScenario>("Tscen.json")
