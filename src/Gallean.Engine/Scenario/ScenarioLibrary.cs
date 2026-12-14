@@ -3,7 +3,7 @@ using Gallean.Engine.Scenarios;
 
 namespace Gallean.Engine;
 
-public sealed class ScenarioLibrary(IRandomProvider random, string gameDataPath, ModId? modId)
+public sealed partial class ScenarioLibrary(IRandomProvider random, string gameDataPath, ModId? modId)
 {
     private readonly Lazy<CampaignDatabase> campaignDatabase = new(() => CampaignDatabaseLoader.Load(gameDataPath, ConvertModId(modId)));
     private readonly Lazy<GlobalDatabase> globalDatabase = new(() => GlobalDatabaseLoader.Load(gameDataPath, ConvertModId(modId)));
@@ -27,11 +27,13 @@ public sealed class ScenarioLibrary(IRandomProvider random, string gameDataPath,
 
     public (IReadOnlyList<ScenarioCampaign> Campaigns, IGameTextProvider Texts, IGameDefinitionProvider Definitions, IUnitStatsProvider Stats) LoadCampaigns(Language language)
     {
+        // The editor's maps join the game's scenarios in the quest list.
+        ScenarioDatabaseIndex scenarioIndex = AddCustomMaps(scenarioDatabaseIndex.Value);
         IReadOnlyList<ScenarioCampaign> campaigns = ScenarioLoader.EnumerateCampaigns(
             globalDatabaseIndex.Value,
-            scenarioDatabaseIndex.Value,
+            scenarioIndex,
             campaignDatabase.Value);
-        IGameTextProvider texts = CreateCatalogTextProvider(scenarioDatabaseIndex.Value, language);
+        IGameTextProvider texts = CreateCatalogTextProvider(scenarioIndex, language);
         IGameDefinitionProvider definitions = new GameDefinitionProvider(globalDatabase.Value, modId);
         IUnitStatsProvider stats = new UnitStatsProvider(definitions, globalVariables.Value, ScenarioDefinition.Empty);
 
@@ -166,6 +168,13 @@ public sealed class ScenarioLibrary(IRandomProvider random, string gameDataPath,
         if (file is not null)
         {
             return (file.ScenarioDatabase, file.CampaignDatabase);
+        }
+        else if (GetCustomMapsDirectory(scenarioId) is { } customMapsDirectory)
+        {
+            // An editor map, read from the editor's folder.
+            ScenarioDatabase scenarioDatabase = ScenarioDatabaseLoader.Load(customMapsDirectory, scenarioId.Value);
+
+            return (scenarioDatabase, campaignDatabase.Value);
         }
         else
         {
