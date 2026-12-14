@@ -179,7 +179,7 @@ internal sealed partial class FinancesTabViewModel : ManagementTabViewModel
             {
                 if (await TryDispatchWorldActionAsync(new WorldUpgradeResourceNodeCommand(row.Id)))
                 {
-                    Game.PlaySound(new AssetSoundKey.CityGrow());
+                    Game.PlaySound(new AssetSoundKey.CityGrow() { ModId = GameModel.ModId });
                 }
 
                 RefreshView();

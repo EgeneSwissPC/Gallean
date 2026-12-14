@@ -6,19 +6,23 @@ namespace Gallean.Client;
 
 internal sealed record ScenarioEventPopupMessage(
     ImmutableArray<ScenarioTextSpan> Spans,
+    string? Emote,
     string PortraitName,
     AssetSpriteKey? PortraitKey,
-    bool IsPortraitLeft)
+    bool IsPortraitLeft,
+    AssetSoundKey Voice)
 {
     public static ScenarioEventPopupMessage Create(
         IGameTextProvider texts,
         IGameDefinitionProvider definitions,
         ScenarioTextFormatter formatter,
+        ScenarioId scenarioId,
         WorldScenarioMessage message)
     {
         string scenarioText = texts.GetScenarioText(message.TextId);
         ScenarioPopupText popupText = ScenarioPopupText.Parse(scenarioText);
         ImmutableArray<ScenarioTextSpan> spans = formatter.Format(popupText.Speech);
+        AssetSoundKey voice = new AssetSoundKey.ScenarioEventVoice(scenarioId, message.TextId) { ModId = definitions.ModId };
 
         if (message.PortraitId is not null)
         {
@@ -37,11 +41,11 @@ internal sealed record ScenarioEventPopupMessage(
                 speakerName = ResolveUnitName(message.PortraitId.Value, definitions, texts);
             }
 
-            return new ScenarioEventPopupMessage(spans, speakerName, new AssetSpriteKey.UnitEventPortrait(message.PortraitId.Value), message.IsPortraitLeft);
+            return new ScenarioEventPopupMessage(spans, popupText.Emote, speakerName, new AssetSpriteKey.UnitEventPortrait(message.PortraitId.Value) { ModId = definitions.ModId }, message.IsPortraitLeft, voice);
         }
         else
         {
-            return new ScenarioEventPopupMessage(spans, popupText.Speaker ?? string.Empty, PortraitKey: null, message.IsPortraitLeft);
+            return new ScenarioEventPopupMessage(spans, popupText.Emote, popupText.Speaker ?? string.Empty, PortraitKey: null, message.IsPortraitLeft, voice);
         }
     }
 
@@ -58,9 +62,11 @@ internal sealed record ScenarioEventPopupMessage(
         }
 
         return Spans.SequenceEqual(other.Spans) &&
+               Emote == other.Emote &&
                PortraitName == other.PortraitName &&
                PortraitKey == other.PortraitKey &&
-               IsPortraitLeft == other.IsPortraitLeft;
+               IsPortraitLeft == other.IsPortraitLeft &&
+               Voice == other.Voice;
     }
 
     public override int GetHashCode()
@@ -68,9 +74,11 @@ internal sealed record ScenarioEventPopupMessage(
         HashCode hash = new();
 
         hash.AddSequence(Spans);
+        hash.Add(Emote);
         hash.Add(PortraitName);
         hash.Add(PortraitKey);
         hash.Add(IsPortraitLeft);
+        hash.Add(Voice);
 
         return hash.ToHashCode();
     }

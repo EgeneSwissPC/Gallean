@@ -10,23 +10,24 @@ internal sealed partial class LeaderImportScreenViewModel : AbstractScreenViewMo
     private readonly ScenarioConfigurationScreenViewModel owner;
     private readonly IGameTextProvider texts;
     private readonly IGameDefinitionProvider definitions;
-    private readonly WorldRace race;
     private readonly IUnitStatsProvider stats;
+    private readonly WorldRace race;
 
     public LeaderImportScreenViewModel(
         GameViewModel gameViewModel,
         ScenarioConfigurationScreenViewModel owner,
         IGameTextProvider texts,
         IGameDefinitionProvider definitions,
+        IUnitStatsProvider stats,
         WorldRace race,
         IReadOnlyList<LeaderEntry> entries)
     {
         this.owner = owner;
         this.texts = texts;
         this.definitions = definitions;
+        this.stats = stats;
         this.race = race;
 
-        stats = new UnitStatsProvider(definitions, new GlobalVariables(), ScenarioDefinition.Empty);
         Game = gameViewModel;
         Leaders = BuildLeaders(entries);
         SelectedLeader = ResolveSelection();
@@ -102,7 +103,7 @@ internal sealed partial class LeaderImportScreenViewModel : AbstractScreenViewMo
 
             result.Add(new LeaderImportLeaderViewModel(
                 entry,
-                new AssetSpriteKey.UnitPortrait(leader.Unit.DefinitionId),
+                new AssetSpriteKey.UnitPortrait(leader.Unit.DefinitionId) { ModId = definitions.ModId },
                 UnitNameResolver.Resolve(leader.Unit, definitions, texts),
                 LeaderFormatter.FormatLevel(leader.Unit.Level),
                 LeaderFormatter.FormatBattlesWon(leader.BattlesWon),
@@ -173,7 +174,7 @@ internal sealed partial class LeaderImportScreenViewModel : AbstractScreenViewMo
     {
         if (await Game.TryDeleteLeaderAsync(id))
         {
-            Leaders = BuildLeaders(await Game.EnumerateLeadersAsync());
+            Leaders = BuildLeaders(await Game.EnumerateLeadersAsync(definitions.ModId));
             SelectedLeader = ResolveSelection();
         }
     }

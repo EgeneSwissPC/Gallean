@@ -14,7 +14,7 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
     private readonly IControlledApplicationLifetime? lifetime;
     private readonly IAssetProvider assets;
     private readonly IAudioPlayer audioPlayer;
-    private readonly GameLoader gameLoader;
+    private readonly IReadOnlyList<GameLoader> gameLoaders;
     private readonly GameSaveStore gameSaveStore;
     private readonly LeaderStore leaderStore;
     private readonly CustomScenarioStore customScenarioStore;
@@ -35,7 +35,7 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
         IAssetProvider assets,
         IAssetPreloader assetPreloader,
         IAudioPlayer audioPlayer,
-        GameLoader gameLoader,
+        IReadOnlyList<GameLoader> gameLoaders,
         GameSaveStore gameSaveStore,
         LeaderStore leaderStore,
         CustomScenarioStore customScenarioStore,
@@ -49,7 +49,7 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
         this.lifetime = lifetime;
         this.assets = assets;
         this.audioPlayer = audioPlayer;
-        this.gameLoader = gameLoader;
+        this.gameLoaders = gameLoaders;
         this.gameSaveStore = gameSaveStore;
         this.leaderStore = leaderStore;
         this.customScenarioStore = customScenarioStore;
@@ -60,7 +60,18 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
         this.scheduler = scheduler;
         this.gameSettingsSource = gameSettingsSource;
 
+        List<ModInfo> mods = [];
+
+        foreach (GameLoader gameLoader in gameLoaders)
+        {
+            if (gameLoader.Mod is { } mod)
+            {
+                mods.Add(mod);
+            }
+        }
+
         AssetPreloader = assetPreloader;
+        Mods = mods;
         Settings = gameSettingsSource.Current;
         Language = Settings.EffectiveInterfaceLanguage;
 
@@ -72,6 +83,7 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
     }
 
     public IAssetPreloader AssetPreloader { get; }
+    public IReadOnlyList<ModInfo> Mods { get; }
     public IAssetMetadataProvider AssetMetadata => assets;
     public IReadOnlyList<AbstractScreenViewModel> Screens => screens.Screens;
     public AbstractScreenViewModel? RootScreen => screens.Root;
@@ -87,6 +99,9 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
 
     [ObservableProperty]
     public partial Language Language { get; private set; }
+
+    [ObservableProperty]
+    public partial bool ShowHints { get; set; }
 
     public bool IsWindowed
     {
@@ -110,7 +125,8 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
                     Settings.AudioLanguage,
                     Settings.BattlePosition,
                     Settings.ReachHighlight,
-                    Settings.AllowPathBattles) with { ShowPathOnHover = Settings.ShowPathOnHover, WorldAi = Settings.WorldAi, BattleAi = Settings.BattleAi, TabSkipsOrders = Settings.TabSkipsOrders });
+                    Settings.AllowPathBattles,
+                    Settings.MapGrid) with { ShowPathOnHover = Settings.ShowPathOnHover, WorldAi = Settings.WorldAi, BattleAi = Settings.BattleAi, TabSkipsOrders = Settings.TabSkipsOrders });
             }
         }
     }
@@ -127,7 +143,7 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
 
     public void ShowError(string caption)
     {
-        audioPlayer.PlaySound(new AssetSoundKey.Beep());
+        audioPlayer.PlaySound(new AssetSoundKey.Beep { ModId = null });
         Alert.Show(new Alert(AlertType.Error, IconMoniker.Warning, caption, Details: null));
     }
 
@@ -321,30 +337,54 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
     [RelayCommand]
     private async Task ShowCampaignSelectAsync()
     {
-        (IReadOnlyList<GameCampaign> Campaigns, IGameTextProvider Texts, IGameDefinitionProvider Definitions)? data = await TryLoadCampaignsAsync();
+        if (Mods.Count > 0)
+        {
+            OpenScreen(new ModSelectPromptViewModel(Mods, ShowModCampaignSelectAsync));
+        }
+        else
+        {
+            await ShowModCampaignSelectAsync(modId: null);
+        }
+    }
+
+    private async Task ShowModCampaignSelectAsync(ModId? modId)
+    {
+        (IReadOnlyList<GameCampaign> Campaigns, IGameTextProvider Texts, IGameDefinitionProvider Definitions, IUnitStatsProvider Stats)? data = await TryLoadCampaignsAsync(modId);
 
         if (data is not null)
         {
-            (IReadOnlyList<GameCampaign> campaigns, IGameTextProvider texts, IGameDefinitionProvider definitions) = data.Value;
+            (IReadOnlyList<GameCampaign> campaigns, IGameTextProvider texts, IGameDefinitionProvider definitions, IUnitStatsProvider stats) = data.Value;
 
-            IReadOnlyList<GameCampaign> customCampaigns = await LoadCustomCampaignsAsync();
+            IReadOnlyList<GameCampaign> customCampaigns = await LoadCustomCampaignsAsync(modId);
 
-            ShowScreen(new CampaignSelectScreenViewModel(this, AssetPreloader, texts, definitions, campaigns, customCampaigns));
+            ShowScreen(new CampaignSelectScreenViewModel(this, AssetPreloader, texts, definitions, stats, campaigns, customCampaigns));
         }
     }
 
     [RelayCommand]
     private async Task ShowScenarioSelectAsync()
     {
-        (IReadOnlyList<GameCampaign> Campaigns, IGameTextProvider Texts, IGameDefinitionProvider Definitions)? data = await TryLoadCampaignsAsync();
+        if (Mods.Count > 0)
+        {
+            OpenScreen(new ModSelectPromptViewModel(Mods, ShowModScenarioSelectAsync));
+        }
+        else
+        {
+            await ShowModScenarioSelectAsync(modId: null);
+        }
+    }
+
+    private async Task ShowModScenarioSelectAsync(ModId? modId)
+    {
+        (IReadOnlyList<GameCampaign> Campaigns, IGameTextProvider Texts, IGameDefinitionProvider Definitions, IUnitStatsProvider Stats)? data = await TryLoadCampaignsAsync(modId);
 
         if (data is not null)
         {
-            (IReadOnlyList<GameCampaign> campaigns, IGameTextProvider texts, IGameDefinitionProvider definitions) = data.Value;
+            (IReadOnlyList<GameCampaign> campaigns, IGameTextProvider texts, IGameDefinitionProvider definitions, IUnitStatsProvider stats) = data.Value;
 
-            IReadOnlyList<GameScenario> customScenarios = await LoadCustomScenariosAsync();
+            IReadOnlyList<GameScenario> customScenarios = await LoadCustomScenariosAsync(modId);
 
-            ShowScreen(new ScenarioSelectScreenViewModel(this, AssetPreloader, texts, definitions, campaigns, customScenarios));
+            ShowScreen(new ScenarioSelectScreenViewModel(this, AssetPreloader, texts, definitions, stats, campaigns, customScenarios));
         }
     }
 
@@ -362,7 +402,7 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
 
         try
         {
-            CustomScenarioFile? customScenario = await LoadCustomScenarioFileAsync(configuration.CustomScenarioId);
+            CustomScenarioFile? customScenario = await LoadCustomScenarioFileAsync(configuration.ModId, configuration.CustomScenarioId);
             (GameSession session, IGameTextProvider texts) = await RunAsync(() => StartScenario(configuration, customScenario));
 
             gameModel = new GameModel(session, texts, log, scheduler) { CustomScenarioId = configuration.CustomScenarioId };
@@ -393,7 +433,7 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
 
             if (video is null)
             {
-                background = MenuBackgroundViewModel.TryCreateRaceSelection(GetViewPlayerRace(gameModel));
+                background = MenuBackgroundViewModel.TryCreateRaceSelection(GetViewPlayerRace(gameModel), gameModel.ModId);
             }
             else
             {
@@ -408,6 +448,7 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
                 background,
                 video,
                 voice,
+                gameModel.ModId,
                 audioPlayer,
                 () => BeginGameAsync(gameModel, worldScreen));
 
@@ -438,8 +479,47 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
         }
     }
 
+    private static ModId? GetModId(GameSaveMetadata metadata)
+    {
+        if (metadata.ModId is not null)
+        {
+            return new ModId(metadata.ModId);
+        }
+        else
+        {
+            return null;
+        }
+    }
+
+    private GameLoader GetGameLoader(ModId? modId)
+    {
+        GameLoader? gameLoader = TryGetGameLoader(modId);
+
+        if (gameLoader is null)
+        {
+            throw new InvalidOperationException($"The mod '{modId}' is not installed.");
+        }
+
+        return gameLoader;
+    }
+
+    private GameLoader? TryGetGameLoader(ModId? modId)
+    {
+        foreach (GameLoader gameLoader in gameLoaders)
+        {
+            if (gameLoader.Mod?.Id == modId)
+            {
+                return gameLoader;
+            }
+        }
+
+        return null;
+    }
+
     private (GameSession Session, IGameTextProvider Texts) StartScenario(GameConfiguration configuration, CustomScenarioFile? customScenario)
     {
+        GameLoader gameLoader = GetGameLoader(configuration.ModId);
+
         if (configuration.Configuration is not null)
         {
             return gameLoader.CreateScenario(configuration.ScenarioId, customScenario, configuration.Configuration, Settings.EffectiveInterfaceLanguage);
@@ -450,8 +530,9 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
         }
     }
 
-    public async Task<IReadOnlyList<GameScenario>> ImportCustomScenariosAsync(IReadOnlyList<ScenarioImportFile> files)
+    public async Task<IReadOnlyList<GameScenario>> ImportCustomScenariosAsync(ModId? modId, IReadOnlyList<ScenarioImportFile> files)
     {
+        GameLoader gameLoader = GetGameLoader(modId);
         LoadingScreenViewModel loadingScreen = new(Tr("Importing quests…"));
         Language language = Settings.EffectiveInterfaceLanguage;
         List<GameScenario> scenarios = [];
@@ -465,7 +546,7 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
 
             try
             {
-                CustomScenarioFile customScenario = CustomScenarioFile.Create(CustomScenarioType.Scenario, file.Data);
+                CustomScenarioFile customScenario = CustomScenarioFile.Create(modId, CustomScenarioType.Scenario, file.Data);
                 GameScenario scenario = await RunAsync(() => gameLoader.LoadCustomScenario(customScenario, language));
 
                 await RunAsync(() => gameLoader.LoadScenario(scenario.Id, customScenario, worldState: null, language));
@@ -494,8 +575,9 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
         return scenarios;
     }
 
-    public async Task<IReadOnlyList<GameCampaign>> ImportCustomCampaignsAsync(IReadOnlyList<ScenarioImportFile> files)
+    public async Task<IReadOnlyList<GameCampaign>> ImportCustomCampaignsAsync(ModId? modId, IReadOnlyList<ScenarioImportFile> files)
     {
+        GameLoader gameLoader = GetGameLoader(modId);
         LoadingScreenViewModel loadingScreen = new(Tr("Importing sagas…"));
         Language language = Settings.EffectiveInterfaceLanguage;
         List<GameCampaign> campaigns = [];
@@ -509,7 +591,7 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
 
             try
             {
-                CustomScenarioFile customScenario = CustomScenarioFile.Create(CustomScenarioType.Campaign, file.Data);
+                CustomScenarioFile customScenario = CustomScenarioFile.Create(modId, CustomScenarioType.Campaign, file.Data);
                 GameCampaign campaign = await RunAsync(() => gameLoader.LoadCustomCampaign(customScenario, language));
 
                 foreach (GameScenario scenario in campaign.Scenarios)
@@ -542,11 +624,11 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
         return campaigns;
     }
 
-    public async Task<bool> TryDeleteCustomScenarioAsync(CustomScenarioId id)
+    public async Task<bool> TryDeleteCustomScenarioAsync(ModId? modId, CustomScenarioId id)
     {
         try
         {
-            await customScenarioStore.DeleteAsync(id);
+            await customScenarioStore.DeleteAsync(modId, id);
 
             return true;
         }
@@ -559,12 +641,13 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
         }
     }
 
-    private async Task<IReadOnlyList<GameScenario>> LoadCustomScenariosAsync()
+    private async Task<IReadOnlyList<GameScenario>> LoadCustomScenariosAsync(ModId? modId)
     {
+        GameLoader gameLoader = GetGameLoader(modId);
         Language language = Settings.EffectiveInterfaceLanguage;
         List<GameScenario> scenarios = [];
 
-        foreach (CustomScenarioFile file in await EnumerateCustomScenariosAsync(CustomScenarioType.Scenario))
+        foreach (CustomScenarioFile file in await EnumerateCustomScenariosAsync(modId, CustomScenarioType.Scenario))
         {
             try
             {
@@ -579,12 +662,13 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
         return scenarios;
     }
 
-    private async Task<IReadOnlyList<GameCampaign>> LoadCustomCampaignsAsync()
+    private async Task<IReadOnlyList<GameCampaign>> LoadCustomCampaignsAsync(ModId? modId)
     {
+        GameLoader gameLoader = GetGameLoader(modId);
         Language language = Settings.EffectiveInterfaceLanguage;
         List<GameCampaign> campaigns = [];
 
-        foreach (CustomScenarioFile file in await EnumerateCustomScenariosAsync(CustomScenarioType.Campaign))
+        foreach (CustomScenarioFile file in await EnumerateCustomScenariosAsync(modId, CustomScenarioType.Campaign))
         {
             try
             {
@@ -599,11 +683,11 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
         return campaigns;
     }
 
-    private async Task<IReadOnlyList<CustomScenarioFile>> EnumerateCustomScenariosAsync(CustomScenarioType type)
+    private async Task<IReadOnlyList<CustomScenarioFile>> EnumerateCustomScenariosAsync(ModId? modId, CustomScenarioType type)
     {
         try
         {
-            return await customScenarioStore.EnumerateAsync(type);
+            return await customScenarioStore.EnumerateAsync(modId, type);
         }
         catch (Exception ex)
         {
@@ -613,12 +697,12 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
         }
     }
 
-    private async Task<CustomScenarioFile?> LoadCustomScenarioFileAsync(CustomScenarioId? id)
+    private async Task<CustomScenarioFile?> LoadCustomScenarioFileAsync(ModId? modId, CustomScenarioId? id)
     {
         if (id is not null)
         {
             CustomScenarioId customScenarioId = id.Value;
-            CustomScenarioFile? file = await customScenarioStore.TryLoadAsync(customScenarioId);
+            CustomScenarioFile? file = await customScenarioStore.TryLoadAsync(modId, customScenarioId);
 
             if (file is null)
             {
@@ -667,11 +751,11 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
         OpenScreen(new LeaderExportSelectScreenViewModel(activeGame, this, CloseScreen));
     }
 
-    public async Task<IReadOnlyList<LeaderEntry>> EnumerateLeadersAsync()
+    public async Task<IReadOnlyList<LeaderEntry>> EnumerateLeadersAsync(ModId? modId)
     {
         try
         {
-            return await leaderStore.EnumerateAsync();
+            return await leaderStore.EnumerateAsync(modId);
         }
         catch (Exception ex)
         {
@@ -681,11 +765,11 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
         }
     }
 
-    public async Task<bool> TryExportLeaderAsync(ScenarioLeader leader)
+    public async Task<bool> TryExportLeaderAsync(ModId? modId, ScenarioLeader leader)
     {
         try
         {
-            await leaderStore.SaveAsync(leader, DateTimeOffset.Now, clientVersion.Serialize());
+            await leaderStore.SaveAsync(modId, leader, DateTimeOffset.Now, clientVersion.Serialize());
 
             return true;
         }
@@ -725,12 +809,12 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
             snapshot.WorldState.Difficulty,
             scenarioLeader);
 
-        await StartGameCommand.ExecuteAsync(new GameConfiguration(scenarioId.Value, configuration, gameModel.CustomScenarioId));
+        await StartGameCommand.ExecuteAsync(new GameConfiguration(scenarioId.Value, configuration, gameModel.CustomScenarioId, gameModel.ModId));
     }
 
     private AssetAnimationKey? TryGetBriefingVideo(GameModel gameModel)
     {
-        AssetAnimationKey key = new AssetAnimationKey.BriefingVideo(new ScenarioId(gameModel.ScenarioId));
+        AssetAnimationKey key = new AssetAnimationKey.BriefingVideo(new ScenarioId(gameModel.ScenarioId)) { ModId = gameModel.ModId };
 
         if (assets.GetOptionalAnimationMetadata(key) is not null)
         {
@@ -742,13 +826,13 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
         }
     }
 
-    public void OpenGameEndedScreen(GameEndedScreenViewModel gameEnded, ScenarioId scenarioId)
+    public void OpenGameEndedScreen(GameEndedScreenViewModel gameEnded, ScenarioId scenarioId, ModId? modId)
     {
-        AssetAnimationKey video = new AssetAnimationKey.VictoryVideo(scenarioId);
+        AssetAnimationKey video = new AssetAnimationKey.VictoryVideo(scenarioId) { ModId = modId };
 
         if (gameEnded.IsVictory && assets.GetOptionalAnimationMetadata(video) is not null)
         {
-            AssetSoundKey? voice = TryGetVictoryVoice(scenarioId);
+            AssetSoundKey? voice = TryGetVictoryVoice(scenarioId, modId);
 
             OpenScreen(new VictoryVideoScreenViewModel(video, voice, audioPlayer, gameEnded));
         }
@@ -758,9 +842,9 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
         }
     }
 
-    private AssetSoundKey? TryGetVictoryVoice(ScenarioId scenarioId)
+    private AssetSoundKey? TryGetVictoryVoice(ScenarioId scenarioId, ModId? modId)
     {
-        AssetSoundKey key = new AssetSoundKey.VictoryVoice(scenarioId);
+        AssetSoundKey key = new AssetSoundKey.VictoryVoice(scenarioId) { ModId = modId };
 
         if (assets.GetOptionalStream(key) is not null)
         {
@@ -774,7 +858,7 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
 
     private AssetSoundKey? TryGetBriefingVoice(GameModel gameModel)
     {
-        AssetSoundKey key = new AssetSoundKey.BriefingVoice(new ScenarioId(gameModel.ScenarioId));
+        AssetSoundKey key = new AssetSoundKey.BriefingVoice(new ScenarioId(gameModel.ScenarioId)) { ModId = gameModel.ModId };
 
         if (assets.GetOptionalStream(key) is not null)
         {
@@ -875,8 +959,19 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
                 return;
             }
 
+            ModId? modId = GetModId(save.Metadata);
+            GameLoader? gameLoader = TryGetGameLoader(modId);
+
+            if (gameLoader is null)
+            {
+                await ShowMainMenuAsync();
+                OpenScreen(new ErrorScreenViewModel(Tr("The saved game needs the mod {0}.", modId), Tr("Close")));
+
+                return;
+            }
+
             CustomScenarioId? customScenarioId = GetCustomScenarioId(save.Metadata);
-            CustomScenarioFile? customScenario = await LoadCustomScenarioFileAsync(customScenarioId);
+            CustomScenarioFile? customScenario = await LoadCustomScenarioFileAsync(modId, customScenarioId);
             (GameSession session, IGameTextProvider texts) = await RunAsync(() => gameLoader.LoadScenario(save.Metadata.ScenarioId, customScenario, save.WorldState, Settings.EffectiveInterfaceLanguage));
 
             gameModel = new GameModel(session, texts, log, scheduler) { CustomScenarioId = customScenarioId };
@@ -985,6 +1080,9 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
     public async Task<GameSaveEntry?> SaveGameAsync(GameModel gameModel, GameSaveId? id, string name)
     {
         WorldState state = gameModel.Snapshot.WorldState;
+        GameLoader gameLoader = GetGameLoader(gameModel.ModId);
+        ModInfo? mod = gameLoader.Mod;
+
         GameSaveMetadata metadata = new(
             name,
             GameSaveType.Manual,
@@ -993,7 +1091,9 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
             state.TurnInfo.TurnNumber,
             DateTimeOffset.Now,
             clientVersion.Serialize(),
-            gameModel.CustomScenarioId?.Value);
+            gameModel.CustomScenarioId?.Value,
+            mod?.Id.Value,
+            mod?.Version);
 
         try
         {
@@ -1033,7 +1133,7 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
         }
         else
         {
-            audioPlayer.PlaySound(new AssetSoundKey.Beep());
+            audioPlayer.PlaySound(new AssetSoundKey.Beep { ModId = null });
         }
     }
 
@@ -1057,13 +1157,16 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
             }
             else
             {
-                audioPlayer.PlaySound(new AssetSoundKey.Beep());
+                audioPlayer.PlaySound(new AssetSoundKey.Beep { ModId = null });
             }
         }
     }
 
     public async Task<bool> TryAutoSaveAsync(GameModel gameModel, string name, GameSaveType type, WorldState state)
     {
+        GameLoader gameLoader = GetGameLoader(gameModel.ModId);
+        ModInfo? mod = gameLoader.Mod;
+
         GameSaveMetadata metadata = new(
             name,
             type,
@@ -1072,7 +1175,9 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
             state.TurnInfo.TurnNumber,
             DateTimeOffset.Now,
             clientVersion.Serialize(),
-            gameModel.CustomScenarioId?.Value);
+            gameModel.CustomScenarioId?.Value,
+            mod?.Id.Value,
+            mod?.Version);
 
         try
         {
@@ -1130,12 +1235,14 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
         }
     }
 
-    private async Task<(IReadOnlyList<GameCampaign> Campaigns, IGameTextProvider Texts, IGameDefinitionProvider Definitions)?> TryLoadCampaignsAsync()
+    private async Task<(IReadOnlyList<GameCampaign> Campaigns, IGameTextProvider Texts, IGameDefinitionProvider Definitions, IUnitStatsProvider Stats)?> TryLoadCampaignsAsync(ModId? modId)
     {
         OpenScreen(new LoadingScreenViewModel(Tr("Loading data…")));
 
         try
         {
+            GameLoader gameLoader = GetGameLoader(modId);
+
             return await RunAsync(() => gameLoader.LoadCampaigns(Settings.EffectiveInterfaceLanguage));
         }
         catch (Exception ex)
@@ -1251,7 +1358,8 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
     {
         try
         {
-            CustomScenarioFile? customScenario = await LoadCustomScenarioFileAsync(gameModel.CustomScenarioId);
+            GameLoader gameLoader = GetGameLoader(gameModel.ModId);
+            CustomScenarioFile? customScenario = await LoadCustomScenarioFileAsync(gameModel.ModId, gameModel.CustomScenarioId);
             IGameTextProvider texts = await RunAsync(() => gameLoader.LoadTexts(gameModel.ScenarioId, customScenario, language));
 
             if (activeGame == gameModel)

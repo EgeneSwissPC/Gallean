@@ -139,7 +139,7 @@ internal sealed partial class CitiesTabViewModel : ManagementTabViewModel
             {
                 if (await TryDispatchWorldActionAsync(new WorldUpgradeCityCommand(city.Id)))
                 {
-                    Game.PlaySound(new AssetSoundKey.CityGrow());
+                    Game.PlaySound(new AssetSoundKey.CityGrow() { ModId = GameModel.ModId });
                 }
 
                 RefreshView();
@@ -213,8 +213,8 @@ internal sealed partial class CitiesTabViewModel : ManagementTabViewModel
 
         AssetSpriteKey? imageKey = fortification switch
         {
-            WorldCapital capital => new AssetSpriteKey.CapitalImage(state.Players[capital.OwnerId].Race),
-            WorldCity town => new AssetSpriteKey.CityImage(town.DefinitionId.Level),
+            WorldCapital capital => new AssetSpriteKey.CapitalImage(state.Players[capital.OwnerId].Race) { ModId = gameModel.ModId },
+            WorldCity town => new AssetSpriteKey.CityImage(town.DefinitionId.Level) { ModId = gameModel.ModId },
             _ => null
         };
 
@@ -224,7 +224,7 @@ internal sealed partial class CitiesTabViewModel : ManagementTabViewModel
         {
             bool isWounded = unit.IsAlive && unit.Hitpoints < gameModel.Stats.GetWorldUnitStats(unit).MaxHitpoints;
 
-            faces.Add(new CityGarrisonFaceViewModel(new AssetSpriteKey.UnitFace(unit.DefinitionId), !unit.IsAlive, isWounded));
+            faces.Add(new CityGarrisonFaceViewModel(new AssetSpriteKey.UnitFace(unit.DefinitionId) { ModId = gameModel.ModId }, !unit.IsAlive, isWounded));
         }
 
         string? visitorName = null;
@@ -235,7 +235,7 @@ internal sealed partial class CitiesTabViewModel : ManagementTabViewModel
             (WorldUnit leader, _, _) = stack.GetLeader(gameModel.Definitions);
 
             visitorName = UnitNameResolver.Resolve(leader, gameModel.Definitions, gameModel.Texts);
-            visitorFace = new AssetSpriteKey.UnitFace(leader.DefinitionId);
+            visitorFace = new AssetSpriteKey.UnitFace(leader.DefinitionId) { ModId = gameModel.ModId };
         }
 
         (string? upgradeText, ResourceSetViewModel? upgradeCost, bool canUpgrade) = FormatUpgrade(info.Growth, level);

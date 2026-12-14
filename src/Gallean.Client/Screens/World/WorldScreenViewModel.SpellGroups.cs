@@ -60,7 +60,7 @@ internal sealed partial class WorldScreenViewModel
         if (skipped.Count > 0 && cast == 0)
         {
             // Nothing happened (most often a click on a tile the spells can't target): an error like a single spell's.
-            Game.PlaySound(new AssetSoundKey.Beep());
+            Game.PlaySound(new AssetSoundKey.Beep() { ModId = GameModel.ModId });
             Game.Alert.Show(new Alert(AlertType.Error, IconMoniker.Warning, Tr("No spell of the group was cast"), string.Join(Environment.NewLine, skipped)));
         }
         else if (skipped.Count > 0)

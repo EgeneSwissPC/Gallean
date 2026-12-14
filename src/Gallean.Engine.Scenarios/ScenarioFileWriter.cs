@@ -82,10 +82,21 @@ public static class ScenarioFileWriter
             });
         }
 
+        // Gallean Upgrade: a player's prebuilt buildings (upstream f721472c reads them; editor maps have none).
+        ILookup<Db.Id, Db.ScenarioBuilding> buildings = tables.ScenarioBuildings.ToLookup(building => building.BuildsId);
+
         foreach (Db.ScenarioPlayer player in tables.ScenarioPlayers)
         {
             Add(".?AVCMidPlayer@@", player.PlayerId.Value, w => WritePlayer(w, player, texts));
-            Add(".?AVCPlayerBuildings@@", player.BuildsId.Value, w => w.Count(0));
+            Add(".?AVCPlayerBuildings@@", player.BuildsId.Value, w =>
+            {
+                w.Count(buildings[player.BuildsId].Count());
+
+                foreach (Db.ScenarioBuilding building in buildings[player.BuildsId])
+                {
+                    w.Id("BUILD_ID", building.BuildingId);
+                }
+            });
         }
 
         foreach (IGrouping<Db.Id, Db.ScenarioSpell> known in GroupBy(tables.ScenarioSpells, spell => spell.KnownSpellsId, tables.ScenarioPlayers.Select(player => player.KnownId)))
@@ -393,6 +404,18 @@ public static class ScenarioFileWriter
                     }
 
                     w.Bool("MISSION", site.Mission ?? false);
+                    w.Count(0);
+                });
+            }
+            else if (site.Bank is { } bank)
+            {
+                // Gallean Upgrade: upstream's resource markets (d5767b5b), written as ScenarioFileParser reads them.
+                Add(".?AVCMidSiteResourceMarket@@", site.SiteId.Value, w =>
+                {
+                    WriteSite(w, site, texts);
+                    w.Bool("CUSTOM", false);
+                    w.String("BANK", bank);
+                    w.Int("INF", site.Infinite ?? 0);
                     w.Count(0);
                 });
             }
@@ -796,6 +819,26 @@ public static class ScenarioFileWriter
                 w.Int("MISC_INT6", condition.MiscInt6 ?? 0);
                 w.Int("MISC_INT7", condition.MiscInt7 ?? 0);
                 break;
+            // Gallean Upgrade: the kinds upstream's reader added (0ef9e18b), written as ScenarioFileParser reads them.
+            case Db.ScenarioEventConditionType.OwningResource:
+                w.Bank("BANK", condition.Bank ?? new Db.ResourceSet(0, 0, 0, 0, 0, 0));
+                w.Bool("GRE", condition.GreaterOrEqual ?? false);
+                break;
+            case Db.ScenarioEventConditionType.GameMode:
+                w.Int("MODE", condition.Mode ?? 0);
+                break;
+            case Db.ScenarioEventConditionType.PlayerType:
+                w.Bool("AI", condition.Ai ?? false);
+                break;
+            case Db.ScenarioEventConditionType.VariableComparison:
+                w.Int("VAR1", condition.Variable1 ?? 0);
+                w.Int("VAR2", condition.Variable2 ?? 0);
+                w.Int("CMP", condition.Comparison ?? 0);
+                break;
+            case Db.ScenarioEventConditionType.Script:
+                w.StringWithLength("CODE_LEN", "CODE", condition.Code ?? string.Empty);
+                w.StringWithLength("DESCR_LEN", "DESCR", condition.Description ?? string.Empty);
+                break;
             default:
                 throw new InvalidDataException($"Event condition category '{condition.Category}' has no .sg form.");
         }
@@ -1121,6 +1164,14 @@ public static class ScenarioFileWriter
             Int32(bytes.Length + 1);
             buffer.Write(bytes);
             buffer.WriteByte(0);
+        }
+
+        // A string preceded by its own length field (script conditions: CODE_LEN + CODE); the length counts the
+        // terminating zero like the string's own length prefix.
+        public void StringWithLength(string lengthName, string name, string value)
+        {
+            Int(lengthName, encoding.GetByteCount(value) + 1);
+            String(name, value);
         }
 
         public void Id(string name, Db.Id id)

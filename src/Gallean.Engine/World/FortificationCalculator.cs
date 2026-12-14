@@ -92,7 +92,7 @@ internal static partial class FortificationCalculator
         {
             UnitModifierDefinition modifier = definitions.GetUnitModifier(modifierId.Value);
 
-            return modifier.Armor.Flat;
+            return modifier.Effects.Armor.Flat;
         }
         else
         {

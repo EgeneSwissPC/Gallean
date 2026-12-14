@@ -21,7 +21,7 @@ public sealed class BattleEngineGiveProtectionAttackTests
 
     private static UnitModifierDefinition WardModifier(string id, UnitWard ward)
     {
-        return TestHelpers.SimpleModifier(id) with { Wards = [ward] };
+        return TestHelpers.SimpleModifier(id) with { Effects = TestHelpers.SimpleModifierEffects() with { Wards = [ward] } };
     }
 
     [Test]
@@ -59,7 +59,7 @@ public sealed class BattleEngineGiveProtectionAttackTests
         BattleState expected = engine.State
                 .WithUnit(ally with
                 {
-                    Wards = [FireWard],
+                    Modifiers = [UnitModifier.FromAttack(fireWardModifier.Id)],
                     WardModifiers = [new BattleUnitWardModifier(protector.Id, fireWardModifier.Id, FireWard)]
                 })
             with
@@ -115,7 +115,9 @@ public sealed class BattleEngineGiveProtectionAttackTests
                 .WithUnit(protector)
                 .WithUnit(ally with
                 {
-                    WardModifiers = [new BattleUnitWardModifier(protector.Id, fireWardModifier.Id, FireWard)]
+                    Modifiers = [UnitModifier.FromAttack(fireWardModifier.Id)],
+                    WardModifiers = [new BattleUnitWardModifier(protector.Id, fireWardModifier.Id, FireWard)],
+                    ConsumedWards = [FireWard]
                 })
                 .WithUnit(enemy)
             with
@@ -167,7 +169,7 @@ public sealed class BattleEngineGiveProtectionAttackTests
         BattleState expected = engine.State
                 .WithUnit(ally with
                 {
-                    Wards = [FireWard, AirWard],
+                    Modifiers = [UnitModifier.FromAttack(airWardModifier.Id)],
                     WardModifiers = [new BattleUnitWardModifier(protector.Id, airWardModifier.Id, AirWard)]
                 })
             with
@@ -210,7 +212,7 @@ public sealed class BattleEngineGiveProtectionAttackTests
         BattleState expected = engine.State
                 .WithUnit(protector with
                 {
-                    Wards = [FireWard],
+                    Modifiers = [UnitModifier.FromAttack(fireWardModifier.Id)],
                     WardModifiers = [new BattleUnitWardModifier(protector.Id, fireWardModifier.Id, FireWard)]
                 })
             with
@@ -260,12 +262,12 @@ public sealed class BattleEngineGiveProtectionAttackTests
         BattleState expected = engine.State
                 .WithUnit(protector with
                 {
-                    Wards = [FireWard],
+                    Modifiers = [UnitModifier.FromAttack(fireWardModifier.Id)],
                     WardModifiers = [new BattleUnitWardModifier(protector.Id, fireWardModifier.Id, FireWard)]
                 })
                 .WithUnit(ally with
                 {
-                    Wards = [FireWard],
+                    Modifiers = [UnitModifier.FromAttack(fireWardModifier.Id)],
                     WardModifiers = [new BattleUnitWardModifier(protector.Id, fireWardModifier.Id, FireWard)]
                 })
                 .WithUnit(enemy) with
@@ -453,7 +455,7 @@ public sealed class BattleEngineGiveProtectionAttackTests
 
         BattleState expected = engine.State
                 .WithUnit(protector)
-                .WithUnit(ally)
+                .WithUnit(ally with { ConsumedWards = [FireWard] })
                 .WithUnit(enemy with { Hitpoints = 95 })
             with
             {
@@ -503,7 +505,7 @@ public sealed class BattleEngineGiveProtectionAttackTests
         BattleState expected = engine.State
                 .WithUnit(ally with
                 {
-                    Wards = [FireWard],
+                    Modifiers = [UnitModifier.FromAttack(fireWardModifier.Id)],
                     WardModifiers = [new BattleUnitWardModifier(protector.Id, fireWardModifier.Id, FireWard)]
                 })
             with
@@ -598,7 +600,7 @@ public sealed class BattleEngineGiveProtectionAttackTests
         BattleState expected = engine.State
                 .WithUnit(ally with
                 {
-                    Wards = [FireWard],
+                    Modifiers = [UnitModifier.FromAttack(fireWardModifier.Id)],
                     WardModifiers = [new BattleUnitWardModifier(protector.Id, fireWardModifier.Id, FireWard)]
                 })
             with
@@ -621,17 +623,6 @@ public sealed class BattleEngineGiveProtectionAttackTests
         BattleUnit protector = TestHelpers.SimpleBattleUnit(new BattleUnitId(0), null, protectorDefinition.Id, BattleSide.Attacker, hitpoints: 100);
         BattleUnit ally = TestHelpers.SimpleBattleUnit(new BattleUnitId(1), null, allyDefinition.Id, BattleSide.Attacker, hitpoints: 100) with
         {
-            Wards =
-            [
-                new UnitAttackSourceWard(UnitAttackSource.Weapon, UnitWardCategory.Once),
-                new UnitAttackSourceWard(UnitAttackSource.Mind, UnitWardCategory.Once),
-                new UnitAttackSourceWard(UnitAttackSource.Life, UnitWardCategory.Once),
-                new UnitAttackSourceWard(UnitAttackSource.Death, UnitWardCategory.Once),
-                new UnitAttackSourceWard(UnitAttackSource.Water, UnitWardCategory.Once),
-                new UnitAttackSourceWard(UnitAttackSource.Earth, UnitWardCategory.Once),
-                new UnitAttackSourceWard(UnitAttackSource.Air, UnitWardCategory.Once),
-                new UnitAttackClassWard(UnitAttackType.Paralyze, UnitWardCategory.Once)
-            ],
             WardModifiers =
             [
                 new BattleUnitWardModifier(new BattleUnitId(1), new UnitModifierDefinitionId("weaponward"), new UnitAttackSourceWard(UnitAttackSource.Weapon, UnitWardCategory.Once)),
@@ -670,18 +661,7 @@ public sealed class BattleEngineGiveProtectionAttackTests
                 .WithUnit(protector)
                 .WithUnit(ally with
                 {
-                    Wards =
-                    [
-                        new UnitAttackSourceWard(UnitAttackSource.Weapon, UnitWardCategory.Once),
-                        new UnitAttackSourceWard(UnitAttackSource.Mind, UnitWardCategory.Once),
-                        new UnitAttackSourceWard(UnitAttackSource.Life, UnitWardCategory.Once),
-                        new UnitAttackSourceWard(UnitAttackSource.Death, UnitWardCategory.Once),
-                        new UnitAttackSourceWard(UnitAttackSource.Water, UnitWardCategory.Once),
-                        new UnitAttackSourceWard(UnitAttackSource.Earth, UnitWardCategory.Once),
-                        new UnitAttackSourceWard(UnitAttackSource.Air, UnitWardCategory.Once),
-                        new UnitAttackClassWard(UnitAttackType.Paralyze, UnitWardCategory.Once),
-                        FireWard
-                    ],
+                    Modifiers = [UnitModifier.FromAttack(fireWardModifier.Id)],
                     WardModifiers =
                     [
                         new BattleUnitWardModifier(new BattleUnitId(1), new UnitModifierDefinitionId("weaponward"), new UnitAttackSourceWard(UnitAttackSource.Weapon, UnitWardCategory.Once)),
@@ -757,7 +737,9 @@ public sealed class BattleEngineGiveProtectionAttackTests
                 .WithUnit(secondProtector)
                 .WithUnit(ally with
                 {
-                    WardModifiers = [new BattleUnitWardModifier(firstProtector.Id, fireWardModifier.Id, FireWard)]
+                    Modifiers = [UnitModifier.FromAttack(fireWardModifier.Id)],
+                    WardModifiers = [new BattleUnitWardModifier(firstProtector.Id, fireWardModifier.Id, FireWard)],
+                    ConsumedWards = [FireWard]
                 })
                 .WithUnit(enemy)
             with
@@ -844,7 +826,18 @@ public sealed class BattleEngineGiveProtectionAttackTests
                 .WithUnit(protector)
                 .WithUnit(ally with
                 {
-                    Wards = [FireWard],
+                    Modifiers =
+                    [
+                        UnitModifier.Permanent(modifier1.Id),
+                        UnitModifier.Permanent(modifier2.Id),
+                        UnitModifier.Permanent(modifier3.Id),
+                        UnitModifier.Permanent(modifier4.Id),
+                        UnitModifier.Permanent(modifier5.Id),
+                        UnitModifier.Permanent(modifier6.Id),
+                        UnitModifier.Permanent(modifier7.Id),
+                        UnitModifier.Permanent(modifier8.Id),
+                        UnitModifier.FromAttack(fireWardModifier.Id)
+                    ],
                     WardModifiers = [new BattleUnitWardModifier(protector.Id, fireWardModifier.Id, FireWard)]
                 })
                 .WithUnit(enemy)
@@ -934,7 +927,7 @@ public sealed class BattleEngineGiveProtectionAttackTests
                 .WithUnit(protector)
                 .WithUnit(ally with
                 {
-                    Wards = [FireWard],
+                    Modifiers = [UnitModifier.Permanent(fireWardModifier.Id), UnitModifier.FromAttack(fireWardModifier.Id)],
                     WardModifiers = [new BattleUnitWardModifier(protector.Id, fireWardModifier.Id, FireWard)]
                 })
                 .WithUnit(enemy)
@@ -993,8 +986,480 @@ public sealed class BattleEngineGiveProtectionAttackTests
         BattleState expected = engine.State
                 .WithUnit(ally with
                 {
+                    Hitpoints = 80
+                })
+            with
+            {
+                CurrentUnitTurn = new BattleUnitTurn(enemy.Id, BattleUnitTurnType.Normal),
+                TurnQueue = [new BattleUnitTurn(ally.Id, BattleUnitTurnType.Normal)]
+            };
+
+        Assert.That(engine.State, Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void HitpointsModifierTest()
+    {
+        UnitModifierDefinition hitpointsModifier = TestHelpers.SimpleModifier("hitpoints") with
+        {
+            Effects = TestHelpers.SimpleModifierEffects() with { Hitpoints = new UnitStatModifier(50, 0, 0) }
+        };
+        UnitDefinition protectorDefinition = ProtectorDefinition(UnitAttackReach.Any, [hitpointsModifier.Id]);
+        UnitDefinition healerDefinition = TestHelpers.SimpleUnitDefinition("healer", maxHitpoints: 100, initiative: 50, damage: 0) with
+        {
+            Attack = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("healer"), initiative: 50, damage: 0, accuracy: 100, reach: UnitAttackReach.Any) with
+            {
+                Type = UnitAttackType.Heal,
+                Source = UnitAttackSource.Life,
+                Heal = 30
+            }
+        };
+        UnitDefinition allyDefinition = TestHelpers.SimpleUnitDefinition("ally", maxHitpoints: 100, initiative: 20, damage: 5);
+        UnitDefinition enemyDefinition = TestHelpers.SimpleUnitDefinition("enemy", maxHitpoints: 100, initiative: 40, damage: 5);
+
+        BattleUnit protector = TestHelpers.SimpleBattleUnit(new BattleUnitId(0), null, protectorDefinition.Id, BattleSide.Attacker, hitpoints: 100);
+        BattleUnit healer = TestHelpers.SimpleBattleUnit(new BattleUnitId(1), null, healerDefinition.Id, BattleSide.Attacker, hitpoints: 100);
+        BattleUnit ally = TestHelpers.SimpleBattleUnit(new BattleUnitId(2), null, allyDefinition.Id, BattleSide.Attacker, hitpoints: 100);
+        BattleUnit enemy = TestHelpers.SimpleBattleUnit(new BattleUnitId(3), null, enemyDefinition.Id, BattleSide.Defender, hitpoints: 100);
+
+        BattleEngine engine = new TestBattleEngineBuilder()
+            .WithDefinition(protectorDefinition)
+            .WithDefinition(healerDefinition)
+            .WithDefinition(allyDefinition)
+            .WithDefinition(enemyDefinition)
+            .WithDefinition(hitpointsModifier)
+            .WithAttacker(protector, GridPosition.BackBottom)
+            .WithAttacker(healer, GridPosition.BackTop)
+            .WithAttacker(ally, GridPosition.FrontBottom)
+            .WithDefender(enemy, GridPosition.FrontBottom)
+            .Build();
+
+        engine.CheckCommand(new BattleAttackCommand(protector.Id, new BattleAttackUnitTarget(ally.Id)), [
+            new BattleUnitAttackEvent(protector.Id, new BattleAttackUnitTarget(ally.Id), [new UnitAttackDefinitionId("protector")]),
+            new BattleUnitAttackedEvent(protector.Id, ally.Id, new UnitAttackDefinitionId("protector")),
+            new BattleUnitAttackHitEvent(protector.Id, ally.Id, new UnitAttackDefinitionId("protector"), 0),
+            new BattleUnitWardGrantedEvent(ally.Id, new BattleUnitWardModifier(protector.Id, hitpointsModifier.Id, null)),
+            new BattleUnitTurnEndingEvent(protector.Id),
+            new BattleUnitTurnEndedEvent(protector.Id),
+            new BattleUnitTurnStartedEvent(new BattleUnitTurn(healer.Id, BattleUnitTurnType.Normal))
+        ]);
+
+        engine.CheckCommand(new BattleAttackCommand(healer.Id, new BattleAttackUnitTarget(ally.Id)), [
+            new BattleUnitAttackEvent(healer.Id, new BattleAttackUnitTarget(ally.Id), [new UnitAttackDefinitionId("healer")]),
+            new BattleUnitAttackedEvent(healer.Id, ally.Id, new UnitAttackDefinitionId("healer")),
+            new BattleUnitAttackHitEvent(healer.Id, ally.Id, new UnitAttackDefinitionId("healer"), 0),
+            new BattleUnitHealedEvent(ally.Id, 130),
+            new BattleUnitTurnEndingEvent(healer.Id),
+            new BattleUnitTurnEndedEvent(healer.Id),
+            new BattleUnitTurnStartedEvent(new BattleUnitTurn(enemy.Id, BattleUnitTurnType.Normal))
+        ]);
+
+        _ = engine.DispatchCommand(new BattleAttackCommand(enemy.Id, new BattleAttackUnitTarget(ally.Id)));
+
+        engine.CheckCommand(new BattleAttackCommand(ally.Id, new BattleAttackUnitTarget(enemy.Id)), [
+            new BattleUnitAttackEvent(ally.Id, new BattleAttackUnitTarget(enemy.Id), [new UnitAttackDefinitionId("ally")]),
+            new BattleUnitAttackedEvent(ally.Id, enemy.Id, new UnitAttackDefinitionId("ally")),
+            new BattleUnitAttackHitEvent(ally.Id, enemy.Id, new UnitAttackDefinitionId("ally"), 5),
+            new BattleUnitTurnEndingEvent(ally.Id),
+            new BattleUnitTurnEndedEvent(ally.Id),
+            new BattleRoundEndedEvent(),
+            new BattleRoundStartedEvent(BattleRound.Normal(2), [new BattleUnitTurn(protector.Id, BattleUnitTurnType.Normal), new BattleUnitTurn(healer.Id, BattleUnitTurnType.Normal), new BattleUnitTurn(enemy.Id, BattleUnitTurnType.Normal), new BattleUnitTurn(ally.Id, BattleUnitTurnType.Normal)]),
+            new BattleUnitTurnStartedEvent(new BattleUnitTurn(protector.Id, BattleUnitTurnType.Normal)),
+            new BattleUnitWardExpiredEvent(ally.Id, new BattleUnitWardModifier(protector.Id, hitpointsModifier.Id, null))
+        ]);
+
+        BattleState expected = engine.State
+                .WithUnit(protector)
+                .WithUnit(healer)
+                .WithUnit(ally)
+                .WithUnit(enemy with { Hitpoints = 95 })
+            with
+            {
+                CurrentUnitTurn = new BattleUnitTurn(protector.Id, BattleUnitTurnType.Normal),
+                TurnQueue = [new BattleUnitTurn(healer.Id, BattleUnitTurnType.Normal), new BattleUnitTurn(enemy.Id, BattleUnitTurnType.Normal), new BattleUnitTurn(ally.Id, BattleUnitTurnType.Normal)],
+                CurrentRound = BattleRound.Normal(2)
+            };
+
+        Assert.That(engine.State, Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void BattleEndTest()
+    {
+        UnitModifierDefinition hitpointsModifier = TestHelpers.SimpleModifier("hitpoints") with
+        {
+            Effects = TestHelpers.SimpleModifierEffects() with { Hitpoints = new UnitStatModifier(50, 0, 0) }
+        };
+        UnitDefinition protectorDefinition = ProtectorDefinition(UnitAttackReach.Any, [hitpointsModifier.Id]);
+        UnitDefinition healerDefinition = TestHelpers.SimpleUnitDefinition("healer", maxHitpoints: 100, initiative: 50, damage: 0) with
+        {
+            Attack = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("healer"), initiative: 50, damage: 0, accuracy: 100, reach: UnitAttackReach.Any) with
+            {
+                Type = UnitAttackType.Heal,
+                Source = UnitAttackSource.Life,
+                Heal = 30
+            }
+        };
+        UnitDefinition allyDefinition = TestHelpers.SimpleUnitDefinition("ally", maxHitpoints: 100, initiative: 45, damage: 100);
+        UnitDefinition enemyDefinition = TestHelpers.SimpleUnitDefinition("enemy", maxHitpoints: 100, initiative: 40, damage: 5);
+
+        BattleUnit protector = TestHelpers.SimpleBattleUnit(new BattleUnitId(0), null, protectorDefinition.Id, BattleSide.Attacker, hitpoints: 100);
+        BattleUnit healer = TestHelpers.SimpleBattleUnit(new BattleUnitId(1), null, healerDefinition.Id, BattleSide.Attacker, hitpoints: 100);
+        BattleUnit ally = TestHelpers.SimpleBattleUnit(new BattleUnitId(2), null, allyDefinition.Id, BattleSide.Attacker, hitpoints: 100);
+        BattleUnit enemy = TestHelpers.SimpleBattleUnit(new BattleUnitId(3), null, enemyDefinition.Id, BattleSide.Defender, hitpoints: 100);
+
+        BattleEngine engine = new TestBattleEngineBuilder()
+            .WithDefinition(protectorDefinition)
+            .WithDefinition(healerDefinition)
+            .WithDefinition(allyDefinition)
+            .WithDefinition(enemyDefinition)
+            .WithDefinition(hitpointsModifier)
+            .WithAttacker(protector, GridPosition.BackBottom)
+            .WithAttacker(healer, GridPosition.BackTop)
+            .WithAttacker(ally, GridPosition.FrontBottom)
+            .WithDefender(enemy, GridPosition.FrontBottom)
+            .Build();
+
+        _ = engine.DispatchCommand(new BattleAttackCommand(protector.Id, new BattleAttackUnitTarget(ally.Id)));
+        _ = engine.DispatchCommand(new BattleAttackCommand(healer.Id, new BattleAttackUnitTarget(ally.Id)));
+        _ = engine.DispatchCommand(new BattleAttackCommand(ally.Id, new BattleAttackUnitTarget(enemy.Id)));
+        _ = engine.DispatchCommand(new BattleSkipCommand(healer.Id));
+
+        BattleState expected = engine.State
+                .WithUnit(protector with { ExperienceGained = 1 })
+                .WithUnit(healer with { ExperienceGained = 1 })
+                .WithUnit(ally with
+                {
+                    ExperienceGained = 1,
+                    WardModifiers = [new BattleUnitWardModifier(protector.Id, hitpointsModifier.Id, null)]
+                })
+                .WithUnit(enemy with { Hitpoints = 0 })
+            with
+            {
+                CurrentUnitTurn = new BattleUnitTurn(healer.Id, BattleUnitTurnType.Normal),
+                TurnQueue = [],
+                CurrentRound = BattleRound.Recovery(1),
+                Outcome = new BattleOutcome(BattleSide.Attacker)
+            };
+
+        Assert.That(engine.State, Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void ExpireWhileTransformedTest()
+    {
+        UnitModifierDefinition fireWardModifier = WardModifier("fireward", FireWard);
+        UnitDefinition protectorDefinition = ProtectorDefinition(UnitAttackReach.Any, [fireWardModifier.Id]);
+        UnitDefinition allyDefinition = TestHelpers.SimpleUnitDefinition("ally", maxHitpoints: 100, initiative: 20, damage: 5);
+        UnitDefinition formDefinition = TestHelpers.SimpleUnitDefinition("form", maxHitpoints: 100, initiative: 20, damage: 5);
+        UnitDefinition enemyDefinition = TestHelpers.SimpleUnitDefinition("enemy", maxHitpoints: 100, initiative: 50, damage: 0) with
+        {
+            Attack = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("enemy"), initiative: 50, damage: 0, accuracy: 100, reach: UnitAttackReach.Any) with
+            {
+                Type = UnitAttackType.TransformEnemy,
+                Source = UnitAttackSource.Mind,
+                IsInfinite = true,
+                TransformUnitIds = [formDefinition.Id]
+            }
+        };
+
+        BattleUnit protector = TestHelpers.SimpleBattleUnit(new BattleUnitId(0), null, protectorDefinition.Id, BattleSide.Attacker, hitpoints: 100);
+        BattleUnit ally = TestHelpers.SimpleBattleUnit(new BattleUnitId(1), null, allyDefinition.Id, BattleSide.Attacker, hitpoints: 100);
+        BattleUnit enemy = TestHelpers.SimpleBattleUnit(new BattleUnitId(2), null, enemyDefinition.Id, BattleSide.Defender, hitpoints: 100);
+
+        BattleEngine engine = new TestBattleEngineBuilder()
+            .WithDefinition(protectorDefinition)
+            .WithDefinition(allyDefinition)
+            .WithDefinition(formDefinition)
+            .WithDefinition(enemyDefinition)
+            .WithDefinition(fireWardModifier)
+            .WithAttacker(protector, GridPosition.FrontBottom)
+            .WithAttacker(ally, GridPosition.BackBottom)
+            .WithDefender(enemy, GridPosition.FrontBottom)
+            .WithRandom(new TestSequenceRandomProvider(1, 1, 2, 1, 1, 2))
+            .Build();
+
+        _ = engine.DispatchCommand(new BattleAttackCommand(protector.Id, new BattleAttackUnitTarget(ally.Id)));
+        _ = engine.DispatchCommand(new BattleAttackCommand(enemy.Id, new BattleAttackUnitTarget(ally.Id)));
+        _ = engine.DispatchCommand(new BattleSkipCommand(ally.Id));
+
+        engine.CheckCommand(new BattleSkipCommand(protector.Id), [
+            new BattleUnitTurnSkippedEvent(protector.Id),
+            new BattleUnitTurnEndingEvent(protector.Id),
+            new BattleUnitTurnEndedEvent(protector.Id),
+            new BattleUnitTurnStartedEvent(new BattleUnitTurn(enemy.Id, BattleUnitTurnType.Normal))
+        ]);
+
+        engine.CheckCommand(new BattleSkipCommand(enemy.Id), [
+            new BattleUnitTurnSkippedEvent(enemy.Id),
+            new BattleUnitTurnEndingEvent(enemy.Id),
+            new BattleUnitTurnEndedEvent(enemy.Id),
+            new BattleUnitTurnStartedEvent(new BattleUnitTurn(ally.Id, BattleUnitTurnType.Normal)),
+            new BattleUnitTransformRestoredEvent(ally.Id, BattleTransformType.Transform, allyDefinition.Id, 100, 100),
+            new BattleUnitEffectDurationDecreasedEvent(ally.Id)
+        ]);
+
+        BattleState expected = engine.State
+                .WithUnit(protector)
+                .WithUnit(ally)
+                .WithUnit(enemy)
+            with
+            {
+                CurrentUnitTurn = new BattleUnitTurn(ally.Id, BattleUnitTurnType.Normal),
+                TurnQueue = [],
+                CurrentRound = BattleRound.Normal(2)
+            };
+
+        Assert.That(engine.State, Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void GrantWhileTransformedTest()
+    {
+        UnitModifierDefinition fireWardModifier = WardModifier("fireward", FireWard);
+        UnitDefinition protectorDefinition = ProtectorDefinition(UnitAttackReach.Any, [fireWardModifier.Id]);
+        UnitDefinition allyDefinition = TestHelpers.SimpleUnitDefinition("ally", maxHitpoints: 100, initiative: 20, damage: 5);
+        UnitDefinition formDefinition = TestHelpers.SimpleUnitDefinition("form", maxHitpoints: 100, initiative: 20, damage: 5);
+        UnitDefinition enemyDefinition = TestHelpers.SimpleUnitDefinition("enemy", maxHitpoints: 100, initiative: 70, damage: 0) with
+        {
+            Attack = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("enemy"), initiative: 70, damage: 0, accuracy: 100, reach: UnitAttackReach.Any) with
+            {
+                Type = UnitAttackType.TransformEnemy,
+                Source = UnitAttackSource.Mind,
+                IsInfinite = true,
+                TransformUnitIds = [formDefinition.Id]
+            }
+        };
+
+        BattleUnit protector = TestHelpers.SimpleBattleUnit(new BattleUnitId(0), null, protectorDefinition.Id, BattleSide.Attacker, hitpoints: 100);
+        BattleUnit ally = TestHelpers.SimpleBattleUnit(new BattleUnitId(1), null, allyDefinition.Id, BattleSide.Attacker, hitpoints: 100);
+        BattleUnit enemy = TestHelpers.SimpleBattleUnit(new BattleUnitId(2), null, enemyDefinition.Id, BattleSide.Defender, hitpoints: 100);
+
+        BattleEngine engine = new TestBattleEngineBuilder()
+            .WithDefinition(protectorDefinition)
+            .WithDefinition(allyDefinition)
+            .WithDefinition(formDefinition)
+            .WithDefinition(enemyDefinition)
+            .WithDefinition(fireWardModifier)
+            .WithAttacker(protector, GridPosition.FrontBottom)
+            .WithAttacker(ally, GridPosition.BackBottom)
+            .WithDefender(enemy, GridPosition.FrontBottom)
+            .WithRandom(new TestSequenceRandomProvider(1, 1, 1, 1, 1, 1))
+            .Build();
+
+        _ = engine.DispatchCommand(new BattleAttackCommand(enemy.Id, new BattleAttackUnitTarget(ally.Id)));
+
+        engine.CheckCommand(new BattleAttackCommand(protector.Id, new BattleAttackUnitTarget(ally.Id)), [
+            new BattleUnitAttackEvent(protector.Id, new BattleAttackUnitTarget(ally.Id), [new UnitAttackDefinitionId("protector")]),
+            new BattleUnitAttackedEvent(protector.Id, ally.Id, new UnitAttackDefinitionId("protector")),
+            new BattleUnitAttackHitEvent(protector.Id, ally.Id, new UnitAttackDefinitionId("protector"), 0),
+            new BattleUnitWardGrantedEvent(ally.Id, new BattleUnitWardModifier(protector.Id, fireWardModifier.Id, FireWard)),
+            new BattleUnitTurnEndingEvent(protector.Id),
+            new BattleUnitTurnEndedEvent(protector.Id),
+            new BattleUnitTurnStartedEvent(new BattleUnitTurn(ally.Id, BattleUnitTurnType.Normal)),
+            new BattleUnitTransformRestoredEvent(ally.Id, BattleTransformType.Transform, allyDefinition.Id, 100, 100),
+            new BattleUnitEffectDurationDecreasedEvent(ally.Id)
+        ]);
+
+        BattleState expected = engine.State
+                .WithUnit(protector)
+                .WithUnit(ally with
+                {
+                    Modifiers = [UnitModifier.FromAttack(fireWardModifier.Id)],
+                    WardModifiers = [new BattleUnitWardModifier(protector.Id, fireWardModifier.Id, FireWard)]
+                })
+                .WithUnit(enemy)
+            with
+            {
+                CurrentUnitTurn = new BattleUnitTurn(ally.Id, BattleUnitTurnType.Normal),
+                TurnQueue = []
+            };
+
+        Assert.That(engine.State, Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void ImmuneTargetTest()
+    {
+        UnitModifierDefinition fireWardModifier = WardModifier("fireward", FireWard);
+        UnitDefinition protectorDefinition = ProtectorDefinition(UnitAttackReach.Any, [fireWardModifier.Id]);
+        UnitDefinition allyDefinition = TestHelpers.SimpleUnitDefinition("ally", maxHitpoints: 100, initiative: 20, damage: 5) with
+        {
+            Wards = [new UnitAttackSourceWard(UnitAttackSource.Fire, UnitWardCategory.Always)]
+        };
+        UnitDefinition enemyDefinition = TestHelpers.SimpleUnitDefinition("enemy", maxHitpoints: 100, initiative: 40, damage: 5);
+
+        BattleUnit protector = TestHelpers.SimpleBattleUnit(new BattleUnitId(0), null, protectorDefinition.Id, BattleSide.Attacker, hitpoints: 100);
+        BattleUnit ally = TestHelpers.SimpleBattleUnit(new BattleUnitId(1), null, allyDefinition.Id, BattleSide.Attacker, hitpoints: 100);
+        BattleUnit enemy = TestHelpers.SimpleBattleUnit(new BattleUnitId(2), null, enemyDefinition.Id, BattleSide.Defender, hitpoints: 100);
+
+        BattleEngine engine = new TestBattleEngineBuilder()
+            .WithDefinition(protectorDefinition)
+            .WithDefinition(allyDefinition)
+            .WithDefinition(enemyDefinition)
+            .WithDefinition(fireWardModifier)
+            .WithAttacker(protector, GridPosition.FrontBottom)
+            .WithAttacker(ally, GridPosition.BackBottom)
+            .WithDefender(enemy, GridPosition.FrontBottom)
+            .Build();
+
+        engine.CheckCommandError(
+            new BattleAttackCommand(protector.Id, new BattleAttackUnitTarget(ally.Id)),
+            BattleCommandError.TargetIncorrect);
+    }
+
+    [Test]
+    public void HealWoundedAllyTest()
+    {
+        UnitModifierDefinition fireWardModifier = WardModifier("fireward", FireWard);
+        UnitDefinition wardDefinition = ProtectorDefinition(UnitAttackReach.Any, [fireWardModifier.Id]);
+        UnitDefinition protectorDefinition = wardDefinition with { Attack = wardDefinition.Attack with { Heal = 30 } };
+        UnitDefinition allyDefinition = TestHelpers.SimpleUnitDefinition("ally", maxHitpoints: 100, initiative: 20, damage: 5);
+        UnitDefinition enemyDefinition = TestHelpers.SimpleUnitDefinition("enemy", maxHitpoints: 100, initiative: 40, damage: 5);
+
+        BattleUnit protector = TestHelpers.SimpleBattleUnit(new BattleUnitId(0), null, protectorDefinition.Id, BattleSide.Attacker, hitpoints: 100);
+        BattleUnit ally = TestHelpers.SimpleBattleUnit(new BattleUnitId(1), null, allyDefinition.Id, BattleSide.Attacker, hitpoints: 50);
+        BattleUnit enemy = TestHelpers.SimpleBattleUnit(new BattleUnitId(2), null, enemyDefinition.Id, BattleSide.Defender, hitpoints: 100);
+
+        BattleEngine engine = new TestBattleEngineBuilder()
+            .WithDefinition(protectorDefinition)
+            .WithDefinition(allyDefinition)
+            .WithDefinition(enemyDefinition)
+            .WithDefinition(fireWardModifier)
+            .WithAttacker(protector, GridPosition.FrontBottom)
+            .WithAttacker(ally, GridPosition.BackBottom)
+            .WithDefender(enemy, GridPosition.FrontBottom)
+            .Build();
+
+        engine.CheckCommand(new BattleAttackCommand(protector.Id, new BattleAttackUnitTarget(ally.Id)), [
+            new BattleUnitAttackEvent(protector.Id, new BattleAttackUnitTarget(ally.Id), [new UnitAttackDefinitionId("protector")]),
+            new BattleUnitAttackedEvent(protector.Id, ally.Id, new UnitAttackDefinitionId("protector")),
+            new BattleUnitAttackHitEvent(protector.Id, ally.Id, new UnitAttackDefinitionId("protector"), 0),
+            new BattleUnitHealedEvent(ally.Id, 80),
+            new BattleUnitWardGrantedEvent(ally.Id, new BattleUnitWardModifier(protector.Id, fireWardModifier.Id, FireWard)),
+            new BattleUnitTurnEndingEvent(protector.Id),
+            new BattleUnitTurnEndedEvent(protector.Id),
+            new BattleUnitTurnStartedEvent(new BattleUnitTurn(enemy.Id, BattleUnitTurnType.Normal))
+        ]);
+
+        BattleState expected = engine.State
+                .WithUnit(ally with
+                {
                     Hitpoints = 80,
-                    Wards = [FireWard]
+                    Modifiers = [UnitModifier.FromAttack(fireWardModifier.Id)],
+                    WardModifiers = [new BattleUnitWardModifier(protector.Id, fireWardModifier.Id, FireWard)]
+                })
+            with
+            {
+                CurrentUnitTurn = new BattleUnitTurn(enemy.Id, BattleUnitTurnType.Normal),
+                TurnQueue = [new BattleUnitTurn(ally.Id, BattleUnitTurnType.Normal)]
+            };
+
+        Assert.That(engine.State, Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void HealRetreatingAllyTest()
+    {
+        UnitModifierDefinition fireWardModifier = WardModifier("fireward", FireWard);
+        UnitDefinition wardDefinition = ProtectorDefinition(UnitAttackReach.Any, [fireWardModifier.Id]);
+        UnitDefinition protectorDefinition = wardDefinition with { Attack = wardDefinition.Attack with { Heal = 30 } };
+        UnitDefinition allyDefinition = TestHelpers.SimpleUnitDefinition("ally", maxHitpoints: 100, initiative: 20, damage: 5);
+        UnitDefinition enemyDefinition = TestHelpers.SimpleUnitDefinition("enemy", maxHitpoints: 100, initiative: 40, damage: 5);
+
+        BattleUnit protector = TestHelpers.SimpleBattleUnit(new BattleUnitId(0), null, protectorDefinition.Id, BattleSide.Attacker, hitpoints: 100);
+        BattleUnit ally = TestHelpers.SimpleBattleUnit(new BattleUnitId(1), null, allyDefinition.Id, BattleSide.Attacker, hitpoints: 50) with
+        {
+            StatusEffects = [new BattleRetreatStatusEffect(1)]
+        };
+        BattleUnit enemy = TestHelpers.SimpleBattleUnit(new BattleUnitId(2), null, enemyDefinition.Id, BattleSide.Defender, hitpoints: 100);
+
+        BattleEngine engine = new TestBattleEngineBuilder()
+            .WithDefinition(protectorDefinition)
+            .WithDefinition(allyDefinition)
+            .WithDefinition(enemyDefinition)
+            .WithDefinition(fireWardModifier)
+            .WithAttacker(protector, GridPosition.FrontBottom)
+            .WithAttacker(ally, GridPosition.BackBottom)
+            .WithDefender(enemy, GridPosition.FrontBottom)
+            .Build();
+
+        engine.CheckCommand(new BattleAttackCommand(protector.Id, new BattleAttackUnitTarget(ally.Id)), [
+            new BattleUnitAttackEvent(protector.Id, new BattleAttackUnitTarget(ally.Id), [new UnitAttackDefinitionId("protector")]),
+            new BattleUnitAttackedEvent(protector.Id, ally.Id, new UnitAttackDefinitionId("protector")),
+            new BattleUnitAttackHitEvent(protector.Id, ally.Id, new UnitAttackDefinitionId("protector"), 0),
+            new BattleUnitHealedEvent(ally.Id, 80),
+            new BattleUnitTurnEndingEvent(protector.Id),
+            new BattleUnitTurnEndedEvent(protector.Id),
+            new BattleUnitTurnStartedEvent(new BattleUnitTurn(enemy.Id, BattleUnitTurnType.Normal))
+        ]);
+
+        BattleState expected = engine.State
+                .WithUnit(ally with
+                {
+                    Hitpoints = 80
+                })
+            with
+            {
+                CurrentUnitTurn = new BattleUnitTurn(enemy.Id, BattleUnitTurnType.Normal),
+                TurnQueue = [new BattleUnitTurn(ally.Id, BattleUnitTurnType.Normal)]
+            };
+
+        Assert.That(engine.State, Is.EqualTo(expected));
+    }
+
+    [Test]
+    public void ModifierWardTest()
+    {
+        UnitModifierDefinition fireWardModifier = WardModifier("fireward", FireWard);
+        UnitModifierDefinition airWardModifier = WardModifier("airward", AirWard);
+        UnitModifierDefinition attackWardModifier = TestHelpers.SimpleModifier("attackward") with
+        {
+            Effects = TestHelpers.SimpleModifierEffects() with { AttackWardModifierIds = [airWardModifier.Id] }
+        };
+        UnitDefinition protectorDefinition = ProtectorDefinition(UnitAttackReach.Any, [fireWardModifier.Id]);
+        UnitDefinition allyDefinition = TestHelpers.SimpleUnitDefinition("ally", maxHitpoints: 100, initiative: 20, damage: 5);
+        UnitDefinition enemyDefinition = TestHelpers.SimpleUnitDefinition("enemy", maxHitpoints: 100, initiative: 40, damage: 5);
+
+        BattleUnit protector = TestHelpers.SimpleBattleUnit(new BattleUnitId(0), null, protectorDefinition.Id, BattleSide.Attacker, hitpoints: 100) with
+        {
+            Modifiers = [UnitModifier.Permanent(attackWardModifier.Id)]
+        };
+        BattleUnit ally = TestHelpers.SimpleBattleUnit(new BattleUnitId(1), null, allyDefinition.Id, BattleSide.Attacker, hitpoints: 100);
+        BattleUnit enemy = TestHelpers.SimpleBattleUnit(new BattleUnitId(2), null, enemyDefinition.Id, BattleSide.Defender, hitpoints: 100);
+
+        BattleEngine engine = new TestBattleEngineBuilder()
+            .WithDefinition(protectorDefinition)
+            .WithDefinition(allyDefinition)
+            .WithDefinition(enemyDefinition)
+            .WithDefinition(fireWardModifier)
+            .WithDefinition(airWardModifier)
+            .WithDefinition(attackWardModifier)
+            .WithAttacker(protector, GridPosition.FrontBottom)
+            .WithAttacker(ally, GridPosition.BackBottom)
+            .WithDefender(enemy, GridPosition.FrontBottom)
+            .Build();
+
+        engine.CheckCommand(new BattleAttackCommand(protector.Id, new BattleAttackUnitTarget(ally.Id)), [
+            new BattleUnitAttackEvent(protector.Id, new BattleAttackUnitTarget(ally.Id), [new UnitAttackDefinitionId("protector")]),
+            new BattleUnitAttackedEvent(protector.Id, ally.Id, new UnitAttackDefinitionId("protector")),
+            new BattleUnitAttackHitEvent(protector.Id, ally.Id, new UnitAttackDefinitionId("protector"), 0),
+            new BattleUnitWardGrantedEvent(ally.Id, new BattleUnitWardModifier(protector.Id, fireWardModifier.Id, FireWard)),
+            new BattleUnitWardGrantedEvent(ally.Id, new BattleUnitWardModifier(protector.Id, airWardModifier.Id, AirWard)),
+            new BattleUnitTurnEndingEvent(protector.Id),
+            new BattleUnitTurnEndedEvent(protector.Id),
+            new BattleUnitTurnStartedEvent(new BattleUnitTurn(enemy.Id, BattleUnitTurnType.Normal))
+        ]);
+
+        BattleState expected = engine.State
+                .WithUnit(ally with
+                {
+                    Modifiers = [UnitModifier.FromAttack(fireWardModifier.Id), UnitModifier.FromAttack(airWardModifier.Id)],
+                    WardModifiers =
+                    [
+                        new BattleUnitWardModifier(protector.Id, fireWardModifier.Id, FireWard),
+                        new BattleUnitWardModifier(protector.Id, airWardModifier.Id, AirWard)
+                    ]
                 })
             with
             {

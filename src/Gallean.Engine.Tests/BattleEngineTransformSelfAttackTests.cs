@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 namespace Gallean.Engine.Tests;
 
 public sealed class BattleEngineTransformSelfAttackTests
@@ -5,8 +7,7 @@ public sealed class BattleEngineTransformSelfAttackTests
     private static UnitDefinition TransformSelfDefinition(
         string id,
         int maxHitpoints,
-        UnitDefinitionId? smallTransformUnitId,
-        UnitDefinitionId? largeTransformUnitId)
+        ImmutableArray<UnitDefinitionId> transformUnitIds)
     {
         return TestHelpers.SimpleUnitDefinition(id, maxHitpoints, initiative: 50, damage: 0) with
         {
@@ -15,8 +16,7 @@ public sealed class BattleEngineTransformSelfAttackTests
                 Type = UnitAttackType.TransformSelf,
                 Source = UnitAttackSource.Mind,
                 IsInfinite = true,
-                SmallTransformUnitId = smallTransformUnitId,
-                LargeTransformUnitId = largeTransformUnitId
+                TransformUnitIds = transformUnitIds
             }
         };
     }
@@ -25,7 +25,7 @@ public sealed class BattleEngineTransformSelfAttackTests
     public void TransformTest()
     {
         UnitDefinition beastDefinition = TestHelpers.SimpleUnitDefinition("beast", maxHitpoints: 50, initiative: 50, damage: 9);
-        UnitDefinition attackerDefinition = TransformSelfDefinition("attacker", maxHitpoints: 100, beastDefinition.Id, null);
+        UnitDefinition attackerDefinition = TransformSelfDefinition("attacker", maxHitpoints: 100, [beastDefinition.Id]);
         UnitDefinition defenderDefinition = TestHelpers.SimpleUnitDefinition("defender", maxHitpoints: 100, initiative: 40, damage: 5);
 
         BattleUnit attacker = TestHelpers.SimpleBattleUnit(new BattleUnitId(0), null, attackerDefinition.Id, BattleSide.Attacker, hitpoints: 80);
@@ -49,7 +49,7 @@ public sealed class BattleEngineTransformSelfAttackTests
         {
             DefinitionId = beastDefinition.Id,
             Hitpoints = 40,
-            StatusEffects = [new BattleTransformStatusEffect(BattleTransformType.TransformSelf, attackerDefinition.Id, 1, [], null)]
+            StatusEffects = [new BattleTransformStatusEffect(BattleTransformType.TransformSelf, attackerDefinition.Id, 1, null)]
         };
 
         Assert.That(engine.State, Is.EqualTo(
@@ -69,7 +69,7 @@ public sealed class BattleEngineTransformSelfAttackTests
     public void EnemyTargetTest()
     {
         UnitDefinition beastDefinition = TestHelpers.SimpleUnitDefinition("beast", maxHitpoints: 50, initiative: 50, damage: 9);
-        UnitDefinition attackerDefinition = TransformSelfDefinition("attacker", maxHitpoints: 100, beastDefinition.Id, null);
+        UnitDefinition attackerDefinition = TransformSelfDefinition("attacker", maxHitpoints: 100, [beastDefinition.Id]);
         UnitDefinition defenderDefinition = TestHelpers.SimpleUnitDefinition("defender", maxHitpoints: 100, initiative: 40, damage: 5);
 
         BattleUnit attacker = TestHelpers.SimpleBattleUnit(new BattleUnitId(0), null, attackerDefinition.Id, BattleSide.Attacker, hitpoints: 80);
@@ -93,7 +93,7 @@ public sealed class BattleEngineTransformSelfAttackTests
     public void AllyTargetTest()
     {
         UnitDefinition beastDefinition = TestHelpers.SimpleUnitDefinition("beast", maxHitpoints: 50, initiative: 50, damage: 9);
-        UnitDefinition attackerDefinition = TransformSelfDefinition("attacker", maxHitpoints: 100, beastDefinition.Id, null);
+        UnitDefinition attackerDefinition = TransformSelfDefinition("attacker", maxHitpoints: 100, [beastDefinition.Id]);
         UnitDefinition allyDefinition = TestHelpers.SimpleUnitDefinition("ally", maxHitpoints: 100, initiative: 30, damage: 5);
         UnitDefinition defenderDefinition = TestHelpers.SimpleUnitDefinition("defender", maxHitpoints: 100, initiative: 40, damage: 5);
 
@@ -121,7 +121,7 @@ public sealed class BattleEngineTransformSelfAttackTests
     public void DurationTest()
     {
         UnitDefinition beastDefinition = TestHelpers.SimpleUnitDefinition("beast", maxHitpoints: 50, initiative: 50, damage: 9);
-        UnitDefinition attackerDefinition = TransformSelfDefinition("attacker", maxHitpoints: 100, beastDefinition.Id, null);
+        UnitDefinition attackerDefinition = TransformSelfDefinition("attacker", maxHitpoints: 100, [beastDefinition.Id]);
         UnitDefinition defenderDefinition = TestHelpers.SimpleUnitDefinition("defender", maxHitpoints: 100, initiative: 40, damage: 5);
 
         BattleUnit attacker = TestHelpers.SimpleBattleUnit(new BattleUnitId(0), null, attackerDefinition.Id, BattleSide.Attacker, hitpoints: 80);
@@ -154,7 +154,7 @@ public sealed class BattleEngineTransformSelfAttackTests
         {
             DefinitionId = beastDefinition.Id,
             Hitpoints = 40,
-            StatusEffects = [new BattleTransformStatusEffect(BattleTransformType.TransformSelf, attackerDefinition.Id, 1, [], null)]
+            StatusEffects = [new BattleTransformStatusEffect(BattleTransformType.TransformSelf, attackerDefinition.Id, 1, null)]
         };
 
         Assert.That(engine.State, Is.EqualTo(
@@ -175,7 +175,7 @@ public sealed class BattleEngineTransformSelfAttackTests
     public void TransformedAttackTest()
     {
         UnitDefinition beastDefinition = TestHelpers.SimpleUnitDefinition("beast", maxHitpoints: 50, initiative: 50, damage: 9);
-        UnitDefinition attackerDefinition = TransformSelfDefinition("attacker", maxHitpoints: 100, beastDefinition.Id, null);
+        UnitDefinition attackerDefinition = TransformSelfDefinition("attacker", maxHitpoints: 100, [beastDefinition.Id]);
         UnitDefinition defenderDefinition = TestHelpers.SimpleUnitDefinition("defender", maxHitpoints: 100, initiative: 40, damage: 5);
 
         BattleUnit attacker = TestHelpers.SimpleBattleUnit(new BattleUnitId(0), null, attackerDefinition.Id, BattleSide.Attacker, hitpoints: 40);
@@ -205,7 +205,7 @@ public sealed class BattleEngineTransformSelfAttackTests
         {
             DefinitionId = beastDefinition.Id,
             Hitpoints = 20,
-            StatusEffects = [new BattleTransformStatusEffect(BattleTransformType.TransformSelf, attackerDefinition.Id, 1, [], null)]
+            StatusEffects = [new BattleTransformStatusEffect(BattleTransformType.TransformSelf, attackerDefinition.Id, 1, null)]
         };
 
         Assert.That(engine.State, Is.EqualTo(
@@ -230,7 +230,7 @@ public sealed class BattleEngineTransformSelfAttackTests
         {
             AttacksTwice = true
         };
-        UnitDefinition attackerDefinition = TransformSelfDefinition("attacker", maxHitpoints: 100, beastDefinition.Id, null);
+        UnitDefinition attackerDefinition = TransformSelfDefinition("attacker", maxHitpoints: 100, [beastDefinition.Id]);
         UnitDefinition defenderDefinition = TestHelpers.SimpleUnitDefinition("defender", maxHitpoints: 100, initiative: 40, damage: 5);
 
         BattleUnit attacker = TestHelpers.SimpleBattleUnit(new BattleUnitId(0), null, attackerDefinition.Id, BattleSide.Attacker, hitpoints: 40);
@@ -272,7 +272,7 @@ public sealed class BattleEngineTransformSelfAttackTests
         {
             DefinitionId = beastDefinition.Id,
             Hitpoints = 20,
-            StatusEffects = [new BattleTransformStatusEffect(BattleTransformType.TransformSelf, attackerDefinition.Id, 1, [], null)]
+            StatusEffects = [new BattleTransformStatusEffect(BattleTransformType.TransformSelf, attackerDefinition.Id, 1, null)]
         };
 
         Assert.That(engine.State, Is.EqualTo(
@@ -301,8 +301,7 @@ public sealed class BattleEngineTransformSelfAttackTests
         UnitDefinition attackerDefinition = TransformSelfDefinition(
                 "attacker",
                 maxHitpoints: 100,
-                smallBeastDefinition.Id,
-                largeBeastDefinition.Id) with
+                [smallBeastDefinition.Id, largeBeastDefinition.Id]) with
             {
                 IsLarge = true
             };
@@ -330,7 +329,7 @@ public sealed class BattleEngineTransformSelfAttackTests
         {
             DefinitionId = largeBeastDefinition.Id,
             Hitpoints = 120,
-            StatusEffects = [new BattleTransformStatusEffect(BattleTransformType.TransformSelf, attackerDefinition.Id, 1, [], null)]
+            StatusEffects = [new BattleTransformStatusEffect(BattleTransformType.TransformSelf, attackerDefinition.Id, 1, null)]
         };
 
         Assert.That(engine.State, Is.EqualTo(
@@ -350,7 +349,7 @@ public sealed class BattleEngineTransformSelfAttackTests
     public void BattleEndRestoresTest()
     {
         UnitDefinition beastDefinition = TestHelpers.SimpleUnitDefinition("beast", maxHitpoints: 50, initiative: 50, damage: 9);
-        UnitDefinition attackerDefinition = TransformSelfDefinition("attacker", maxHitpoints: 100, beastDefinition.Id, null);
+        UnitDefinition attackerDefinition = TransformSelfDefinition("attacker", maxHitpoints: 100, [beastDefinition.Id]);
         UnitDefinition defenderDefinition = TestHelpers.SimpleUnitDefinition("defender", maxHitpoints: 5, initiative: 40, damage: 1);
 
         BattleUnit attacker = TestHelpers.SimpleBattleUnit(new BattleUnitId(0), null, attackerDefinition.Id, BattleSide.Attacker, hitpoints: 80);
@@ -403,7 +402,7 @@ public sealed class BattleEngineTransformSelfAttackTests
     public void GetAttackInfoTest()
     {
         UnitDefinition beastDefinition = TestHelpers.SimpleUnitDefinition("beast", maxHitpoints: 50, initiative: 50, damage: 9);
-        UnitDefinition attackerDefinition = TransformSelfDefinition("attacker", maxHitpoints: 100, beastDefinition.Id, null);
+        UnitDefinition attackerDefinition = TransformSelfDefinition("attacker", maxHitpoints: 100, [beastDefinition.Id]);
         UnitDefinition defenderDefinition = TestHelpers.SimpleUnitDefinition("defender", maxHitpoints: 100, initiative: 40, damage: 5);
 
         BattleUnit attacker = TestHelpers.SimpleBattleUnit(new BattleUnitId(0), null, attackerDefinition.Id, BattleSide.Attacker, hitpoints: 80);
@@ -439,11 +438,11 @@ public sealed class BattleEngineTransformSelfAttackTests
     }
 
     [Test]
-    public void AlreadyTransformedTest()
+    public void MultipleTest()
     {
         UnitDefinition greaterBeastDefinition = TestHelpers.SimpleUnitDefinition("greater-beast", maxHitpoints: 70, initiative: 50, damage: 12);
-        UnitDefinition beastDefinition = TransformSelfDefinition("beast", maxHitpoints: 50, greaterBeastDefinition.Id, null);
-        UnitDefinition attackerDefinition = TransformSelfDefinition("attacker", maxHitpoints: 100, beastDefinition.Id, null);
+        UnitDefinition beastDefinition = TransformSelfDefinition("beast", maxHitpoints: 50, [greaterBeastDefinition.Id]);
+        UnitDefinition attackerDefinition = TransformSelfDefinition("attacker", maxHitpoints: 100, [beastDefinition.Id]);
         UnitDefinition defenderDefinition = TestHelpers.SimpleUnitDefinition("defender", maxHitpoints: 100, initiative: 40, damage: 5);
 
         BattleUnit attacker = TestHelpers.SimpleBattleUnit(new BattleUnitId(0), null, attackerDefinition.Id, BattleSide.Attacker, hitpoints: 80);
@@ -460,10 +459,34 @@ public sealed class BattleEngineTransformSelfAttackTests
 
         _ = engine.DispatchCommand(new BattleAttackCommand(attacker.Id, new BattleAttackUnitTarget(attacker.Id)));
 
-        engine.CheckCommandError(
-            new BattleAttackCommand(attacker.Id, new BattleAttackUnitTarget(attacker.Id)),
-            BattleCommandError.UnitAlreadyTransformed
-        );
+        engine.CheckCommand(new BattleAttackCommand(attacker.Id, new BattleAttackUnitTarget(attacker.Id)),
+        [
+            new BattleUnitAttackEvent(attacker.Id, new BattleAttackUnitTarget(attacker.Id), [beastDefinition.Attack.Id]),
+            new BattleUnitTransformAppliedEvent(attacker.Id, attacker.Id, BattleTransformType.TransformSelf, greaterBeastDefinition.Id, 1, 56, 70, null)
+        ]);
+
+        BattleUnit transformed = attacker with
+        {
+            DefinitionId = greaterBeastDefinition.Id,
+            Hitpoints = 56,
+            StatusEffects = [new BattleTransformStatusEffect(BattleTransformType.TransformSelf, attackerDefinition.Id, 1, null)]
+        };
+
+        Assert.That(engine.State, Is.EqualTo(new BattleState(
+            AttackerGrid: new UnitGrid<BattleUnit>.Builder()
+                .Place(transformed, GridPosition.FrontBottom, false)
+                .Build(),
+            DefenderGrid: new UnitGrid<BattleUnit>.Builder()
+                .Place(defender, GridPosition.FrontBottom, false)
+                .Build(),
+            CurrentUnitTurn: new BattleUnitTurn(attacker.Id, BattleUnitTurnType.Normal),
+            TurnQueue: [new BattleUnitTurn(defender.Id, BattleUnitTurnType.Normal)],
+            WaitingQueue: [],
+            Items: [],
+            CurrentRound: BattleRound.Normal(1),
+            Outcome: null,
+            Modifiers: BattleModifiers.None,
+            Info: TestHelpers.SimpleBattleInfo())));
     }
 
     [Test]
@@ -482,10 +505,10 @@ public sealed class BattleEngineTransformSelfAttackTests
                 }
         };
         UnitDefinition beastDefinition = TestHelpers.SimpleUnitDefinition("beast", maxHitpoints: 50, initiative: 50, damage: 9);
-        UnitDefinition attackerDefinition = TransformSelfDefinition("attacker", maxHitpoints: 100, beastDefinition.Id, null);
+        UnitDefinition attackerDefinition = TransformSelfDefinition("attacker", maxHitpoints: 100, [beastDefinition.Id]);
         UnitDefinition defenderDefinition = TestHelpers.SimpleUnitDefinition("defender", maxHitpoints: 100, initiative: 40, damage: 5);
 
-        BattleTransformStatusEffect transformEffect = new(BattleTransformType.TransformSelf, attackerDefinition.Id, 1, [], null);
+        BattleTransformStatusEffect transformEffect = new(BattleTransformType.TransformSelf, attackerDefinition.Id, 1, null);
         BattleUnit cure = TestHelpers.SimpleBattleUnit(new BattleUnitId(0), null, cureDefinition.Id, BattleSide.Attacker, hitpoints: 10);
         BattleUnit transformed = new(
             new BattleUnitId(1),
@@ -543,7 +566,7 @@ public sealed class BattleEngineTransformSelfAttackTests
     public void AttackerLevelTest()
     {
         UnitDefinition beastDefinition = TestHelpers.SimpleUnitDefinition("beast", maxHitpoints: 50, initiative: 50, damage: 9);
-        UnitDefinition attackerDefinition = TransformSelfDefinition("attacker", maxHitpoints: 100, beastDefinition.Id, null);
+        UnitDefinition attackerDefinition = TransformSelfDefinition("attacker", maxHitpoints: 100, [beastDefinition.Id]);
         UnitDefinition defenderDefinition = TestHelpers.SimpleUnitDefinition("defender", maxHitpoints: 100, initiative: 40, damage: 5);
         UnitDynamicUpgradeDefinition beastUpgrade = new(
             beastDefinition.Id,
@@ -580,7 +603,371 @@ public sealed class BattleEngineTransformSelfAttackTests
             DefinitionId = beastDefinition.Id,
             Level = 1,
             Hitpoints = 37,
-            StatusEffects = [new BattleTransformStatusEffect(BattleTransformType.TransformSelf, attackerDefinition.Id, 3, [], null)]
+            StatusEffects = [new BattleTransformStatusEffect(BattleTransformType.TransformSelf, attackerDefinition.Id, 3, null)]
+        };
+
+        Assert.That(engine.State, Is.EqualTo(
+            engine.State with
+            {
+                AttackerGrid = new UnitGrid<BattleUnit>.Builder()
+                    .Place(transformed, GridPosition.FrontBottom, false)
+                    .Build(),
+                DefenderGrid = new UnitGrid<BattleUnit>.Builder()
+                    .Place(defender, GridPosition.FrontBottom, false)
+                    .Build(),
+                CurrentUnitTurn = new BattleUnitTurn(attacker.Id, BattleUnitTurnType.Normal)
+            }));
+    }
+    [Test]
+    public void SeveralFormsTest()
+    {
+        UnitDefinition wolfDefinition = TestHelpers.SimpleUnitDefinition("wolf", maxHitpoints: 50, initiative: 50, damage: 9) with
+        {
+            Attack = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("wolf"), initiative: 50, damage: 9, accuracy: 100, reach: UnitAttackReach.Adjacent)
+        };
+        UnitDefinition bearDefinition = TestHelpers.SimpleUnitDefinition("bear", maxHitpoints: 200, initiative: 50, damage: 9) with
+        {
+            Attack = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("bear"), initiative: 50, damage: 9, accuracy: 100, reach: UnitAttackReach.Adjacent)
+        };
+        UnitDefinition hawkDefinition = TestHelpers.SimpleUnitDefinition("hawk", maxHitpoints: 100, initiative: 50, damage: 9);
+        UnitDefinition giantDefinition = TestHelpers.SimpleUnitDefinition("giant", maxHitpoints: 400, initiative: 50, damage: 9) with
+        {
+            IsLarge = true
+        };
+        UnitDefinition attackerDefinition = TransformSelfDefinition("attacker", maxHitpoints: 100, [wolfDefinition.Id, giantDefinition.Id, bearDefinition.Id, hawkDefinition.Id]);
+        UnitDefinition defenderDefinition = TestHelpers.SimpleUnitDefinition("defender", maxHitpoints: 100, initiative: 40, damage: 5);
+
+        BattleUnit attacker = TestHelpers.SimpleBattleUnit(new BattleUnitId(0), null, attackerDefinition.Id, BattleSide.Attacker, hitpoints: 80);
+        BattleUnit defender = TestHelpers.SimpleBattleUnit(new BattleUnitId(1), null, defenderDefinition.Id, BattleSide.Defender, hitpoints: 100);
+
+        BattleEngine engine = new TestBattleEngineBuilder()
+            .WithDefinition(attackerDefinition)
+            .WithDefinition(defenderDefinition)
+            .WithDefinition(wolfDefinition)
+            .WithDefinition(bearDefinition)
+            .WithDefinition(hawkDefinition)
+            .WithDefinition(giantDefinition)
+            .WithAttacker(attacker, GridPosition.FrontBottom)
+            .WithDefender(defender, GridPosition.FrontBottom)
+            .Build();
+
+        engine.CheckCommand(
+            new BattleAttackCommand(attacker.Id, new BattleAttackUnitTarget(attacker.Id)),
+            [
+                new BattleUnitAttackEvent(attacker.Id, new BattleAttackUnitTarget(attacker.Id), [attackerDefinition.Attack.Id]),
+                new BattleUnitTransformAppliedEvent(attacker.Id, attacker.Id, BattleTransformType.TransformSelf, bearDefinition.Id, 1, 160, 200, null)
+            ],
+            dryRun: true);
+    }
+
+    [Test]
+    public void BackLineRangedFormTest()
+    {
+        UnitDefinition wolfDefinition = TestHelpers.SimpleUnitDefinition("wolf", maxHitpoints: 50, initiative: 50, damage: 9) with
+        {
+            Attack = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("wolf"), initiative: 50, damage: 9, accuracy: 100, reach: UnitAttackReach.Adjacent)
+        };
+        UnitDefinition bearDefinition = TestHelpers.SimpleUnitDefinition("bear", maxHitpoints: 200, initiative: 50, damage: 9) with
+        {
+            Attack = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("bear"), initiative: 50, damage: 9, accuracy: 100, reach: UnitAttackReach.Adjacent)
+        };
+        UnitDefinition hawkDefinition = TestHelpers.SimpleUnitDefinition("hawk", maxHitpoints: 100, initiative: 50, damage: 9);
+        UnitDefinition attackerDefinition = TransformSelfDefinition("attacker", maxHitpoints: 100, [wolfDefinition.Id, bearDefinition.Id, hawkDefinition.Id]);
+        UnitDefinition defenderDefinition = TestHelpers.SimpleUnitDefinition("defender", maxHitpoints: 100, initiative: 40, damage: 5);
+
+        BattleUnit attacker = TestHelpers.SimpleBattleUnit(new BattleUnitId(0), null, attackerDefinition.Id, BattleSide.Attacker, hitpoints: 80);
+        BattleUnit defender = TestHelpers.SimpleBattleUnit(new BattleUnitId(1), null, defenderDefinition.Id, BattleSide.Defender, hitpoints: 100);
+
+        BattleEngine engine = new TestBattleEngineBuilder()
+            .WithDefinition(attackerDefinition)
+            .WithDefinition(defenderDefinition)
+            .WithDefinition(wolfDefinition)
+            .WithDefinition(bearDefinition)
+            .WithDefinition(hawkDefinition)
+            .WithAttacker(attacker, GridPosition.BackBottom)
+            .WithDefender(defender, GridPosition.FrontBottom)
+            .Build();
+
+        engine.CheckCommand(
+            new BattleAttackCommand(attacker.Id, new BattleAttackUnitTarget(attacker.Id)),
+            [
+                new BattleUnitAttackEvent(attacker.Id, new BattleAttackUnitTarget(attacker.Id), [attackerDefinition.Attack.Id]),
+                new BattleUnitTransformAppliedEvent(attacker.Id, attacker.Id, BattleTransformType.TransformSelf, hawkDefinition.Id, 1, 80, 100, null)
+            ],
+            dryRun: true);
+    }
+
+    [Test]
+    public void FormSizeTest()
+    {
+        UnitDefinition giantDefinition = TestHelpers.SimpleUnitDefinition("giant", maxHitpoints: 400, initiative: 50, damage: 9) with
+        {
+            IsLarge = true
+        };
+        UnitDefinition attackerDefinition = TransformSelfDefinition("attacker", maxHitpoints: 100, [giantDefinition.Id]);
+        UnitDefinition defenderDefinition = TestHelpers.SimpleUnitDefinition("defender", maxHitpoints: 100, initiative: 40, damage: 5);
+
+        BattleUnit attacker = TestHelpers.SimpleBattleUnit(new BattleUnitId(0), null, attackerDefinition.Id, BattleSide.Attacker, hitpoints: 80);
+        BattleUnit defender = TestHelpers.SimpleBattleUnit(new BattleUnitId(1), null, defenderDefinition.Id, BattleSide.Defender, hitpoints: 100);
+
+        BattleEngine engine = new TestBattleEngineBuilder()
+            .WithDefinition(attackerDefinition)
+            .WithDefinition(defenderDefinition)
+            .WithDefinition(giantDefinition)
+            .WithAttacker(attacker, GridPosition.FrontBottom)
+            .WithDefender(defender, GridPosition.FrontBottom)
+            .Build();
+
+        engine.CheckCommandError(
+            new BattleAttackCommand(attacker.Id, new BattleAttackUnitTarget(attacker.Id)),
+            BattleCommandError.TargetIncorrect);
+    }
+
+    [Test]
+    public void KeepLevelTest()
+    {
+        UnitDefinition beastDefinition = TestHelpers.SimpleUnitDefinition("beast", maxHitpoints: 50, initiative: 50, damage: 9);
+        UnitDefinition attackerDefinition = TransformSelfDefinition("attacker", maxHitpoints: 100, [beastDefinition.Id]);
+        UnitDefinition defenderDefinition = TestHelpers.SimpleUnitDefinition("defender", maxHitpoints: 100, initiative: 40, damage: 5);
+        UnitDynamicUpgradeDefinition beastUpgrade = new(
+            beastDefinition.Id,
+            UpgradeChangeLevel: 10,
+            UnitDynamicUpgrade.Empty with { MaxHitpoints = 10 },
+            UnitDynamicUpgrade.Empty with { MaxHitpoints = 5 });
+        UnitDynamicUpgradeDefinition attackerUpgrade = new(
+            attackerDefinition.Id,
+            UpgradeChangeLevel: 10,
+            UnitDynamicUpgrade.Empty with { MaxHitpoints = 10 },
+            UnitDynamicUpgrade.Empty with { MaxHitpoints = 5 });
+
+        BattleUnit attacker = TestHelpers.SimpleBattleUnit(new BattleUnitId(0), null, attackerDefinition.Id, BattleSide.Attacker, hitpoints: 90) with { Level = 3 };
+        BattleUnit defender = TestHelpers.SimpleBattleUnit(new BattleUnitId(1), null, defenderDefinition.Id, BattleSide.Defender, hitpoints: 100);
+
+        BattleEngine engine = new TestBattleEngineBuilder()
+            .WithGlobals(new GlobalVariables
+            {
+                BattleInitiativeVariance = 0,
+                BattleDamageVariance = 0,
+                TransformSelfLevelInheritance = new BattleUnitLevelInheritance.Level()
+            })
+            .WithDefinition(attackerDefinition)
+            .WithDefinition(defenderDefinition)
+            .WithDefinition(beastDefinition)
+            .WithDefinition(beastUpgrade)
+            .WithDefinition(attackerUpgrade)
+            .WithAttacker(attacker, GridPosition.FrontBottom)
+            .WithDefender(defender, GridPosition.FrontBottom)
+            .Build();
+
+        engine.CheckCommand(new BattleAttackCommand(attacker.Id, new BattleAttackUnitTarget(attacker.Id)),
+        [
+            new BattleUnitAttackEvent(attacker.Id, new BattleAttackUnitTarget(attacker.Id), [attackerDefinition.Attack.Id]),
+            new BattleUnitTransformAppliedEvent(attacker.Id, attacker.Id, BattleTransformType.TransformSelf, beastDefinition.Id, 3, 52, 70, null)
+        ]);
+
+        BattleUnit transformed = attacker with
+        {
+            DefinitionId = beastDefinition.Id,
+            Level = 3,
+            Hitpoints = 52,
+            StatusEffects = [new BattleTransformStatusEffect(BattleTransformType.TransformSelf, attackerDefinition.Id, 3, null)]
+        };
+
+        Assert.That(engine.State, Is.EqualTo(
+            engine.State with
+            {
+                AttackerGrid = new UnitGrid<BattleUnit>.Builder()
+                    .Place(transformed, GridPosition.FrontBottom, false)
+                    .Build(),
+                DefenderGrid = new UnitGrid<BattleUnit>.Builder()
+                    .Place(defender, GridPosition.FrontBottom, false)
+                    .Build(),
+                CurrentUnitTurn = new BattleUnitTurn(attacker.Id, BattleUnitTurnType.Normal)
+            }));
+    }
+
+    [Test]
+    public void KeepLevelEndBattleTest()
+    {
+        UnitDefinition beastDefinition = TestHelpers.SimpleUnitDefinition("beast", maxHitpoints: 50, initiative: 50, damage: 9);
+        UnitDefinition attackerDefinition = TransformSelfDefinition("attacker", maxHitpoints: 100, [beastDefinition.Id]);
+        UnitDefinition defenderDefinition = TestHelpers.SimpleUnitDefinition("defender", maxHitpoints: 5, initiative: 40, damage: 1);
+        UnitDynamicUpgradeDefinition beastUpgrade = new(
+            beastDefinition.Id,
+            UpgradeChangeLevel: 10,
+            UnitDynamicUpgrade.Empty with { MaxHitpoints = 10 },
+            UnitDynamicUpgrade.Empty with { MaxHitpoints = 5 });
+        UnitDynamicUpgradeDefinition attackerUpgrade = new(
+            attackerDefinition.Id,
+            UpgradeChangeLevel: 10,
+            UnitDynamicUpgrade.Empty with { MaxHitpoints = 10 },
+            UnitDynamicUpgrade.Empty with { MaxHitpoints = 5 });
+
+        BattleUnit attacker = new(new BattleUnitId(0), null, attackerDefinition.Id, BattleSide.Attacker, 90, 30, 0, 3, [], [], null, [], null, false);
+        BattleUnit defender = TestHelpers.SimpleBattleUnit(new BattleUnitId(1), null, defenderDefinition.Id, BattleSide.Defender, hitpoints: 5);
+
+        BattleEngine engine = new TestBattleEngineBuilder()
+            .WithGlobals(new GlobalVariables
+            {
+                BattleInitiativeVariance = 0,
+                BattleDamageVariance = 0,
+                TransformSelfLevelInheritance = new BattleUnitLevelInheritance.Level()
+            })
+            .WithDefinition(attackerDefinition)
+            .WithDefinition(defenderDefinition)
+            .WithDefinition(beastDefinition)
+            .WithDefinition(beastUpgrade)
+            .WithDefinition(attackerUpgrade)
+            .WithAttacker(attacker, GridPosition.FrontBottom)
+            .WithDefender(defender, GridPosition.FrontBottom)
+            .Build();
+
+        _ = engine.DispatchCommand(new BattleAttackCommand(attacker.Id, new BattleAttackUnitTarget(attacker.Id)));
+
+        engine.CheckCommand(new BattleAttackCommand(attacker.Id, new BattleAttackUnitTarget(defender.Id)),
+        [
+            new BattleUnitAttackEvent(attacker.Id, new BattleAttackUnitTarget(defender.Id), [beastDefinition.Attack.Id]),
+            new BattleUnitAttackedEvent(attacker.Id, defender.Id, beastDefinition.Attack.Id),
+            new BattleUnitAttackHitEvent(attacker.Id, defender.Id, beastDefinition.Attack.Id, 9),
+            new BattleUnitDiedEvent(defender.Id),
+            new BattleUnitTurnEndingEvent(attacker.Id),
+            new BattleRoundEndedEvent(),
+            new BattleUnitTransformRestoredEvent(attacker.Id, BattleTransformType.TransformSelf, attackerDefinition.Id, 89, 120),
+            new BattleEndedEvent(BattleSide.Attacker),
+            new BattleUnitExperienceGainedEvent(attacker.Id, 1)
+        ]);
+
+        BattleUnit restored = attacker with
+        {
+            Hitpoints = 89,
+            StatusEffects = [],
+            ExperienceGained = 1
+        };
+
+        Assert.That(engine.State, Is.EqualTo(
+            engine.State with
+            {
+                AttackerGrid = new UnitGrid<BattleUnit>.Builder()
+                    .Place(restored, GridPosition.FrontBottom, false)
+                    .Build(),
+                DefenderGrid = new UnitGrid<BattleUnit>.Builder()
+                    .Place(defender with { Hitpoints = 0 }, GridPosition.FrontBottom, false)
+                    .Build(),
+                Outcome = new BattleOutcome(BattleSide.Attacker)
+            }));
+    }
+
+    [Test]
+    public void LevelModifierTest()
+    {
+        UnitModifierDefinition modifier = TestHelpers.SimpleModifier("shapeshifting") with
+        {
+            Effects = TestHelpers.SimpleModifierEffects() with { TransformSelfLevelBonus = 2 }
+        };
+        UnitDefinition beastDefinition = TestHelpers.SimpleUnitDefinition("beast", maxHitpoints: 50, initiative: 50, damage: 9);
+        UnitDefinition attackerDefinition = TransformSelfDefinition("attacker", maxHitpoints: 100, [beastDefinition.Id]);
+        UnitDefinition defenderDefinition = TestHelpers.SimpleUnitDefinition("defender", maxHitpoints: 100, initiative: 40, damage: 5);
+
+        BattleUnit attacker = TestHelpers.SimpleBattleUnit(new BattleUnitId(0), null, attackerDefinition.Id, BattleSide.Attacker, hitpoints: 80) with
+        {
+            Modifiers = [UnitModifier.Permanent(modifier.Id)]
+        };
+        BattleUnit defender = TestHelpers.SimpleBattleUnit(new BattleUnitId(1), null, defenderDefinition.Id, BattleSide.Defender, hitpoints: 100);
+
+        BattleEngine engine = new TestBattleEngineBuilder()
+            .WithDefinition(attackerDefinition)
+            .WithDefinition(defenderDefinition)
+            .WithDefinition(beastDefinition)
+            .WithDefinition(new UnitDynamicUpgradeDefinition(beastDefinition.Id, UpgradeChangeLevel: 10, UnitDynamicUpgrade.Empty with { MaxHitpoints = 10 }, UnitDynamicUpgrade.Empty))
+            .WithDefinition(modifier)
+            .WithAttacker(attacker, GridPosition.FrontBottom)
+            .WithDefender(defender, GridPosition.FrontBottom)
+            .Build();
+
+        engine.CheckCommand(new BattleAttackCommand(attacker.Id, new BattleAttackUnitTarget(attacker.Id)),
+        [
+            new BattleUnitAttackEvent(attacker.Id, new BattleAttackUnitTarget(attacker.Id), [attackerDefinition.Attack.Id]),
+            new BattleUnitTransformAppliedEvent(attacker.Id, attacker.Id, BattleTransformType.TransformSelf, beastDefinition.Id, 3, 56, 70, null)
+        ]);
+
+        BattleUnit transformed = attacker with
+        {
+            DefinitionId = beastDefinition.Id,
+            Hitpoints = 56,
+            Level = 3,
+            StatusEffects = [new BattleTransformStatusEffect(BattleTransformType.TransformSelf, attackerDefinition.Id, 1, null)]
+        };
+
+        Assert.That(engine.State, Is.EqualTo(
+            engine.State with
+            {
+                AttackerGrid = new UnitGrid<BattleUnit>.Builder()
+                    .Place(transformed, GridPosition.FrontBottom, false)
+                    .Build(),
+                DefenderGrid = new UnitGrid<BattleUnit>.Builder()
+                    .Place(defender, GridPosition.FrontBottom, false)
+                    .Build(),
+                CurrentUnitTurn = new BattleUnitTurn(attacker.Id, BattleUnitTurnType.Normal)
+            }));
+    }
+
+    [Test]
+    public void ExperienceModifierTest()
+    {
+        UnitModifierDefinition modifier = TestHelpers.SimpleModifier("shapeshifting") with
+        {
+            Effects = TestHelpers.SimpleModifierEffects() with { TransformSelfExperiencePercent = 50 }
+        };
+        UnitDefinition beastDefinition = TestHelpers.SimpleUnitDefinition("beast", maxHitpoints: 50, initiative: 50, damage: 9) with
+        {
+            ExperienceNextLevel = 60
+        };
+        UnitDefinition attackerDefinition = TransformSelfDefinition("attacker", maxHitpoints: 100, [beastDefinition.Id]) with
+        {
+            ExperienceNextLevel = 100
+        };
+        UnitDefinition defenderDefinition = TestHelpers.SimpleUnitDefinition("defender", maxHitpoints: 100, initiative: 40, damage: 5);
+
+        BattleUnit attacker = new(new BattleUnitId(0), null, attackerDefinition.Id, BattleSide.Attacker, 80, 30, 0, 3, [UnitModifier.Permanent(modifier.Id)], [], null, [], null, false);
+        BattleUnit defender = TestHelpers.SimpleBattleUnit(new BattleUnitId(1), null, defenderDefinition.Id, BattleSide.Defender, hitpoints: 100);
+
+        BattleEngine engine = new TestBattleEngineBuilder()
+            .WithGlobals(new GlobalVariables
+            {
+                BattleInitiativeVariance = 0,
+                BattleDamageVariance = 0,
+                TransformSelfLevelInheritance = new BattleUnitLevelInheritance.Experience(Percent: 100, MaxLevel: 76)
+            })
+            .WithDefinition(attackerDefinition)
+            .WithDefinition(new UnitDynamicUpgradeDefinition(
+                attackerDefinition.Id,
+                UpgradeChangeLevel: 10,
+                LowLevelUpgrade: UnitDynamicUpgrade.Empty with { ExperienceNextLevel = 50 },
+                HighLevelUpgrade: UnitDynamicUpgrade.Empty with { ExperienceNextLevel = 20 }))
+            .WithDefinition(defenderDefinition)
+            .WithDefinition(beastDefinition)
+            .WithDefinition(new UnitDynamicUpgradeDefinition(
+                beastDefinition.Id,
+                UpgradeChangeLevel: 10,
+                LowLevelUpgrade: UnitDynamicUpgrade.Empty with { MaxHitpoints = 10, ExperienceNextLevel = 20 },
+                HighLevelUpgrade: UnitDynamicUpgrade.Empty with { MaxHitpoints = 20, ExperienceNextLevel = 40 }))
+            .WithDefinition(modifier)
+            .WithAttacker(attacker, GridPosition.FrontBottom)
+            .WithDefender(defender, GridPosition.FrontBottom)
+            .Build();
+
+        engine.CheckCommand(new BattleAttackCommand(attacker.Id, new BattleAttackUnitTarget(attacker.Id)),
+        [
+            new BattleUnitAttackEvent(attacker.Id, new BattleAttackUnitTarget(attacker.Id), [attackerDefinition.Attack.Id]),
+            new BattleUnitTransformAppliedEvent(attacker.Id, attacker.Id, BattleTransformType.TransformSelf, beastDefinition.Id, 5, 72, 90, null)
+        ]);
+
+        BattleUnit transformed = attacker with
+        {
+            DefinitionId = beastDefinition.Id,
+            Hitpoints = 72,
+            Level = 5,
+            StatusEffects = [new BattleTransformStatusEffect(BattleTransformType.TransformSelf, attackerDefinition.Id, 3, null)]
         };
 
         Assert.That(engine.State, Is.EqualTo(

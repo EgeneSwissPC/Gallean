@@ -1,6 +1,8 @@
+using System.IO.Compression;
 using Gallean.Common;
 using Gallean.Configuration;
 using Gallean.Engine;
+using Gallean.Entities.GameData;
 using Gallean.Tests.Common;
 
 namespace Gallean.Client.Tests;
@@ -57,7 +59,7 @@ public sealed class GameLoaderTests
     [Test]
     public void LoadCampaignsEnglishTest()
     {
-        (IReadOnlyList<GameCampaign> campaigns, _, _) = new GameLoader(new RandomProvider(0)).LoadCampaigns(Language.English);
+        (IReadOnlyList<GameCampaign> campaigns, _, _, _) = new GameLoader(new RandomProvider(0), GameDataCommon.Path, mod: null).LoadCampaigns(Language.English);
 
         GameScenario tutorial = FindScenario(campaigns, GameLoader.TutorialScenarioId);
 
@@ -69,7 +71,7 @@ public sealed class GameLoaderTests
     [Test]
     public void LoadCampaignsRussianTest()
     {
-        (IReadOnlyList<GameCampaign> campaigns, _, _) = new GameLoader(new RandomProvider(0)).LoadCampaigns(Language.Russian);
+        (IReadOnlyList<GameCampaign> campaigns, _, _, _) = new GameLoader(new RandomProvider(0), GameDataCommon.Path, mod: null).LoadCampaigns(Language.Russian);
 
         GameScenario antagonists = FindScenario(campaigns, "S095SC0000");
         GameScenario tutorial = FindScenario(campaigns, GameLoader.TutorialScenarioId);
@@ -86,10 +88,10 @@ public sealed class GameLoaderTests
     public void LoadCustomScenarioTest()
     {
         CustomScenarioFile customScenario = CustomScenarioFile.Create(
-            CustomScenarioType.Scenario,
+            modId: null, CustomScenarioType.Scenario,
             File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestScenarios", "GreywaterCrossing.sg")));
 
-        (GameSession session, IGameTextProvider texts) = new GameLoader(new RandomProvider(0)).LoadScenario("S900SC0000", customScenario, worldState: null, Language.English);
+        (GameSession session, IGameTextProvider texts) = new GameLoader(new RandomProvider(0), GameDataCommon.Path, mod: null).LoadScenario("S900SC0000", customScenario, worldState: null, Language.English);
         ScenarioDefinition definition = session.EngineContext.Scenario.Definition;
 
         Assert.That(definition.Id, Is.EqualTo(new ScenarioId("S900SC0000")));
@@ -112,13 +114,13 @@ public sealed class GameLoaderTests
     public void EditorMapSourceTest()
     {
         using Sandbox sb = Sandbox.Create();
-        GameLoader gameLoader = new(new RandomProvider(0), sb.GetPath("maps"));
+        GameLoader gameLoader = new(new RandomProvider(0), GameDataCommon.Path, mod: null, sb.GetPath("maps"));
         CustomMap map = CustomMap.Create("S600SC0000", "Two kingdoms", 48, WorldMapTerrain.Neutral, [WorldRace.Human, WorldRace.Undead]);
         map.PlaceCapital(WorldRace.Human, new WorldPosition(8, 8));
         map.PlaceCapital(WorldRace.Undead, new WorldPosition(34, 8));
         gameLoader.CreateMapStore()!.Save(map);
 
-        (IReadOnlyList<GameCampaign> campaigns, _, _) = gameLoader.LoadCampaigns(Language.English);
+        (IReadOnlyList<GameCampaign> campaigns, _, _, _) = gameLoader.LoadCampaigns(Language.English);
         (GameSession session, IGameTextProvider texts) = gameLoader.LoadScenario("S600SC0000", customScenario: null, worldState: null, Language.English);
         IGameTextProvider reloaded = gameLoader.LoadTexts("S600SC0000", customScenario: null, Language.Russian);
         ScenarioDefinition definition = session.EngineContext.Scenario.Definition;
@@ -127,26 +129,26 @@ public sealed class GameLoaderTests
         Assert.That(gameLoader.ListAiTestMaps(Language.English).Single(candidate => candidate.Id == "S600SC0000"), Is.EqualTo(("S600SC0000", "Two kingdoms", 48)));
         Assert.That(texts.GetScenarioText(definition.InfoTexts.Name), Is.EqualTo("Two kingdoms"));
         Assert.That(reloaded.GetScenarioText(definition.InfoTexts.Name), Is.EqualTo("Two kingdoms"));
-        Assert.That(new GameLoader(new RandomProvider(0)).CreateMapStore(), Is.Null);
+        Assert.That(new GameLoader(new RandomProvider(0), GameDataCommon.Path, mod: null).CreateMapStore(), Is.Null);
     }
 
     [Test]
     public void LoadCustomCampaignTest()
     {
         CustomScenarioFile customScenario = CustomScenarioFile.Create(
-            CustomScenarioType.Campaign,
+            modId: null, CustomScenarioType.Campaign,
             File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestScenarios", "GreywaterChronicle.csg")));
-        GameLoader gameLoader = new(new RandomProvider(0));
+        GameLoader gameLoader = new(new RandomProvider(0), GameDataCommon.Path, mod: null);
 
         GameCampaign campaign = gameLoader.LoadCustomCampaign(customScenario, Language.English);
         (GameSession session, _) = gameLoader.LoadScenario("S900SC0000", customScenario, worldState: null, Language.English);
 
         Assert.That(
             $"{campaign.CustomScenarioId} | {campaign.Id} | {campaign.Name} | {campaign.PlayRace.Race} | {campaign.IsSkirmish}",
-            Is.EqualTo("c0d20b970c9606c338078e40bc9403902b08394516ce4f4c76284f93c9df3ad2 | C000CC0900 | The Greywater Chronicle | Undead | False"));
+            Is.EqualTo("e5bc0f28c999c93934e5db08a2da2e401763a1cc5f11f365f2a159fe94dd3726 | C000CC0900 | The Greywater Chronicle | Undead | False"));
         Assert.That(FormatScenarios(campaign.Scenarios), Is.EqualTo([
-            "c0d20b970c9606c338078e40bc9403902b08394516ce4f4c76284f93c9df3ad2 | S900SC0000 | Greywater Crossing | False | True",
-            "c0d20b970c9606c338078e40bc9403902b08394516ce4f4c76284f93c9df3ad2 | S901SC0000 | Greywater Siege | False | True"
+            "e5bc0f28c999c93934e5db08a2da2e401763a1cc5f11f365f2a159fe94dd3726 | S900SC0000 | Greywater Crossing | False | True",
+            "e5bc0f28c999c93934e5db08a2da2e401763a1cc5f11f365f2a159fe94dd3726 | S901SC0000 | Greywater Siege | False | True"
         ]));
         Assert.That(session.EngineContext.Scenario.Definition.NextScenarioId, Is.EqualTo(new ScenarioId("S901SC0000")));
         Assert.That(FormatPlayers(session.World.State), Is.EqualTo([
@@ -154,5 +156,29 @@ public sealed class GameLoaderTests
             "2 Dwarf ai",
             "3 Undead human"
         ]));
+    }
+
+    [Test]
+    public void ModTest()
+    {
+        using Sandbox sb = Sandbox.Create();
+
+        ZipFile.ExtractToDirectory(GameDataCommon.Path, sb.GetPath("Data"));
+        sb.CreateDirectory("Data/Mods/nevendaar");
+        ZipFile.CreateFromDirectory(sb.GetPath("Data"), sb.GetPath("Data.galleandata"));
+
+        GameLoader gameLoader = new(new RandomProvider(0), GameDataCommon.Path, mod: null);
+        GameLoader modGameLoader = new(new RandomProvider(0), sb.GetPath("Data.galleandata"), new ModInfo(new ModId("nevendaar"), "Nevendaar", "1.2"));
+
+        (IReadOnlyList<GameCampaign> campaigns, _, _, _) = gameLoader.LoadCampaigns(Language.English);
+        (IReadOnlyList<GameCampaign> modCampaigns, _, _, _) = modGameLoader.LoadCampaigns(Language.English);
+        (GameSession session, _) = gameLoader.LoadScenario("S095SC0000", customScenario: null, worldState: null, Language.English);
+        (GameSession modSession, _) = modGameLoader.LoadScenario("S095SC0000", customScenario: null, worldState: null, Language.English);
+
+        Assert.That(gameLoader.Mod, Is.Null);
+        Assert.That(modGameLoader.Mod, Is.EqualTo(new ModInfo(new ModId("nevendaar"), "Nevendaar", "1.2")));
+        Assert.That(FindScenario(campaigns, "S095SC0000").ModId, Is.Null);
+        Assert.That(FindScenario(modCampaigns, "S095SC0000").ModId, Is.EqualTo(new ModId("nevendaar")));
+        Assert.That(modSession.World.State, Is.EqualTo(session.World.State));
     }
 }

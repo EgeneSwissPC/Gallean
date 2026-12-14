@@ -17,6 +17,7 @@ internal partial class WorldEngine
 
             ImmutableArray<WorldEvent> cascadeEvents = ScenarioEventCalculator.CascadeEvents(
                 Context.Scenario,
+                Context.Definitions,
                 Context.Random,
                 Context.Globals,
                 state,
@@ -57,7 +58,7 @@ internal partial class WorldEngine
             }
 
             WorldMovementCalculator.MovementProfile profile = WorldMovementCalculator.GetMovementProfile(stack, Context.Definitions);
-            WorldStackMovingEvent nextStep = WorldCommandHelpers.CreateMoveStepEvent(stack, plan, profile, ev.RemainingPath, ev.EncounterPosition);
+            WorldStackMovingEvent nextStep = WorldCommandHelpers.CreateMoveStepEvent(stack, plan, profile, ev.RemainingPath, ev.EncounterPosition, Context.Globals);
 
             return EventRuleResult<WorldEvent>.Append(nextStep);
         }

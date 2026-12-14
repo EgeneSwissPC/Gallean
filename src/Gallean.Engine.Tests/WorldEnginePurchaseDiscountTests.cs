@@ -6,7 +6,7 @@ public sealed class WorldEnginePurchaseDiscountTests
 {
     private static UnitModifierDefinition DiscountModifier(string id, int percent)
     {
-        return TestHelpers.SimpleModifier(id) with { PurchaseDiscountPercent = percent };
+        return TestHelpers.SimpleModifier(id) with { Effects = TestHelpers.SimpleModifierEffects() with { PurchaseDiscountPercent = percent } };
     }
 
     private static WorldStack StackWithModifiers(
@@ -42,15 +42,6 @@ public sealed class WorldEnginePurchaseDiscountTests
         {
             Value = value,
             Effect = new HealItemEffect(50)
-        };
-    }
-
-    private static WorldSpellDefinition Spell(string id, WorldResourceSet purchaseCost)
-    {
-        return TestHelpers.SimpleSpellDefinition(new WorldSpellDefinitionId(id), new WorldFogSpellEffect()) with
-        {
-            CastingCost = new WorldResourceSet(10, 0, 0, 0, 0, 0),
-            PurchaseCost = purchaseCost
         };
     }
 
@@ -135,7 +126,11 @@ public sealed class WorldEnginePurchaseDiscountTests
             TestHelpers.SimpleUnitDefinition("leader", maxHitpoints: 100, initiative: 50, damage: 10),
             movementPoints: 6, leadership: 4);
         UnitModifierDefinition discount = DiscountModifier("discount", 10);
-        WorldSpellDefinition spell = Spell("spell", new WorldResourceSet(200, 0, 0, 0, 0, 0));
+        WorldSpellDefinition spell = TestHelpers.SimpleSpellDefinition(new WorldSpellDefinitionId("spell"), new WorldFogSpellEffect()) with
+        {
+            CastingCost = new WorldResourceSet(10, 0, 0, 0, 0, 0),
+            PurchaseCost = new WorldResourceSet(200, 0, 0, 0, 0, 0)
+        };
 
         WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Undead, map) with
         {

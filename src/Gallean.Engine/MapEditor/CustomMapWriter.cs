@@ -88,7 +88,7 @@ public sealed class CustomMapWriter
         CustomMapEventsFile.Write(Path.Combine(stagingDirectory, CustomMapEventsFile.FileName), map.Events, map.Templates, map.Variables);
         WriteTable(stagingDirectory, "SVars.json", BuildVariables(map, scenarioId));
         WriteTable(stagingDirectory, "SStkTemp.json", templates);
-        WriteTable(stagingDirectory, "SRules.json", new List<Db.ScenarioRules> { new(scenarioId, MakeId(prefix, "RL", 1), map.ForeignSpellMarkup, map.NeutralKinds, TownIncomeCalculator.Format(map.TownIncome), map.NeutralBuying, map.NeutralUnitFactor, map.NeutralArmyRadius, map.NeutralTownRadius, map.NeutralAttackMargin, MineUpgradeCalculator.Format(map.MineIncome), MineUpgradeCalculator.Format(map.MineUpgradeCost), MineUpgradeCalculator.Format(map.MineUpgradeTurns), ShopRestockCalculator.FormatWeights(map.ShopRestockWeights), map.ShopRestockInterval == ShopRestockCalculator.DefaultInterval ? null : map.ShopRestockInterval, TowerRestockCalculator.FormatWeights(map.TowerRestockWeights), map.TowerRestockInterval == TowerRestockCalculator.DefaultInterval ? null : map.TowerRestockInterval, ShopRestockCalculator.FormatWeights(map.ShopRestockTypeWeights)) });
+        WriteTable(stagingDirectory, "SRules.json", new List<Db.ScenarioRules> { new(scenarioId, MakeId(prefix, "RL", 1), map.ForeignSpellMarkup, map.NeutralKinds, TownIncomeCalculator.Format(map.TownIncome), map.NeutralBuying, map.NeutralUnitFactor, map.NeutralArmyRadius, map.NeutralTownRadius, map.NeutralAttackMargin, MineUpgradeCalculator.Format(map.MineIncome), MineUpgradeCalculator.Format(map.MineUpgradeCost), MineUpgradeCalculator.Format(map.MineUpgradeTurns), ShopRestockCalculator.FormatWeights(map.ShopRestockWeights), map.ShopRestockInterval == ShopRestockCalculator.DefaultInterval ? null : map.ShopRestockInterval, TowerRestockCalculator.FormatWeights(map.TowerRestockWeights), map.TowerRestockInterval == TowerRestockCalculator.DefaultInterval ? null : map.TowerRestockInterval, ShopRestockCalculator.FormatWeights(map.ShopRestockTypeWeights)) { GridOrder = CustomMapGridOrder.CurrentVersion } });
 
         if (Directory.Exists(scenarioDirectory))
         {
@@ -681,8 +681,8 @@ public sealed class CustomMapWriter
     }
 
     // Adds the units of a slot layout (GridPosition.ToIndex(), a large unit in its front slot) and returns their
-    // group. Group positions use the database layout: position p is line p % 2, flank p / 2; a large unit fills both
-    // lines.
+    // group. Group positions use the database layout the game's loader decodes (GridPositionDecoder: p = 0 front top,
+    // 1 back top, 2 front centre, ...); a large unit fills both lines.
     private static Db.ScenarioUnitGroup BuildGroup(Rows rows, IReadOnlyList<CustomMapUnit?> slots, Db.ScenarioId scenarioId, string prefix, Db.Id groupId, int firstUnitNumber)
     {
         List<Db.Id> unitIds = [];
@@ -707,7 +707,7 @@ public sealed class CustomMapWriter
 
         for (int p = 0; p < GridPosition.Count; p++)
         {
-            GridPosition position = new(p % GridPosition.LineCount, p / GridPosition.LineCount);
+            GridPosition position = GridPositionDecoder.Decode(p);
             int slot = position.ToIndex();
 
             if (slots[slot] is null && position.IsBackLine && slots[GridPosition.AtFrontLine(position.Flank).ToIndex()] is { IsLarge: true })
@@ -1415,7 +1415,7 @@ public sealed class CustomMapWriter
         };
     }
 
-    // Templates: SStkTemp rows TM + id, slots laid out like an army's unit group (POS p = line p % 2, flank p / 2).
+    // Templates: SStkTemp rows TM + id, slots laid out like an army's unit group (POS p as GridPositionDecoder reads it).
     // A template's leader name is its NAME_TXT text (upstream 0.17 reads it for armies events create).
     private static List<Db.ScenarioStackTemplate> BuildTemplates(CustomMap map, Db.ScenarioId scenarioId, string prefix, NeutralSides sides, List<Db.TextScenario> texts)
     {
@@ -1428,7 +1428,7 @@ public sealed class CustomMapWriter
 
             for (int p = 0; p < GridPosition.Count; p++)
             {
-                GridPosition position = new(p % GridPosition.LineCount, p / GridPosition.LineCount);
+                GridPosition position = GridPositionDecoder.Decode(p);
                 CustomMapUnit? unit = template.Slots[position.ToIndex()];
 
                 if (unit is null && position.IsBackLine && template.Slots[GridPosition.AtFrontLine(position.Flank).ToIndex()] is { IsLarge: true } large)

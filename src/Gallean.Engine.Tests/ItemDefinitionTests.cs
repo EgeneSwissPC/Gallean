@@ -7,9 +7,9 @@ public sealed class ItemDefinitionTests
 {
     private static GameDefinitionProvider CreateProvider()
     {
-        GlobalDatabase globalDb = GlobalDatabaseLoader.Load(RiseOfTheElves.GlobalDatabasePath);
+        GlobalDatabase globalDb = GlobalDatabaseLoader.Load(GameDataCommon.Path);
 
-        return new GameDefinitionProvider(globalDb);
+        return new GameDefinitionProvider(globalDb, modId: null);
     }
 
     [Test]
@@ -31,14 +31,53 @@ public sealed class ItemDefinitionTests
             Regeneration: 5,
             Initiative: 50,
             ExperienceKilled: 60,
-            ExperienceNextLevel: 150);
+            ExperienceNextLevel: 150,
+            AttacksTwice: false);
 
         UnitStats expectedEquipped = expectedBare with { Initiative = 62 };
 
         Assert.That(statsProvider.GetWorldUnitStats(bareLeader), Is.EqualTo(expectedBare));
         Assert.That(statsProvider.GetWorldUnitStats(equippedLeader), Is.EqualTo(expectedEquipped));
-        Assert.That(statsProvider.GetWorldAttackStats(bareLeader, leaderDefinition.Attack), Is.EqualTo(new UnitAttackStats(Accuracy: 80, AccuracyReductionPerTarget: 0, Damage: 50, MaxDamage: 400, Heal: 0, DrainPercent: 0, IncreaseDamagePercent: 0, CriticalHitDamagePercent: 0)));
-        Assert.That(statsProvider.GetWorldAttackStats(equippedLeader, leaderDefinition.Attack), Is.EqualTo(new UnitAttackStats(Accuracy: 80, AccuracyReductionPerTarget: 0, Damage: 70, MaxDamage: 400, Heal: 0, DrainPercent: 0, IncreaseDamagePercent: 0, CriticalHitDamagePercent: 0)));
+        Assert.That(statsProvider.GetWorldAttackStats(bareLeader, leaderDefinition.Attack), Is.EqualTo(new UnitAttackStats(
+            Source: UnitAttackSource.Weapon,
+            Reach: UnitAttackReach.Adjacent,
+            IsInfinite: false,
+            InfiniteChancePercent: 0,
+            Accuracy: 80,
+            AccuracyReductionPerTarget: 0,
+            Damage: 50,
+            MaxDamage: 400,
+            Heal: 0,
+            DrainPercent: 0,
+            IncreaseDamagePercent: 0,
+            ReduceDamagePercent: 0,
+            ReduceInitiativePercent: 0,
+            CriticalHitDamagePercent: 0,
+            CriticalHitAccuracy: 0,
+            CriticalHitDamage: 0,
+            DamageRatio: new UnitAttackDamageRatio.Additional(100),
+            DamageShare: 1.0,
+            WardModifierIds: [])));
+        Assert.That(statsProvider.GetWorldAttackStats(equippedLeader, leaderDefinition.Attack), Is.EqualTo(new UnitAttackStats(
+            Source: UnitAttackSource.Weapon,
+            Reach: UnitAttackReach.Adjacent,
+            IsInfinite: false,
+            InfiniteChancePercent: 0,
+            Accuracy: 80,
+            AccuracyReductionPerTarget: 0,
+            Damage: 70,
+            MaxDamage: 400,
+            Heal: 0,
+            DrainPercent: 0,
+            IncreaseDamagePercent: 0,
+            ReduceDamagePercent: 0,
+            ReduceInitiativePercent: 0,
+            CriticalHitDamagePercent: 0,
+            CriticalHitAccuracy: 0,
+            CriticalHitDamage: 0,
+            DamageRatio: new UnitAttackDamageRatio.Additional(100),
+            DamageShare: 1.0,
+            WardModifierIds: [])));
 
         BattleUnit battleLeader = new(
             new BattleUnitId(0),
@@ -58,7 +97,26 @@ public sealed class ItemDefinitionTests
         BattleState battleState = new BattleStateBuilder(definitions).Add(battleLeader).Build(BattleModifiers.None, TestHelpers.SimpleBattleInfo());
 
         Assert.That(statsProvider.GetBattleUnitStats(battleState, battleLeader.Id), Is.EqualTo(expectedEquipped));
-        Assert.That(statsProvider.GetBattleAttackStats(battleState, battleLeader.Id, leaderDefinition.Attack), Is.EqualTo(new UnitAttackStats(Accuracy: 80, AccuracyReductionPerTarget: 0, Damage: 70, MaxDamage: 400, Heal: 0, DrainPercent: 0, IncreaseDamagePercent: 0, CriticalHitDamagePercent: 0)));
+        Assert.That(statsProvider.GetBattleAttackStats(battleState, battleLeader.Id, leaderDefinition.Attack), Is.EqualTo(new UnitAttackStats(
+            Source: UnitAttackSource.Weapon,
+            Reach: UnitAttackReach.Adjacent,
+            IsInfinite: false,
+            InfiniteChancePercent: 0,
+            Accuracy: 80,
+            AccuracyReductionPerTarget: 0,
+            Damage: 70,
+            MaxDamage: 400,
+            Heal: 0,
+            DrainPercent: 0,
+            IncreaseDamagePercent: 0,
+            ReduceDamagePercent: 0,
+            ReduceInitiativePercent: 0,
+            CriticalHitDamagePercent: 0,
+            CriticalHitAccuracy: 0,
+            CriticalHitDamage: 0,
+            DamageRatio: new UnitAttackDamageRatio.Additional(100),
+            DamageShare: 1.0,
+            WardModifierIds: [])));
     }
 
     [Test]
@@ -80,7 +138,8 @@ public sealed class ItemDefinitionTests
             Regeneration: 5,
             Initiative: 50,
             ExperienceKilled: 60,
-            ExperienceNextLevel: 150);
+            ExperienceNextLevel: 150,
+            AttacksTwice: false);
 
         Assert.That(statsProvider.GetWorldUnitStats(bareLeader), Is.EqualTo(expectedStats));
         Assert.That(statsProvider.GetWorldUnitStats(equippedLeader), Is.EqualTo(expectedStats));
@@ -103,8 +162,46 @@ public sealed class ItemDefinitionTests
         BattleUnit equippedBattleLeader = bareBattleLeader with { Id = new BattleUnitId(1), Modifiers = [UnitModifier.Permanent(itemModifier)] };
         BattleState battleState = new BattleStateBuilder(definitions).Add(bareBattleLeader).Add(equippedBattleLeader).Build(BattleModifiers.None, TestHelpers.SimpleBattleInfo());
 
-        Assert.That(statsProvider.GetBattleAttackStats(battleState, bareBattleLeader.Id, leaderDefinition.Attack), Is.EqualTo(new UnitAttackStats(80, 0, 50, 400, 0, 0, 0, 0)));
-        Assert.That(statsProvider.GetBattleAttackStats(battleState, equippedBattleLeader.Id, leaderDefinition.Attack), Is.EqualTo(new UnitAttackStats(80, 0, 50, 400, 0, 25, 0, 0)));
+        Assert.That(statsProvider.GetBattleAttackStats(battleState, bareBattleLeader.Id, leaderDefinition.Attack), Is.EqualTo(new UnitAttackStats(
+            UnitAttackSource.Weapon,
+            UnitAttackReach.Adjacent,
+            false,
+            0,
+            80,
+            0,
+            50,
+            400,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            new UnitAttackDamageRatio.Additional(100),
+            1.0,
+            [])));
+        Assert.That(statsProvider.GetBattleAttackStats(battleState, equippedBattleLeader.Id, leaderDefinition.Attack), Is.EqualTo(new UnitAttackStats(
+            UnitAttackSource.Weapon,
+            UnitAttackReach.Adjacent,
+            false,
+            0,
+            80,
+            0,
+            50,
+            400,
+            0,
+            25,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            new UnitAttackDamageRatio.Additional(100),
+            1.0,
+            [])));
     }
 
     [Test]
@@ -159,21 +256,65 @@ public sealed class ItemDefinitionTests
         Assert.That(boostModifier, Is.EqualTo(new UnitModifierDefinition(
             new UnitModifierDefinitionId("g000um2015"),
             DescriptionTextId: new GlobalTextId("x000tg6000"),
-            MoveAbility: UnitMoveAbility.None,
-            MaxMovement: default,
-            Leadership: default,
-            VisionRadius: default,
-            Hitpoints: default,
-            RegenerationPercent: default,
-            Armor: default,
-            Initiative: default,
-            Damage: new UnitStatModifier(0, 30),
-            Accuracy: default,
-            DrainPercent: 0,
-            FastRetreat: false,
-            PurchaseDiscountPercent: 0,
-            LeaderAbilities: LeaderAbility.None,
-            Wards: [])));
+            new UnitModifierEffects(
+                MoveAbility: UnitMoveAbility.None,
+                MaxMovement: default,
+                Leadership: default,
+                VisionRadius: default,
+                Negotiate: default,
+                Hitpoints: default,
+                RegenerationPercent: 0,
+                Armor: default,
+                Initiative: default,
+                ExperienceKilled: default,
+                ExperienceNextLevel: default,
+                Damage: new UnitStatModifier(0, 30, 0),
+                Accuracy: default,
+                Heal: default,
+                DrainPercent: 0,
+                CriticalHit: null,
+                CriticalHitDamagePercent: 0,
+                CriticalHitAccuracy: 0,
+                MaxCriticalHitDamagePercent: 0,
+                ReduceLevelExperience: 0,
+                ReduceLevelCount: 0,
+                ReduceLevelResistancePercent: 0,
+                AttackId: null,
+                RemoveSecondaryAttack: false,
+                AttackType: null,
+                AttackConversion: null,
+                AttackSource: null,
+                AttackReach: null,
+                AttackDamageRatioPercent: null,
+                AttackDamageRatioBonus: 0,
+                RepeatAttackDamageRatio: false,
+                AttackIsInfinite: null,
+                AttackInfiniteChancePercent: 0,
+                AttackLevelBonus: 0,
+                AttacksTwice: null,
+                AttackProtectionPercent: 0,
+                IgnoreAttackProtection: false,
+                CanBeIntimidated: false,
+                AttackStatusUnits: [],
+                AttackWardModifierIds: [],
+                ModifierChances: [],
+                PickModifierIds: [],
+                AttackChancePickPercent: 0,
+                AttackWoundChancePickPercent: 0,
+                SummonLevelBonus: 0,
+                DoppelgangerLevelBonus: 0,
+                TransformSelfLevelBonus: 0,
+                SummonExperiencePercent: 0,
+                DoppelgangerExperiencePercent: 0,
+                TransformSelfExperiencePercent: 0,
+                WeakenSpellResistancePercent: 0,
+                FastRetreat: false,
+                PurchaseDiscountPercent: 0,
+                LeaderAbilities: LeaderAbility.None,
+                Wards: []),
+            ConditionalEffects: [],
+            GroupModifiers: [],
+            WorldModifiers: [])));
 
         ItemDefinition permanentPotion = definitions.GetItem(new ItemDefinitionId("G000IG0016"));
         Assert.That(permanentPotion, Is.EqualTo(new ItemDefinition(
@@ -191,21 +332,65 @@ public sealed class ItemDefinitionTests
         Assert.That(permanentModifier, Is.EqualTo(new UnitModifierDefinition(
             new UnitModifierDefinitionId("g000um2016"),
             DescriptionTextId: new GlobalTextId("x000tg6000"),
-            MoveAbility: UnitMoveAbility.None,
-            MaxMovement: default,
-            Leadership: default,
-            VisionRadius: default,
-            Hitpoints: default,
-            RegenerationPercent: default,
-            Armor: default,
-            Initiative: default,
-            Damage: new UnitStatModifier(0, 10),
-            Accuracy: default,
-            DrainPercent: 0,
-            FastRetreat: false,
-            PurchaseDiscountPercent: 0,
-            LeaderAbilities: LeaderAbility.None,
-            Wards: [])));
+            new UnitModifierEffects(
+                MoveAbility: UnitMoveAbility.None,
+                MaxMovement: default,
+                Leadership: default,
+                VisionRadius: default,
+                Negotiate: default,
+                Hitpoints: default,
+                RegenerationPercent: 0,
+                Armor: default,
+                Initiative: default,
+                ExperienceKilled: default,
+                ExperienceNextLevel: default,
+                Damage: new UnitStatModifier(0, 10, 0),
+                Accuracy: default,
+                Heal: default,
+                DrainPercent: 0,
+                CriticalHit: null,
+                CriticalHitDamagePercent: 0,
+                CriticalHitAccuracy: 0,
+                MaxCriticalHitDamagePercent: 0,
+                ReduceLevelExperience: 0,
+                ReduceLevelCount: 0,
+                ReduceLevelResistancePercent: 0,
+                AttackId: null,
+                RemoveSecondaryAttack: false,
+                AttackType: null,
+                AttackConversion: null,
+                AttackSource: null,
+                AttackReach: null,
+                AttackDamageRatioPercent: null,
+                AttackDamageRatioBonus: 0,
+                RepeatAttackDamageRatio: false,
+                AttackIsInfinite: null,
+                AttackInfiniteChancePercent: 0,
+                AttackLevelBonus: 0,
+                AttacksTwice: null,
+                AttackProtectionPercent: 0,
+                IgnoreAttackProtection: false,
+                CanBeIntimidated: false,
+                AttackStatusUnits: [],
+                AttackWardModifierIds: [],
+                ModifierChances: [],
+                PickModifierIds: [],
+                AttackChancePickPercent: 0,
+                AttackWoundChancePickPercent: 0,
+                SummonLevelBonus: 0,
+                DoppelgangerLevelBonus: 0,
+                TransformSelfLevelBonus: 0,
+                SummonExperiencePercent: 0,
+                DoppelgangerExperiencePercent: 0,
+                TransformSelfExperiencePercent: 0,
+                WeakenSpellResistancePercent: 0,
+                FastRetreat: false,
+                PurchaseDiscountPercent: 0,
+                LeaderAbilities: LeaderAbility.None,
+                Wards: []),
+            ConditionalEffects: [],
+            GroupModifiers: [],
+            WorldModifiers: [])));
 
         ItemDefinition wardingPotion = definitions.GetItem(new ItemDefinitionId("G000IG0024"));
         Assert.That(wardingPotion, Is.EqualTo(new ItemDefinition(
@@ -220,24 +405,68 @@ public sealed class ItemDefinitionTests
             AnimationUnitId: new UnitDefinitionId("g000uu0161"))));
 
         UnitModifierDefinition wardingModifier = definitions.GetUnitModifier(new UnitModifierDefinitionId("g000um2024"));
-        Assert.That(wardingModifier.Wards, Is.EqualTo(new UnitWard[] { new UnitAttackSourceWard(UnitAttackSource.Fire, UnitWardCategory.Once) }));
-        Assert.That(wardingModifier with { Wards = [] }, Is.EqualTo(new UnitModifierDefinition(
+        Assert.That(wardingModifier.Effects.Wards, Is.EqualTo(new UnitWard[] { new UnitAttackSourceWard(UnitAttackSource.Fire, UnitWardCategory.Once) }));
+        Assert.That(wardingModifier with { Effects = wardingModifier.Effects with { Wards = [] } }, Is.EqualTo(new UnitModifierDefinition(
             new UnitModifierDefinitionId("g000um2024"),
             DescriptionTextId: new GlobalTextId("x000tg6000"),
-            MoveAbility: UnitMoveAbility.None,
-            MaxMovement: default,
-            Leadership: default,
-            VisionRadius: default,
-            Hitpoints: default,
-            RegenerationPercent: default,
-            Armor: default,
-            Initiative: default,
-            Damage: default,
-            Accuracy: default,
-            DrainPercent: 0,
-            FastRetreat: false,
-            PurchaseDiscountPercent: 0,
-            LeaderAbilities: LeaderAbility.None,
-            Wards: [])));
+            new UnitModifierEffects(
+                MoveAbility: UnitMoveAbility.None,
+                MaxMovement: default,
+                Leadership: default,
+                VisionRadius: default,
+                Negotiate: default,
+                Hitpoints: default,
+                RegenerationPercent: 0,
+                Armor: default,
+                Initiative: default,
+                ExperienceKilled: default,
+                ExperienceNextLevel: default,
+                Damage: default,
+                Accuracy: default,
+                Heal: default,
+                DrainPercent: 0,
+                CriticalHit: null,
+                CriticalHitDamagePercent: 0,
+                CriticalHitAccuracy: 0,
+                MaxCriticalHitDamagePercent: 0,
+                ReduceLevelExperience: 0,
+                ReduceLevelCount: 0,
+                ReduceLevelResistancePercent: 0,
+                AttackId: null,
+                RemoveSecondaryAttack: false,
+                AttackType: null,
+                AttackConversion: null,
+                AttackSource: null,
+                AttackReach: null,
+                AttackDamageRatioPercent: null,
+                AttackDamageRatioBonus: 0,
+                RepeatAttackDamageRatio: false,
+                AttackIsInfinite: null,
+                AttackInfiniteChancePercent: 0,
+                AttackLevelBonus: 0,
+                AttacksTwice: null,
+                AttackProtectionPercent: 0,
+                IgnoreAttackProtection: false,
+                CanBeIntimidated: false,
+                AttackStatusUnits: [],
+                AttackWardModifierIds: [],
+                ModifierChances: [],
+                PickModifierIds: [],
+                AttackChancePickPercent: 0,
+                AttackWoundChancePickPercent: 0,
+                SummonLevelBonus: 0,
+                DoppelgangerLevelBonus: 0,
+                TransformSelfLevelBonus: 0,
+                SummonExperiencePercent: 0,
+                DoppelgangerExperiencePercent: 0,
+                TransformSelfExperiencePercent: 0,
+                WeakenSpellResistancePercent: 0,
+                FastRetreat: false,
+                PurchaseDiscountPercent: 0,
+                LeaderAbilities: LeaderAbility.None,
+                Wards: []),
+            ConditionalEffects: [],
+            GroupModifiers: [],
+            WorldModifiers: [])));
     }
 }

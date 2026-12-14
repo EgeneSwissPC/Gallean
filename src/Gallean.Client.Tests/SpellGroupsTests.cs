@@ -168,7 +168,7 @@ public sealed class SpellGroupsTests
 
         SpellGroupRowViewModel row = groups.Groups.Single();
         Assert.That(row.Name, Is.EqualTo("Speed"));
-        Assert.That(row.SpellItems.Select(spell => (spell.Position, spell.Details.Name)), Is.EqualTo(new[] { (1, "Restoration"), (2, "Haste") }));
+        Assert.That(row.SpellItems.Select(spell => (spell.Position, spell.Details.Name.Text)), Is.EqualTo(new[] { (1, "Restoration"), (2, "Haste") }));
         Assert.That(row.ReadyText, Is.EqualTo("2 of 2 spells can be cast now"));
         Assert.That(row.Status.IsAvailable, Is.True);
         Assert.That(File.ReadAllText(tempPath), Does.Contain("\"Undead\""));

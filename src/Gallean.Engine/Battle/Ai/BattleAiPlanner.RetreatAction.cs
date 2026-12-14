@@ -130,11 +130,12 @@ internal sealed partial class BattleAiPlanner
         private int GetUnitDamage(BattleState state, BattleUnit unit, BattleUnit target)
         {
             UnitDefinition definition = Context.Definitions.GetUnit(unit.DefinitionId);
-            UnitWard? ward = BattleUnitWardCalculator.FindBlockingWard(target, definition.Attack);
+            UnitAttacks attacks = Context.UnitStats.GetBattleUnitAttacks(state, unit.Id);
+            UnitAttackStats attackStats = Context.UnitStats.GetBattleAttackStats(state, unit.Id, attacks.Attack);
+            UnitWard? ward = BattleUnitWardCalculator.FindBlockingWard(target, attacks.Attack, attackStats, Context.Definitions, Context.Globals);
 
-            if (ward is null && definition.HasAnyAttackType(UnitAttackType.Damage, UnitAttackType.DrainLife, UnitAttackType.DrainLifeOverflow))
+            if (ward is null && attacks.HasAnyAttackType(UnitAttackType.Damage, UnitAttackType.DrainLife, UnitAttackType.DrainLifeOverflow))
             {
-                UnitAttackStats attackStats = Context.UnitStats.GetBattleAttackStats(state, unit.Id, definition.Attack);
                 int damage = attackStats.Damage;
 
                 if (definition.AttacksTwice)
@@ -156,7 +157,7 @@ internal sealed partial class BattleAiPlanner
             {
                 UnitModifierDefinition modifierDefinition = Context.Definitions.GetUnitModifier(modifier.DefinitionId);
 
-                if (modifierDefinition.FastRetreat)
+                if (modifierDefinition.Effects.FastRetreat)
                 {
                     return true;
                 }
@@ -167,7 +168,7 @@ internal sealed partial class BattleAiPlanner
 
         private bool CanAttack(BattleState state, BattleUnit unit, BattleUnit target)
         {
-            foreach ((BattleAttackTarget attackTarget, _) in TargetProvider.GetAttackTargets(state, unit))
+            foreach ((BattleAttackTarget attackTarget, _) in TargetProvider.GetUnitTargets(state, unit))
             {
                 if (attackTarget is BattleAttackUnitTarget unitTarget && unitTarget.UnitId == target.Id)
                 {
@@ -184,7 +185,7 @@ internal sealed partial class BattleAiPlanner
             {
                 foreach ((BattleUnit enemy, _) in state.GetGrid(side.GetOpposite()).GetUnits())
                 {
-                    if (unit.IsActive() && enemy.IsActive() && CanDamage(unit, enemy))
+                    if (unit.IsActive() && enemy.IsActive() && CanDamage(state, unit, enemy))
                     {
                         return true;
                     }
@@ -194,18 +195,19 @@ internal sealed partial class BattleAiPlanner
             return false;
         }
 
-        private bool CanDamage(BattleUnit unit, BattleUnit target)
+        private bool CanDamage(BattleState state, BattleUnit unit, BattleUnit target)
         {
             UnitAttackDefinition attack = Context.Definitions.GetUnit(unit.DefinitionId).Attack;
+            UnitAttackStats attackStats = Context.UnitStats.GetBattleAttackStats(state, unit.Id, attack);
 
             return attack.Type switch
             {
-                UnitAttackType.Damage => !IsImmune(target, attack),
-                UnitAttackType.DrainLife => !IsImmune(target, attack),
-                UnitAttackType.DrainLifeOverflow => !IsImmune(target, attack),
-                UnitAttackType.Poison => !IsImmune(target, attack),
-                UnitAttackType.Frostbite => !IsImmune(target, attack),
-                UnitAttackType.Blister => !IsImmune(target, attack),
+                UnitAttackType.Damage => !IsImmune(target, attack, attackStats),
+                UnitAttackType.DrainLife => !IsImmune(target, attack, attackStats),
+                UnitAttackType.DrainLifeOverflow => !IsImmune(target, attack, attackStats),
+                UnitAttackType.Poison => !IsImmune(target, attack, attackStats),
+                UnitAttackType.Frostbite => !IsImmune(target, attack, attackStats),
+                UnitAttackType.Blister => !IsImmune(target, attack, attackStats),
                 UnitAttackType.Summon => true,
                 UnitAttackType.Doppelganger => true,
                 UnitAttackType.TransformSelf => true,
@@ -226,9 +228,9 @@ internal sealed partial class BattleAiPlanner
             };
         }
 
-        private static bool IsImmune(BattleUnit target, UnitAttackDefinition attack)
+        private bool IsImmune(BattleUnit target, UnitAttackDefinition attack, UnitAttackStats attackStats)
         {
-            UnitWard? ward = BattleUnitWardCalculator.FindBlockingWard(target, attack);
+            UnitWard? ward = BattleUnitWardCalculator.FindBlockingWard(target, attack, attackStats, Context.Definitions, Context.Globals);
 
             return ward is { Category: UnitWardCategory.Always };
         }

@@ -11,6 +11,7 @@ internal sealed partial class CampaignSelectScreenViewModel : AbstractScreenView
     private readonly IAssetPreloader assetPreloader;
     private readonly IGameTextProvider texts;
     private readonly IGameDefinitionProvider definitions;
+    private readonly IUnitStatsProvider stats;
     private readonly MusicQueue musicQueue;
     private readonly CleanupList assetLeases = new();
     private readonly IReadOnlyList<GameCampaign> campaigns;
@@ -22,15 +23,17 @@ internal sealed partial class CampaignSelectScreenViewModel : AbstractScreenView
         IAssetPreloader assetPreloader,
         IGameTextProvider texts,
         IGameDefinitionProvider definitions,
+        IUnitStatsProvider stats,
         IReadOnlyList<GameCampaign> campaigns,
         IReadOnlyList<GameCampaign> customCampaigns)
     {
         this.assetPreloader = assetPreloader;
         this.texts = texts;
         this.definitions = definitions;
+        this.stats = stats;
         this.campaigns = campaigns;
         this.customCampaigns = customCampaigns;
-        musicQueue = MusicQueue.Create([new AssetSoundKey.MenuMusic()], isLooping: true);
+        musicQueue = MusicQueue.Create([new AssetSoundKey.MenuMusic { ModId = definitions.ModId }], isLooping: true);
 
         Game = gameViewModel;
         (MainCampaigns, ExpansionCampaigns) = BuildItems();
@@ -82,7 +85,7 @@ internal sealed partial class CampaignSelectScreenViewModel : AbstractScreenView
     }
 
     public override ScreenMusic Music => ScreenMusic.Tracks(musicQueue);
-    public override AssetSoundKey OpenSound => new AssetSoundKey.InterfaceOpen();
+    public override AssetSoundKey OpenSound => new AssetSoundKey.InterfaceOpen { ModId = definitions.ModId };
 
     private static int CompareCampaigns(GameCampaign left, GameCampaign right)
     {
@@ -175,13 +178,13 @@ internal sealed partial class CampaignSelectScreenViewModel : AbstractScreenView
         PreloadBackgroundsAsync().FileAndForget();
     }
 
-    private static List<AssetPreloadItem> GetBackgroundPreloadItems(IEnumerable<WorldRace> races)
+    private static List<AssetPreloadItem> GetBackgroundPreloadItems(IEnumerable<WorldRace> races, ModId? modId)
     {
         List<AssetPreloadItem> items = [];
 
         foreach (WorldRace race in races)
         {
-            MenuBackgroundViewModel? viewModel = MenuBackgroundViewModel.TryCreateRaceSelection(race);
+            MenuBackgroundViewModel? viewModel = MenuBackgroundViewModel.TryCreateRaceSelection(race, modId);
 
             if (viewModel is not null)
             {
@@ -196,7 +199,7 @@ internal sealed partial class CampaignSelectScreenViewModel : AbstractScreenView
     {
         IReadOnlyList<CampaignSelectItemViewModel> items = [.. MainCampaigns, .. ExpansionCampaigns, .. CustomCampaigns];
 
-        assetLeases.Add(await assetPreloader.PreloadAsync(GetBackgroundPreloadItems(items.Select(item => item.Campaign.PlayRace.Race).Distinct())));
+        assetLeases.Add(await assetPreloader.PreloadAsync(GetBackgroundPreloadItems(items.Select(item => item.Campaign.PlayRace.Race).Distinct(), definitions.ModId)));
     }
 
     [RelayCommand]
@@ -204,7 +207,7 @@ internal sealed partial class CampaignSelectScreenViewModel : AbstractScreenView
     {
         if (SelectedCampaign is not null)
         {
-            assetLeases.Add(await assetPreloader.PreloadAsync(GetBackgroundPreloadItems([SelectedCampaign.Campaign.PlayRace.Race])));
+            assetLeases.Add(await assetPreloader.PreloadAsync(GetBackgroundPreloadItems([SelectedCampaign.Campaign.PlayRace.Race], definitions.ModId)));
         }
 
         isBackgroundRevealed = true;
@@ -255,7 +258,7 @@ internal sealed partial class CampaignSelectScreenViewModel : AbstractScreenView
         }
         else
         {
-            MenuBackgroundViewModel? viewModel = MenuBackgroundViewModel.TryCreateRaceSelection(SelectedCampaign.Campaign.PlayRace.Race);
+            MenuBackgroundViewModel? viewModel = MenuBackgroundViewModel.TryCreateRaceSelection(SelectedCampaign.Campaign.PlayRace.Race, definitions.ModId);
 
             if (Background?.SpriteKey != viewModel?.SpriteKey)
             {
@@ -272,7 +275,7 @@ internal sealed partial class CampaignSelectScreenViewModel : AbstractScreenView
             return;
         }
 
-        Game.OpenScreen(new ScenarioConfigurationScreenViewModel(Game, texts, definitions, FirstScenario, [SelectedCampaign.Campaign.PlayRace]));
+        Game.OpenScreen(new ScenarioConfigurationScreenViewModel(Game, texts, definitions, stats, FirstScenario, [SelectedCampaign.Campaign.PlayRace]));
     }
 
     private bool CanStart()
@@ -298,13 +301,13 @@ internal sealed partial class CampaignSelectScreenViewModel : AbstractScreenView
 
             if (races.Add(campaign.PlayRace.Race))
             {
-                AssetSpriteKey.UnitPortrait portraitKey = new(GetLeader(definitions, race, UnitLeaderCategory.Fighter));
+                AssetSpriteKey.UnitPortrait portraitKey = new(GetLeader(definitions, race, UnitLeaderCategory.Fighter)) { ModId = definitions.ModId };
 
                 mainItems.Add(new CampaignSelectItemViewModel(campaign, portraitKey, raceName.Text, name));
             }
             else
             {
-                AssetSpriteKey.UnitPortrait portraitKey = new(GetLeader(definitions, race, UnitLeaderCategory.Mage));
+                AssetSpriteKey.UnitPortrait portraitKey = new(GetLeader(definitions, race, UnitLeaderCategory.Mage)) { ModId = definitions.ModId };
                 string level = Tr("Level {0}+", campaign.Scenarios[0].SuggestedLevel);
 
                 expansionItems.Add(new CampaignSelectItemViewModel(campaign, portraitKey, raceName.Text, $"{name} ({level})"));
@@ -326,7 +329,7 @@ internal sealed partial class CampaignSelectScreenViewModel : AbstractScreenView
         {
             GlobalText raceName = texts.GetGlobalText(campaign.PlayRace.NameTextId);
             WorldRaceDefinition race = definitions.GetRace(campaign.PlayRace.Race);
-            AssetSpriteKey.UnitPortrait portraitKey = new(GetLeader(definitions, race, UnitLeaderCategory.Explorer));
+            AssetSpriteKey.UnitPortrait portraitKey = new(GetLeader(definitions, race, UnitLeaderCategory.Explorer)) { ModId = definitions.ModId };
 
             items.Add(new CampaignSelectItemViewModel(campaign, portraitKey, raceName.Text, campaign.Name));
         }
@@ -346,7 +349,7 @@ internal sealed partial class CampaignSelectScreenViewModel : AbstractScreenView
     {
         if (files is not null && files.Count > 0)
         {
-            IReadOnlyList<GameCampaign> campaigns = await Game.ImportCustomCampaignsAsync(files);
+            IReadOnlyList<GameCampaign> campaigns = await Game.ImportCustomCampaignsAsync(definitions.ModId, files);
 
             if (campaigns.Count > 0)
             {
@@ -412,7 +415,7 @@ internal sealed partial class CampaignSelectScreenViewModel : AbstractScreenView
 
     private async Task DeleteAsync(CustomScenarioId id)
     {
-        if (await Game.TryDeleteCustomScenarioAsync(id))
+        if (await Game.TryDeleteCustomScenarioAsync(definitions.ModId, id))
         {
             customCampaigns = [.. customCampaigns.Where(campaign => campaign.CustomScenarioId != id)];
             CustomCampaigns = BuildCustomItems();

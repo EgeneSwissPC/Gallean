@@ -113,9 +113,11 @@ public sealed class GameAssetCatalogTests
             "animation mountain-remove-effect required 3",
             "animation race-selection-background-overlay optional 10",
             "animation ruin required 22",
+            "animation site optional 7",
             "animation site required 21",
+            "animation site-banner optional 1",
             "animation site-banner required 4",
-            "animation site-shadow optional 21",
+            "animation site-shadow optional 28",
             "animation stack-battle-effect required 1",
             "animation stack-boat required 96",
             "animation stack-boat-shadow optional 96",
@@ -241,9 +243,11 @@ public sealed class GameAssetCatalogTests
             "animation mountain-remove-effect required 3",
             "animation race-selection-background-overlay optional 10",
             "animation ruin required 22",
+            "animation site optional 7",
             "animation site required 21",
+            "animation site-banner optional 1",
             "animation site-banner required 4",
-            "animation site-shadow optional 21",
+            "animation site-shadow optional 28",
             "animation stack-battle-effect required 1",
             "animation stack-boat required 96",
             "animation stack-boat-shadow optional 96",
@@ -378,9 +382,9 @@ public sealed class GameAssetCatalogTests
 
         Assert.That(duplicates, Is.Empty);
         Assert.That(eventPortraits, Is.EqualTo([
-            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(firstUnitId)),
-            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(secondUnitId)),
-            new AssetSpriteKey.UnitEventPortrait(namedPortraitId)
+            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(firstUnitId)) { ModId = null },
+            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(secondUnitId)) { ModId = null },
+            new AssetSpriteKey.UnitEventPortrait(namedPortraitId) { ModId = null }
         ]));
     }
 

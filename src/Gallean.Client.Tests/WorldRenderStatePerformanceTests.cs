@@ -1,5 +1,6 @@
 using Gallean.Common;
 using Gallean.Engine;
+using Gallean.Entities.GameData;
 using Gallean.Tests.Common;
 
 namespace Gallean.Client.Tests;
@@ -12,7 +13,7 @@ public sealed class WorldRenderStatePerformanceTests
     [TestCase("S099SC0000")]
     public async Task BuildStateTest(string scenarioId)
     {
-        GameLoader loader = new(new RandomProvider(0));
+        GameLoader loader = new(new RandomProvider(0), GameDataCommon.Path, mod: null);
         (GameSession session, IGameTextProvider texts) = loader.LoadScenario(scenarioId, customScenario: null, worldState: null, Language.English);
         using GameModel gameModel = new(session, texts, NullLog.Instance, SynchronousTaskScheduler.Instance);
 
@@ -29,6 +30,7 @@ public sealed class WorldRenderStatePerformanceTests
             Animation: null,
             IsPlayingEvent: false,
             ReachHighlightEnabled: true,
+            MapGridEnabled: false,
             ObjectHighlightEnabled: false);
 
         PerformanceMeasurement measurement = PerformanceTestHelpers.Measure(() =>

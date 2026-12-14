@@ -17,15 +17,13 @@ public class DatabaseGenerator : IIncrementalGenerator
         string FileName,
         bool IsPerScenario,
         bool IsIndex,
+        bool IsOptional,
         string? KeyProperty,
         string? KeyType,
         string? ScenarioKeyProperty,
         string? LookupKeyProperty,
         string? LookupKeyType,
-        IReadOnlyList<DiagnosticInfo> Diagnostics)
-    {
-        public bool HasIndexRows => IsIndex && !IsPerScenario;
-    }
+        IReadOnlyList<DiagnosticInfo> Diagnostics);
 
     private static readonly DiagnosticDescriptor MultipleKeyPropertiesDescriptor = new(
         "GALENT001",
@@ -75,9 +73,9 @@ public class DatabaseGenerator : IIncrementalGenerator
         IncrementalValueProvider<ImmutableArray<EntityMetadata?>> allScenarios = scenarioEntities.Collect();
         IncrementalValueProvider<ImmutableArray<EntityMetadata?>> allCampaigns = campaignEntities.Collect();
 
-        context.RegisterSourceOutput(allGlobals, (spc, entities) => GenerateDatabase(spc, entities!, "Global"));
-        context.RegisterSourceOutput(allScenarios, (spc, entities) => GenerateDatabase(spc, entities!, "Scenario"));
-        context.RegisterSourceOutput(allCampaigns, (spc, entities) => GenerateDatabase(spc, entities!, "Campaign"));
+        context.RegisterSourceOutput(allGlobals, (spc, entities) => GenerateDatabase(spc, entities!, "Global", "Globals"));
+        context.RegisterSourceOutput(allScenarios, (spc, entities) => GenerateDatabase(spc, entities!, "Scenario", "Scens"));
+        context.RegisterSourceOutput(allCampaigns, (spc, entities) => GenerateDatabase(spc, entities!, "Campaign", "Campaign"));
     }
 
     private static EntityMetadata? GetEntityMetadata(GeneratorAttributeSyntaxContext context, CancellationToken ct)
@@ -96,6 +94,7 @@ public class DatabaseGenerator : IIncrementalGenerator
 
             bool isPerScenario = attribute.NamedArguments.Any(arg => arg is { Key: "PerScenario", Value.Value: true });
             bool isIndex = attribute.NamedArguments.Any(arg => arg is { Key: "Index", Value.Value: true });
+            bool isOptional = attribute.NamedArguments.Any(arg => arg is { Key: "Optional", Value.Value: true });
 
             foreach (IPropertySymbol? member in symbol.GetMembers().OfType<IPropertySymbol>())
             {
@@ -167,7 +166,7 @@ public class DatabaseGenerator : IIncrementalGenerator
                     [symbol.Name]));
             }
 
-            return new EntityMetadata(symbol.Name, symbol.ToDisplayString(), fileName, isPerScenario, isIndex, keyProperty, keyType, scenarioKeyProperty, lookupKeyProperty, lookupKeyType, diagnostics);
+            return new EntityMetadata(symbol.Name, symbol.ToDisplayString(), fileName, isPerScenario, isIndex, isOptional, keyProperty, keyType, scenarioKeyProperty, lookupKeyProperty, lookupKeyType, diagnostics);
         }
         else
         {
@@ -175,7 +174,11 @@ public class DatabaseGenerator : IIncrementalGenerator
         }
     }
 
-    private static void GenerateDatabase(SourceProductionContext context, ImmutableArray<EntityMetadata> entities, string databaseType)
+    private static void GenerateDatabase(
+        SourceProductionContext context,
+        ImmutableArray<EntityMetadata> entities,
+        string databaseType,
+        string directoryName)
     {
         if (entities.IsDefaultOrEmpty)
         {
@@ -197,8 +200,8 @@ public class DatabaseGenerator : IIncrementalGenerator
         string indexClassName = $"{databaseType}DatabaseIndex";
         string contextName = "DbJsonSerializerContext";
 
-        List<EntityMetadata> indexEntities = [.. entities.Where(entity => entity.HasIndexRows)];
-        List<EntityMetadata> ownEntities = [.. entities.Where(entity => !entity.HasIndexRows)];
+        List<EntityMetadata> indexEntities = [.. entities.Where(entity => entity.IsIndex)];
+        List<EntityMetadata> ownEntities = [.. entities.Where(entity => !entity.IsIndex)];
         bool hasIndex = indexEntities.Count > 0;
         bool hasPerScenarioFiles = entities.Any(entity => entity.IsPerScenario);
         bool hasKeys = entities.Any(entity => entity.KeyProperty is not null);
@@ -244,6 +247,8 @@ public class DatabaseGenerator : IIncrementalGenerator
 
         using (cw.Block($"public static class {loaderName}"))
         {
+            cw.AppendLine($"internal const string DirectoryName = \"{directoryName}\";");
+            cw.AppendLine();
             cw.AppendLine($"private static readonly {contextName} Context = CreateContext();");
             cw.AppendLine();
             using (cw.Block($"private static {contextName} CreateContext()"))
@@ -254,9 +259,49 @@ public class DatabaseGenerator : IIncrementalGenerator
             }
             cw.AppendLine();
 
-            using (cw.Block("private static List<T> DeserializeList<T>(string directory, string fileName, JsonTypeInfo<List<T>> typeInfo)"))
+            using (cw.Block("private static List<T> DeserializeList<T>(DbArchive.File file, JsonTypeInfo<List<T>> typeInfo)"))
             {
-                cw.AppendLine("return DbFileReader.Read(Path.Combine(directory, fileName), typeInfo);");
+                cw.AppendLine("using Stream stream = file.OpenRead();");
+                cw.AppendLine();
+                cw.AppendLine("return DbFileReader.Read(stream, typeInfo);");
+            }
+
+            if (entities.Any(entity => entity.IsOptional))
+            {
+                cw.AppendLine();
+
+                using (cw.Block("private static List<T> DeserializeOptionalList<T>(DbArchive.File file, JsonTypeInfo<List<T>> typeInfo)"))
+                {
+                    using (cw.Block("if (file.Exists)"))
+                    {
+                        cw.AppendLine("return DeserializeList(file, typeInfo);");
+                    }
+                    using (cw.Block("else"))
+                    {
+                        cw.AppendLine("return [];");
+                    }
+                }
+            }
+            cw.AppendLine();
+
+            using (cw.Block("private static DbArchive.File GetFile(IReadOnlyList<DbArchive.Directory> dataDirectories, string directoryName, string fileName)"))
+            {
+                using (cw.Block("foreach (DbArchive.Directory dataDirectory in dataDirectories)"))
+                {
+                    cw.AppendLine("DbArchive.Directory directory = dataDirectory.GetDirectory(directoryName);");
+                    cw.AppendLine("DbArchive.File file = directory.GetFile(fileName);");
+                    cw.AppendLine();
+
+                    using (cw.Block("if (file.Exists)"))
+                    {
+                        cw.AppendLine("return file;");
+                    }
+                }
+                cw.AppendLine();
+                cw.AppendLine("DbArchive.Directory originalDataDirectory = dataDirectories[^1];");
+                cw.AppendLine("DbArchive.Directory originalDirectory = originalDataDirectory.GetDirectory(directoryName);");
+                cw.AppendLine();
+                cw.AppendLine("return originalDirectory.GetFile(fileName);");
             }
             cw.AppendLine();
 
@@ -313,16 +358,19 @@ public class DatabaseGenerator : IIncrementalGenerator
 
             if (hasPerScenarioFiles)
             {
-                using (cw.Block("private static List<T> DeserializeScenarioList<T>(IReadOnlyList<string> scenarioDirectories, string fileName, JsonTypeInfo<List<T>> typeInfo)"))
+                using (cw.Block("private static List<T> DeserializeScenarioList<T>(IReadOnlyList<DbArchive.Directory> scenarioDirectories, string fileName, JsonTypeInfo<List<T>> typeInfo)"))
                 {
                     cw.AppendLine("List<T> rows = [];");
                     cw.AppendLine();
 
-                    using (cw.Block("foreach (string scenarioDirectory in scenarioDirectories)"))
+                    using (cw.Block("foreach (DbArchive.Directory scenarioDirectory in scenarioDirectories)"))
                     {
-                        using (cw.Block("if (File.Exists(Path.Combine(scenarioDirectory, fileName)))"))
+                        cw.AppendLine("DbArchive.File file = scenarioDirectory.GetFile(fileName);");
+                        cw.AppendLine();
+
+                        using (cw.Block("if (file.Exists)"))
                         {
-                            cw.AppendLine("rows.AddRange(DeserializeList(scenarioDirectory, fileName, typeInfo));");
+                            cw.AppendLine("rows.AddRange(DeserializeList(file, typeInfo));");
                         }
                     }
                     cw.AppendLine();
@@ -330,50 +378,102 @@ public class DatabaseGenerator : IIncrementalGenerator
                 }
                 cw.AppendLine();
 
-                using (cw.Block("private static IReadOnlyList<string> GetScenarioDirectories(string directory)"))
+                using (cw.Block("private static IReadOnlyList<DbArchive.Directory> GetScenarioDirectories(IReadOnlyList<DbArchive.Directory> dataDirectories)"))
                 {
-                    cw.AppendLine("List<string> scenarioDirectories = [.. Directory.EnumerateDirectories(directory)];");
-                    cw.AppendLine("scenarioDirectories.Sort(StringComparer.OrdinalIgnoreCase);");
-                    cw.AppendLine();
-                    cw.AppendLine("return scenarioDirectories;");
-                }
-                cw.AppendLine();
-
-                using (cw.Block("private static IReadOnlyList<string> GetScenarioDirectory(string directory, Db.ScenarioId scenarioId)"))
-                {
-                    cw.AppendLine("string scenarioDirectory = Path.Combine(directory, scenarioId.Value);");
+                    cw.AppendLine("SortedDictionary<string, DbArchive.Directory> scenarioDirectories = new(StringComparer.OrdinalIgnoreCase);");
                     cw.AppendLine();
 
-                    using (cw.Block("if (!Directory.Exists(scenarioDirectory))"))
+                    using (cw.Block("foreach (DbArchive.Directory dataDirectory in dataDirectories)"))
                     {
-                        cw.AppendLine("throw new DirectoryNotFoundException($\"Scenario directory '{scenarioDirectory}' was not found.\");");
+                        cw.AppendLine("DbArchive.Directory directory = dataDirectory.GetDirectory(DirectoryName);");
+                        cw.AppendLine();
+
+                        using (cw.Block("if (directory.Exists)"))
+                        {
+                            using (cw.Block("foreach (DbArchive.Directory scenarioDirectory in directory.EnumerateDirectories())"))
+                            {
+                                cw.AppendLine("scenarioDirectories.TryAdd(scenarioDirectory.Name, scenarioDirectory);");
+                            }
+                        }
                     }
                     cw.AppendLine();
-                    cw.AppendLine("return [scenarioDirectory];");
+                    cw.AppendLine("return [.. scenarioDirectories.Values];");
                 }
                 cw.AppendLine();
 
-                using (cw.Block($"public static {className} Load(string directory)"))
+                using (cw.Block("private static IReadOnlyList<DbArchive.Directory> GetScenarioDirectory(IReadOnlyList<DbArchive.Directory> dataDirectories, Db.ScenarioId scenarioId)"))
                 {
-                    cw.AppendLine("return Load(directory, GetScenarioDirectories(directory));");
+                    using (cw.Block("foreach (DbArchive.Directory dataDirectory in dataDirectories)"))
+                    {
+                        cw.AppendLine("DbArchive.Directory directory = dataDirectory.GetDirectory(DirectoryName);");
+                        cw.AppendLine("DbArchive.Directory scenarioDirectory = directory.GetDirectory(scenarioId.Value);");
+                        cw.AppendLine();
+
+                        using (cw.Block("if (scenarioDirectory.Exists)"))
+                        {
+                            cw.AppendLine("return [scenarioDirectory];");
+                        }
+                    }
+                    cw.AppendLine();
+                    cw.AppendLine("DbArchive.Directory originalDataDirectory = dataDirectories[^1];");
+                    cw.AppendLine("DbArchive.Directory originalDirectory = originalDataDirectory.GetDirectory(DirectoryName);");
+                    cw.AppendLine("DbArchive.Directory originalScenarioDirectory = originalDirectory.GetDirectory(scenarioId.Value);");
+                    cw.AppendLine();
+                    cw.AppendLine("throw new DirectoryNotFoundException($\"Scenario directory '{originalScenarioDirectory.FullName}' was not found.\");");
                 }
                 cw.AppendLine();
 
-                using (cw.Block($"public static {className} Load(string directory, Db.ScenarioId scenarioId)"))
+                using (cw.Block($"public static {className} Load(string archivePath)"))
                 {
-                    cw.AppendLine("return Load(directory, GetScenarioDirectory(directory, scenarioId));");
+                    cw.AppendLine("return Load(archivePath, modId: null);");
                 }
                 cw.AppendLine();
 
-                using (cw.Block($"private static {className} Load(string directory, IReadOnlyList<string> scenarioDirectories)"))
+                using (cw.Block($"public static {className} Load(string archivePath, Db.ModId? modId)"))
+                {
+                    cw.AppendLine("using DbArchive archive = DbArchive.Open(archivePath);");
+                    cw.AppendLine();
+                    cw.AppendLine("IReadOnlyList<DbArchive.Directory> dataDirectories = archive.GetDataDirectories(modId);");
+                    cw.AppendLine();
+                    cw.AppendLine("return Load(dataDirectories, GetScenarioDirectories(dataDirectories));");
+                }
+                cw.AppendLine();
+
+                using (cw.Block($"public static {className} Load(string archivePath, Db.ScenarioId scenarioId)"))
+                {
+                    cw.AppendLine("return Load(archivePath, modId: null, scenarioId);");
+                }
+                cw.AppendLine();
+
+                using (cw.Block($"public static {className} Load(string archivePath, Db.ModId? modId, Db.ScenarioId scenarioId)"))
+                {
+                    cw.AppendLine("using DbArchive archive = DbArchive.Open(archivePath);");
+                    cw.AppendLine();
+                    cw.AppendLine("IReadOnlyList<DbArchive.Directory> dataDirectories = archive.GetDataDirectories(modId);");
+                    cw.AppendLine();
+                    cw.AppendLine("return Load(dataDirectories, GetScenarioDirectory(dataDirectories, scenarioId));");
+                }
+                cw.AppendLine();
+
+                using (cw.Block($"private static {className} Load(IReadOnlyList<DbArchive.Directory> dataDirectories, IReadOnlyList<DbArchive.Directory> scenarioDirectories)"))
                 {
                     EmitLoadBody(cw, entities, databaseType);
                 }
             }
             else
             {
-                using (cw.Block($"public static {className} Load(string directory)"))
+                using (cw.Block($"public static {className} Load(string archivePath)"))
                 {
+                    cw.AppendLine("return Load(archivePath, modId: null);");
+                }
+                cw.AppendLine();
+
+                using (cw.Block($"public static {className} Load(string archivePath, Db.ModId? modId)"))
+                {
+                    cw.AppendLine("using DbArchive archive = DbArchive.Open(archivePath);");
+                    cw.AppendLine();
+                    cw.AppendLine("IReadOnlyList<DbArchive.Directory> dataDirectories = archive.GetDataDirectories(modId);");
+                    cw.AppendLine();
                     EmitLoadBody(cw, entities, databaseType);
                 }
             }
@@ -390,8 +490,24 @@ public class DatabaseGenerator : IIncrementalGenerator
             {
                 cw.AppendLine();
 
-                using (cw.Block($"public static {indexClassName} LoadIndex(string directory)"))
+                using (cw.Block($"public static {indexClassName} LoadIndex(string archivePath)"))
                 {
+                    cw.AppendLine("return LoadIndex(archivePath, modId: null);");
+                }
+                cw.AppendLine();
+
+                using (cw.Block($"public static {indexClassName} LoadIndex(string archivePath, Db.ModId? modId)"))
+                {
+                    cw.AppendLine("using DbArchive archive = DbArchive.Open(archivePath);");
+                    cw.AppendLine();
+                    cw.AppendLine("IReadOnlyList<DbArchive.Directory> dataDirectories = archive.GetDataDirectories(modId);");
+
+                    if (indexEntities.Any(entity => entity.IsPerScenario))
+                    {
+                        cw.AppendLine("IReadOnlyList<DbArchive.Directory> scenarioDirectories = GetScenarioDirectories(dataDirectories);");
+                    }
+
+                    cw.AppendLine();
                     EmitCreateBody(cw, indexEntities, databaseType, indexClassName, isIndex: true, GetFileRowsExpression);
                 }
             }
@@ -517,16 +633,32 @@ public class DatabaseGenerator : IIncrementalGenerator
 
     private static string GetFileRowsExpression(EntityMetadata entity)
     {
-        string fileName = entity.FileName.Split('/').Last();
+        int separatorIndex = entity.FileName.LastIndexOf('/');
+        string fileName = entity.FileName.Substring(separatorIndex + 1);
+        string directoryExpression;
+
+        if (separatorIndex >= 0)
+        {
+            directoryExpression = $"\"{entity.FileName.Substring(0, separatorIndex)}\"";
+        }
+        else
+        {
+            directoryExpression = "DirectoryName";
+        }
+
         string deserializeExpression;
 
         if (entity.IsPerScenario)
         {
             deserializeExpression = $"DeserializeScenarioList<{entity.FullyQualifiedName}>(scenarioDirectories, \"{fileName}\", Context.{entity.ClassName}ListInfo)";
         }
+        else if (entity.IsOptional)
+        {
+            deserializeExpression = $"DeserializeOptionalList<{entity.FullyQualifiedName}>(GetFile(dataDirectories, {directoryExpression}, \"{fileName}\"), Context.{entity.ClassName}ListInfo)";
+        }
         else
         {
-            deserializeExpression = $"DeserializeList<{entity.FullyQualifiedName}>(directory, \"{fileName}\", Context.{entity.ClassName}ListInfo)";
+            deserializeExpression = $"DeserializeList<{entity.FullyQualifiedName}>(GetFile(dataDirectories, {directoryExpression}, \"{fileName}\"), Context.{entity.ClassName}ListInfo)";
         }
 
         if (entity.KeyProperty is not null)
@@ -545,7 +677,7 @@ public class DatabaseGenerator : IIncrementalGenerator
 
         if (databaseType == "Global")
         {
-            arguments.Add("DeserializeList<Db.GlobalVariables>(directory, \"GVars.json\", Context.GlobalVariablesListInfo).Single()");
+            arguments.Add("DeserializeList<Db.GlobalVariables>(GetFile(dataDirectories, DirectoryName, \"GVars.json\"), Context.GlobalVariablesListInfo).Single()");
         }
 
         foreach (EntityMetadata entity in entities)

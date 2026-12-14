@@ -57,10 +57,10 @@ public sealed record CustomMapUnit(UnitDefinitionId TypeId, int Level, int Hitpo
         }
 
         GlobalVariables globals = new();
-        UnitStats stats = UnitStatsCalculator.GetStats(definition, clamped, [], definitions, globals);
+        UnitStats stats = UnitStatsCalculator.GetStats(definition, clamped, definition.MaxHitpoints, [], definitions, globals);
         int movement = definition.MovementPoints is null
             ? 20
-            : UnitStatsCalculator.GetMaxMovementPoints(definition, clamped, [], definitions, globals);
+            : UnitStatsCalculator.GetMaxMovementPoints(definition, clamped, definition.MaxHitpoints, [], definitions, globals);
 
         return From(definition) with { Level = clamped, Hitpoints = stats.MaxHitpoints, MovementPoints = movement };
     }

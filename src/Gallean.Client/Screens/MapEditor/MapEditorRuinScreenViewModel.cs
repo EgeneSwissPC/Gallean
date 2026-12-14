@@ -41,7 +41,7 @@ internal sealed partial class MapEditorRuinScreenViewModel : MapEditorGarrisonSc
     public string Title { get; }
     public IReadOnlyList<MapEditorOption<int>> Looks { get; }
     public int NameLength => MaxNameLength;
-    public AssetAnimationKey PreviewKey => new AssetAnimationKey.Ruin(IsLooted: false, SelectedLook.Value);
+    public AssetAnimationKey PreviewKey => new AssetAnimationKey.Ruin(IsLooted: false, SelectedLook.Value) { ModId = null };
     public bool HasItem => Item is not null;
     public string ItemName => Item is { } item ? MapEditorLibrary.GetItemName(EditorGame, item) : Tr("No item");
     public AssetSpriteKey? ItemIcon => Item is { } item ? MapEditorLibrary.GetItemIconKey(EditorGame, item) : null;

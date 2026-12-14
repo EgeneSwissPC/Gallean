@@ -66,7 +66,7 @@ public sealed partial class GameSession
         }
 
         public Empty Visit(WorldBagPickedUpEvent ev, Empty context) => Empty.Value;
-        public Empty Visit(WorldItemDroppedEvent ev, Empty context) => Empty.Value;
+        public Empty Visit(WorldItemsDroppedEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldBuildingConstructedEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldCityBribedEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldCityRiotStartedEvent ev, Empty context) => Empty.Value;
@@ -129,8 +129,12 @@ public sealed partial class GameSession
         public Empty Visit(WorldInventoryReorderedEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldMercenaryPurchasedEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldMountainsRemovedEvent ev, Empty context) => Empty.Value;
-        public Empty Visit(WorldMapFeatureChangedEvent ev, Empty context) => Empty.Value;
+        public Empty Visit(WorldMapChangedEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldItemPurchasedEvent ev, Empty context) => Empty.Value;
+        public Empty Visit(WorldMarketResourcesStolenEvent ev, Empty context) => Empty.Value;
+        public Empty Visit(WorldMarketSabotageStartedEvent ev, Empty context) => Empty.Value;
+        public Empty Visit(WorldMarketSabotageTurnsDecreasedEvent ev, Empty context) => Empty.Value;
+        public Empty Visit(WorldMarketSabotageEndedEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldMerchantItemStolenEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldItemSoldEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldSpellPurchasedEvent ev, Empty context) => Empty.Value;
@@ -155,6 +159,7 @@ public sealed partial class GameSession
         public Empty Visit(WorldSpyDiscoveredEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldSpyRemovedEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldResourcesCapturedEvent ev, Empty context) => Empty.Value;
+        public Empty Visit(WorldResourcesExchangedEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldResourcesGivenEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldResourcesStolenEvent ev, Empty context) => Empty.Value;
         public Empty Visit(WorldSummonUpkeepPaidEvent ev, Empty context) => Empty.Value;

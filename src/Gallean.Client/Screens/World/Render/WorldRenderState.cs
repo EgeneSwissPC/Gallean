@@ -13,6 +13,7 @@ internal sealed partial record WorldRenderState(
     IReadOnlyList<WorldRenderState.ObjectiveMarker> ObjectiveMarkers,
     IReadOnlyList<WorldRenderState.AmbientSound> AmbientSounds,
     IReadOnlyList<WorldRenderState.Cursor> Cursors,
+    WorldRenderState.MapGridOverlay? MapGrid,
     WorldRenderState.ReachOverlay? Reach,
     WorldRenderState.HighlightOverlay Highlights,
     WorldRenderState.PathOverlay? SelectedPath,
@@ -44,6 +45,7 @@ internal sealed partial record WorldRenderState(
                ObjectiveMarkers.SequenceEqual(other.ObjectiveMarkers) &&
                AmbientSounds.SequenceEqual(other.AmbientSounds) &&
                Cursors.SequenceEqual(other.Cursors) &&
+               MapGrid == other.MapGrid &&
                Reach == other.Reach &&
                Highlights == other.Highlights &&
                SelectedPath == other.SelectedPath &&
@@ -64,6 +66,7 @@ internal sealed partial record WorldRenderState(
         hash.AddSequence(ObjectiveMarkers);
         hash.AddSequence(AmbientSounds);
         hash.AddSequence(Cursors);
+        hash.Add(MapGrid);
         hash.Add(Reach);
         hash.Add(Highlights);
         hash.Add(SelectedPath);

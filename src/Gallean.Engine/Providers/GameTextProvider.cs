@@ -8,25 +8,36 @@ public sealed class GameTextProvider : IGameTextProvider
     private readonly ImmutableDictionary<ScenarioTextId, string> scenarioTexts;
     private readonly ImmutableDictionary<(WorldRace Race, bool IsMale), ImmutableArray<string>> leaderNames;
 
-    public GameTextProvider(
+    private GameTextProvider(
         IGlobalDatabaseIndex globalDb,
-        IScenarioDatabaseIndex scenarioDb,
-        IEnumerable<Db.TextScenario> scenarioTexts,
+        IReadOnlyList<Db.ScenarioInfo> scenarioInfoList,
+        IReadOnlyList<Db.TextScenario> scenarioTextList,
         LanguageDatabase language)
     {
-        IEnumerable<Db.TextScenario> scenarioInfoTexts = scenarioDb.ScenarioInfos.SelectMany(ScenarioInfoTextDecoder.DecodeTexts);
-        IEnumerable<Db.TextScenario> languageInfoTexts = language.ScenarioInfos.SelectMany(ScenarioInfoTextDecoder.DecodeTexts);
+        IEnumerable<Db.TextScenario> scenarioInfoTextList = scenarioInfoList.SelectMany(ScenarioInfoTextDecoder.DecodeTexts);
+        IEnumerable<Db.TextScenario> languageInfoTextList = language.ScenarioInfos.SelectMany(ScenarioInfoTextDecoder.DecodeTexts);
+
         ImmutableArray<Db.TextScenario> rows = OverlayScenarioTexts(
-            scenarioInfoTexts.Concat(scenarioTexts),
-            languageInfoTexts.Concat(language.TextScenarios));
+            scenarioInfoTextList.Concat(scenarioTextList),
+            languageInfoTextList.Concat(language.TextScenarios));
 
         globalTexts = LoadGlobalTexts(globalDb, language.TextGlobals);
-        this.scenarioTexts = LoadScenarioTexts(rows);
+        scenarioTexts = LoadScenarioTexts(rows);
         leaderNames = LoadLeaderNames(globalDb, language.TextLeaders);
         Names = ScenarioNameLoader.Load(globalDb, globalTexts, rows);
     }
 
     public ImmutableArray<ScenarioName> Names { get; }
+
+    public static GameTextProvider CreateCatalog(IGlobalDatabaseIndex globalDb, IScenarioDatabaseIndex scenarioDb, LanguageDatabase language)
+    {
+        return new GameTextProvider(globalDb, scenarioDb.ScenarioInfos, [], language);
+    }
+
+    public static GameTextProvider CreateScenario(IGlobalDatabaseIndex globalDb, ScenarioDatabase scenarioDb, LanguageDatabase language)
+    {
+        return new GameTextProvider(globalDb, scenarioDb.ScenarioInfos, scenarioDb.TextScenarios, language);
+    }
 
     public GlobalText GetGlobalText(GlobalTextId id)
     {
@@ -129,7 +140,14 @@ public sealed class GameTextProvider : IGameTextProvider
         {
             GlobalTextId id = new(text.TextId);
 
-            result.Add(id, new GlobalText(id, text.Text ?? string.Empty, text.Verified, text.Context));
+            result.Add(id, new GlobalText(id, DecodeGlobalText(text.Text), text.Verified, text.Context));
+        }
+
+        foreach (Db.TextInterface text in globalDb.TextInterfaces.Values)
+        {
+            GlobalTextId id = new(text.TextId);
+
+            result.Add(id, new GlobalText(id, DecodeGlobalText(text.Text), text.Verified, text.Context));
         }
 
         foreach (Db.TextGlobal text in languageTexts)
@@ -138,11 +156,23 @@ public sealed class GameTextProvider : IGameTextProvider
             {
                 GlobalTextId id = new(text.TextId);
 
-                result[id] = new GlobalText(id, text.Text.Replace("\\n", "\n"), text.Verified, text.Context);
+                result[id] = new GlobalText(id, DecodeGlobalText(text.Text), text.Verified, text.Context);
             }
         }
 
         return result.ToImmutable();
+    }
+
+    private static ImmutableArray<GameTextRun> DecodeGlobalText(string? text)
+    {
+        if (text is not null)
+        {
+            return GameTextMarkupDecoder.Decode(text);
+        }
+        else
+        {
+            return [];
+        }
     }
 
     private static ImmutableDictionary<(WorldRace Race, bool IsMale), ImmutableArray<string>> LoadLeaderNames(

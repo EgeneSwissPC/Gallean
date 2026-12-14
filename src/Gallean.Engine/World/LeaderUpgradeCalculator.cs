@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 namespace Gallean.Engine;
 
 internal static class LeaderUpgradeCalculator
@@ -32,17 +34,21 @@ internal static class LeaderUpgradeCalculator
         WorldPlayer player,
         WorldUnit leader,
         IGameDefinitionProvider definitions,
-        IUnitStatsProvider stats)
+        IUnitStatsProvider stats,
+        GlobalVariables globals)
     {
         UnitDefinition leaderDefinition = definitions.GetUnit(leader.DefinitionId);
-        LeaderAbility abilities = stats.GetWorldUnitAbilities(leader);
+        ImmutableArray<UnitModifier> permanentModifiers = [.. leader.Modifiers.Where(IsPermanent)];
+        LeaderAbility abilities = UnitStatsCalculator.GetLeaderAbilities(leaderDefinition, permanentModifiers, definitions);
+        UnitMoveAbility moveAbilities = GetMoveAbilities(leaderDefinition, permanentModifiers, definitions);
         int leadership = stats.GetWorldUnitLeadership(leader);
+        ImmutableArray<LeaderUpgradeDefinition> upgrades = definitions.GetLeaderUpgrades(player.LordId);
 
         List<LeaderUpgradeDefinition> available = [];
 
-        foreach (LeaderUpgradeDefinition upgrade in definitions.GetLeaderUpgrades(player.LordId))
+        foreach (LeaderUpgradeDefinition upgrade in upgrades)
         {
-            if (CanApply(upgrade, leader, leaderDefinition, abilities, leadership, definitions))
+            if (CanApply(upgrade, leader, leaderDefinition, abilities, moveAbilities, leadership, definitions, globals))
             {
                 available.Add(upgrade);
             }
@@ -56,37 +62,107 @@ internal static class LeaderUpgradeCalculator
         WorldUnit leader,
         UnitDefinition leaderDefinition,
         LeaderAbility abilities,
+        UnitMoveAbility moveAbilities,
         int leadership,
-        IGameDefinitionProvider definitions)
+        IGameDefinitionProvider definitions,
+        GlobalVariables globals)
     {
         if (upgrade.MinLevel > leader.Level)
         {
             return false;
         }
 
-        if (leader.Modifiers.Any(applied => applied.DefinitionId == upgrade.ModifierId))
+        if (HasUpgrade(leader, upgrade))
+        {
+            return false;
+        }
+
+        if (upgrade.LeaderCategory is not null && upgrade.LeaderCategory != leaderDefinition.LeaderCategory)
+        {
+            return false;
+        }
+
+        LeaderUpgradeLimit? limit = globals.LeaderUpgradeLimit;
+
+        if (limit is not null && limit.ModifierIds.Contains(upgrade.ModifierId) && !IsWithinLimit(leader, limit))
         {
             return false;
         }
 
         UnitModifierDefinition modifier = definitions.GetUnitModifier(upgrade.ModifierId);
 
-        if ((modifier.LeaderAbilities & abilities) != LeaderAbility.None)
+        if ((modifier.Effects.LeaderAbilities & abilities) != LeaderAbility.None)
         {
             return false;
         }
 
-        if (modifier.MoveAbility != UnitMoveAbility.None && leaderDefinition.MoveAbility.HasFlag(UnitMoveAbility.Flying))
+        if ((modifier.Effects.MoveAbility & moveAbilities) != UnitMoveAbility.None)
         {
             return false;
         }
 
-        if (modifier.Leadership.Flat > 0 && leadership >= GridPosition.Count)
+        if (modifier.Effects.Leadership.Flat > 0 && leadership >= GridPosition.Count)
         {
             return false;
         }
 
         return true;
+    }
+
+    private static bool HasUpgrade(WorldUnit leader, LeaderUpgradeDefinition upgrade)
+    {
+        return leader.Modifiers.Any(applied => applied.DefinitionId == upgrade.ModifierId);
+    }
+
+    private static bool IsPermanent(UnitModifier modifier)
+    {
+        return modifier.Source switch
+        {
+            UnitModifierSource.Unit => true,
+            UnitModifierSource.Native => true,
+            UnitModifierSource.Scenario => true,
+            UnitModifierSource.Equipment => false,
+            UnitModifierSource.Fortification => false,
+            UnitModifierSource.Potion => false,
+            UnitModifierSource.Spell => false,
+            UnitModifierSource.Attack => false,
+            UnitModifierSource.Group => false,
+            UnitModifierSource.World => false,
+            UnitModifierSource.WeakenSpell => false,
+            UnitModifierSource.Chance => false,
+            UnitModifierSource.Pick => false
+        };
+    }
+
+    private static UnitMoveAbility GetMoveAbilities(
+        UnitDefinition leaderDefinition,
+        ImmutableArray<UnitModifier> modifiers,
+        IGameDefinitionProvider definitions)
+    {
+        UnitMoveAbility moveAbilities = leaderDefinition.MoveAbility;
+
+        foreach (UnitModifier modifier in modifiers)
+        {
+            UnitModifierDefinition modifierDefinition = definitions.GetUnitModifier(modifier.DefinitionId);
+
+            moveAbilities |= modifierDefinition.Effects.MoveAbility;
+        }
+
+        return moveAbilities;
+    }
+
+    private static bool IsWithinLimit(WorldUnit leader, LeaderUpgradeLimit limit)
+    {
+        int modifierCount = limit.ModifierIds.Count(modifierId => leader.Modifiers.Any(applied => applied.DefinitionId == modifierId));
+
+        if (modifierCount < limit.MinLevels.Length)
+        {
+            return leader.Level >= limit.MinLevels[modifierCount];
+        }
+        else
+        {
+            return false;
+        }
     }
 
     public static LeaderUpgradeDefinition? GetPreferredUpgrade(IReadOnlyList<LeaderUpgradeDefinition> upgrades)

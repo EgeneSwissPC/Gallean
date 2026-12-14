@@ -27,6 +27,8 @@ public sealed class WorldPlan
     // cell of the map per step: ~10 ms on a 1024x1024 map, on the UI thread when the game works out where an army can go.
     private static readonly ConditionalWeakTable<WorldMap, StaticCells> StaticCellsCache = [];
 
+    private readonly WorldState state;
+
     private readonly Lazy<Dictionary<WorldPosition, WorldBag>> bags;
     private readonly Dictionary<WorldMovementCalculator.MovementProfile, ImmutableBitmap> blockedCells;
     private readonly Lazy<Dictionary<WorldPlayerId, WorldCapital>> capitals;
@@ -41,7 +43,6 @@ public sealed class WorldPlan
     private readonly Lazy<Dictionary<WorldPosition, WorldRod>> rods;
     private readonly Lazy<Dictionary<WorldPosition, WorldSite>> sites;
     private readonly Lazy<Dictionary<WorldPosition, WorldStack>> stacks;
-    private readonly WorldState state;
     private readonly Lazy<ImmutableBitmap> structureCells;
     private readonly Lazy<ImmutableBitmap> terminalCells;
     private readonly Lazy<Dictionary<WorldPosition, ImmutableArray<WorldTomb>>> tombs;
@@ -353,9 +354,13 @@ public sealed class WorldPlan
                !IsNextToCity(position);
     }
 
-    internal int GetStepCost(WorldPosition from, WorldPosition to, WorldMovementCalculator.MovementProfile profile)
+    internal int GetStepCost(
+        WorldPosition from,
+        WorldPosition to,
+        WorldMovementCalculator.MovementProfile profile,
+        GlobalVariables globals)
     {
-        int cost = WorldMovementCalculator.GetMovementCost(state.Map, to, profile);
+        int cost = WorldMovementCalculator.GetMovementCost(state.Map, to, profile, globals);
 
         if (cost >= int.MaxValue)
         {
@@ -375,16 +380,22 @@ public sealed class WorldPlan
     // Gallean Upgrade (AI speed): the largest cost of one step on this map for the profile (zero-cost entrances only
     // lower a step). WorldPathMap.GetReachablePositions(mp) only returns cells whose last step begins below mp, so
     // every such cell costs at most mp - 1 + GetMaxStepCost: a search bounded there gives the same reachable cells.
-    internal int GetMaxStepCost(WorldMovementCalculator.MovementProfile profile)
+    internal int GetMaxStepCost(WorldMovementCalculator.MovementProfile profile, GlobalVariables globals)
     {
-        return MapCells.For(state.Map).GetMaxStepCost(profile);
+        return MapCells.For(state.Map).GetMaxStepCost(profile, globals.MovementCosts);
     }
 
     // Gallean Upgrade (AI speed): GetStepCost for a whole search, with the cell costs taken from a per-map-layout table
     // (MapCells) instead of WorldMovementCalculator.GetMovementCost per step. Same costs; searches only ask for valid cells.
-    private Func<WorldPosition, WorldPosition, int> CreateStepCost(WorldMovementCalculator.MovementProfile profile)
+    // Movement costs that don't fit the byte table (a mod's Globals.json with a cost of 255 or more) use GetStepCost.
+    private Func<WorldPosition, WorldPosition, int> CreateStepCost(WorldMovementCalculator.MovementProfile profile, GlobalVariables globals)
     {
-        byte[] costs = MapCells.For(state.Map).GetCosts(profile);
+        if (globals.MovementCosts.MaxFiniteCost >= MapCells.Impassable)
+        {
+            return (from, to) => GetStepCost(from, to, profile, globals);
+        }
+
+        byte[] costs = MapCells.For(state.Map).GetCosts(profile, globals.MovementCosts);
         ImmutableBitmap entrances = zeroCostEntrances.Value;
         int width = state.Map.Width;
 
@@ -393,7 +404,7 @@ public sealed class WorldPlan
             return (from, to) =>
             {
                 int cost = GetTableStepCost(from, to, costs, entrances, width);
-                WorldAiSpeedupVerification.Check(cost == GetStepCost(from, to, profile), $"step cost {from} -> {to}");
+                WorldAiSpeedupVerification.Check(cost == GetStepCost(from, to, profile, globals), $"step cost {from} -> {to}");
 
                 return cost;
             };
@@ -729,14 +740,15 @@ public sealed class WorldPlan
         ImmutableBitmap? fogOfWar,
         WorldMovementCalculator.MovementProfile profile,
         WorldMovementLimit limit,
-        ImmutableBitmap? interceptingCells)
+        ImmutableBitmap? interceptingCells,
+        GlobalVariables globals)
     {
         // A bounded map from an earlier GetPathMap call answers targets within its bound without a full search.
         // Gallean Upgrade (walk speed): otherwise the search stops once the target is settled (same path as a full
         // search, see GetPathMapToTargets). A full search covered the whole explored map: on a 1024 map late in a game
         // that was ~150 ms and 16 MB of arrays for every step of a walk (the move command and the selected path both
         // ask for the path on every step).
-        WorldPathMap? pathMap = GetPathMapToTargets(start, fogOfWar, profile, interceptingCells, [end]);
+        WorldPathMap? pathMap = GetPathMapToTargets(start, fogOfWar, profile, interceptingCells, globals, [end]);
 
         if (pathMap is null)
         {
@@ -753,6 +765,7 @@ public sealed class WorldPlan
         ImmutableBitmap? fogOfWar,
         WorldMovementCalculator.MovementProfile profile,
         ImmutableBitmap? interceptingCells,
+        GlobalVariables globals,
         int maxCost = int.MaxValue)
     {
         PathMapKey key = new(start, fogOfWar, profile, interceptingCells);
@@ -766,7 +779,7 @@ public sealed class WorldPlan
                 GetBlockedCells(profile),
                 terminalCells.Value,
                 interceptingCells,
-                CreateStepCost(profile),
+                CreateStepCost(profile, globals),
                 maxCost);
 
             pathMaps[key] = pathMap;
@@ -780,7 +793,8 @@ public sealed class WorldPlan
         WorldPosition start,
         ImmutableBitmap? fogOfWar,
         WorldMovementCalculator.MovementProfile profile,
-        ImmutableBitmap? interceptingCells)
+        ImmutableBitmap? interceptingCells,
+        GlobalVariables globals)
     {
         return PathMapCalculator.Calculate(
             state.Map,
@@ -789,7 +803,7 @@ public sealed class WorldPlan
             GetBlockedCells(profile),
             terminalCells.Value,
             interceptingCells,
-            CreateStepCost(profile));
+            CreateStepCost(profile, globals));
     }
 
     // Gallean Upgrade (AI speed): like GetPathMap, but the search stops once every target is settled, which gives the
@@ -800,6 +814,7 @@ public sealed class WorldPlan
         ImmutableBitmap? fogOfWar,
         WorldMovementCalculator.MovementProfile profile,
         ImmutableBitmap? interceptingCells,
+        GlobalVariables globals,
         IReadOnlyCollection<WorldPosition> targets)
     {
         PathMapKey key = new(start, fogOfWar, profile, interceptingCells);
@@ -822,7 +837,7 @@ public sealed class WorldPlan
             GetBlockedCells(profile),
             terminalCells.Value,
             interceptingCells,
-            CreateStepCost(profile),
+            CreateStepCost(profile, globals),
             int.MaxValue,
             stopTargets);
 
@@ -843,6 +858,7 @@ public sealed class WorldPlan
         ImmutableBitmap? fogOfWar,
         WorldMovementCalculator.MovementProfile profile,
         ImmutableBitmap? interceptingCells,
+        GlobalVariables globals,
         IReadOnlyCollection<WorldPosition> targets)
     {
         PathMapKey key = new(start, fogOfWar, profile, interceptingCells);
@@ -854,7 +870,7 @@ public sealed class WorldPlan
 
         if (targets.Count == 0)
         {
-            return GetPathMap(start, fogOfWar, profile, interceptingCells, maxCost: 0);
+            return GetPathMap(start, fogOfWar, profile, interceptingCells, globals, maxCost: 0);
         }
 
         HashSet<int> stopTargets = [];
@@ -870,7 +886,7 @@ public sealed class WorldPlan
             GetBlockedCells(profile),
             terminalCells.Value,
             interceptingCells,
-            CreateStepCost(profile),
+            CreateStepCost(profile, globals),
             int.MaxValue,
             stopTargets,
             stopAtFirstTarget: true);
@@ -1091,8 +1107,10 @@ public sealed class WorldPlan
         private readonly byte[] layout;
         private readonly Lazy<ImmutableBitmap> mountains;
         private readonly Dictionary<WorldMovementCalculator.MovementProfile, ImmutableBitmap> impassable = [];
-        private readonly Dictionary<WorldMovementCalculator.MovementProfile, byte[]> costs = [];
-        private readonly Dictionary<WorldMovementCalculator.MovementProfile, int> maxStepCosts = [];
+        // Keyed by the movement costs too: they come from the globals (a mod's Globals.json), and maps of every game in the
+        // process share these tables.
+        private readonly Dictionary<(WorldMovementCalculator.MovementProfile, WorldMovementCosts), byte[]> costs = [];
+        private readonly Dictionary<(WorldMovementCalculator.MovementProfile, WorldMovementCosts), int> maxStepCosts = [];
 
         public const byte Impassable = byte.MaxValue;
 
@@ -1158,11 +1176,11 @@ public sealed class WorldPlan
         }
 
         // WorldMovementCalculator.GetMovementCost of every cell (all costs are below 255), Impassable for int.MaxValue.
-        public byte[] GetCosts(WorldMovementCalculator.MovementProfile profile)
+        public byte[] GetCosts(WorldMovementCalculator.MovementProfile profile, WorldMovementCosts movementCosts)
         {
             lock (costs)
             {
-                if (!costs.TryGetValue(profile, out byte[]? cells))
+                if (!costs.TryGetValue((profile, movementCosts), out byte[]? cells))
                 {
                     cells = new byte[map.Width * map.Height];
 
@@ -1170,7 +1188,7 @@ public sealed class WorldPlan
                     {
                         for (int x = 0; x < map.Width; x++)
                         {
-                            int cost = WorldMovementCalculator.GetMovementCost(map, new WorldPosition(x, y), profile);
+                            int cost = WorldMovementCalculator.GetMovementCost(map, new WorldPosition(x, y), profile, movementCosts);
 
                             cells[y * map.Width + x] = cost == int.MaxValue
                                 ? Impassable
@@ -1178,7 +1196,7 @@ public sealed class WorldPlan
                         }
                     }
 
-                    costs.Add(profile, cells);
+                    costs.Add((profile, movementCosts), cells);
                 }
 
                 return cells;
@@ -1186,13 +1204,19 @@ public sealed class WorldPlan
         }
 
         // Gallean Upgrade (AI speed): the largest finite cost in GetCosts(profile), 0 when every cell is impassable.
-        public int GetMaxStepCost(WorldMovementCalculator.MovementProfile profile)
+        public int GetMaxStepCost(WorldMovementCalculator.MovementProfile profile, WorldMovementCosts movementCosts)
         {
-            byte[] cells = GetCosts(profile);
+            if (movementCosts.MaxFiniteCost >= Impassable)
+            {
+                // No byte table for such costs (see CreateStepCost): every finite cost is a possible step.
+                return movementCosts.MaxFiniteCost;
+            }
+
+            byte[] cells = GetCosts(profile, movementCosts);
 
             lock (maxStepCosts)
             {
-                if (!maxStepCosts.TryGetValue(profile, out int result))
+                if (!maxStepCosts.TryGetValue((profile, movementCosts), out int result))
                 {
                     result = 0;
 
@@ -1204,7 +1228,7 @@ public sealed class WorldPlan
                         }
                     }
 
-                    maxStepCosts.Add(profile, result);
+                    maxStepCosts.Add((profile, movementCosts), result);
                 }
 
                 return result;

@@ -34,6 +34,7 @@ public sealed class BattleRenderContentProviderTests
             normals,
             depth,
             albedo,
+            ColorTable: null,
             Lights: []);
 
         using TestAssetProvider assets = new TestAssetProviderBuilder()
@@ -43,7 +44,8 @@ public sealed class BattleRenderContentProviderTests
             .Build();
 
         BattleRenderState state = new(
-            new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Undead), 1),
+            ModId: null,
+            new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Undead), 1) { ModId = null },
             new BattleMarkerConfiguration(0.5, 0.5),
             Units: [],
             Placeholders: [],

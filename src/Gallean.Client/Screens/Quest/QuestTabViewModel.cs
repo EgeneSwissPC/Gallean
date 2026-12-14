@@ -12,13 +12,13 @@ internal sealed partial class QuestTabViewModel : ManagementTabViewModel
         WorldPlayer player = WorldState.Players[ViewPlayerId];
 
         Screen = screen;
-        LordPortraitKey = new AssetSpriteKey.LordFace(player.Race, player.FaceVariant.Value, IsLarge: true);
+        LordPortraitKey = new AssetSpriteKey.LordFace(player.Race, player.FaceVariant.Value, IsLarge: true) { ModId = GameModel.ModId };
 
         RefreshView();
     }
 
     public override string TabHeader => Tr("Quest");
-    public override AssetSoundKey CloseSound => new AssetSoundKey.BookClose();
+    public override AssetSoundKey CloseSound => new AssetSoundKey.BookClose { ModId = GameModel.ModId };
 
     public ManagementScreenViewModel Screen { get; }
     public AssetSpriteKey.LordFace LordPortraitKey { get; }
@@ -112,7 +112,12 @@ internal sealed partial class QuestTabViewModel : ManagementTabViewModel
                 messages = [];
             }
 
-            ScenarioEventPopupMessage message = ScenarioEventPopupMessage.Create(GameModel.Texts, GameModel.Definitions, formatter, scenarioMessage);
+            ScenarioEventPopupMessage message = ScenarioEventPopupMessage.Create(
+                GameModel.Texts,
+                GameModel.Definitions,
+                formatter,
+                GameModel.Scenario.Definition.Id,
+                scenarioMessage);
 
             messages.Add(new QuestMessageViewModel(message));
             previous = scenarioMessage;

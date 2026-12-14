@@ -70,6 +70,7 @@ internal sealed class ScenarioFileParser(ScenarioRecordReader reader, ScenarioFi
     private const int MapBlockByteCount = 128;
 
     private readonly List<Db.ScenarioBag> bags = [];
+    private readonly List<Db.ScenarioBuilding> buildings = [];
     private readonly List<Db.ScenarioCrystal> crystals = [];
     private readonly List<Db.ScenarioEventCondition> eventConditions = [];
     private readonly List<Db.ScenarioEventEffect> eventEffects = [];
@@ -132,6 +133,7 @@ internal sealed class ScenarioFileParser(ScenarioRecordReader reader, ScenarioFi
         return new ScenarioFileTables
         {
             ScenarioBags = bags,
+            ScenarioBuildings = buildings,
             ScenarioCrystals = crystals,
             ScenarioEvents = events,
             ScenarioEventConditions = eventConditions,
@@ -182,7 +184,7 @@ internal sealed class ScenarioFileParser(ScenarioRecordReader reader, ScenarioFi
                 ReadPlayer();
                 break;
             case PlayerBuildingsObject:
-                ReadPlayerBuildings();
+                ReadPlayerBuildings(objectId);
                 break;
             case PlayerKnownSpellsObject:
                 ReadPlayerKnownSpells(objectId);
@@ -451,13 +453,13 @@ internal sealed class ScenarioFileParser(ScenarioRecordReader reader, ScenarioFi
             exchangeMapTurns[2]));
     }
 
-    private void ReadPlayerBuildings()
+    private void ReadPlayerBuildings(Db.Id objectId)
     {
         int count = reader.ReadUnnamedCount(UnnamedCountNameLength);
 
         for (int i = 0; i < count; i++)
         {
-            reader.ReadString("BUILD_ID");
+            buildings.Add(new Db.ScenarioBuilding(scenarioId, objectId, reader.ReadId("BUILD_ID")));
         }
     }
 
@@ -1026,13 +1028,19 @@ internal sealed class ScenarioFileParser(ScenarioRecordReader reader, ScenarioFi
     private void ReadResourceMarketSite()
     {
         SiteData site = ReadSite();
+        bool custom = reader.ReadBool("CUSTOM");
 
-        reader.ReadBool("CUSTOM");
-        reader.ReadString("BANK");
-        reader.ReadInt("INF");
+        if (custom)
+        {
+            throw new InvalidDataException($"Site '{site.SiteId}' is not supported.");
+        }
+
+        string bank = reader.ReadString("BANK");
+        int infinite = reader.ReadInt("INF");
+
         ReadSiteVisitors();
 
-        sites.Add(CreateSite(site));
+        sites.Add(CreateSite(site) with { Bank = bank, Infinite = infinite });
     }
 
     private void ReadSpellEffects()
@@ -1310,6 +1318,33 @@ internal sealed class ScenarioFileParser(ScenarioRecordReader reader, ScenarioFi
                     MiscInt6 = reader.ReadInt("MISC_INT6"),
                     MiscInt7 = reader.ReadInt("MISC_INT7")
                 };
+                break;
+            case Db.ScenarioEventConditionType.OwningResource:
+                condition = condition with
+                {
+                    Bank = reader.ReadBank("BANK"),
+                    GreaterOrEqual = reader.ReadBool("GRE")
+                };
+                break;
+            case Db.ScenarioEventConditionType.GameMode:
+                condition = condition with { Mode = reader.ReadInt("MODE") };
+                break;
+            case Db.ScenarioEventConditionType.PlayerType:
+                condition = condition with { Ai = reader.ReadBool("AI") };
+                break;
+            case Db.ScenarioEventConditionType.VariableComparison:
+                condition = condition with
+                {
+                    Variable1 = reader.ReadInt("VAR1"),
+                    Variable2 = reader.ReadInt("VAR2"),
+                    Comparison = reader.ReadInt("CMP")
+                };
+                break;
+            case Db.ScenarioEventConditionType.Script:
+                reader.ReadInt("CODE_LEN");
+                condition = condition with { Code = reader.ReadString("CODE") };
+                reader.ReadInt("DESCR_LEN");
+                condition = condition with { Description = reader.ReadString("DESCR") };
                 break;
             default:
                 throw new InvalidDataException($"Unknown event condition category '{(int)category}' at offset {reader.Position}.");

@@ -1,3 +1,4 @@
+using Gallean.Entities.GameData;
 using Gallean.Common;
 using Gallean.Engine;
 using Gallean.Tests.Common;
@@ -47,7 +48,7 @@ public sealed class BattleAiDesignerTests
     {
         DesignedBattleAiLibrary.Store.Save(design);
         GameViewModel game = new TestGameViewModelBuilder()
-            .WithGameLoader(new GameLoader(new RandomProvider(0), sandbox!.GetPath("maps")))
+            .WithGameLoader(new GameLoader(new RandomProvider(0), GameDataCommon.Path, mod: null, sandbox!.GetPath("maps")))
             .Build();
         await game.ShowMainMenuCommand.ExecuteAsync(null);
         game.ShowAiEditorCommand.Execute(null);

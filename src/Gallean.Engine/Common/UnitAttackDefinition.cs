@@ -16,9 +16,11 @@ public sealed record UnitAttackDefinition(
     int Level,
     bool IsInfinite,
     ImmutableArray<UnitDefinitionId> SummonUnitIds,
-    UnitDefinitionId? SmallTransformUnitId,
-    UnitDefinitionId? LargeTransformUnitId,
+    ImmutableArray<UnitDefinitionId> TransformUnitIds,
     bool HasCriticalHit,
+    int? CriticalHitDamagePercent,
+    int? CriticalHitAccuracy,
+    UnitAttackDamageRatio DamageRatio,
     UnitAttackDefinitionId? AlternativeAttackId,
     ImmutableArray<UnitModifierDefinitionId> WardModifierIds)
 {
@@ -46,9 +48,11 @@ public sealed record UnitAttackDefinition(
                Level == other.Level &&
                IsInfinite == other.IsInfinite &&
                SummonUnitIds.SequenceEqual(other.SummonUnitIds) &&
-               SmallTransformUnitId == other.SmallTransformUnitId &&
-               LargeTransformUnitId == other.LargeTransformUnitId &&
+               TransformUnitIds.SequenceEqual(other.TransformUnitIds) &&
                HasCriticalHit == other.HasCriticalHit &&
+               CriticalHitDamagePercent == other.CriticalHitDamagePercent &&
+               CriticalHitAccuracy == other.CriticalHitAccuracy &&
+               DamageRatio == other.DamageRatio &&
                AlternativeAttackId == other.AlternativeAttackId &&
                WardModifierIds.SequenceEqual(other.WardModifierIds);
     }
@@ -69,9 +73,11 @@ public sealed record UnitAttackDefinition(
         hash.Add(Level);
         hash.Add(IsInfinite);
         hash.AddSequence(SummonUnitIds);
-        hash.Add(SmallTransformUnitId);
-        hash.Add(LargeTransformUnitId);
+        hash.AddSequence(TransformUnitIds);
         hash.Add(HasCriticalHit);
+        hash.Add(CriticalHitDamagePercent);
+        hash.Add(CriticalHitAccuracy);
+        hash.Add(DamageRatio);
         hash.Add(AlternativeAttackId);
         hash.AddSequence(WardModifierIds);
 

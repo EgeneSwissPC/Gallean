@@ -13,6 +13,7 @@ internal sealed partial class ScenarioConfigurationScreenViewModel : AbstractScr
 
     private readonly IGameTextProvider texts;
     private readonly IGameDefinitionProvider definitions;
+    private readonly IUnitStatsProvider stats;
     private readonly GameScenario scenario;
     private readonly ImmutableArray<ScenarioRace> humanRaces;
     private readonly ScenarioConfiguration configuration;
@@ -23,10 +24,11 @@ internal sealed partial class ScenarioConfigurationScreenViewModel : AbstractScr
         GameViewModel gameViewModel,
         IGameTextProvider texts,
         IGameDefinitionProvider definitions,
+        IUnitStatsProvider stats,
         GameScenario scenario,
         ImmutableArray<ScenarioRace> humanRaces,
         ImmutableDictionary<WorldRace, WorldAiOverride>? aiOverrides = null)
-        : this(gameViewModel, texts, definitions, scenario, humanRaces, CreateConfiguration(humanRaces) with { AiOverrides = aiOverrides ?? ImmutableDictionary<WorldRace, WorldAiOverride>.Empty }, 0)
+        : this(gameViewModel, texts, definitions, stats, scenario, humanRaces, CreateConfiguration(humanRaces) with { AiOverrides = aiOverrides ?? ImmutableDictionary<WorldRace, WorldAiOverride>.Empty }, 0)
     {
     }
 
@@ -34,6 +36,7 @@ internal sealed partial class ScenarioConfigurationScreenViewModel : AbstractScr
         GameViewModel gameViewModel,
         IGameTextProvider texts,
         IGameDefinitionProvider definitions,
+        IUnitStatsProvider stats,
         GameScenario scenario,
         ImmutableArray<ScenarioRace> humanRaces,
         ScenarioConfiguration configuration,
@@ -41,6 +44,7 @@ internal sealed partial class ScenarioConfigurationScreenViewModel : AbstractScr
     {
         this.texts = texts;
         this.definitions = definitions;
+        this.stats = stats;
         this.scenario = scenario;
         this.humanRaces = humanRaces;
         this.configuration = configuration;
@@ -53,11 +57,20 @@ internal sealed partial class ScenarioConfigurationScreenViewModel : AbstractScr
         Game = gameViewModel;
         LordCategories = Enum.GetValues<LordCategory>();
         Difficulties = Enum.GetValues<WorldDifficulty>();
-        Background = MenuBackgroundViewModel.TryCreateRaceSelection(race);
+        Background = MenuBackgroundViewModel.TryCreateRaceSelection(race, definitions.ModId);
         PlayerCaption = FormatPlayerCaption(raceName.Text, playerIndex, humanRaces.Length);
         IsLastPlayer = playerIndex == humanRaces.Length - 1;
         CanImportLeader = scenario.CanImportLeader && humanRaces.Length == 1;
-        Leaders = BuildLeaders(texts, definitions, race, scenario.SuggestedLevel);
+
+        if (scenario.EmptyCapitalRaces.Contains(race))
+        {
+            Leaders = [];
+        }
+        else
+        {
+            Leaders = BuildLeaders(texts, definitions, race, scenario.SuggestedLevel);
+        }
+
         SelectedLordCategory = player.LordCategory;
         SelectedLeader = Leaders.Count > 0 ? Leaders[0] : null;
         SelectedDifficulty = configuration.Difficulty;
@@ -98,9 +111,9 @@ internal sealed partial class ScenarioConfigurationScreenViewModel : AbstractScr
     public bool CanImportLeader { get; }
 
     public string SelectedLordDescription => LordCategoryFormatter.FormatDescription(SelectedLordCategory);
-    public AssetSpriteKey.LordFace PortraitKey => new(race, LordFaceVariant, IsLarge: true);
+    public AssetSpriteKey.LordFace PortraitKey => new(race, LordFaceVariant, IsLarge: true) { ModId = definitions.ModId };
 
-    public GameConfiguration GameConfiguration => new(scenario.Id, BuildConfiguration(), scenario.CustomScenarioId);
+    public GameConfiguration GameConfiguration => new(scenario.Id, BuildConfiguration(), scenario.CustomScenarioId, scenario.ModId);
 
     public void ImportLeader(LeaderEntry entry)
     {
@@ -243,28 +256,28 @@ internal sealed partial class ScenarioConfigurationScreenViewModel : AbstractScr
     private void PreviousLordFace()
     {
         LordFaceVariant = (LordFaceVariant - 1).Mod(AssetSpriteKey.LordFace.GetVariantCount(race));
-        Game.PlaySound(new AssetSoundKey.BookOpen());
+        Game.PlaySound(new AssetSoundKey.BookOpen { ModId = definitions.ModId });
     }
 
     [RelayCommand]
     private void NextLordFace()
     {
         LordFaceVariant = (LordFaceVariant + 1).Mod(AssetSpriteKey.LordFace.GetVariantCount(race));
-        Game.PlaySound(new AssetSoundKey.BookOpen());
+        Game.PlaySound(new AssetSoundKey.BookOpen { ModId = definitions.ModId });
     }
 
     [RelayCommand]
     private void Next()
     {
-        Game.OpenScreen(new ScenarioConfigurationScreenViewModel(Game, texts, definitions, scenario, humanRaces, BuildConfiguration(), playerIndex + 1));
+        Game.OpenScreen(new ScenarioConfigurationScreenViewModel(Game, texts, definitions, stats, scenario, humanRaces, BuildConfiguration(), playerIndex + 1));
     }
 
     [RelayCommand(CanExecute = nameof(CanImportLeader))]
     private async Task ImportLeaderAsync()
     {
-        IReadOnlyList<LeaderEntry> entries = await Game.EnumerateLeadersAsync();
+        IReadOnlyList<LeaderEntry> entries = await Game.EnumerateLeadersAsync(definitions.ModId);
 
-        Game.OpenScreen(new LeaderImportScreenViewModel(Game, this, texts, definitions, race, entries));
+        Game.OpenScreen(new LeaderImportScreenViewModel(Game, this, texts, definitions, stats, race, entries));
     }
 
     protected override bool TryClose()

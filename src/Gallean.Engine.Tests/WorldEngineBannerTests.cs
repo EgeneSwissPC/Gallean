@@ -20,8 +20,11 @@ public sealed class WorldEngineBannerTests
 
         UnitModifierDefinition bannerModifier = TestHelpers.SimpleModifier("banner-of-health") with
         {
-            RegenerationPercent = 10,
-            Armor = new UnitStatModifier(10, 0)
+            Effects = TestHelpers.SimpleModifierEffects() with
+            {
+                RegenerationPercent = 10,
+                Armor = new UnitStatModifier(10, 0, 0)
+            }
         };
 
         ItemDefinition banner = new(
@@ -93,7 +96,8 @@ public sealed class WorldEngineBannerTests
             Regeneration: 10,
             Initiative: 50,
             ExperienceKilled: 0,
-            ExperienceNextLevel: 1000)));
+            ExperienceNextLevel: 1000,
+            AttacksTwice: false)));
 
         Assert.That(context.UnitStats.GetWorldUnitStats(bannerSoldier), Is.EqualTo(new UnitStats(
             MaxHitpoints: 100,
@@ -101,7 +105,8 @@ public sealed class WorldEngineBannerTests
             Regeneration: 10,
             Initiative: 40,
             ExperienceKilled: 0,
-            ExperienceNextLevel: 1000)));
+            ExperienceNextLevel: 1000,
+            AttacksTwice: false)));
     }
 
     [Test]
@@ -120,7 +125,10 @@ public sealed class WorldEngineBannerTests
 
         UnitModifierDefinition armorModifier = TestHelpers.SimpleModifier("armor-mod") with
         {
-            Armor = new UnitStatModifier(10, 0)
+            Effects = TestHelpers.SimpleModifierEffects() with
+            {
+                Armor = new UnitStatModifier(10, 0, 0)
+            }
         };
 
         ItemDefinition armor = new(
@@ -200,7 +208,10 @@ public sealed class WorldEngineBannerTests
 
         UnitModifierDefinition bannerModifier = TestHelpers.SimpleModifier("banner-mod") with
         {
-            Armor = new UnitStatModifier(10, 0)
+            Effects = TestHelpers.SimpleModifierEffects() with
+            {
+                Armor = new UnitStatModifier(10, 0, 0)
+            }
         };
 
         ItemDefinition banner = new(
@@ -348,12 +359,18 @@ public sealed class WorldEngineBannerTests
 
         UnitModifierDefinition sharedModifier = TestHelpers.SimpleModifier("g000um9035") with
         {
-            RegenerationPercent = 10
+            Effects = TestHelpers.SimpleModifierEffects() with
+            {
+                RegenerationPercent = 10
+            }
         };
 
         UnitModifierDefinition ownModifier = TestHelpers.SimpleModifier("own-mod") with
         {
-            Armor = new UnitStatModifier(5, 0)
+            Effects = TestHelpers.SimpleModifierEffects() with
+            {
+                Armor = new UnitStatModifier(5, 0, 0)
+            }
         };
 
         ItemDefinition banner = new(
@@ -443,7 +460,8 @@ public sealed class WorldEngineBannerTests
             Regeneration: 10,
             Initiative: 40,
             ExperienceKilled: 0,
-            ExperienceNextLevel: 1000)));
+            ExperienceNextLevel: 1000,
+            AttacksTwice: false)));
 
         engine.CheckCommand(
             new WorldUnequipItemCommand(stack.Id, LeaderEquipmentSlot.Banner),
@@ -468,7 +486,10 @@ public sealed class WorldEngineBannerTests
 
         UnitModifierDefinition bannerModifier = TestHelpers.SimpleModifier("banner-mod") with
         {
-            Armor = new UnitStatModifier(10, 0)
+            Effects = TestHelpers.SimpleModifierEffects() with
+            {
+                Armor = new UnitStatModifier(10, 0, 0)
+            }
         };
 
         ItemDefinition banner = new(
@@ -566,8 +587,11 @@ public sealed class WorldEngineBannerTests
 
         UnitModifierDefinition bannerModifier = TestHelpers.SimpleModifier("banner-of-war") with
         {
-            Armor = new UnitStatModifier(10, 0),
-            Damage = new UnitStatModifier(0, 20)
+            Effects = TestHelpers.SimpleModifierEffects() with
+            {
+                Armor = new UnitStatModifier(10, 0, 0),
+                Damage = new UnitStatModifier(0, 20, 0)
+            }
         };
 
         ItemDefinition banner = new(
@@ -689,8 +713,28 @@ public sealed class WorldEngineBannerTests
             Regeneration: 5,
             Initiative: 40,
             ExperienceKilled: 0,
-            ExperienceNextLevel: 1000)));
-        Assert.That(context.UnitStats.GetBattleAttackStats(expectedBattleState, battleSoldier.Id, soldierDefinition.Attack), Is.EqualTo(new UnitAttackStats(Accuracy: 100, AccuracyReductionPerTarget: 0, Damage: 6, MaxDamage: 300, Heal: 0, DrainPercent: 0, IncreaseDamagePercent: 0, CriticalHitDamagePercent: 0)));
+            ExperienceNextLevel: 1000,
+            AttacksTwice: false)));
+        Assert.That(context.UnitStats.GetBattleAttackStats(expectedBattleState, battleSoldier.Id, soldierDefinition.Attack), Is.EqualTo(new UnitAttackStats(
+            Source: UnitAttackSource.Weapon,
+            Reach: UnitAttackReach.Any,
+            IsInfinite: false,
+            InfiniteChancePercent: 0,
+            Accuracy: 100,
+            AccuracyReductionPerTarget: 0,
+            Damage: 6,
+            MaxDamage: 300,
+            Heal: 0,
+            DrainPercent: 0,
+            IncreaseDamagePercent: 0,
+            ReduceDamagePercent: 0,
+            ReduceInitiativePercent: 0,
+            CriticalHitDamagePercent: 0,
+            CriticalHitAccuracy: 0,
+            CriticalHitDamage: 0,
+            DamageRatio: new UnitAttackDamageRatio.Additional(100),
+            DamageShare: 1.0,
+            WardModifierIds: [])));
 
         Assert.That(context.UnitStats.GetBattleUnitStats(expectedBattleState, battleEnemy.Id), Is.EqualTo(new UnitStats(
             MaxHitpoints: 100,
@@ -698,10 +742,30 @@ public sealed class WorldEngineBannerTests
             Regeneration: 5,
             Initiative: 30,
             ExperienceKilled: 0,
-            ExperienceNextLevel: 1000)));
+            ExperienceNextLevel: 1000,
+            AttacksTwice: false)));
 
         Assert.That(
             context.UnitStats.GetBattleAttackStats(expectedBattleState, battleSoldier.Id, soldierDefinition.Attack),
-            Is.EqualTo(new UnitAttackStats(Accuracy: 100, AccuracyReductionPerTarget: 0, Damage: 6, MaxDamage: 300, Heal: 0, DrainPercent: 0, IncreaseDamagePercent: 0, CriticalHitDamagePercent: 0)));
+            Is.EqualTo(new UnitAttackStats(
+                Source: UnitAttackSource.Weapon,
+                Reach: UnitAttackReach.Any,
+                IsInfinite: false,
+                InfiniteChancePercent: 0,
+                Accuracy: 100,
+                AccuracyReductionPerTarget: 0,
+                Damage: 6,
+                MaxDamage: 300,
+                Heal: 0,
+                DrainPercent: 0,
+                IncreaseDamagePercent: 0,
+                ReduceDamagePercent: 0,
+                ReduceInitiativePercent: 0,
+                CriticalHitDamagePercent: 0,
+                CriticalHitAccuracy: 0,
+                CriticalHitDamage: 0,
+                DamageRatio: new UnitAttackDamageRatio.Additional(100),
+                DamageShare: 1.0,
+                WardModifierIds: [])));
     }
 }

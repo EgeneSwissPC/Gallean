@@ -23,6 +23,7 @@ public sealed class WorldRenderComposerTests
             Animation: null,
             IsPlayingEvent: false,
             ReachHighlightEnabled: true,
+            MapGridEnabled: false,
             ObjectHighlightEnabled: false);
     }
 
@@ -81,7 +82,7 @@ public sealed class WorldRenderComposerTests
         (WorldState state, IGameDefinitionProvider definitions, _) = BuildStackWorld(new WorldUnitId("leader"));
 
         IAssetMetadataProvider metadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.StackUnitShadow(new UnitDefinitionId("leader"), AssetAnimationKey.StackUnitPose.Stop, Direction: 7), new AssetAnimationMetadata(FrameCount: 1, Width: 4, Height: 4, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.StackUnitShadow(new UnitDefinitionId("leader"), AssetAnimationKey.StackUnitPose.Stop, Direction: 7) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 4, Height: 4, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
 
         WorldRenderState composed = new WorldRenderComposer(definitions, GameScenarioProvider.Empty, metadata).Compose(MakeSceneRequest(state, fogEnabled: true, cursor: WorldCursor.Empty));
@@ -91,10 +92,10 @@ public sealed class WorldRenderComposerTests
             new Stack(
                 Position: new WorldPosition(1, 1),
                 Depth: 1415,
-                AssetKey: new AssetAnimationKey.StackUnit(new UnitDefinitionId("leader"), AssetAnimationKey.StackUnitPose.Stop, 7),
-                ShadowKey: new AssetAnimationKey.StackUnitShadow(new UnitDefinitionId("leader"), AssetAnimationKey.StackUnitPose.Stop, 7),
+                AssetKey: new AssetAnimationKey.StackUnit(new UnitDefinitionId("leader"), AssetAnimationKey.StackUnitPose.Stop, 7) { ModId = null },
+                ShadowKey: new AssetAnimationKey.StackUnitShadow(new UnitDefinitionId("leader"), AssetAnimationKey.StackUnitPose.Stop, 7) { ModId = null },
                 AuraKey: null,
-                BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value),
+                BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
                 Opacity: 1.0)
         }));
     }
@@ -134,7 +135,7 @@ public sealed class WorldRenderComposerTests
             .State;
 
         IAssetMetadataProvider metadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.StackUnitShadow(merfolkLeader.Id, AssetAnimationKey.StackUnitPose.Stop, Direction: 7), new AssetAnimationMetadata(FrameCount: 1, Width: 4, Height: 4, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.StackUnitShadow(merfolkLeader.Id, AssetAnimationKey.StackUnitPose.Stop, Direction: 7) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 4, Height: 4, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
 
         WorldRenderState composed = new WorldRenderComposer(definitions, GameScenarioProvider.Empty, metadata).Compose(MakeSceneRequest(state, fogEnabled: true, cursor: WorldCursor.Empty));
@@ -144,10 +145,10 @@ public sealed class WorldRenderComposerTests
             new Stack(
                 Position: new WorldPosition(1, 0),
                 Depth: 903,
-                AssetKey: new AssetAnimationKey.StackUnit(merfolkLeader.Id, AssetAnimationKey.StackUnitPose.Stop, 7),
-                ShadowKey: new AssetAnimationKey.StackUnitShadow(merfolkLeader.Id, AssetAnimationKey.StackUnitPose.Stop, Direction: 7),
+                AssetKey: new AssetAnimationKey.StackUnit(merfolkLeader.Id, AssetAnimationKey.StackUnitPose.Stop, 7) { ModId = null },
+                ShadowKey: new AssetAnimationKey.StackUnitShadow(merfolkLeader.Id, AssetAnimationKey.StackUnitPose.Stop, Direction: 7) { ModId = null },
                 AuraKey: null,
-                BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value),
+                BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
                 Opacity: 1.0)
         }));
     }
@@ -184,7 +185,7 @@ public sealed class WorldRenderComposerTests
             .State;
 
         IAssetMetadataProvider metadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.StackBoatShadow(WorldRace.Human, AssetAnimationKey.StackUnitPose.Stop, Direction: 7), new AssetAnimationMetadata(FrameCount: 1, Width: 4, Height: 4, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.StackBoatShadow(WorldRace.Human, AssetAnimationKey.StackUnitPose.Stop, Direction: 7) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 4, Height: 4, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
 
         WorldRenderState composed = new WorldRenderComposer(definitions, GameScenarioProvider.Empty, metadata).Compose(MakeSceneRequest(state, fogEnabled: true, cursor: WorldCursor.Empty));
@@ -194,10 +195,10 @@ public sealed class WorldRenderComposerTests
             new Stack(
                 Position: new WorldPosition(1, 0),
                 Depth: 903,
-                AssetKey: new AssetAnimationKey.StackBoat(WorldRace.Human, AssetAnimationKey.StackUnitPose.Stop, 7),
-                ShadowKey: new AssetAnimationKey.StackBoatShadow(WorldRace.Human, AssetAnimationKey.StackUnitPose.Stop, Direction: 7),
+                AssetKey: new AssetAnimationKey.StackBoat(WorldRace.Human, AssetAnimationKey.StackUnitPose.Stop, 7) { ModId = null },
+                ShadowKey: new AssetAnimationKey.StackBoatShadow(WorldRace.Human, AssetAnimationKey.StackUnitPose.Stop, Direction: 7) { ModId = null },
                 AuraKey: null,
-                BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value),
+                BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
                 Opacity: 1.0)
         }));
     }
@@ -343,30 +344,30 @@ public sealed class WorldRenderComposerTests
                 Position: new WorldPosition(4, 5),
                 Depth: 2979,
                 Footprint: capital.Footprint,
-                AssetKey: new AssetAnimationKey.Capital(WorldRace.Undead, IsCaptured: false)),
+                AssetKey: new AssetAnimationKey.Capital(WorldRace.Undead, IsCaptured: false) { ModId = null }),
             new Fortification(
                 Position: new WorldPosition(6, 5),
                 Depth: 4509,
                 Footprint: city.Footprint,
-                AssetKey: new AssetAnimationKey.City(1)),
+                AssetKey: new AssetAnimationKey.City(1) { ModId = null }),
             new MapTileFeature(
                 Position: new WorldPosition(6, 4),
                 Depth: 5508,
-                AssetKey: new AssetSpriteKey.Tree(WorldMapTerrain.Neutral, 7)),
+                AssetKey: new AssetSpriteKey.Tree(WorldMapTerrain.Neutral, 7) { ModId = null }),
             new Fortification(
                 Position: new WorldPosition(7, 6),
                 Depth: 6031,
                 Footprint: ruin.Footprint,
-                AssetKey: new AssetAnimationKey.Ruin(IsLooted: false, 4)),
+                AssetKey: new AssetAnimationKey.Ruin(IsLooted: false, 4) { ModId = null }),
             new ResourceNode(
                 Position: new WorldPosition(6, 6),
                 Depth: 6547,
-                AssetKey: new AssetAnimationKey.Crystal(WorldResourceType.Gold)),
+                AssetKey: new AssetAnimationKey.Crystal(WorldResourceType.Gold) { ModId = null }),
             new RuinBanner(
                 Position: new WorldPosition(7, 6),
                 Depth: 138598,
                 Footprint: ruin.Footprint,
-                AssetKey: new AssetSpriteKey.RuinBanner(IsLooted: false))
+                AssetKey: new AssetSpriteKey.RuinBanner(IsLooted: false) { ModId = null })
         }));
 
         Assert.That(renderState.Stacks, Is.EqualTo(new MapObject[]
@@ -374,10 +375,10 @@ public sealed class WorldRenderComposerTests
             new Stack(
                 Position: new WorldPosition(4, 4),
                 Depth: 4487,
-                AssetKey: new AssetAnimationKey.StackUnit(undeadLeader.Id, AssetAnimationKey.StackUnitPose.Stop, 4),
+                AssetKey: new AssetAnimationKey.StackUnit(undeadLeader.Id, AssetAnimationKey.StackUnitPose.Stop, 4) { ModId = null },
                 ShadowKey: null,
                 AuraKey: null,
-                BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value),
+                BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
                 Opacity: 1.0)
         }));
 
@@ -435,20 +436,20 @@ public sealed class WorldRenderComposerTests
             new MapTileFeature(
                 Position: new WorldPosition(5, 11),
                 Depth: 8580,
-                AssetKey: new AssetSpriteKey.Tree(WorldMapTerrain.Neutral, 0)),
+                AssetKey: new AssetSpriteKey.Tree(WorldMapTerrain.Neutral, 0) { ModId = null }),
             new Fortification(
                 Position: new WorldPosition(10, 14),
                 Depth: 10659,
                 Footprint: capital.Footprint,
-                AssetKey: new AssetAnimationKey.Capital(WorldRace.Undead, IsCaptured: false)),
+                AssetKey: new AssetAnimationKey.Capital(WorldRace.Undead, IsCaptured: false) { ModId = null }),
             new MapTileFeature(
                 Position: new WorldPosition(6, 15),
                 Depth: 11140,
-                AssetKey: new AssetSpriteKey.Tree(WorldMapTerrain.Neutral, 0)),
+                AssetKey: new AssetSpriteKey.Tree(WorldMapTerrain.Neutral, 0) { ModId = null }),
             new MapTileFeature(
                 Position: new WorldPosition(8, 15),
                 Depth: 12164,
-                AssetKey: new AssetSpriteKey.Tree(WorldMapTerrain.Neutral, 0))
+                AssetKey: new AssetSpriteKey.Tree(WorldMapTerrain.Neutral, 0) { ModId = null })
         }));
     }
 
@@ -496,10 +497,10 @@ public sealed class WorldRenderComposerTests
             new Stack(
                 Position: new WorldPosition(1, 1),
                 Depth: 1415,
-                AssetKey: new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Stop, 7),
+                AssetKey: new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Stop, 7) { ModId = null },
                 ShadowKey: null,
                 AuraKey: null,
-                BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value),
+                BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
                 Opacity: 1.0)
         }));
         Assert.That(renderState.MapObjects, Is.EqualTo(new MapObject[]
@@ -507,19 +508,19 @@ public sealed class WorldRenderComposerTests
             new MapTileFeature(
                 Position: new WorldPosition(1, 1),
                 Depth: 1412,
-                AssetKey: new AssetSpriteKey.Tree(WorldMapTerrain.Neutral, 0)),
+                AssetKey: new AssetSpriteKey.Tree(WorldMapTerrain.Neutral, 0) { ModId = null }),
             new MapTileFeature(
                 Position: new WorldPosition(2, 2),
                 Depth: 2436,
-                AssetKey: new AssetSpriteKey.Tree(WorldMapTerrain.Neutral, 0)),
+                AssetKey: new AssetSpriteKey.Tree(WorldMapTerrain.Neutral, 0) { ModId = null }),
             new MapTileFeature(
                 Position: new WorldPosition(3, 3),
                 Depth: 3460,
-                AssetKey: new AssetSpriteKey.Tree(WorldMapTerrain.Neutral, 0)),
+                AssetKey: new AssetSpriteKey.Tree(WorldMapTerrain.Neutral, 0) { ModId = null }),
             new MapTileFeature(
                 Position: new WorldPosition(4, 4),
                 Depth: 4484,
-                AssetKey: new AssetSpriteKey.Tree(WorldMapTerrain.Neutral, 0))
+                AssetKey: new AssetSpriteKey.Tree(WorldMapTerrain.Neutral, 0) { ModId = null })
         }));
     }
 
@@ -566,7 +567,7 @@ public sealed class WorldRenderComposerTests
                 Position: new WorldPosition(2, 2),
                 Depth: 1423,
                 Footprint: ruin.Footprint,
-                AssetKey: new AssetAnimationKey.Ruin(IsLooted: true, 2))
+                AssetKey: new AssetAnimationKey.Ruin(IsLooted: true, 2) { ModId = null })
         }));
     }
 
@@ -623,10 +624,10 @@ public sealed class WorldRenderComposerTests
             new Stack(
                 Position: new WorldPosition(1, 1),
                 Depth: 1415,
-                AssetKey: new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Stop, 7),
+                AssetKey: new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Stop, 7) { ModId = null },
                 ShadowKey: null,
                 AuraKey: null,
-                BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value),
+                BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
                 Opacity: 0.5)
         }));
         Assert.That(renderState.Minimap.Markers, Is.EqualTo(new MinimapState.Marker[]
@@ -688,7 +689,7 @@ public sealed class WorldRenderComposerTests
                 Position: new WorldPosition(4, 4),
                 Depth: 2973,
                 Footprint: city.Footprint,
-                AssetKey: new AssetAnimationKey.City(1))
+                AssetKey: new AssetAnimationKey.City(1) { ModId = null })
         }));
         Assert.That(renderState.Stacks, Is.EqualTo(new MapObject[]
         {
@@ -696,7 +697,7 @@ public sealed class WorldRenderComposerTests
                 Position: new WorldPosition(4, 4),
                 Depth: 4516,
                 Footprint: city.Footprint,
-                AssetKey: new AssetSpriteKey.CityShield(WorldRace.Human, IsCapital: false))
+                AssetKey: new AssetSpriteKey.CityShield(WorldRace.Human, IsCapital: false) { ModId = null })
         }));
     }
 
@@ -744,7 +745,7 @@ public sealed class WorldRenderComposerTests
                 Position: new WorldPosition(5, 5),
                 Depth: 3491,
                 Footprint: capital.Footprint,
-                AssetKey: new AssetAnimationKey.Capital(WorldRace.Undead, IsCaptured: false))
+                AssetKey: new AssetAnimationKey.Capital(WorldRace.Undead, IsCaptured: false) { ModId = null })
         }));
         Assert.That(renderState.Stacks, Is.EqualTo(new MapObject[]
         {
@@ -752,7 +753,7 @@ public sealed class WorldRenderComposerTests
                 Position: new WorldPosition(5, 5),
                 Depth: 5540,
                 Footprint: capital.Footprint,
-                AssetKey: new AssetSpriteKey.CityShield(WorldRace.Undead, IsCapital: true))
+                AssetKey: new AssetSpriteKey.CityShield(WorldRace.Undead, IsCapital: true) { ModId = null })
         }));
     }
 
@@ -806,17 +807,17 @@ public sealed class WorldRenderComposerTests
                 Position: new WorldPosition(5, 5),
                 Depth: 3491,
                 Footprint: capital.Footprint,
-                AssetKey: new AssetAnimationKey.Capital(WorldRace.Heretic, IsCaptured: true))
+                AssetKey: new AssetAnimationKey.Capital(WorldRace.Heretic, IsCaptured: true) { ModId = null })
         }));
         Assert.That(renderState.Stacks, Is.EqualTo(new MapObject[]
         {
             new Stack(
                 Position: new WorldPosition(5, 5),
                 Depth: 5511,
-                AssetKey: new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Stop, 7),
+                AssetKey: new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Stop, 7) { ModId = null },
                 ShadowKey: null,
                 AuraKey: null,
-                BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value),
+                BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
                 Opacity: 1.0)
         }));
     }
@@ -867,7 +868,7 @@ public sealed class WorldRenderComposerTests
             new Rod(
                 Position: new WorldPosition(3, 1),
                 Depth: 2449,
-                AssetKey: new AssetSpriteKey.Rod(WorldRace.Undead))
+                AssetKey: new AssetSpriteKey.Rod(WorldRace.Undead) { ModId = null })
         }));
     }
 
@@ -912,7 +913,7 @@ public sealed class WorldRenderComposerTests
                 Position: new WorldPosition(4, 4),
                 Depth: 2973,
                 Footprint: garrisonedCity.Footprint,
-                AssetKey: new AssetAnimationKey.City(1))
+                AssetKey: new AssetAnimationKey.City(1) { ModId = null })
         }));
     }
 
@@ -983,27 +984,72 @@ public sealed class WorldRenderComposerTests
                 Position: new WorldPosition(2, 2),
                 Depth: 1422,
                 Footprint: mageSite.Footprint,
-                AssetKey: new AssetAnimationKey.Site(AssetAnimationKey.SiteType.Mage, 2)),
+                AssetKey: new AssetAnimationKey.Site(AssetAnimationKey.SiteType.Mage, 2) { ModId = null }),
             new Landmark(
                 Position: new WorldPosition(4, 0),
                 Depth: 2956,
                 Footprint: visibleLandmark.Footprint,
-                AssetKey: new AssetAnimationKey.Landmark(new WorldLandmarkDefinitionId("lmark1"))),
+                AssetKey: new AssetAnimationKey.Landmark(new WorldLandmarkDefinitionId("lmark1")) { ModId = null }),
             new Site(
                 Position: new WorldPosition(7, 5),
                 Depth: 5518,
                 Footprint: trainerSite.Footprint,
-                AssetKey: new AssetAnimationKey.Site(AssetAnimationKey.SiteType.Trainer, 3)),
+                AssetKey: new AssetAnimationKey.Site(AssetAnimationKey.SiteType.Trainer, 3) { ModId = null }),
             new LocationBanner(
                 Position: new WorldPosition(2, 2),
                 Depth: 133990,
                 Footprint: mageSite.Footprint,
-                AssetKey: new AssetAnimationKey.SiteBanner(AssetAnimationKey.SiteType.Mage)),
+                AssetKey: new AssetAnimationKey.SiteBanner(AssetAnimationKey.SiteType.Mage) { ModId = null }),
             new LocationBanner(
                 Position: new WorldPosition(7, 5),
                 Depth: 138086,
                 Footprint: trainerSite.Footprint,
-                AssetKey: new AssetAnimationKey.SiteBanner(AssetAnimationKey.SiteType.Trainer))
+                AssetKey: new AssetAnimationKey.SiteBanner(AssetAnimationKey.SiteType.Trainer) { ModId = null })
+        }));
+    }
+
+    [Test]
+    public void MarketSiteTest()
+    {
+        IGameDefinitionProvider definitions = new TestGameDefinitionProviderBuilder().Build();
+
+        WorldMap map = TestHelpers.SimpleMap(8, 6);
+
+        WorldPlayer human = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Human, map);
+
+        WorldMarketSite marketSite = new(
+            Id: new WorldSiteId("s1"),
+            Footprint: new WorldFootprint(new WorldPosition(0, 0), 3, 3),
+            Variant: new WorldObjectVariant(2),
+            TitleTextId: new ScenarioTextId("Title"),
+            GreetingTextId: new ScenarioTextId("Greeting"),
+            Resources: new WorldResourceSet(500, 0, 0, 100, 0, 0),
+            InfiniteResources: [],
+            VisitorIds: [],
+            AiPriority: 3);
+
+        WorldState state = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(TestHelpers.SimpleLord(human.LordId, human.Race, LordCategory.Warrior))
+            .WithPlayer(human)
+            .WithSite(marketSite)
+            .Build()
+            .State;
+
+        WorldRenderState renderState = Compose(state, definitions, fogEnabled: false, cursor: WorldCursor.Empty);
+
+        Assert.That(renderState.MapObjects, Is.EqualTo(new MapObject[]
+        {
+            new Site(
+                Position: new WorldPosition(2, 2),
+                Depth: 1422,
+                Footprint: marketSite.Footprint,
+                AssetKey: new AssetAnimationKey.Site(AssetAnimationKey.SiteType.Merchant, 2) { ModId = null }),
+            new LocationBanner(
+                Position: new WorldPosition(2, 2),
+                Depth: 133990,
+                Footprint: marketSite.Footprint,
+                AssetKey: new AssetAnimationKey.SiteBanner(AssetAnimationKey.SiteType.Merchant) { ModId = null })
         }));
     }
 
@@ -1083,22 +1129,22 @@ public sealed class WorldRenderComposerTests
                 Position: new WorldPosition(4, 0),
                 Depth: 2952,
                 Footprint: visibleMountain.Footprint,
-                AssetKey: new AssetSpriteKey.Mountain(WorldRace.Neutral, 2, 3)),
+                AssetKey: new AssetSpriteKey.Mountain(WorldRace.Neutral, 2, 3) { ModId = null }),
             new Mountain(
                 Position: new WorldPosition(0, 4),
                 Depth: 3464,
                 Footprint: clippedMountain.Footprint,
-                AssetKey: new AssetSpriteKey.Mountain(WorldRace.Neutral, 3, 5)),
+                AssetKey: new AssetSpriteKey.Mountain(WorldRace.Neutral, 3, 5) { ModId = null }),
             new Mountain(
                 Position: new WorldPosition(5, 2),
                 Depth: 3976,
                 Footprint: risingMountain.Footprint,
-                AssetKey: new AssetSpriteKey.Mountain(WorldRace.Neutral, 1, 4)),
+                AssetKey: new AssetSpriteKey.Mountain(WorldRace.Neutral, 1, 4) { ModId = null }),
             new Mountain(
                 Position: new WorldPosition(7, 5),
                 Depth: 6536,
                 Footprint: dwarfMountain.Footprint,
-                AssetKey: new AssetSpriteKey.Mountain(WorldRace.Dwarf, 1, 0))
+                AssetKey: new AssetSpriteKey.Mountain(WorldRace.Dwarf, 1, 0) { ModId = null })
         }));
     }
 
@@ -1147,29 +1193,29 @@ public sealed class WorldRenderComposerTests
                 Position: new WorldPosition(2, 0),
                 Depth: 1416,
                 Footprint: smallMountain.Footprint,
-                AssetKey: new AssetSpriteKey.Mountain(WorldRace.Neutral, 1, 0)),
+                AssetKey: new AssetSpriteKey.Mountain(WorldRace.Neutral, 1, 0) { ModId = null }),
             new Mountain(
                 Position: new WorldPosition(0, 0),
                 Depth: 2440,
                 Footprint: clearMountain.Footprint,
-                AssetKey: new AssetSpriteKey.Mountain(WorldRace.Neutral, 5, 3)),
+                AssetKey: new AssetSpriteKey.Mountain(WorldRace.Neutral, 5, 3) { ModId = null }),
             new MountainCloud(
                 Position: new WorldPosition(1, 1),
                 Depth: 3459,
                 Footprint: cloudedMountain.Footprint,
-                MountainKey: new AssetSpriteKey.Mountain(WorldRace.Neutral, 5, 2),
+                MountainKey: new AssetSpriteKey.Mountain(WorldRace.Neutral, 5, 2) { ModId = null },
                 Phase: 0.5289394550625884,
                 Layer: MountainCloudLayer.Back),
             new Mountain(
                 Position: new WorldPosition(1, 1),
                 Depth: 3464,
                 Footprint: cloudedMountain.Footprint,
-                AssetKey: new AssetSpriteKey.Mountain(WorldRace.Neutral, 5, 2)),
+                AssetKey: new AssetSpriteKey.Mountain(WorldRace.Neutral, 5, 2) { ModId = null }),
             new MountainCloud(
                 Position: new WorldPosition(1, 1),
                 Depth: 3466,
                 Footprint: cloudedMountain.Footprint,
-                MountainKey: new AssetSpriteKey.Mountain(WorldRace.Neutral, 5, 2),
+                MountainKey: new AssetSpriteKey.Mountain(WorldRace.Neutral, 5, 2) { ModId = null },
                 Phase: 0.5289394550625884,
                 Layer: MountainCloudLayer.Front)
         }));
@@ -1231,11 +1277,11 @@ public sealed class WorldRenderComposerTests
             new Bag(
                 Position: new WorldPosition(0, 1),
                 Depth: 905,
-                AssetKey: new AssetSpriteKey.Bag(IsWater: false, 2)),
+                AssetKey: new AssetSpriteKey.Bag(IsWater: false, 2) { ModId = null }),
             new Bag(
                 Position: new WorldPosition(1, 1),
                 Depth: 1417,
-                AssetKey: new AssetSpriteKey.Bag(IsWater: true, 1))
+                AssetKey: new AssetSpriteKey.Bag(IsWater: true, 1) { ModId = null })
         }));
     }
 
@@ -1284,6 +1330,7 @@ public sealed class WorldRenderComposerTests
 
         WorldRenderState expected = new(
             Terrain: new MapTerrain(
+                ModId: null,
                 map,
                 [
                     new MapTile(
@@ -1302,12 +1349,12 @@ public sealed class WorldRenderComposerTests
                         new AssetSpriteKey.GroundBorder(
                             AssetSpriteKey.GroundBorderSet.Coast,
                             new AssetSpriteKey.GroundBorderShape.Edges(AssetSpriteKey.GroundBorderEdges.West),
-                            19504349),
+                            19504349) { ModId = null },
                         WorldMapTerrain.Human,
                         new AssetSpriteKey.GroundBorder(
                             AssetSpriteKey.GroundBorderSet.Mask,
                             new AssetSpriteKey.GroundBorderShape.Edges(AssetSpriteKey.GroundBorderEdges.West),
-                            19504349))
+                            19504349) { ModId = null })
                 ]),
             FogTiles: [],
             MapObjects: [],
@@ -1316,18 +1363,18 @@ public sealed class WorldRenderComposerTests
                 new Stack(
                     Position: new WorldPosition(0, 0),
                     Depth: 391,
-                    AssetKey: new AssetAnimationKey.StackUnit(humanLeader.Id, AssetAnimationKey.StackUnitPose.Stop, 7),
+                    AssetKey: new AssetAnimationKey.StackUnit(humanLeader.Id, AssetAnimationKey.StackUnitPose.Stop, 7) { ModId = null },
                     ShadowKey: null,
                     AuraKey: null,
-                    BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value),
+                    BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
                     Opacity: 1.0),
                 new Stack(
                     Position: new WorldPosition(1, 0),
                     Depth: 903,
-                    AssetKey: new AssetAnimationKey.StackBoat(WorldRace.Human, AssetAnimationKey.StackUnitPose.Stop, 7),
+                    AssetKey: new AssetAnimationKey.StackBoat(WorldRace.Human, AssetAnimationKey.StackUnitPose.Stop, 7) { ModId = null },
                     ShadowKey: null,
                     AuraKey: null,
-                    BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value),
+                    BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
                     Opacity: 1.0)
             ],
             Minimap: new MinimapState(
@@ -1339,6 +1386,7 @@ public sealed class WorldRenderComposerTests
                     new MinimapState.Marker(new WorldPosition(1, 0), Theme.World.Race.HumanColor, MinimapState.MarkerType.Stack)
                 ]),
             Cursors: [],
+            MapGrid: null,
             Reach: null,
             Highlights: new HighlightOverlay([]),
             SelectedPath: null,
@@ -1388,6 +1436,7 @@ public sealed class WorldRenderComposerTests
 
         WorldRenderState expected = new(
             Terrain: new MapTerrain(
+                ModId: null,
                 map,
                 [
                     new MapTile(
@@ -1406,12 +1455,12 @@ public sealed class WorldRenderComposerTests
                         new AssetSpriteKey.GroundBorder(
                             AssetSpriteKey.GroundBorderSet.Coast,
                             new AssetSpriteKey.GroundBorderShape.Edges(AssetSpriteKey.GroundBorderEdges.West),
-                            19504349),
+                            19504349) { ModId = null },
                         WorldMapTerrain.Human,
                         new AssetSpriteKey.GroundBorder(
                             AssetSpriteKey.GroundBorderSet.Mask,
                             new AssetSpriteKey.GroundBorderShape.Edges(AssetSpriteKey.GroundBorderEdges.West),
-                            19504349))
+                            19504349) { ModId = null })
                 ]),
             FogTiles: [],
             MapObjects: [],
@@ -1420,10 +1469,10 @@ public sealed class WorldRenderComposerTests
                 new Stack(
                     Position: new WorldPosition(1, 0),
                     Depth: 903,
-                    AssetKey: new AssetAnimationKey.StackUnit(merfolkLeader.Id, AssetAnimationKey.StackUnitPose.Stop, 7),
+                    AssetKey: new AssetAnimationKey.StackUnit(merfolkLeader.Id, AssetAnimationKey.StackUnitPose.Stop, 7) { ModId = null },
                     ShadowKey: null,
                     AuraKey: null,
-                    BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value),
+                    BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
                     Opacity: 1.0)
             ],
             Minimap: new MinimapState(
@@ -1434,6 +1483,7 @@ public sealed class WorldRenderComposerTests
                     new MinimapState.Marker(new WorldPosition(1, 0), Theme.World.Race.HumanColor, MinimapState.MarkerType.Stack)
                 ]),
             Cursors: [],
+            MapGrid: null,
             Reach: null,
             Highlights: new HighlightOverlay([]),
             SelectedPath: null,
@@ -1483,6 +1533,7 @@ public sealed class WorldRenderComposerTests
 
         WorldRenderState expected = new(
             Terrain: new MapTerrain(
+                ModId: null,
                 map,
                 [
                     new MapTile(
@@ -1501,12 +1552,12 @@ public sealed class WorldRenderComposerTests
                         new AssetSpriteKey.GroundBorder(
                             AssetSpriteKey.GroundBorderSet.Coast,
                             new AssetSpriteKey.GroundBorderShape.Edges(AssetSpriteKey.GroundBorderEdges.West),
-                            19504349),
+                            19504349) { ModId = null },
                         WorldMapTerrain.Human,
                         new AssetSpriteKey.GroundBorder(
                             AssetSpriteKey.GroundBorderSet.Mask,
                             new AssetSpriteKey.GroundBorderShape.Edges(AssetSpriteKey.GroundBorderEdges.West),
-                            19504349))
+                            19504349) { ModId = null })
                 ]),
             FogTiles: [],
             MapObjects: [],
@@ -1515,10 +1566,10 @@ public sealed class WorldRenderComposerTests
                 new Stack(
                     Position: new WorldPosition(1, 0),
                     Depth: 903,
-                    AssetKey: new AssetAnimationKey.StackBoat(WorldRace.Neutral, AssetAnimationKey.StackUnitPose.Stop, 7),
+                    AssetKey: new AssetAnimationKey.StackBoat(WorldRace.Neutral, AssetAnimationKey.StackUnitPose.Stop, 7) { ModId = null },
                     ShadowKey: null,
                     AuraKey: null,
-                    BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value),
+                    BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
                     Opacity: 1.0)
             ],
             Minimap: new MinimapState(
@@ -1529,6 +1580,7 @@ public sealed class WorldRenderComposerTests
                     new MinimapState.Marker(new WorldPosition(1, 0), Theme.World.Race.HumanColor, MinimapState.MarkerType.Stack)
                 ]),
             Cursors: [],
+            MapGrid: null,
             Reach: null,
             Highlights: new HighlightOverlay([]),
             SelectedPath: null,
@@ -1585,20 +1637,20 @@ public sealed class WorldRenderComposerTests
 
         Assert.That(renderState.Animation, Is.EqualTo(new StackMove(
             waterStack.Id,
-            new AssetSoundKey.StackBoatMove(),
-            new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value),
+            new AssetSoundKey.StackBoatMove { ModId = null },
+            new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
             [
                 new StackMoveStep(
                     new WorldPosition(0, 0),
                     391,
-                    new AssetAnimationKey.StackBoat(WorldRace.Human, AssetAnimationKey.StackUnitPose.Move, 6),
+                    new AssetAnimationKey.StackBoat(WorldRace.Human, AssetAnimationKey.StackUnitPose.Move, 6) { ModId = null },
                     ShadowKey: null,
                     AuraKey: null,
                     TimeSpan.Zero),
                 new StackMoveStep(
                     new WorldPosition(1, 0),
                     903,
-                    new AssetAnimationKey.StackBoat(WorldRace.Human, AssetAnimationKey.StackUnitPose.Move, 6),
+                    new AssetAnimationKey.StackBoat(WorldRace.Human, AssetAnimationKey.StackUnitPose.Move, 6) { ModId = null },
                     ShadowKey: null,
                     AuraKey: null,
                     TimeSpan.FromMilliseconds(200))
@@ -1653,20 +1705,20 @@ public sealed class WorldRenderComposerTests
 
         Assert.That(renderState.Animation, Is.EqualTo(new StackMove(
             waterStack.Id,
-            new AssetSoundKey.StackBoatMove(),
-            new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value),
+            new AssetSoundKey.StackBoatMove { ModId = null },
+            new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
             [
                 new StackMoveStep(
                     new WorldPosition(0, 0),
                     391,
-                    new AssetAnimationKey.StackBoat(WorldRace.Human, AssetAnimationKey.StackUnitPose.Move, 6),
+                    new AssetAnimationKey.StackBoat(WorldRace.Human, AssetAnimationKey.StackUnitPose.Move, 6) { ModId = null },
                     ShadowKey: null,
                     AuraKey: null,
                     TimeSpan.Zero),
                 new StackMoveStep(
                     new WorldPosition(1, 0),
                     903,
-                    new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Move, 6),
+                    new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Move, 6) { ModId = null },
                     ShadowKey: null,
                     AuraKey: null,
                     TimeSpan.FromMilliseconds(200))
@@ -1683,7 +1735,7 @@ public sealed class WorldRenderComposerTests
 
         IAssetMetadataProvider metadata = new TestMetadataProviderBuilder()
             .WithAnimation(
-                new AssetAnimationKey.StackDestroyEffect(),
+                new AssetAnimationKey.StackDestroyEffect { ModId = null },
                 new AssetAnimationMetadata(FrameCount: 16, Width: 69, Height: 124, OffsetX: -33, OffsetY: -111, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
 
@@ -1696,10 +1748,10 @@ public sealed class WorldRenderComposerTests
 
         Assert.That(renderState.Stacks, Is.Empty);
         Assert.That(renderState.Animation, Is.EqualTo(new Effect(
-            new AssetSoundKey.StackDestroy(),
+            new AssetSoundKey.StackDestroy { ModId = null },
             new WorldPosition(1, 1),
             132671,
-            new AssetAnimationKey.StackDestroyEffect(),
+            new AssetAnimationKey.StackDestroyEffect { ModId = null },
             FrameCount: 16)));
 
         WorldAnimation animation = Assert.NotNull(renderState.Animation);
@@ -1714,7 +1766,7 @@ public sealed class WorldRenderComposerTests
 
         IAssetMetadataProvider metadata = new TestMetadataProviderBuilder()
             .WithAnimation(
-                new AssetAnimationKey.StackSummonDestroyEffect(),
+                new AssetAnimationKey.StackSummonDestroyEffect { ModId = null },
                 new AssetAnimationMetadata(FrameCount: 16, Width: 69, Height: 124, OffsetX: -33, OffsetY: -111, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
 
@@ -1726,10 +1778,10 @@ public sealed class WorldRenderComposerTests
         WorldRenderState renderState = new WorldRenderComposer(definitions, GameScenarioProvider.Empty, metadata).Compose(request);
 
         Assert.That(renderState.Animation, Is.EqualTo(new Effect(
-            new AssetSoundKey.StackSummonDestroy(),
+            new AssetSoundKey.StackSummonDestroy { ModId = null },
             new WorldPosition(1, 1),
             132671,
-            new AssetAnimationKey.StackSummonDestroyEffect(),
+            new AssetAnimationKey.StackSummonDestroyEffect { ModId = null },
             FrameCount: 16)));
     }
 
@@ -1740,7 +1792,7 @@ public sealed class WorldRenderComposerTests
 
         IAssetMetadataProvider metadata = new TestMetadataProviderBuilder()
             .WithAnimation(
-                new AssetAnimationKey.StackDestroyEffect(),
+                new AssetAnimationKey.StackDestroyEffect { ModId = null },
                 new AssetAnimationMetadata(FrameCount: 16, Width: 69, Height: 124, OffsetX: -33, OffsetY: -111, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
 
@@ -1755,7 +1807,7 @@ public sealed class WorldRenderComposerTests
             SoundKey: null,
             new WorldPosition(1, 1),
             132671,
-            new AssetAnimationKey.StackDestroyEffect(),
+            new AssetAnimationKey.StackDestroyEffect { ModId = null },
             FrameCount: 16)));
     }
 
@@ -1766,7 +1818,7 @@ public sealed class WorldRenderComposerTests
 
         IAssetMetadataProvider metadata = new TestMetadataProviderBuilder()
             .WithAnimation(
-                new AssetAnimationKey.StackCreateEffect(),
+                new AssetAnimationKey.StackCreateEffect { ModId = null },
                 new AssetAnimationMetadata(FrameCount: 16, Width: 88, Height: 163, OffsetX: -42, OffsetY: -146, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
 
@@ -1778,10 +1830,10 @@ public sealed class WorldRenderComposerTests
         WorldRenderState renderState = new WorldRenderComposer(definitions, GameScenarioProvider.Empty, metadata).Compose(request);
 
         Assert.That(renderState.Animation, Is.EqualTo(new Effect(
-            new AssetSoundKey.StackCreate(),
+            new AssetSoundKey.StackCreate { ModId = null },
             new WorldPosition(1, 1),
             132672,
-            new AssetAnimationKey.StackCreateEffect(),
+            new AssetAnimationKey.StackCreateEffect { ModId = null },
             FrameCount: 16)));
 
         WorldAnimation animation = Assert.NotNull(renderState.Animation);
@@ -1796,7 +1848,7 @@ public sealed class WorldRenderComposerTests
 
         IAssetMetadataProvider metadata = new TestMetadataProviderBuilder()
             .WithAnimation(
-                new AssetAnimationKey.StackOwnerChangeEffect(),
+                new AssetAnimationKey.StackOwnerChangeEffect { ModId = null },
                 new AssetAnimationMetadata(FrameCount: 26, Width: 88, Height: 163, OffsetX: -42, OffsetY: -146, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
 
@@ -1811,7 +1863,7 @@ public sealed class WorldRenderComposerTests
             SoundKey: null,
             new WorldPosition(1, 1),
             132673,
-            new AssetAnimationKey.StackOwnerChangeEffect(),
+            new AssetAnimationKey.StackOwnerChangeEffect { ModId = null },
             FrameCount: 26)));
 
         WorldAnimation animation = Assert.NotNull(renderState.Animation);
@@ -1826,7 +1878,7 @@ public sealed class WorldRenderComposerTests
 
         IAssetMetadataProvider metadata = new TestMetadataProviderBuilder()
             .WithAnimation(
-                new AssetAnimationKey.StackBattleEffect(),
+                new AssetAnimationKey.StackBattleEffect { ModId = null },
                 new AssetAnimationMetadata(FrameCount: 17, Width: 86, Height: 67, OffsetX: -43, OffsetY: -34, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
 
@@ -1840,17 +1892,17 @@ public sealed class WorldRenderComposerTests
         Assert.That(renderState.Animation, Is.EqualTo(new StackBattle(
             new WorldPosition(1, 1),
             132910,
-            new AssetAnimationKey.StackBattleEffect(),
+            new AssetAnimationKey.StackBattleEffect { ModId = null },
             FrameCount: 17)));
         Assert.That(renderState.Stacks, Is.EqualTo(new MapObject[]
         {
             new Stack(
                 Position: new WorldPosition(1, 1),
                 Depth: 1415,
-                AssetKey: new AssetAnimationKey.StackUnit(new UnitDefinitionId("leader"), AssetAnimationKey.StackUnitPose.Stop, 7),
+                AssetKey: new AssetAnimationKey.StackUnit(new UnitDefinitionId("leader"), AssetAnimationKey.StackUnitPose.Stop, 7) { ModId = null },
                 ShadowKey: null,
                 AuraKey: null,
-                BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value),
+                BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
                 Opacity: 1.0)
         }));
 
@@ -1867,44 +1919,45 @@ public sealed class WorldRenderComposerTests
 
         IAssetMetadataProvider metadata = new TestMetadataProviderBuilder()
             .WithAnimation(
-                new AssetAnimationKey.WorldSpellEffect(spellId, AssetAnimationKey.WorldSpellEffectLayer.Under, Sublayer: 0),
+                new AssetAnimationKey.WorldSpellEffect(spellId, AssetAnimationKey.WorldSpellEffectLayer.Under, Sublayer: 0) { ModId = null },
                 new AssetAnimationMetadata(FrameCount: 46, Width: 108, Height: 314, OffsetX: -52, OffsetY: -284, TriggerFrame: 39, SecondTriggerFrame: null))
             .WithAnimation(
-                new AssetAnimationKey.WorldSpellEffect(spellId, AssetAnimationKey.WorldSpellEffectLayer.Over, Sublayer: 0),
+                new AssetAnimationKey.WorldSpellEffect(spellId, AssetAnimationKey.WorldSpellEffectLayer.Over, Sublayer: 0) { ModId = null },
                 new AssetAnimationMetadata(FrameCount: 46, Width: 110, Height: 305, OffsetX: -53, OffsetY: -282, TriggerFrame: 39, SecondTriggerFrame: null))
             .Build();
 
         WorldRenderRequest request = MakeSceneRequest(state, fogEnabled: true, cursor: WorldCursor.Empty) with
         {
-            Animation = new WorldAnimationState.SpellCast(spellId, new WorldPosition(1, 1), stackId)
+            Animation = new WorldAnimationState.SpellCast(spellId, new WorldPosition(1, 1), stackId, new AnimationRate(19.5))
         };
 
         WorldRenderState renderState = new WorldRenderComposer(definitions, GameScenarioProvider.Empty, metadata).Compose(request);
 
         Assert.That(renderState.Stacks, Is.Empty);
         Assert.That(renderState.Animation, Is.EqualTo(new SpellCast(
-            new AssetSoundKey.WorldSpellCast(spellId),
+            new AssetSoundKey.WorldSpellCast(spellId) { ModId = null },
             new WorldPosition(1, 1),
             [
-                new SpellCastLayer.Effect(new AssetAnimationKey.WorldSpellEffect(spellId, AssetAnimationKey.WorldSpellEffectLayer.Under, Sublayer: 0), 1362, FrameCount: 46),
+                new SpellCastLayer.Effect(new AssetAnimationKey.WorldSpellEffect(spellId, AssetAnimationKey.WorldSpellEffectLayer.Under, Sublayer: 0) { ModId = null }, 1362, FrameCount: 46),
                 new SpellCastLayer.Summon(
                     new Stack(
                         new WorldPosition(1, 1),
                         1415,
-                        new AssetAnimationKey.StackUnit(new UnitDefinitionId("leader"), AssetAnimationKey.StackUnitPose.Stop, Direction: 7),
+                        new AssetAnimationKey.StackUnit(new UnitDefinitionId("leader"), AssetAnimationKey.StackUnitPose.Stop, Direction: 7) { ModId = null },
                         ShadowKey: null,
                         AuraKey: null,
-                        new AssetSpriteKey.StackBanner(4),
+                        new AssetSpriteKey.StackBanner(4) { ModId = null },
                         Opacity: 1.0),
                     RevealFrame: 39),
-                new SpellCastLayer.Effect(new AssetAnimationKey.WorldSpellEffect(spellId, AssetAnimationKey.WorldSpellEffectLayer.Over, Sublayer: 0), 264199, FrameCount: 46)
+                new SpellCastLayer.Effect(new AssetAnimationKey.WorldSpellEffect(spellId, AssetAnimationKey.WorldSpellEffectLayer.Over, Sublayer: 0) { ModId = null }, 264199, FrameCount: 46)
             ],
             stackId,
-            FrameCount: 46)));
+            FrameCount: 46,
+            new AnimationRate(19.5))));
 
         WorldAnimation animation = Assert.NotNull(renderState.Animation);
 
-        Assert.That(animation.Duration, Is.EqualTo(TimeSpan.FromSeconds(46.0 / 15.0)));
+        Assert.That(animation.Duration, Is.EqualTo(TimeSpan.FromTicks(23589743)));
     }
 
     [Test]
@@ -1920,30 +1973,30 @@ public sealed class WorldRenderComposerTests
             for (int sublayer = 0; sublayer < AssetAnimationKey.WorldSpellEffect.SublayerCount; sublayer++)
             {
                 metadataBuilder.WithAnimation(
-                    new AssetAnimationKey.WorldSpellEffect(spellId, effectLayer, sublayer),
+                    new AssetAnimationKey.WorldSpellEffect(spellId, effectLayer, sublayer) { ModId = null },
                     new AssetAnimationMetadata(FrameCount: 12, Width: 64, Height: 64, OffsetX: -32, OffsetY: -32, TriggerFrame: null, SecondTriggerFrame: null));
             }
         }
 
         WorldRenderRequest request = MakeSceneRequest(state, fogEnabled: true, cursor: WorldCursor.Empty) with
         {
-            Animation = new WorldAnimationState.SpellCast(spellId, new WorldPosition(1, 1), SummonedStackId: null)
+            Animation = new WorldAnimationState.SpellCast(spellId, new WorldPosition(1, 1), SummonedStackId: null, AnimationRate.Sprites)
         };
 
         WorldRenderState renderState = new WorldRenderComposer(definitions, GameScenarioProvider.Empty, metadataBuilder.Build()).Compose(request);
         SpellCast spellCast = Assert.IsOfType<SpellCast>(renderState.Animation);
 
         Assert.That(spellCast.Layers, Is.EqualTo([
-            new SpellCastLayer.Effect(new AssetAnimationKey.WorldSpellEffect(spellId, AssetAnimationKey.WorldSpellEffectLayer.Ground, Sublayer: 0), 1036, FrameCount: 12),
-            new SpellCastLayer.Effect(new AssetAnimationKey.WorldSpellEffect(spellId, AssetAnimationKey.WorldSpellEffectLayer.Ground, Sublayer: 1), 1037, FrameCount: 12),
-            new SpellCastLayer.Effect(new AssetAnimationKey.WorldSpellEffect(spellId, AssetAnimationKey.WorldSpellEffectLayer.Under, Sublayer: 0), 1362, FrameCount: 12),
-            new SpellCastLayer.Effect(new AssetAnimationKey.WorldSpellEffect(spellId, AssetAnimationKey.WorldSpellEffectLayer.Under, Sublayer: 1), 1363, FrameCount: 12),
-            new SpellCastLayer.Effect(new AssetAnimationKey.WorldSpellEffect(spellId, AssetAnimationKey.WorldSpellEffectLayer.Front, Sublayer: 0), 1512, FrameCount: 12),
-            new SpellCastLayer.Effect(new AssetAnimationKey.WorldSpellEffect(spellId, AssetAnimationKey.WorldSpellEffectLayer.Front, Sublayer: 1), 1513, FrameCount: 12),
-            new SpellCastLayer.Effect(new AssetAnimationKey.WorldSpellEffect(spellId, AssetAnimationKey.WorldSpellEffectLayer.Over, Sublayer: 0), 264199, FrameCount: 12),
-            new SpellCastLayer.Effect(new AssetAnimationKey.WorldSpellEffect(spellId, AssetAnimationKey.WorldSpellEffectLayer.Over, Sublayer: 1), 264200, FrameCount: 12),
-            new SpellCastLayer.Effect(new AssetAnimationKey.WorldSpellEffect(spellId, AssetAnimationKey.WorldSpellEffectLayer.Top, Sublayer: 0), 395778, FrameCount: 12),
-            new SpellCastLayer.Effect(new AssetAnimationKey.WorldSpellEffect(spellId, AssetAnimationKey.WorldSpellEffectLayer.Top, Sublayer: 1), 395779, FrameCount: 12)
+            new SpellCastLayer.Effect(new AssetAnimationKey.WorldSpellEffect(spellId, AssetAnimationKey.WorldSpellEffectLayer.Ground, Sublayer: 0) { ModId = null }, 1036, FrameCount: 12),
+            new SpellCastLayer.Effect(new AssetAnimationKey.WorldSpellEffect(spellId, AssetAnimationKey.WorldSpellEffectLayer.Ground, Sublayer: 1) { ModId = null }, 1037, FrameCount: 12),
+            new SpellCastLayer.Effect(new AssetAnimationKey.WorldSpellEffect(spellId, AssetAnimationKey.WorldSpellEffectLayer.Under, Sublayer: 0) { ModId = null }, 1362, FrameCount: 12),
+            new SpellCastLayer.Effect(new AssetAnimationKey.WorldSpellEffect(spellId, AssetAnimationKey.WorldSpellEffectLayer.Under, Sublayer: 1) { ModId = null }, 1363, FrameCount: 12),
+            new SpellCastLayer.Effect(new AssetAnimationKey.WorldSpellEffect(spellId, AssetAnimationKey.WorldSpellEffectLayer.Front, Sublayer: 0) { ModId = null }, 1512, FrameCount: 12),
+            new SpellCastLayer.Effect(new AssetAnimationKey.WorldSpellEffect(spellId, AssetAnimationKey.WorldSpellEffectLayer.Front, Sublayer: 1) { ModId = null }, 1513, FrameCount: 12),
+            new SpellCastLayer.Effect(new AssetAnimationKey.WorldSpellEffect(spellId, AssetAnimationKey.WorldSpellEffectLayer.Over, Sublayer: 0) { ModId = null }, 264199, FrameCount: 12),
+            new SpellCastLayer.Effect(new AssetAnimationKey.WorldSpellEffect(spellId, AssetAnimationKey.WorldSpellEffectLayer.Over, Sublayer: 1) { ModId = null }, 264200, FrameCount: 12),
+            new SpellCastLayer.Effect(new AssetAnimationKey.WorldSpellEffect(spellId, AssetAnimationKey.WorldSpellEffectLayer.Top, Sublayer: 0) { ModId = null }, 395778, FrameCount: 12),
+            new SpellCastLayer.Effect(new AssetAnimationKey.WorldSpellEffect(spellId, AssetAnimationKey.WorldSpellEffectLayer.Top, Sublayer: 1) { ModId = null }, 395779, FrameCount: 12)
         ]));
     }
 
@@ -1955,17 +2008,18 @@ public sealed class WorldRenderComposerTests
 
         WorldRenderRequest request = MakeSceneRequest(state, fogEnabled: true, cursor: WorldCursor.Empty) with
         {
-            Animation = new WorldAnimationState.SpellCast(spellId, new WorldPosition(1, 1), SummonedStackId: null)
+            Animation = new WorldAnimationState.SpellCast(spellId, new WorldPosition(1, 1), SummonedStackId: null, AnimationRate.Sprites)
         };
 
         WorldRenderState renderState = new WorldRenderComposer(definitions, GameScenarioProvider.Empty, new TestMetadataProviderBuilder().Build()).Compose(request);
 
         Assert.That(renderState.Animation, Is.EqualTo(new SpellCast(
-            new AssetSoundKey.WorldSpellCast(spellId),
+            new AssetSoundKey.WorldSpellCast(spellId) { ModId = null },
             new WorldPosition(1, 1),
             [],
             SummonedStackId: null,
-            FrameCount: 0)));
+            FrameCount: 0,
+            AnimationRate.Sprites)));
 
         WorldAnimation animation = Assert.NotNull(renderState.Animation);
 
@@ -2030,18 +2084,18 @@ public sealed class WorldRenderComposerTests
             new Stack(
                 Position: new WorldPosition(0, 0),
                 Depth: 391,
-                AssetKey: new AssetAnimationKey.StackUnit(flyingLeader.Id, AssetAnimationKey.StackUnitPose.Move, 7),
+                AssetKey: new AssetAnimationKey.StackUnit(flyingLeader.Id, AssetAnimationKey.StackUnitPose.Move, 7) { ModId = null },
                 ShadowKey: null,
                 AuraKey: null,
-                BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value),
+                BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
                 Opacity: 1.0),
             new Stack(
                 Position: new WorldPosition(1, 0),
                 Depth: 903,
-                AssetKey: new AssetAnimationKey.StackUnit(footLeader.Id, AssetAnimationKey.StackUnitPose.Stop, 7),
+                AssetKey: new AssetAnimationKey.StackUnit(footLeader.Id, AssetAnimationKey.StackUnitPose.Stop, 7) { ModId = null },
                 ShadowKey: null,
                 AuraKey: null,
-                BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value),
+                BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
                 Opacity: 1.0)
         }));
     }
@@ -2087,10 +2141,10 @@ public sealed class WorldRenderComposerTests
             new Stack(
                 Position: new WorldPosition(1, 0),
                 Depth: 903,
-                AssetKey: new AssetAnimationKey.StackUnit(flyingLeader.Id, AssetAnimationKey.StackUnitPose.Move, 7),
+                AssetKey: new AssetAnimationKey.StackUnit(flyingLeader.Id, AssetAnimationKey.StackUnitPose.Move, 7) { ModId = null },
                 ShadowKey: null,
                 AuraKey: null,
-                BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value),
+                BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
                 Opacity: 1.0)
         }));
     }
@@ -2160,6 +2214,7 @@ public sealed class WorldRenderComposerTests
 
         WorldRenderState expected = new(
             Terrain: new MapTerrain(
+                ModId: null,
                 map,
                 [
                     new MapTile(
@@ -2178,7 +2233,7 @@ public sealed class WorldRenderComposerTests
                         new AssetSpriteKey.GroundBorder(
                             AssetSpriteKey.GroundBorderSet.Mask,
                             new AssetSpriteKey.GroundBorderShape.Edges(AssetSpriteKey.GroundBorderEdges.West),
-                            19504349),
+                            19504349) { ModId = null },
                         WorldMapTerrain.Human)
                 ]),
             FogTiles: [],
@@ -2188,18 +2243,18 @@ public sealed class WorldRenderComposerTests
                 new Stack(
                     Position: new WorldPosition(0, 0),
                     Depth: 391,
-                    AssetKey: new AssetAnimationKey.StackUnit(humanLeader.Id, AssetAnimationKey.StackUnitPose.Stop, 7),
+                    AssetKey: new AssetAnimationKey.StackUnit(humanLeader.Id, AssetAnimationKey.StackUnitPose.Stop, 7) { ModId = null },
                     ShadowKey: null,
                     AuraKey: null,
-                    BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value),
+                    BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
                     Opacity: 1.0),
                 new Stack(
                     Position: new WorldPosition(1, 0),
                     Depth: 903,
-                    AssetKey: new AssetAnimationKey.StackUnit(neutralLeader.Id, AssetAnimationKey.StackUnitPose.Stop, 7),
+                    AssetKey: new AssetAnimationKey.StackUnit(neutralLeader.Id, AssetAnimationKey.StackUnitPose.Stop, 7) { ModId = null },
                     ShadowKey: null,
                     AuraKey: null,
-                    BannerKey: new AssetSpriteKey.StackBanner(wolfSubrace.BannerVariant.Value),
+                    BannerKey: new AssetSpriteKey.StackBanner(wolfSubrace.BannerVariant.Value) { ModId = null },
                     Opacity: 1.0)
             ],
             Minimap: new MinimapState(
@@ -2211,6 +2266,7 @@ public sealed class WorldRenderComposerTests
                     new MinimapState.Marker(new WorldPosition(0, 0), Theme.World.Race.HumanColor, MinimapState.MarkerType.Stack)
                 ]),
             Cursors: [],
+            MapGrid: null,
             Reach: null,
             Highlights: new HighlightOverlay([]),
             SelectedPath: null,
@@ -2289,10 +2345,10 @@ public sealed class WorldRenderComposerTests
             new Stack(
                 Position: new WorldPosition(4, 3),
                 Depth: 3975,
-                AssetKey: new AssetAnimationKey.StackUnit(humanLeader.Id, AssetAnimationKey.StackUnitPose.Stop, 7),
+                AssetKey: new AssetAnimationKey.StackUnit(humanLeader.Id, AssetAnimationKey.StackUnitPose.Stop, 7) { ModId = null },
                 ShadowKey: null,
                 AuraKey: null,
-                BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value),
+                BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
                 Opacity: 1.0)
         }));
 
@@ -2428,6 +2484,7 @@ public sealed class WorldRenderComposerTests
 
         WorldRenderState expected = new(
             Terrain: new MapTerrain(
+                ModId: null,
                 map,
                 [
                     new MapTile(
@@ -2465,6 +2522,7 @@ public sealed class WorldRenderComposerTests
                 ],
                 []),
             Cursors: [],
+            MapGrid: null,
             Reach: null,
             Highlights: new HighlightOverlay([]),
             SelectedPath: null,
@@ -2499,16 +2557,17 @@ public sealed class WorldRenderComposerTests
 
         WorldRenderState expected = new(
             Terrain: new MapTerrain(
+                ModId: null,
                 map,
                 [
                     new MapTile(
                         new WorldPosition(0, 0),
                         new MapTileSurface.Ground(WorldMapTerrain.Neutral),
-                        RoadKey: new AssetSpriteKey.Road(AssetSpriteKey.RoadConnections.East)),
+                        RoadKey: new AssetSpriteKey.Road(AssetSpriteKey.RoadConnections.East) { ModId = null }),
                     new MapTile(
                         new WorldPosition(1, 0),
                         new MapTileSurface.Ground(WorldMapTerrain.Neutral),
-                        RoadKey: new AssetSpriteKey.Road(AssetSpriteKey.RoadConnections.West))
+                        RoadKey: new AssetSpriteKey.Road(AssetSpriteKey.RoadConnections.West) { ModId = null })
                 ],
                 [WorldMapTerrain.Neutral],
                 []),
@@ -2526,6 +2585,7 @@ public sealed class WorldRenderComposerTests
                 ],
                 []),
             Cursors: [],
+            MapGrid: null,
             Reach: null,
             Highlights: new HighlightOverlay([]),
             SelectedPath: null,
@@ -2573,33 +2633,33 @@ public sealed class WorldRenderComposerTests
                 new AssetSpriteKey.GroundBorder(
                     AssetSpriteKey.GroundBorderSet.Mask,
                     new AssetSpriteKey.GroundBorderShape.Edges(AssetSpriteKey.GroundBorderEdges.West),
-                    19504349),
+                    19504349) { ModId = null },
                 WorldMapTerrain.Human),
             new MapTileBorder.Blend(
                 new WorldPosition(0, 1),
                 new AssetSpriteKey.GroundBorder(
                     AssetSpriteKey.GroundBorderSet.Mask,
                     new AssetSpriteKey.GroundBorderShape.Edges(AssetSpriteKey.GroundBorderEdges.North),
-                    187676067),
+                    187676067) { ModId = null },
                 WorldMapTerrain.Human),
             new MapTileBorder.Blend(
                 new WorldPosition(1, 1),
                 new AssetSpriteKey.GroundBorder(
                     AssetSpriteKey.GroundBorderSet.Mask,
                     new AssetSpriteKey.GroundBorderShape.Corners(AssetSpriteKey.GroundBorderCorners.NorthWest),
-                    250666057),
+                    250666057) { ModId = null },
                 WorldMapTerrain.Human),
             new MapTileBorder.Coast(
                 new WorldPosition(2, 2),
                 new AssetSpriteKey.GroundBorder(
                     AssetSpriteKey.GroundBorderSet.Coast,
                     new AssetSpriteKey.GroundBorderShape.Edges(AssetSpriteKey.GroundBorderEdges.North | AssetSpriteKey.GroundBorderEdges.West),
-                    1904502480),
+                    1904502480) { ModId = null },
                 WorldMapTerrain.Neutral,
                 new AssetSpriteKey.GroundBorder(
                     AssetSpriteKey.GroundBorderSet.Mask,
                     new AssetSpriteKey.GroundBorderShape.Edges(AssetSpriteKey.GroundBorderEdges.North | AssetSpriteKey.GroundBorderEdges.West),
-                    1904502480))
+                    1904502480) { ModId = null })
         }));
     }
 
@@ -2635,23 +2695,23 @@ public sealed class WorldRenderComposerTests
                 new AssetSpriteKey.GroundBorder(
                     AssetSpriteKey.GroundBorderSet.Coast,
                     new AssetSpriteKey.GroundBorderShape.Edges(AssetSpriteKey.GroundBorderEdges.West),
-                    19504349),
+                    19504349) { ModId = null },
                 WorldMapTerrain.Neutral,
                 new AssetSpriteKey.GroundBorder(
                     AssetSpriteKey.GroundBorderSet.Mask,
                     new AssetSpriteKey.GroundBorderShape.Edges(AssetSpriteKey.GroundBorderEdges.West),
-                    19504349)),
+                    19504349) { ModId = null }),
             new MapTileBorder.Coast(
                 new WorldPosition(1, 0),
                 new AssetSpriteKey.GroundBorder(
                     AssetSpriteKey.GroundBorderSet.Coast,
                     new AssetSpriteKey.GroundBorderShape.Edges(AssetSpriteKey.GroundBorderEdges.East),
-                    19504349),
+                    19504349) { ModId = null },
                 WorldMapTerrain.Heretic,
                 new AssetSpriteKey.GroundBorder(
                     AssetSpriteKey.GroundBorderSet.Mask,
                     new AssetSpriteKey.GroundBorderShape.Edges(AssetSpriteKey.GroundBorderEdges.East),
-                    19504349))
+                    19504349) { ModId = null })
         }));
     }
 
@@ -2693,6 +2753,7 @@ public sealed class WorldRenderComposerTests
 
         WorldRenderState expected = new(
             Terrain: new MapTerrain(
+                ModId: null,
                 map,
                 [
                     new MapTile(
@@ -2702,7 +2763,7 @@ public sealed class WorldRenderComposerTests
                     new MapTile(
                         new WorldPosition(1, 0),
                         new MapTileSurface.Ground(WorldMapTerrain.Neutral),
-                        RoadKey: new AssetSpriteKey.Road(AssetSpriteKey.RoadConnections.None))
+                        RoadKey: new AssetSpriteKey.Road(AssetSpriteKey.RoadConnections.None) { ModId = null })
                 ],
                 [WorldMapTerrain.Neutral, WorldMapTerrain.Human],
                 [
@@ -2711,7 +2772,7 @@ public sealed class WorldRenderComposerTests
                         new AssetSpriteKey.GroundBorder(
                             AssetSpriteKey.GroundBorderSet.Mask,
                             new AssetSpriteKey.GroundBorderShape.Edges(AssetSpriteKey.GroundBorderEdges.West),
-                            19504349),
+                            19504349) { ModId = null },
                         WorldMapTerrain.Human)
                 ]),
             FogTiles: [],
@@ -2721,10 +2782,10 @@ public sealed class WorldRenderComposerTests
                 new Stack(
                     Position: new WorldPosition(0, 0),
                     Depth: 391,
-                    AssetKey: new AssetAnimationKey.StackUnit(humanLeader.Id, AssetAnimationKey.StackUnitPose.Stop, 7),
+                    AssetKey: new AssetAnimationKey.StackUnit(humanLeader.Id, AssetAnimationKey.StackUnitPose.Stop, 7) { ModId = null },
                     ShadowKey: null,
                     AuraKey: null,
-                    BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value),
+                    BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
                     Opacity: 1.0)
             ],
             Minimap: new MinimapState(
@@ -2735,6 +2796,7 @@ public sealed class WorldRenderComposerTests
                     new MinimapState.Marker(new WorldPosition(0, 0), Theme.World.Race.HumanColor, MinimapState.MarkerType.Stack)
                 ]),
             Cursors: [],
+            MapGrid: null,
             Reach: null,
             Highlights: new HighlightOverlay([]),
             SelectedPath: null,
@@ -2769,6 +2831,7 @@ public sealed class WorldRenderComposerTests
 
         WorldRenderState expected = new(
             Terrain: new MapTerrain(
+                ModId: null,
                 map,
                 [
                     new MapTile(
@@ -2791,6 +2854,7 @@ public sealed class WorldRenderComposerTests
                 [],
                 []),
             Cursors: [],
+            MapGrid: null,
             Reach: null,
             Highlights: new HighlightOverlay([]),
             SelectedPath: null,
@@ -3131,7 +3195,7 @@ public sealed class WorldRenderComposerTests
 
         IAssetMetadataProvider metadata = new TestMetadataProviderBuilder()
             .WithAnimation(
-                new AssetAnimationKey.MountainRemoveEffect(5),
+                new AssetAnimationKey.MountainRemoveEffect(5) { ModId = null },
                 new AssetAnimationMetadata(FrameCount: 16, Width: 342, Height: 321, OffsetX: -165, OffsetY: -242, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
 
@@ -3143,10 +3207,10 @@ public sealed class WorldRenderComposerTests
         WorldRenderState renderState = new WorldRenderComposer(definitions, GameScenarioProvider.Empty, metadata).Compose(request);
 
         Assert.That(renderState.Animation, Is.EqualTo(new Effect(
-            new AssetSoundKey.Occupy(),
+            new AssetSoundKey.Occupy { ModId = null },
             new WorldPosition(1, 1),
             132690,
-            new AssetAnimationKey.MountainRemoveEffect(5),
+            new AssetAnimationKey.MountainRemoveEffect(5) { ModId = null },
             FrameCount: 16)));
 
         WorldAnimation animation = Assert.NotNull(renderState.Animation);
@@ -3201,17 +3265,17 @@ public sealed class WorldRenderComposerTests
                 Position: new WorldPosition(0, 0),
                 Depth: 908,
                 Footprint: openSea.Footprint,
-                AssetKey: new AssetAnimationKey.WaterLandmark(new WorldLandmarkDefinitionId("lmark1"))),
+                AssetKey: new AssetAnimationKey.WaterLandmark(new WorldLandmarkDefinitionId("lmark1")) { ModId = null }),
             new Landmark(
                 Position: new WorldPosition(1, 2),
                 Depth: 2444,
                 Footprint: shore.Footprint,
-                AssetKey: new AssetAnimationKey.Landmark(new WorldLandmarkDefinitionId("lmark2"))),
+                AssetKey: new AssetAnimationKey.Landmark(new WorldLandmarkDefinitionId("lmark2")) { ModId = null }),
             new Landmark(
                 Position: new WorldPosition(5, 0),
                 Depth: 3468,
                 Footprint: inland.Footprint,
-                AssetKey: new AssetAnimationKey.Landmark(new WorldLandmarkDefinitionId("lmark3")))
+                AssetKey: new AssetAnimationKey.Landmark(new WorldLandmarkDefinitionId("lmark3")) { ModId = null })
         }));
     }
 
@@ -3285,10 +3349,10 @@ public sealed class WorldRenderComposerTests
 
         IAssetMetadataProvider metadata = new TestMetadataProviderBuilder()
             .WithAnimation(
-                new AssetAnimationKey.CityShadow(2),
+                new AssetAnimationKey.CityShadow(2) { ModId = null },
                 new AssetAnimationMetadata(FrameCount: 20, Width: 56, Height: 47, OffsetX: -142, OffsetY: -37, TriggerFrame: null, SecondTriggerFrame: null))
             .WithAnimation(
-                new AssetAnimationKey.SiteShadow(AssetAnimationKey.SiteType.Merchant, 0),
+                new AssetAnimationKey.SiteShadow(AssetAnimationKey.SiteType.Merchant, 0) { ModId = null },
                 new AssetAnimationMetadata(FrameCount: 20, Width: 114, Height: 60, OffsetX: -80, OffsetY: -27, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
 
@@ -3301,42 +3365,42 @@ public sealed class WorldRenderComposerTests
                 Position: new WorldPosition(3, 3),
                 Depth: 1546,
                 Footprint: shadowedCity.Footprint,
-                AssetKey: new AssetAnimationKey.CityShadow(2)),
+                AssetKey: new AssetAnimationKey.CityShadow(2) { ModId = null }),
             new Fortification(
                 Position: new WorldPosition(3, 3),
                 Depth: 1949,
                 Footprint: shadowedCity.Footprint,
-                AssetKey: new AssetAnimationKey.City(2)),
+                AssetKey: new AssetAnimationKey.City(2) { ModId = null }),
             new Fortification(
                 Position: new WorldPosition(8, 3),
                 Depth: 4509,
                 Footprint: plainCity.Footprint,
-                AssetKey: new AssetAnimationKey.City(3)),
+                AssetKey: new AssetAnimationKey.City(3) { ModId = null }),
             new ObjectShadow(
                 Position: new WorldPosition(3, 8),
                 Depth: 4618,
                 Footprint: shadowedSite.Footprint,
-                AssetKey: new AssetAnimationKey.SiteShadow(AssetAnimationKey.SiteType.Merchant, 0)),
+                AssetKey: new AssetAnimationKey.SiteShadow(AssetAnimationKey.SiteType.Merchant, 0) { ModId = null }),
             new Site(
                 Position: new WorldPosition(3, 8),
                 Depth: 5006,
                 Footprint: shadowedSite.Footprint,
-                AssetKey: new AssetAnimationKey.Site(AssetAnimationKey.SiteType.Merchant, 0)),
+                AssetKey: new AssetAnimationKey.Site(AssetAnimationKey.SiteType.Merchant, 0) { ModId = null }),
             new Site(
                 Position: new WorldPosition(8, 8),
                 Depth: 7566,
                 Footprint: plainSite.Footprint,
-                AssetKey: new AssetAnimationKey.Site(AssetAnimationKey.SiteType.Merchant, 1)),
+                AssetKey: new AssetAnimationKey.Site(AssetAnimationKey.SiteType.Merchant, 1) { ModId = null }),
             new LocationBanner(
                 Position: new WorldPosition(3, 8),
                 Depth: 137574,
                 Footprint: shadowedSite.Footprint,
-                AssetKey: new AssetAnimationKey.SiteBanner(AssetAnimationKey.SiteType.Merchant)),
+                AssetKey: new AssetAnimationKey.SiteBanner(AssetAnimationKey.SiteType.Merchant) { ModId = null }),
             new LocationBanner(
                 Position: new WorldPosition(8, 8),
                 Depth: 140134,
                 Footprint: plainSite.Footprint,
-                AssetKey: new AssetAnimationKey.SiteBanner(AssetAnimationKey.SiteType.Merchant))
+                AssetKey: new AssetAnimationKey.SiteBanner(AssetAnimationKey.SiteType.Merchant) { ModId = null })
         }));
     }
 
@@ -3372,35 +3436,35 @@ public sealed class WorldRenderComposerTests
                 new AssetSpriteKey.GroundBorder(
                     AssetSpriteKey.GroundBorderSet.Mask,
                     new AssetSpriteKey.GroundBorderShape.Edges(AssetSpriteKey.GroundBorderEdges.East),
-                    2017529470),
+                    2017529470) { ModId = null },
                 WorldMapTerrain.Heretic),
             new MapTileBorder.Blend(
                 new WorldPosition(1, 0),
                 new AssetSpriteKey.GroundBorder(
                     AssetSpriteKey.GroundBorderSet.Mask,
                     new AssetSpriteKey.GroundBorderShape.Edges(AssetSpriteKey.GroundBorderEdges.East),
-                    19504349),
+                    19504349) { ModId = null },
                 WorldMapTerrain.Undead),
             new MapTileBorder.Blend(
                 new WorldPosition(2, 0),
                 new AssetSpriteKey.GroundBorder(
                     AssetSpriteKey.GroundBorderSet.Mask,
                     new AssetSpriteKey.GroundBorderShape.Edges(AssetSpriteKey.GroundBorderEdges.East),
-                    709674654),
+                    709674654) { ModId = null },
                 WorldMapTerrain.Human),
             new MapTileBorder.Blend(
                 new WorldPosition(3, 0),
                 new AssetSpriteKey.GroundBorder(
                     AssetSpriteKey.GroundBorderSet.Mask,
                     new AssetSpriteKey.GroundBorderShape.Edges(AssetSpriteKey.GroundBorderEdges.East),
-                    2040537341),
+                    2040537341) { ModId = null },
                 WorldMapTerrain.Elf),
             new MapTileBorder.Blend(
                 new WorldPosition(4, 0),
                 new AssetSpriteKey.GroundBorder(
                     AssetSpriteKey.GroundBorderSet.Mask,
                     new AssetSpriteKey.GroundBorderShape.Edges(AssetSpriteKey.GroundBorderEdges.East),
-                    81175858),
+                    81175858) { ModId = null },
                 WorldMapTerrain.Dwarf)
         }));
     }
@@ -3837,20 +3901,20 @@ public sealed class WorldRenderComposerTests
         ]));
         Assert.That(renderState.Animation, Is.EqualTo(new StackMove(
             stack.Id,
-            new AssetSoundKey.StackUnitMove(leader.Id, Variant: 3),
-            new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value),
+            new AssetSoundKey.StackUnitMove(leader.Id, Variant: 3) { ModId = null },
+            new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
             [
                 new StackMoveStep(
                     new WorldPosition(5, 6),
                     6023,
-                    new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Move, 6),
+                    new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Move, 6) { ModId = null },
                     ShadowKey: null,
                     AuraKey: null,
                     TimeSpan.Zero),
                 new StackMoveStep(
                     new WorldPosition(6, 6),
                     6535,
-                    new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Move, 6),
+                    new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Move, 6) { ModId = null },
                     ShadowKey: null,
                     AuraKey: null,
                     TimeSpan.FromMilliseconds(200))
@@ -4203,13 +4267,13 @@ public sealed class WorldRenderComposerTests
 
         Assert.That(renderState.AmbientSounds, Is.EqualTo(new AmbientSound[]
         {
-            new(new AssetSoundKey.AmbientCapital(WorldRace.Undead), capital.Footprint),
-            new(new AssetSoundKey.Ambient(AssetSoundKey.AmbientSoundType.City), city.Footprint),
-            new(new AssetSoundKey.AmbientRuin(1), ruin.Footprint),
-            new(new AssetSoundKey.Ambient(AssetSoundKey.AmbientSoundType.Waterfall), waterfall.Footprint),
-            new(new AssetSoundKey.Ambient(AssetSoundKey.AmbientSoundType.MagicTower), mageSite.Footprint),
-            new(new AssetSoundKey.Ambient(AssetSoundKey.AmbientSoundType.Windmill), windmill.Footprint),
-            new(new AssetSoundKey.Ambient(AssetSoundKey.AmbientSoundType.GoldMine), new WorldFootprint(goldMine.Position, 1, 1))
+            new(new AssetSoundKey.AmbientCapital(WorldRace.Undead) { ModId = null }, capital.Footprint),
+            new(new AssetSoundKey.Ambient(AssetSoundKey.AmbientSoundType.City) { ModId = null }, city.Footprint),
+            new(new AssetSoundKey.AmbientRuin(1) { ModId = null }, ruin.Footprint),
+            new(new AssetSoundKey.Ambient(AssetSoundKey.AmbientSoundType.Waterfall) { ModId = null }, waterfall.Footprint),
+            new(new AssetSoundKey.Ambient(AssetSoundKey.AmbientSoundType.MagicTower) { ModId = null }, mageSite.Footprint),
+            new(new AssetSoundKey.Ambient(AssetSoundKey.AmbientSoundType.Windmill) { ModId = null }, windmill.Footprint),
+            new(new AssetSoundKey.Ambient(AssetSoundKey.AmbientSoundType.GoldMine) { ModId = null }, new WorldFootprint(goldMine.Position, 1, 1))
         }));
     }
 
@@ -4255,7 +4319,7 @@ public sealed class WorldRenderComposerTests
 
         Assert.That(renderState.AmbientSounds, Is.EqualTo(new AmbientSound[]
         {
-            new(new AssetSoundKey.Ambient(AssetSoundKey.AmbientSoundType.Waterfall), visibleWaterfall.Footprint)
+            new(new AssetSoundKey.Ambient(AssetSoundKey.AmbientSoundType.Waterfall) { ModId = null }, visibleWaterfall.Footprint)
         }));
     }
 
@@ -4305,20 +4369,20 @@ public sealed class WorldRenderComposerTests
 
         Assert.That(renderState.Animation, Is.EqualTo(new StackMove(
             stack.Id,
-            new AssetSoundKey.StackUnitMove(leader.Id, Variant: 1),
-            new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value),
+            new AssetSoundKey.StackUnitMove(leader.Id, Variant: 1) { ModId = null },
+            new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
             [
                 new StackMoveStep(
                     new WorldPosition(0, 0),
                     391,
-                    new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Move, 6),
+                    new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Move, 6) { ModId = null },
                     ShadowKey: null,
                     AuraKey: null,
                     TimeSpan.Zero),
                 new StackMoveStep(
                     new WorldPosition(1, 0),
                     903,
-                    new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Move, 6),
+                    new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Move, 6) { ModId = null },
                     ShadowKey: null,
                     AuraKey: null,
                     TimeSpan.FromMilliseconds(200))
@@ -4407,15 +4471,15 @@ public sealed class WorldRenderComposerTests
             new Tomb(
                 Position: new WorldPosition(0, 1),
                 Depth: 901,
-                AssetKey: new AssetSpriteKey.Tombstone(IsWater: false)),
+                AssetKey: new AssetSpriteKey.Tombstone(IsWater: false) { ModId = null }),
             new Bag(
                 Position: new WorldPosition(0, 1),
                 Depth: 905,
-                AssetKey: new AssetSpriteKey.Bag(IsWater: false, 2)),
+                AssetKey: new AssetSpriteKey.Bag(IsWater: false, 2) { ModId = null }),
             new Tomb(
                 Position: new WorldPosition(1, 1),
                 Depth: 1413,
-                AssetKey: new AssetSpriteKey.Tombstone(IsWater: true))
+                AssetKey: new AssetSpriteKey.Tombstone(IsWater: true) { ModId = null })
         }));
     }
 
@@ -4465,20 +4529,20 @@ public sealed class WorldRenderComposerTests
         Assert.That(renderState.Cursors, Is.Empty);
         Assert.That(renderState.Animation, Is.EqualTo(new StackMove(
             stack.Id,
-            new AssetSoundKey.StackUnitMove(leader.Id, Variant: 1),
-            new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value),
+            new AssetSoundKey.StackUnitMove(leader.Id, Variant: 1) { ModId = null },
+            new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
             [
                 new StackMoveStep(
                     new WorldPosition(0, 0),
                     391,
-                    new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Move, 6),
+                    new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Move, 6) { ModId = null },
                     ShadowKey: null,
                     AuraKey: null,
                     TimeSpan.Zero),
                 new StackMoveStep(
                     new WorldPosition(1, 0),
                     903,
-                    new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Move, 6),
+                    new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Move, 6) { ModId = null },
                     ShadowKey: null,
                     AuraKey: null,
                     TimeSpan.FromMilliseconds(200))
@@ -4557,10 +4621,10 @@ public sealed class WorldRenderComposerTests
                 new Stack(
                     Position: new WorldPosition(1, 1),
                     Depth: 1415,
-                    AssetKey: new AssetAnimationKey.StackUnit(new UnitDefinitionId("leader"), AssetAnimationKey.StackUnitPose.Stop, 7),
+                    AssetKey: new AssetAnimationKey.StackUnit(new UnitDefinitionId("leader"), AssetAnimationKey.StackUnitPose.Stop, 7) { ModId = null },
                     ShadowKey: null,
                     AuraKey: null,
-                    BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value),
+                    BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
                     Opacity: 1.0),
                 Theme.World.Highlight.ExhaustedColor)
         ])));
@@ -4614,7 +4678,7 @@ public sealed class WorldRenderComposerTests
                     Position: new WorldPosition(3, 3),
                     Depth: 3492,
                     Footprint: city.Footprint,
-                    AssetKey: new AssetSpriteKey.CityShield(WorldRace.Human, IsCapital: false)),
+                    AssetKey: new AssetSpriteKey.CityShield(WorldRace.Human, IsCapital: false) { ModId = null }),
                 Theme.World.Highlight.SelectedColor)
         ])));
     }
@@ -4681,10 +4745,10 @@ public sealed class WorldRenderComposerTests
                 new Stack(
                     Position: new WorldPosition(5, 3),
                     Depth: 4487,
-                    AssetKey: new AssetAnimationKey.StackUnit(new UnitDefinitionId("leader"), AssetAnimationKey.StackUnitPose.Stop, 7),
+                    AssetKey: new AssetAnimationKey.StackUnit(new UnitDefinitionId("leader"), AssetAnimationKey.StackUnitPose.Stop, 7) { ModId = null },
                     ShadowKey: null,
                     AuraKey: null,
-                    BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value),
+                    BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
                     Opacity: 1.0),
                 Theme.World.Highlight.SelectedColor),
             new Highlight(
@@ -4692,7 +4756,7 @@ public sealed class WorldRenderComposerTests
                     Position: new WorldPosition(3, 3),
                     Depth: 1949,
                     Footprint: city.Footprint,
-                    AssetKey: new AssetAnimationKey.City(1)),
+                    AssetKey: new AssetAnimationKey.City(1) { ModId = null }),
                 Theme.World.Highlight.HostileColor)
         ])));
     }
@@ -4728,8 +4792,9 @@ public sealed class WorldRenderComposerTests
 
         Assert.That(initial.TerrainExpansion, Is.Null);
         Assert.That(first.TerrainExpansion, Is.EqualTo(new TerrainExpansionAnimation(
-            new AssetSoundKey.Occupy(),
+            new AssetSoundKey.Occupy { ModId = null },
             new MapTerrain(
+                ModId: null,
                 map,
                 [
                     new MapTile(new WorldPosition(0, 0), new MapTileSurface.Ground(WorldMapTerrain.Human), RoadKey: null),
@@ -4746,21 +4811,21 @@ public sealed class WorldRenderComposerTests
                         new AssetSpriteKey.GroundBorder(
                             AssetSpriteKey.GroundBorderSet.Mask,
                             new AssetSpriteKey.GroundBorderShape.Edges(AssetSpriteKey.GroundBorderEdges.West),
-                            19504349),
+                            19504349) { ModId = null },
                         WorldMapTerrain.Human),
                     new MapTileBorder.Blend(
                         new WorldPosition(0, 1),
                         new AssetSpriteKey.GroundBorder(
                             AssetSpriteKey.GroundBorderSet.Mask,
                             new AssetSpriteKey.GroundBorderShape.Edges(AssetSpriteKey.GroundBorderEdges.North),
-                            187676067),
+                            187676067) { ModId = null },
                         WorldMapTerrain.Human),
                     new MapTileBorder.Blend(
                         new WorldPosition(1, 1),
                         new AssetSpriteKey.GroundBorder(
                             AssetSpriteKey.GroundBorderSet.Mask,
                             new AssetSpriteKey.GroundBorderShape.Corners(AssetSpriteKey.GroundBorderCorners.NorthWest),
-                            250666057),
+                            250666057) { ModId = null },
                         WorldMapTerrain.Human)
                 ]),
             [
@@ -4889,7 +4954,7 @@ public sealed class WorldRenderComposerTests
                     Position: new WorldPosition(3, 3),
                     Depth: 1949,
                     Footprint: riotCity.Footprint,
-                    AssetKey: new AssetAnimationKey.City(2)),
+                    AssetKey: new AssetAnimationKey.City(2) { ModId = null }),
                 Theme.World.Highlight.RiotColor)
         ])));
     }
@@ -5160,6 +5225,7 @@ public sealed class WorldRenderComposerTests
             Animation: null,
             IsPlayingEvent: false,
             ReachHighlightEnabled: true,
+            MapGridEnabled: false,
             ObjectHighlightEnabled: true);
 
         WorldRenderState renderState = new WorldRenderComposer(definitions, GameScenarioProvider.Empty, new TestMetadataProviderBuilder().Build()).Compose(request);
@@ -5170,38 +5236,325 @@ public sealed class WorldRenderComposerTests
                 new Stack(
                     Position: new WorldPosition(1, 1),
                     Depth: 1415,
-                    AssetKey: new AssetAnimationKey.StackUnit(new UnitDefinitionId("leader"), AssetAnimationKey.StackUnitPose.Stop, 7),
+                    AssetKey: new AssetAnimationKey.StackUnit(new UnitDefinitionId("leader"), AssetAnimationKey.StackUnitPose.Stop, 7) { ModId = null },
                     ShadowKey: null,
                     AuraKey: null,
-                    BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value),
+                    BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
                     Opacity: 1.0),
                 Theme.World.Highlight.ExhaustedColor),
             new Highlight(
                 new Bag(
                     Position: new WorldPosition(0, 4),
                     Depth: 2441,
-                    AssetKey: new AssetSpriteKey.Bag(IsWater: false, 2)),
+                    AssetKey: new AssetSpriteKey.Bag(IsWater: false, 2) { ModId = null }),
                 Theme.World.Highlight.ObjectColor),
             new Highlight(
                 new Site(
                     Position: new WorldPosition(6, 2),
                     Depth: 3470,
                     Footprint: site.Footprint,
-                    AssetKey: new AssetAnimationKey.Site(AssetAnimationKey.SiteType.Mage, 2)),
+                    AssetKey: new AssetAnimationKey.Site(AssetAnimationKey.SiteType.Mage, 2) { ModId = null }),
                 Theme.World.Highlight.ObjectColor),
             new Highlight(
                 new ResourceNode(
                     Position: new WorldPosition(2, 4),
                     Depth: 3475,
-                    AssetKey: new AssetAnimationKey.Crystal(WorldResourceType.Gold)),
+                    AssetKey: new AssetAnimationKey.Crystal(WorldResourceType.Gold) { ModId = null }),
                 Theme.World.Highlight.ObjectColor),
             new Highlight(
                 new Fortification(
                     Position: new WorldPosition(6, 5),
                     Depth: 5007,
                     Footprint: ruin.Footprint,
-                    AssetKey: new AssetAnimationKey.Ruin(IsLooted: false, 1)),
+                    AssetKey: new AssetAnimationKey.Ruin(IsLooted: false, 1) { ModId = null }),
                 Theme.World.Highlight.ObjectColor)
         ])));
+    }
+
+    [Test]
+    public void StackOwnerHighlightTest()
+    {
+        UnitDefinition leader = TestHelpers.SimpleLeaderDefinition(
+            TestHelpers.SimpleUnitDefinition("leader", maxHitpoints: 100, initiative: 50, damage: 10),
+            movementPoints: 5, leadership: 5);
+        IGameDefinitionProvider definitions = new TestGameDefinitionProviderBuilder().AddUnit(leader).Build();
+
+        WorldMap map = TestHelpers.SimpleMap(8, 3);
+
+        WorldPlayer human = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Human, map);
+        WorldPlayer enemy = TestHelpers.SimplePlayer(new WorldPlayerId(2), WorldRace.Undead, map);
+        WorldPlayer ally = TestHelpers.SimplePlayer(new WorldPlayerId(3), WorldRace.Dwarf, map);
+
+        WorldStack selectedStack = TestHelpers.SimpleStack(
+            new WorldStackId("s1"),
+            human.Id,
+            new WorldPosition(1, 1),
+            TestHelpers.StackUnitGrid(definitions, [(TestHelpers.SimpleUnit(new WorldUnitId("leader1"), leader), GridPosition.FrontBottom)]),
+            movementPoints: 5);
+
+        WorldStack ownStack = TestHelpers.SimpleStack(
+            new WorldStackId("s2"),
+            human.Id,
+            new WorldPosition(3, 1),
+            TestHelpers.StackUnitGrid(definitions, [(TestHelpers.SimpleUnit(new WorldUnitId("leader2"), leader), GridPosition.FrontBottom)]),
+            movementPoints: 5);
+
+        WorldStack enemyStack = TestHelpers.SimpleStack(
+            new WorldStackId("s3"),
+            enemy.Id,
+            new WorldPosition(5, 1),
+            TestHelpers.StackUnitGrid(definitions, [(TestHelpers.SimpleUnit(new WorldUnitId("leader3"), leader), GridPosition.FrontBottom)]),
+            movementPoints: 5);
+
+        WorldStack allyStack = TestHelpers.SimpleStack(
+            new WorldStackId("s4"),
+            ally.Id,
+            new WorldPosition(7, 1),
+            TestHelpers.StackUnitGrid(definitions, [(TestHelpers.SimpleUnit(new WorldUnitId("leader4"), leader), GridPosition.FrontBottom)]),
+            movementPoints: 5);
+
+        WorldRelation alliance = new(
+            new WorldRelationId(WorldRace.Human, WorldRace.Dwarf),
+            Current: 100,
+            Previous: 100,
+            Alliance: true,
+            AllianceTurn: 1,
+            PermanentWar: false,
+            PermanentAlliance: false);
+
+        WorldState state = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(leader)
+            .WithDefinition(TestHelpers.SimpleLord(human.LordId, human.Race, LordCategory.Warrior))
+            .WithPlayer(human)
+            .WithDefinition(TestHelpers.SimpleLord(enemy.LordId, enemy.Race, LordCategory.Warrior))
+            .WithPlayer(enemy)
+            .WithDefinition(TestHelpers.SimpleLord(ally.LordId, ally.Race, LordCategory.Warrior))
+            .WithPlayer(ally)
+            .WithRelation(alliance)
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .WithStack(selectedStack)
+            .WithStack(ownStack)
+            .WithStack(enemyStack)
+            .WithStack(allyStack)
+            .Build()
+            .State;
+
+        WorldRenderRequest request = new(
+            state,
+            human.Id,
+            Cursor: WorldCursor.Empty.SelectStack(selectedStack.Id),
+            FogEnabled: false,
+            Animation: null,
+            IsPlayingEvent: false,
+            ReachHighlightEnabled: false,
+            MapGridEnabled: false,
+            ObjectHighlightEnabled: true);
+
+        WorldRenderState renderState = new WorldRenderComposer(definitions, GameScenarioProvider.Empty, new TestMetadataProviderBuilder().Build()).Compose(request);
+
+        Assert.That(renderState.Highlights, Is.EqualTo(new HighlightOverlay(
+        [
+            new Highlight(
+                new Stack(
+                    Position: new WorldPosition(1, 1),
+                    Depth: 1415,
+                    AssetKey: new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Stop, 7) { ModId = null },
+                    ShadowKey: null,
+                    AuraKey: null,
+                    BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
+                    Opacity: 1.0),
+                Theme.World.Highlight.SelectedColor),
+            new Highlight(
+                new Stack(
+                    Position: new WorldPosition(3, 1),
+                    Depth: 2439,
+                    AssetKey: new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Stop, 7) { ModId = null },
+                    ShadowKey: null,
+                    AuraKey: null,
+                    BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
+                    Opacity: 1.0),
+                Theme.World.Highlight.OwnedColor),
+            new Highlight(
+                new Stack(
+                    Position: new WorldPosition(5, 1),
+                    Depth: 3463,
+                    AssetKey: new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Stop, 7) { ModId = null },
+                    ShadowKey: null,
+                    AuraKey: null,
+                    BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
+                    Opacity: 1.0),
+                Theme.World.Highlight.HostileColor),
+            new Highlight(
+                new Stack(
+                    Position: new WorldPosition(7, 1),
+                    Depth: 4487,
+                    AssetKey: new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Stop, 7) { ModId = null },
+                    ShadowKey: null,
+                    AuraKey: null,
+                    BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
+                    Opacity: 1.0),
+                Theme.World.Highlight.HostileColor)
+        ])));
+    }
+
+    [Test]
+    public void SabotageHighlightsTest()
+    {
+        IGameDefinitionProvider definitions = new TestGameDefinitionProviderBuilder().Build();
+
+        WorldMap map = TestHelpers.SimpleMap(10, 10);
+
+        WorldPlayer human = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Human, map) with
+        {
+            FogOfWar = TestHelpers.BuildFogOfWar([
+                "..........",
+                "..........",
+                "..........",
+                "..........",
+                "..........",
+                "??????????",
+                "??????????",
+                "??????????",
+                "??????????",
+                "??????????"
+            ])
+        };
+
+        WorldMarketSite sabotagedMarket = new(
+            Id: new WorldSiteId("s1"),
+            Footprint: new WorldFootprint(new WorldPosition(0, 0), 3, 3),
+            Variant: new WorldObjectVariant(2),
+            TitleTextId: new ScenarioTextId("Title"),
+            GreetingTextId: new ScenarioTextId("Greeting"),
+            Resources: new WorldResourceSet(500, 0, 0, 100, 0, 0),
+            InfiniteResources: [],
+            VisitorIds: [],
+            AiPriority: 3,
+            SabotageTurns: 2);
+
+        WorldMarketSite openMarket = new(
+            Id: new WorldSiteId("s2"),
+            Footprint: new WorldFootprint(new WorldPosition(5, 0), 3, 3),
+            Variant: new WorldObjectVariant(2),
+            TitleTextId: new ScenarioTextId("Title"),
+            GreetingTextId: new ScenarioTextId("Greeting"),
+            Resources: new WorldResourceSet(500, 0, 0, 100, 0, 0),
+            InfiniteResources: [],
+            VisitorIds: [],
+            AiPriority: 3,
+            SabotageTurns: 0);
+
+        WorldMarketSite foggedSabotagedMarket = new(
+            Id: new WorldSiteId("s3"),
+            Footprint: new WorldFootprint(new WorldPosition(5, 5), 3, 3),
+            Variant: new WorldObjectVariant(2),
+            TitleTextId: new ScenarioTextId("Title"),
+            GreetingTextId: new ScenarioTextId("Greeting"),
+            Resources: new WorldResourceSet(500, 0, 0, 100, 0, 0),
+            InfiniteResources: [],
+            VisitorIds: [],
+            AiPriority: 3,
+            SabotageTurns: 3);
+
+        WorldState state = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(TestHelpers.SimpleLord(human.LordId, human.Race, LordCategory.Warrior))
+            .WithPlayer(human)
+            .WithSite(sabotagedMarket)
+            .WithSite(openMarket)
+            .WithSite(foggedSabotagedMarket)
+            .Build()
+            .State;
+
+        WorldRenderState renderState = Compose(state, definitions, fogEnabled: true, cursor: WorldCursor.Empty);
+
+        Assert.That(renderState.Highlights, Is.EqualTo(new HighlightOverlay(
+        [
+            new Highlight(
+                new Site(
+                    Position: new WorldPosition(2, 2),
+                    Depth: 1422,
+                    Footprint: sabotagedMarket.Footprint,
+                    AssetKey: new AssetAnimationKey.Site(AssetAnimationKey.SiteType.Merchant, 2) { ModId = null }),
+                Theme.World.Highlight.RiotColor)
+        ])));
+    }
+
+    [Test]
+    public void MapGridTest()
+    {
+        IGameDefinitionProvider definitions = new TestGameDefinitionProviderBuilder().Build();
+        WorldMap map = TestHelpers.BuildMap(["DR~", "UDE"]);
+        WorldPlayer human = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Human, map);
+
+        WorldState state = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(TestHelpers.SimpleLord(human.LordId, human.Race, LordCategory.Warrior))
+            .WithPlayer(human)
+            .Build()
+            .State;
+
+        WorldRenderRequest request = MakeSceneRequest(state, fogEnabled: false, WorldCursor.Empty) with { MapGridEnabled = true };
+
+        WorldRenderState renderState = new WorldRenderComposer(definitions, GameScenarioProvider.Empty, new TestMetadataProviderBuilder().Build()).Compose(request);
+
+        Assert.That(renderState.MapGrid, Is.EqualTo(new MapGridOverlay(
+        [
+            new MapGridArea(Theme.World.MapGrid.DarkLineColor, [new WorldPosition(0, 0), new WorldPosition(1, 1)]),
+            new MapGridArea(Theme.World.MapGrid.LightLineColor, [new WorldPosition(1, 0), new WorldPosition(2, 0), new WorldPosition(0, 1), new WorldPosition(2, 1)])
+        ])));
+    }
+
+    [Test]
+    public void MarketSiteArtTest()
+    {
+        IGameDefinitionProvider definitions = new TestGameDefinitionProviderBuilder().Build();
+
+        WorldMap map = TestHelpers.SimpleMap(8, 6);
+
+        WorldPlayer human = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Human, map);
+
+        WorldMarketSite marketSite = new(
+            Id: new WorldSiteId("s1"),
+            Footprint: new WorldFootprint(new WorldPosition(0, 0), 3, 3),
+            Variant: new WorldObjectVariant(2),
+            TitleTextId: new ScenarioTextId("Title"),
+            GreetingTextId: new ScenarioTextId("Greeting"),
+            Resources: new WorldResourceSet(500, 0, 0, 100, 0, 0),
+            InfiniteResources: [],
+            VisitorIds: [],
+            AiPriority: 3);
+
+        WorldState state = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(TestHelpers.SimpleLord(human.LordId, human.Race, LordCategory.Warrior))
+            .WithPlayer(human)
+            .WithSite(marketSite)
+            .Build()
+            .State;
+
+        IAssetMetadataProvider metadata = new TestMetadataProviderBuilder()
+            .WithAnimation(
+                new AssetAnimationKey.Site(AssetAnimationKey.SiteType.Market, 2) { ModId = null },
+                new AssetAnimationMetadata(FrameCount: 1, Width: 120, Height: 90, OffsetX: -60, OffsetY: -45, TriggerFrame: null, SecondTriggerFrame: null))
+            .Build();
+
+        WorldRenderState renderState = new WorldRenderComposer(definitions, GameScenarioProvider.Empty, metadata)
+            .Compose(MakeSceneRequest(state, fogEnabled: false, cursor: WorldCursor.Empty));
+
+        Assert.That(renderState.MapObjects, Is.EqualTo(new MapObject[]
+        {
+            new Site(
+                Position: new WorldPosition(2, 2),
+                Depth: 1422,
+                Footprint: marketSite.Footprint,
+                AssetKey: new AssetAnimationKey.Site(AssetAnimationKey.SiteType.Market, 2) { ModId = null }),
+            new LocationBanner(
+                Position: new WorldPosition(2, 2),
+                Depth: 133990,
+                Footprint: marketSite.Footprint,
+                AssetKey: new AssetAnimationKey.SiteBanner(AssetAnimationKey.SiteType.Merchant) { ModId = null })
+        }));
     }
 }

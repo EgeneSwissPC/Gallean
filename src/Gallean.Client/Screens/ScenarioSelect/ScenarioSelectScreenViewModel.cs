@@ -10,6 +10,7 @@ internal sealed partial class ScenarioSelectScreenViewModel : AbstractScreenView
     private readonly IAssetPreloader assetPreloader;
     private readonly IGameTextProvider texts;
     private readonly IGameDefinitionProvider definitions;
+    private readonly IUnitStatsProvider stats;
     private readonly MusicQueue musicQueue;
 
     public ScenarioSelectScreenViewModel(
@@ -17,13 +18,15 @@ internal sealed partial class ScenarioSelectScreenViewModel : AbstractScreenView
         IAssetPreloader assetPreloader,
         IGameTextProvider texts,
         IGameDefinitionProvider definitions,
+        IUnitStatsProvider stats,
         IReadOnlyList<GameCampaign> campaigns,
         IReadOnlyList<GameScenario> customScenarios)
     {
         this.assetPreloader = assetPreloader;
         this.texts = texts;
         this.definitions = definitions;
-        musicQueue = MusicQueue.Create([new AssetSoundKey.MenuMusic()], isLooping: true);
+        this.stats = stats;
+        musicQueue = MusicQueue.Create([new AssetSoundKey.MenuMusic { ModId = definitions.ModId }], isLooping: true);
 
         Game = gameViewModel;
 
@@ -73,7 +76,7 @@ internal sealed partial class ScenarioSelectScreenViewModel : AbstractScreenView
     public string? SelectedScenarioCreator => SelectedScenario?.Creator;
 
     public override ScreenMusic Music => ScreenMusic.Tracks(musicQueue);
-    public override AssetSoundKey OpenSound => new AssetSoundKey.InterfaceOpen();
+    public override AssetSoundKey OpenSound => new AssetSoundKey.InterfaceOpen { ModId = definitions.ModId };
 
     private static IReadOnlyList<GameScenario> OrderScenarios(IEnumerable<GameScenario> scenarios)
     {
@@ -162,7 +165,7 @@ internal sealed partial class ScenarioSelectScreenViewModel : AbstractScreenView
             return;
         }
 
-        Game.OpenScreen(new RaceSelectScreenViewModel(Game, assetPreloader, texts, definitions, SelectedScenario));
+        Game.OpenScreen(new RaceSelectScreenViewModel(Game, assetPreloader, texts, definitions, stats, SelectedScenario));
     }
 
     private bool CanStart()
@@ -175,7 +178,7 @@ internal sealed partial class ScenarioSelectScreenViewModel : AbstractScreenView
     {
         if (files is not null && files.Count > 0)
         {
-            IReadOnlyList<GameScenario> scenarios = await Game.ImportCustomScenariosAsync(files);
+            IReadOnlyList<GameScenario> scenarios = await Game.ImportCustomScenariosAsync(definitions.ModId, files);
 
             if (scenarios.Count > 0)
             {
@@ -240,7 +243,7 @@ internal sealed partial class ScenarioSelectScreenViewModel : AbstractScreenView
 
     private async Task DeleteAsync(CustomScenarioId id)
     {
-        if (await Game.TryDeleteCustomScenarioAsync(id))
+        if (await Game.TryDeleteCustomScenarioAsync(definitions.ModId, id))
         {
             Scenarios = [.. Scenarios.Where(scenario => scenario.CustomScenarioId != id)];
             SelectedScenario = Scenarios.Count > 0 ? Scenarios[0] : null;

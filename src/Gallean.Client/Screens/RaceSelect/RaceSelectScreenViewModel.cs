@@ -12,6 +12,7 @@ internal sealed partial class RaceSelectScreenViewModel : AbstractScreenViewMode
     private readonly IAssetPreloader assetPreloader;
     private readonly IGameTextProvider texts;
     private readonly IGameDefinitionProvider definitions;
+    private readonly IUnitStatsProvider stats;
     private readonly GameScenario scenario;
     private readonly CleanupList assetLeases = new();
 
@@ -23,12 +24,14 @@ internal sealed partial class RaceSelectScreenViewModel : AbstractScreenViewMode
         IAssetPreloader assetPreloader,
         IGameTextProvider texts,
         IGameDefinitionProvider definitions,
+        IUnitStatsProvider stats,
         GameScenario scenario)
     {
         this.gameViewModel = gameViewModel;
         this.assetPreloader = assetPreloader;
         this.texts = texts;
         this.definitions = definitions;
+        this.stats = stats;
         this.scenario = scenario;
 
         List<RaceSelectItemViewModel> races = [];
@@ -108,7 +111,7 @@ internal sealed partial class RaceSelectScreenViewModel : AbstractScreenViewMode
 
         foreach (RaceSelectItemViewModel race in Races)
         {
-            MenuBackgroundViewModel? viewModel = MenuBackgroundViewModel.TryCreateRaceSelection(race.Race);
+            MenuBackgroundViewModel? viewModel = MenuBackgroundViewModel.TryCreateRaceSelection(race.Race, definitions.ModId);
 
             if (viewModel is not null)
             {
@@ -127,7 +130,7 @@ internal sealed partial class RaceSelectScreenViewModel : AbstractScreenViewMode
         }
         else
         {
-            MenuBackgroundViewModel? viewModel = MenuBackgroundViewModel.TryCreateRaceSelection(value.Race);
+            MenuBackgroundViewModel? viewModel = MenuBackgroundViewModel.TryCreateRaceSelection(value.Race, definitions.ModId);
 
             if (Background?.SpriteKey != viewModel?.SpriteKey)
             {
@@ -153,7 +156,7 @@ internal sealed partial class RaceSelectScreenViewModel : AbstractScreenViewMode
         ImmutableDictionary<WorldRace, WorldAiOverride> overrides = aiOverrides.RemoveRange(
             Races.Where(race => race.IsHuman).Select(race => race.Race));
 
-        ScenarioConfigurationScreenViewModel configurationScreen = new(gameViewModel, texts, definitions, scenario, humanRaces.ToImmutable(), overrides);
+        ScenarioConfigurationScreenViewModel configurationScreen = new(gameViewModel, texts, definitions, stats, scenario, humanRaces.ToImmutable(), overrides);
         gameViewModel.OpenScreen(configurationScreen);
     }
 

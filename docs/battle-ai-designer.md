@@ -5,6 +5,14 @@ gallean-upgrade only. Spec for the battle AI designer, the separate project spli
 
 ## Decisions
 
+- Orbs and talismans (v0.21.0 upstream merge, decision Q6, user 2026-12-14): upstream's `AttackItemAction` is in
+  every brain's action list (Classic exactly as upstream). A designed battle AI's target preferences and "protect the
+  leader" also steer item targets: `BattleAiPreferences.Apply` scales the item's score per unit target the same way
+  as `AttackAction`'s. Classic and designs without preferences pick the same item command as upstream. Very large
+  bonuses (about x10) saturate both the item and the plain attack at the planner's MaxScore; the attack then wins the
+  tie. The player's own Heal-and-defend and Refuse-to-flee turns never use items (`CanUseItems: false`). Not
+  measurable on the bench or tournament (auto-resolve uses no items): unit tests in `DesignedBattleAiTests`
+  (`ClassicItemTargetIsUpstreamsTest`, `CastersFirstAimsTalismanAtCasterTest`, `PlayerModesNeverUseItemsTest`).
 - Separate project from the map AI designer (user, 2026-11-21). Its own document type, files and IDs
   (`DesignedBattleAi`, `AIs/battle/<name>.json`, `custom-battle:<name>`).
 - Classic stays untouched: a designed battle AI is a profile on the Classic planner (extra knobs whose defaults are

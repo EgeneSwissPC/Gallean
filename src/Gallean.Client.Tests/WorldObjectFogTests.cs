@@ -104,6 +104,7 @@ public sealed class WorldObjectFogTests
             Animation: null,
             IsPlayingEvent: false,
             ReachHighlightEnabled: false,
+            MapGridEnabled: false,
             ObjectHighlightEnabled: objectHighlightEnabled);
     }
 
@@ -297,7 +298,7 @@ public sealed class WorldObjectFogTests
         using TestAssetProvider assets = CreateAssets();
         WorldRenderState state = Compose(BuildState(withFoggedTrees: false), fogEnabled: true);
         WorldFootprint footprint = new(new WorldPosition(12, 2), 5, 5);
-        AssetSpriteKey.Mountain key = new(WorldRace.Neutral, 5, 0);
+        AssetSpriteKey.Mountain key = new(WorldRace.Neutral, 5, 0) { ModId = null };
 
         WorldRenderState withCloud = state with
         {

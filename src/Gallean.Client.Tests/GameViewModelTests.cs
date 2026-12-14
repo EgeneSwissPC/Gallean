@@ -1,3 +1,4 @@
+using Gallean.Entities.GameData;
 using System.Collections.Immutable;
 using System.IO.Compression;
 using Avalonia.Headless.NUnit;
@@ -28,6 +29,19 @@ public sealed class GameViewModelTests
     private sealed class OpenSoundScreen(AssetSoundKey? openSound) : AbstractScreenViewModel
     {
         public override AssetSoundKey? OpenSound => openSound;
+    }
+
+    private sealed class VoiceScreen(AssetSoundKey? initialVoice) : AbstractScreenViewModel
+    {
+        private AssetSoundKey? voice = initialVoice;
+
+        public override AssetSoundKey? Voice => voice;
+
+        public void SetVoice(AssetSoundKey? value)
+        {
+            voice = value;
+            OnPropertyChanged(nameof(Voice));
+        }
     }
 
     private sealed class CoverScreen : AbstractScreenViewModel
@@ -152,7 +166,7 @@ public sealed class GameViewModelTests
     {
         using Sandbox sb = Sandbox.Create();
 
-        GameLoader gameLoader = new(new RandomProvider(0));
+        GameLoader gameLoader = new(new RandomProvider(0), GameDataCommon.Path, mod: null);
         (GameSession session, _) = gameLoader.LoadScenario("S095SC0000", customScenario: null, worldState: null, Language.English);
         GameSaveMetadata metadata = new("Saved game", GameSaveType.Manual, "S095SC0000", "Antagonists", 1, new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero), "0.1.0+2d40300");
         GameSaveStore saveStore = new(sb.GetPath("saves"), 10);
@@ -180,9 +194,9 @@ public sealed class GameViewModelTests
         Assert.That(world.ObjectiveText, Is.EqualTo("Destroy Hubert de Lalye"));
         Assert.That(world.Status.TurnText, Is.EqualTo("Turn 2"));
 
-        gameViewModel.UpdateSettings(GameSettings.Create(100, 100, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, Language.Russian, null, BattlePosition.Left, true, true));
+        gameViewModel.UpdateSettings(GameSettings.Create(100, 100, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, Language.Russian, null, BattlePosition.Left, true, true, false));
 
-        Assert.That(settingsSource.Current, Is.EqualTo(GameSettings.Create(100, 100, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, Language.Russian, null, BattlePosition.Left, true, true)));
+        Assert.That(settingsSource.Current, Is.EqualTo(GameSettings.Create(100, 100, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, Language.Russian, null, BattlePosition.Left, true, true, false)));
         Assert.That(gameViewModel.Language, Is.EqualTo(Language.Russian));
         Assert.That(world.GameModel.ScenarioName, Is.EqualTo("Противостояние"));
         Assert.That(world.GameModel.Texts.GetGlobalText(new GlobalTextId("x000tg0000")).Text, Is.EqualTo("Империя"));
@@ -190,7 +204,7 @@ public sealed class GameViewModelTests
         Assert.That(world.ObjectiveText, Is.EqualTo("Уничтожить Юбера де Лали"));
         Assert.That(world.Status.TurnText, Is.EqualTo("Ход 2"));
 
-        gameViewModel.UpdateSettings(GameSettings.Create(100, 100, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, Language.English, null, BattlePosition.Left, true, true));
+        gameViewModel.UpdateSettings(GameSettings.Create(100, 100, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, Language.English, null, BattlePosition.Left, true, true, false));
 
         Assert.That(gameViewModel.Language, Is.EqualTo(Language.English));
         Assert.That(world.GameModel.ScenarioName, Is.EqualTo("Antagonists"));
@@ -246,6 +260,99 @@ public sealed class GameViewModelTests
         Assert.That(saved.WorldState, Is.EqualTo(session.World.State));
         Assert.That(gameViewModel.Screens, Is.EqualTo([world]));
         Assert.That(gameViewModel.Alert.Current, Is.EqualTo(new Alert(AlertType.Info, IconMoniker.SaveGame, "Game saved", "My save")));
+    }
+
+    [Test]
+    public async Task SaveGameModTest()
+    {
+        using Sandbox sb = Sandbox.Create();
+
+        ZipFile.ExtractToDirectory(GameDataCommon.Path, sb.GetPath("Data"));
+        sb.CreateDirectory("Data/Mods/nevendaar");
+        ZipFile.CreateFromDirectory(sb.GetPath("Data"), sb.GetPath("Data.galleandata"));
+
+        GameLoader gameLoader = new(new RandomProvider(0), GameDataCommon.Path, mod: null);
+        GameLoader modGameLoader = new(new RandomProvider(0), sb.GetPath("Data.galleandata"), new ModInfo(new ModId("nevendaar"), "Nevendaar", "1.2"));
+        (GameSession session, IGameTextProvider texts) = modGameLoader.LoadScenario("S095SC0000", customScenario: null, worldState: null, Language.English);
+        GameModel gameModel = new(session, texts, NullLog.Instance, SynchronousTaskScheduler.Instance);
+        GameSaveStore saveStore = new(sb.GetPath("saves"), 10);
+        using GameViewModel gameViewModel = new TestGameViewModelBuilder()
+            .WithGameLoaders([gameLoader, modGameLoader])
+            .WithSaveStore(saveStore)
+            .Build();
+        WorldScreenViewModel world = new(gameModel, gameViewModel, new RandomProvider(0));
+        gameViewModel.ShowScreen(world);
+        world.CompleteGameStart();
+
+        await gameViewModel.SaveGameAsync(gameModel, id: null, "My save");
+
+        GameSave saved = Assert.NotNull(await saveStore.TryLoadAsync(new GameSaveId(1)));
+
+        Assert.That(
+            $"{saved.Metadata.ModId} | {saved.Metadata.ModVersion}",
+            Is.EqualTo("nevendaar | 1.2"));
+    }
+
+    [Test]
+    public async Task LoadGameModTest()
+    {
+        using Sandbox sb = Sandbox.Create();
+
+        ZipFile.ExtractToDirectory(GameDataCommon.Path, sb.GetPath("Data"));
+        sb.CreateDirectory("Data/Mods/nevendaar");
+        ZipFile.CreateFromDirectory(sb.GetPath("Data"), sb.GetPath("Data.galleandata"));
+
+        GameLoader gameLoader = new(new RandomProvider(0), GameDataCommon.Path, mod: null);
+        GameLoader modGameLoader = new(new RandomProvider(0), sb.GetPath("Data.galleandata"), new ModInfo(new ModId("nevendaar"), "Nevendaar", "1.2"));
+        (GameSession session, _) = modGameLoader.LoadScenario("S095SC0000", customScenario: null, worldState: null, Language.English);
+        GameSaveMetadata metadata = new("Saved game", GameSaveType.Manual, "S095SC0000", "Antagonists", 1, new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero), "0.1.0+2d40300", ModId: "nevendaar");
+        GameSaveStore saveStore = new(sb.GetPath("saves"), 10);
+
+        await saveStore.SaveAsync(new GameSaveId(1), metadata, session.World.State);
+
+        using TestAssetProvider assets = new TestAssetProviderBuilder()
+            .ResolveSprite(_ => null, long.MaxValue)
+            .ResolveAnimation(_ => null, long.MaxValue)
+            .ResolveSound(_ => null, long.MaxValue)
+            .Build();
+        using GameViewModel gameViewModel = new TestGameViewModelBuilder()
+            .WithAssets(assets)
+            .WithGameLoaders([gameLoader, modGameLoader])
+            .WithSaveStore(saveStore)
+            .Build();
+        await gameViewModel.ShowMainMenuCommand.ExecuteAsync(null);
+        await gameViewModel.LoadGameCommand.ExecuteAsync(new GameSaveEntry(new GameSaveId(1), Result<GameSaveMetadata>.FromValue(metadata)));
+
+        WorldScreenViewModel world = Assert.IsOfType<WorldScreenViewModel>(gameViewModel.RootScreen);
+
+        Assert.That(world.GameModel.ModId, Is.EqualTo(new ModId("nevendaar")));
+        Assert.That(world.GameModel.ScenarioName, Is.EqualTo("Antagonists"));
+    }
+
+    [Test]
+    public async Task LoadGameMissingModTest()
+    {
+        using Sandbox sb = Sandbox.Create();
+
+        GameLoader gameLoader = new(new RandomProvider(0), GameDataCommon.Path, mod: null);
+        (GameSession session, _) = gameLoader.LoadScenario("S095SC0000", customScenario: null, worldState: null, Language.English);
+        GameSaveMetadata metadata = new("Saved game", GameSaveType.Manual, "S095SC0000", "Antagonists", 1, new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero), "0.1.0+2d40300", ModId: "nevendaar");
+        GameSaveStore saveStore = new(sb.GetPath("saves"), 10);
+
+        await saveStore.SaveAsync(new GameSaveId(1), metadata, session.World.State);
+
+        using GameViewModel gameViewModel = new TestGameViewModelBuilder()
+            .WithGameLoader(gameLoader)
+            .WithSaveStore(saveStore)
+            .Build();
+        await gameViewModel.ShowMainMenuCommand.ExecuteAsync(null);
+        await gameViewModel.LoadGameCommand.ExecuteAsync(new GameSaveEntry(new GameSaveId(1), Result<GameSaveMetadata>.FromValue(metadata)));
+
+        Assert.That(gameViewModel.RootScreen, Is.InstanceOf<MainMenuScreenViewModel>());
+
+        ErrorScreenViewModel error = Assert.IsOfType<ErrorScreenViewModel>(gameViewModel.TopScreen);
+
+        Assert.That(error.Message, Is.EqualTo("The saved game needs the mod nevendaar."));
     }
 
     [Test]
@@ -355,7 +462,7 @@ public sealed class GameViewModelTests
     {
         using Sandbox sb = Sandbox.Create();
 
-        GameLoader gameLoader = new(new RandomProvider(0));
+        GameLoader gameLoader = new(new RandomProvider(0), GameDataCommon.Path, mod: null);
         (GameSession session, _) = gameLoader.LoadScenario("S137SC0000", customScenario: null, worldState: null, Language.English);
         WorldState savedState = session.World.State with
         {
@@ -393,7 +500,7 @@ public sealed class GameViewModelTests
     {
         using Sandbox sb = Sandbox.Create();
 
-        GameLoader gameLoader = new(new RandomProvider(0));
+        GameLoader gameLoader = new(new RandomProvider(0), GameDataCommon.Path, mod: null);
         (GameSession session, _) = gameLoader.LoadScenario("S137SC0000", customScenario: null, worldState: null, Language.English);
         WorldState savedState = session.World.State with
         {
@@ -433,7 +540,7 @@ public sealed class GameViewModelTests
     {
         using Sandbox sb = Sandbox.Create();
 
-        GameLoader gameLoader = new(new RandomProvider(0));
+        GameLoader gameLoader = new(new RandomProvider(0), GameDataCommon.Path, mod: null);
         (GameSession session, _) = gameLoader.LoadScenario("S137SC0000", customScenario: null, worldState: null, Language.English);
         ImmutableSortedDictionary<WorldStackId, WorldStack>.Builder stacks = session.World.State.Stacks.ToBuilder();
 
@@ -494,7 +601,7 @@ public sealed class GameViewModelTests
     {
         using Sandbox sb = Sandbox.Create();
 
-        GameLoader gameLoader = new(new RandomProvider(0));
+        GameLoader gameLoader = new(new RandomProvider(0), GameDataCommon.Path, mod: null);
         ScenarioConfiguration configuration = new([new ScenarioPlayerConfiguration(WorldRace.Elf, LordCategory.Mage, new WorldObjectVariant(2), null, LeaderName: "")], WorldDifficulty.Hard, Leader: null);
         (GameSession session, _) = gameLoader.CreateScenario("S137SC0000", customScenario: null, configuration, Language.English);
         WorldState savedState = session.World.State with
@@ -531,7 +638,7 @@ public sealed class GameViewModelTests
     {
         using Sandbox sb = Sandbox.Create();
 
-        GameLoader gameLoader = new(new RandomProvider(0));
+        GameLoader gameLoader = new(new RandomProvider(0), GameDataCommon.Path, mod: null);
         (GameSession session, _) = gameLoader.LoadScenario("S137SC0000", customScenario: null, worldState: null, Language.English);
         WorldState savedState = session.World.State with
         {
@@ -561,7 +668,7 @@ public sealed class GameViewModelTests
     {
         using Sandbox sb = Sandbox.Create();
 
-        GameLoader gameLoader = new(new RandomProvider(0));
+        GameLoader gameLoader = new(new RandomProvider(0), GameDataCommon.Path, mod: null);
         (GameSession session, _) = gameLoader.LoadScenario("S137SC0000", customScenario: null, worldState: null, Language.English);
         WorldState initialState = session.World.State;
         WorldStack stack = initialState.Stacks[new WorldStackId("S137KC0000")];
@@ -606,7 +713,7 @@ public sealed class GameViewModelTests
     {
         using Sandbox sb = Sandbox.Create();
 
-        GameLoader gameLoader = new(new RandomProvider(0));
+        GameLoader gameLoader = new(new RandomProvider(0), GameDataCommon.Path, mod: null);
         (GameSession session, _) = gameLoader.LoadScenario("S137SC0000", customScenario: null, worldState: null, Language.English);
         WorldState firstState = session.World.State with
         {
@@ -676,7 +783,7 @@ public sealed class GameViewModelTests
     {
         using Sandbox sb = Sandbox.Create();
 
-        GameLoader gameLoader = new(new RandomProvider(0));
+        GameLoader gameLoader = new(new RandomProvider(0), GameDataCommon.Path, mod: null);
         (GameSession session, _) = gameLoader.LoadScenario("S137SC0000", customScenario: null, worldState: null, Language.English);
         WorldState state = session.World.State with
         {
@@ -727,7 +834,7 @@ public sealed class GameViewModelTests
     {
         using Sandbox sb = Sandbox.Create();
 
-        GameLoader gameLoader = new(new RandomProvider(0));
+        GameLoader gameLoader = new(new RandomProvider(0), GameDataCommon.Path, mod: null);
         (GameSession session, _) = gameLoader.LoadScenario("S137SC0000", customScenario: null, worldState: null, Language.English);
         WorldState state = session.World.State with
         {
@@ -780,7 +887,7 @@ public sealed class GameViewModelTests
     {
         using Sandbox sb = Sandbox.Create();
 
-        GameLoader gameLoader = new(new RandomProvider(0));
+        GameLoader gameLoader = new(new RandomProvider(0), GameDataCommon.Path, mod: null);
         (GameSession session, _) = gameLoader.LoadScenario("S137SC0000", customScenario: null, worldState: null, Language.English);
         WorldState olderState = session.World.State with
         {
@@ -825,7 +932,7 @@ public sealed class GameViewModelTests
     {
         using Sandbox sb = Sandbox.Create();
 
-        GameLoader gameLoader = new(new RandomProvider(0));
+        GameLoader gameLoader = new(new RandomProvider(0), GameDataCommon.Path, mod: null);
         (GameSession session, _) = gameLoader.LoadScenario("S137SC0000", customScenario: null, worldState: null, Language.English);
         WorldState olderState = session.World.State with
         {
@@ -888,7 +995,7 @@ public sealed class GameViewModelTests
         using GameViewModel gameViewModel = new TestGameViewModelBuilder().WithSaveStore(new GameSaveStore(sb.GetPath("saves"), 10)).Build();
         await gameViewModel.ShowMainMenuCommand.ExecuteAsync(null);
 
-        await gameViewModel.StartGameCommand.ExecuteAsync(new GameConfiguration(GameLoader.TutorialScenarioId, Configuration: null, CustomScenarioId: null));
+        await gameViewModel.StartGameCommand.ExecuteAsync(new GameConfiguration(GameLoader.TutorialScenarioId, Configuration: null, CustomScenarioId: null, ModId: null));
 
         WorldScreenViewModel world = Assert.IsOfType<WorldScreenViewModel>(gameViewModel.RootScreen);
 
@@ -1023,14 +1130,14 @@ public sealed class GameViewModelTests
     {
         TestAudioPlayer audioPlayer = new();
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAudioPlayer(audioPlayer).Build();
-        MusicScreen current = new(TrackMusic(new AssetSoundKey.MenuMusic()));
+        MusicScreen current = new(TrackMusic(new AssetSoundKey.MenuMusic { ModId = null }));
         MusicScreen overlay = new(ScreenMusic.Keep);
         MusicScreen modal = new(ScreenMusic.Keep);
 
         gameViewModel.ShowScreen(current);
         gameViewModel.OpenScreen(overlay);
         gameViewModel.OpenScreen(modal);
-        modal.SetMusic(TrackMusic(new AssetSoundKey.BattleMusic(Variant: 0)));
+        modal.SetMusic(TrackMusic(new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }));
         modal.SetMusic(ScreenMusic.Keep);
 
         Assert.That(
@@ -1050,7 +1157,7 @@ public sealed class GameViewModelTests
     {
         TestAudioPlayer audioPlayer = new();
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAudioPlayer(audioPlayer).Build();
-        MusicScreen current = new(TrackMusic(new AssetSoundKey.WorldMusic(Variant: 0)));
+        MusicScreen current = new(TrackMusic(new AssetSoundKey.WorldMusic(Variant: 0) { ModId = null }));
         MusicScreen overlay = new(ScreenMusic.None);
 
         gameViewModel.ShowScreen(current);
@@ -1072,8 +1179,8 @@ public sealed class GameViewModelTests
     {
         TestAudioPlayer audioPlayer = new();
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAudioPlayer(audioPlayer).Build();
-        MusicScreen current = new(TrackMusic(new AssetSoundKey.WorldMusic(Variant: 0)));
-        MusicScreen above = new(TrackMusic(new AssetSoundKey.CapitalMusic(WorldRace.Human, Variant: 0)));
+        MusicScreen current = new(TrackMusic(new AssetSoundKey.WorldMusic(Variant: 0) { ModId = null }));
+        MusicScreen above = new(TrackMusic(new AssetSoundKey.CapitalMusic(WorldRace.Human, Variant: 0) { ModId = null }));
 
         gameViewModel.ShowScreen(current);
         gameViewModel.OpenScreen(above);
@@ -1096,9 +1203,9 @@ public sealed class GameViewModelTests
     {
         TestAudioPlayer audioPlayer = new();
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAudioPlayer(audioPlayer).Build();
-        MusicScreen menu = new(TrackMusic(new AssetSoundKey.MenuMusic()));
-        MusicScreen world = new(TrackMusic(new AssetSoundKey.WorldMusic(Variant: 0)));
-        MusicScreen returnedMenu = new(TrackMusic(new AssetSoundKey.MenuMusic()));
+        MusicScreen menu = new(TrackMusic(new AssetSoundKey.MenuMusic { ModId = null }));
+        MusicScreen world = new(TrackMusic(new AssetSoundKey.WorldMusic(Variant: 0) { ModId = null }));
+        MusicScreen returnedMenu = new(TrackMusic(new AssetSoundKey.MenuMusic { ModId = null }));
 
         gameViewModel.ShowScreen(menu);
         gameViewModel.ShowScreen(world);
@@ -1121,9 +1228,9 @@ public sealed class GameViewModelTests
     {
         TestAudioPlayer audioPlayer = new();
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAudioPlayer(audioPlayer).Build();
-        MusicScreen world = new(TrackMusic(new AssetSoundKey.WorldMusic(Variant: 0)));
-        MusicScreen capital = new(TrackMusic(new AssetSoundKey.CapitalMusic(WorldRace.Human, Variant: 0)));
-        MusicScreen reopenedCapital = new(TrackMusic(new AssetSoundKey.CapitalMusic(WorldRace.Human, Variant: 0)));
+        MusicScreen world = new(TrackMusic(new AssetSoundKey.WorldMusic(Variant: 0) { ModId = null }));
+        MusicScreen capital = new(TrackMusic(new AssetSoundKey.CapitalMusic(WorldRace.Human, Variant: 0) { ModId = null }));
+        MusicScreen reopenedCapital = new(TrackMusic(new AssetSoundKey.CapitalMusic(WorldRace.Human, Variant: 0) { ModId = null }));
 
         gameViewModel.ShowScreen(world);
         gameViewModel.OpenScreen(capital);
@@ -1207,7 +1314,7 @@ public sealed class GameViewModelTests
         Assert.That(gameEnded.Title, Is.EqualTo("Victory"));
         Assert.That(gameEnded.ScenarioName, Is.EqualTo("test-scenario:NAME:0"));
         Assert.That(gameEnded.Debriefing, Is.EqualTo([new ScenarioTextSpan("test-scenario:DEBUNKW:0", ScenarioTextSpanType.Text)]));
-        Assert.That(gameEnded.Music.Queue?.Tracks, Is.EqualTo([new AssetSoundKey.VictoryMusic(new ScenarioId("test-scenario"))]));
+        Assert.That(gameEnded.Music.Queue?.Tracks, Is.EqualTo([new AssetSoundKey.VictoryMusic(new ScenarioId("test-scenario")) { ModId = null }]));
         Assert.That(gameEnded.Music.Queue?.IsLooping, Is.False);
         Assert.That(gameEnded.CanContinueCampaign, Is.False);
 
@@ -1261,7 +1368,7 @@ public sealed class GameViewModelTests
         Assert.That(gameEnded.IsVictory, Is.False);
         Assert.That(gameEnded.Title, Is.EqualTo("Defeat"));
         Assert.That(gameEnded.Debriefing, Is.EqualTo([new ScenarioTextSpan("test-scenario:DEBUNKL:0", ScenarioTextSpanType.Text)]));
-        Assert.That(gameEnded.Music.Queue?.Tracks, Is.EqualTo([new AssetSoundKey.BriefingMusic()]));
+        Assert.That(gameEnded.Music.Queue?.Tracks, Is.EqualTo([new AssetSoundKey.BriefingMusic { ModId = null }]));
         Assert.That(gameEnded.Music.Queue?.IsLooping, Is.False);
     }
 
@@ -1357,7 +1464,7 @@ public sealed class GameViewModelTests
 
         ScenarioEventPopupViewModel popup = Assert.IsOfType<ScenarioEventPopupViewModel>(gameViewModel.TopScreen);
         Assert.That(popup.Messages, Is.EqualTo([
-            new ScenarioEventPopupMessageViewModel(new ScenarioEventPopupMessage([new ScenarioTextSpan("Bethrezen is dead!", ScenarioTextSpanType.Text)], "", PortraitKey: null, IsPortraitLeft: true))
+            new ScenarioEventPopupMessageViewModel(new ScenarioEventPopupMessage([new ScenarioTextSpan("Bethrezen is dead!", ScenarioTextSpanType.Text)], Emote: null, "", PortraitKey: null, IsPortraitLeft: true, Voice: new AssetSoundKey.ScenarioEventVoice(new ScenarioId("test-scenario"), new ScenarioTextId("Bethrezen is dead!")) { ModId = null }))
         ]));
 
         popup.CloseCommand.Execute(null);
@@ -1865,9 +1972,9 @@ public sealed class GameViewModelTests
     {
         TestAudioPlayer audioPlayer = new();
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAudioPlayer(audioPlayer).Build();
-        OpenSoundScreen root = new(new AssetSoundKey.InterfaceOpen());
+        OpenSoundScreen root = new(new AssetSoundKey.InterfaceOpen { ModId = null });
         OpenSoundScreen silent = new(null);
-        OpenSoundScreen opened = new(new AssetSoundKey.BookOpen());
+        OpenSoundScreen opened = new(new AssetSoundKey.BookOpen { ModId = null });
         OpenSoundScreen replaced = new(null);
 
         gameViewModel.ShowScreen(root);
@@ -1912,7 +2019,7 @@ public sealed class GameViewModelTests
 
         using GameViewModel gameViewModel = new TestGameViewModelBuilder()
             .WithSaveStore(saveStore)
-            .WithSettings(GameSettings.Create(100, 100, false, 100, 3, 2, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, Language.English, null, BattlePosition.Left, true, true))
+            .WithSettings(GameSettings.Create(100, 100, false, 100, 3, 2, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, Language.English, null, BattlePosition.Left, true, true, false))
             .Build();
         WorldScreenViewModel world = new(gameModel, gameViewModel, new RandomProvider(0));
         gameViewModel.ShowScreen(world);
@@ -1982,7 +2089,7 @@ public sealed class GameViewModelTests
         GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
         using GameViewModel gameViewModel = new TestGameViewModelBuilder()
             .WithSaveStore(new GameSaveStore(sb.GetPath("saves"), 10))
-            .WithSettings(GameSettings.Create(100, 100, false, 100, 0, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, Language.English, null, BattlePosition.Left, true, true))
+            .WithSettings(GameSettings.Create(100, 100, false, 100, 0, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, Language.English, null, BattlePosition.Left, true, true, false))
             .Build();
         WorldScreenViewModel world = new(gameModel, gameViewModel, new RandomProvider(0));
         gameViewModel.ShowScreen(world);
@@ -2030,7 +2137,21 @@ public sealed class GameViewModelTests
         await using (FileStream stream = File.Create(sb.GetPath(Path.Combine("saves", "save-1.json.gz"))))
         await using (GZipStream compressStream = new(stream, CompressionLevel.Optimal))
         {
-            compressStream.Write("""{"formatVersion":34,"metadata":{"name":"Old campaign","type":"Manual","scenarioId":"S137SC0000","scenarioName":"Conquest of Thelena","turnNumber":14,"savedAt":"2026-01-02T03:04:05+00:00","savedBy":"0.0.9+1c2b3a4d5e6f"},"worldState":{}}"""u8);
+            compressStream.Write("""
+                {
+                  "formatVersion": 34,
+                  "metadata": {
+                    "name": "Old campaign",
+                    "type": "Manual",
+                    "scenarioId": "S137SC0000",
+                    "scenarioName": "Conquest of Thelena",
+                    "turnNumber": 14,
+                    "savedAt": "2026-01-02T03:04:05+00:00",
+                    "savedBy": "0.0.9+1c2b3a4d5e6f"
+                  },
+                  "worldState": {}
+                }
+                """u8);
         }
 
         using GameViewModel gameViewModel = new TestGameViewModelBuilder().WithSaveStore(saveStore).Build();
@@ -2261,7 +2382,7 @@ public sealed class GameViewModelTests
     {
         using Sandbox sb = Sandbox.Create();
 
-        GameLoader gameLoader = new(new RandomProvider(0));
+        GameLoader gameLoader = new(new RandomProvider(0), GameDataCommon.Path, mod: null);
         (GameSession session, _) = gameLoader.LoadScenario("S137SC0000", customScenario: null, worldState: null, Language.English);
         WorldState state = session.World.State with
         {
@@ -2320,7 +2441,7 @@ public sealed class GameViewModelTests
     {
         using Sandbox sb = Sandbox.Create();
 
-        GameLoader gameLoader = new(new RandomProvider(0));
+        GameLoader gameLoader = new(new RandomProvider(0), GameDataCommon.Path, mod: null);
         (GameSession session, _) = gameLoader.LoadScenario("S137SC0000", customScenario: null, worldState: null, Language.English);
         WorldState firstState = session.World.State with
         {
@@ -2373,7 +2494,7 @@ public sealed class GameViewModelTests
     {
         using Sandbox sb = Sandbox.Create();
 
-        GameLoader gameLoader = new(new RandomProvider(0));
+        GameLoader gameLoader = new(new RandomProvider(0), GameDataCommon.Path, mod: null);
         (GameSession session, _) = gameLoader.LoadScenario("S137SC0000", customScenario: null, worldState: null, Language.English);
         TestAudioPlayer audioPlayer = new();
         GameSaveStore saveStore = new(sb.GetPath("saves"), 10);
@@ -2399,7 +2520,7 @@ public sealed class GameViewModelTests
     {
         using Sandbox sb = Sandbox.Create();
 
-        GameLoader gameLoader = new(new RandomProvider(0));
+        GameLoader gameLoader = new(new RandomProvider(0), GameDataCommon.Path, mod: null);
         (GameSession session, _) = gameLoader.LoadScenario("S137SC0000", customScenario: null, worldState: null, Language.English);
         GameSaveStore saveStore = new(sb.GetPath("saves"), 10);
 
@@ -2448,7 +2569,7 @@ public sealed class GameViewModelTests
         using GameViewModel gameViewModel = new TestGameViewModelBuilder().WithSaveStore(new GameSaveStore(sb.GetPath("saves"), 10)).Build();
         await gameViewModel.ShowMainMenuCommand.ExecuteAsync(null);
 
-        await gameViewModel.StartGameCommand.ExecuteAsync(new GameConfiguration("S137SC0000", Configuration: null, CustomScenarioId: null));
+        await gameViewModel.StartGameCommand.ExecuteAsync(new GameConfiguration("S137SC0000", Configuration: null, CustomScenarioId: null, ModId: null));
 
         Assert.That(gameViewModel.TopScreen, Is.InstanceOf<BriefingScreenViewModel>());
         Assert.That(CountWorldScreenSubscribers(gameViewModel), Is.EqualTo(1));
@@ -2464,7 +2585,7 @@ public sealed class GameViewModelTests
     {
         using Sandbox sb = Sandbox.Create();
 
-        GameLoader gameLoader = new(new RandomProvider(0));
+        GameLoader gameLoader = new(new RandomProvider(0), GameDataCommon.Path, mod: null);
         (GameSession session, _) = gameLoader.LoadScenario("S137SC0000", customScenario: null, worldState: null, Language.English);
         GameSaveMetadata metadata = new("Quick save", GameSaveType.Quick, "S137SC0000", "Conquest of Thelena", 1, new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero), "0.1.0+2d40300");
         GameSaveStore saveStore = new(sb.GetPath("saves"), 10);
@@ -2474,7 +2595,7 @@ public sealed class GameViewModelTests
         using GameViewModel gameViewModel = new TestGameViewModelBuilder().WithGameLoader(gameLoader).WithSaveStore(saveStore).Build();
         await gameViewModel.ShowMainMenuCommand.ExecuteAsync(null);
 
-        await gameViewModel.StartGameCommand.ExecuteAsync(new GameConfiguration("S137SC0000", Configuration: null, CustomScenarioId: null));
+        await gameViewModel.StartGameCommand.ExecuteAsync(new GameConfiguration("S137SC0000", Configuration: null, CustomScenarioId: null, ModId: null));
 
         Assert.That(gameViewModel.TopScreen, Is.InstanceOf<BriefingScreenViewModel>());
 
@@ -2511,7 +2632,7 @@ public sealed class GameViewModelTests
         CustomScenarioStore customScenarioStore = new(sb.GetPath("scenarios"));
         GameSaveStore saveStore = new(sb.GetPath("saves"), 10);
         CustomScenarioFile customScenario = CustomScenarioFile.Create(
-            CustomScenarioType.Scenario,
+            modId: null, CustomScenarioType.Scenario,
             File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestScenarios", "GreywaterCrossing.sg")));
 
         await customScenarioStore.SaveAsync(customScenario);
@@ -2522,7 +2643,7 @@ public sealed class GameViewModelTests
             .Build();
         await gameViewModel.ShowMainMenuCommand.ExecuteAsync(null);
 
-        await gameViewModel.StartGameCommand.ExecuteAsync(new GameConfiguration("S900SC0000", Configuration: null, customScenario.Id));
+        await gameViewModel.StartGameCommand.ExecuteAsync(new GameConfiguration("S900SC0000", Configuration: null, customScenario.Id, ModId: null));
 
         BriefingScreenViewModel briefing = Assert.IsOfType<BriefingScreenViewModel>(gameViewModel.TopScreen);
 
@@ -2536,7 +2657,7 @@ public sealed class GameViewModelTests
 
         Assert.That(
             $"{saved.Metadata.Name} | {saved.Metadata.ScenarioId} | {saved.Metadata.ScenarioName} | {saved.Metadata.CustomScenarioId}",
-            Is.EqualTo("My save | S900SC0000 | Greywater Crossing | dee0b652a712113aaf70b7d58a97e6c864236f628c05a16014b9ec6d4ee4d9e7"));
+            Is.EqualTo("My save | S900SC0000 | Greywater Crossing | 88b11601e7d7d3088a528cc3127feb1485f0646b879d44d87ff628ebbd0d6809"));
     }
 
     [Test]
@@ -2547,9 +2668,9 @@ public sealed class GameViewModelTests
         CustomScenarioStore customScenarioStore = new(sb.GetPath("scenarios"));
         GameSaveStore saveStore = new(sb.GetPath("saves"), 10);
         CustomScenarioFile customScenario = CustomScenarioFile.Create(
-            CustomScenarioType.Scenario,
+            modId: null, CustomScenarioType.Scenario,
             File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestScenarios", "GreywaterCrossing.sg")));
-        GameLoader gameLoader = new(new RandomProvider(0));
+        GameLoader gameLoader = new(new RandomProvider(0), GameDataCommon.Path, mod: null);
         (GameSession session, _) = gameLoader.LoadScenario("S900SC0000", customScenario, worldState: null, Language.English);
         WorldState savedState = session.World.State with
         {
@@ -2563,7 +2684,7 @@ public sealed class GameViewModelTests
             10,
             new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero),
             "0.1.0+2d40300",
-            "dee0b652a712113aaf70b7d58a97e6c864236f628c05a16014b9ec6d4ee4d9e7");
+            "88b11601e7d7d3088a528cc3127feb1485f0646b879d44d87ff628ebbd0d6809");
 
         await customScenarioStore.SaveAsync(customScenario);
         await saveStore.SaveAsync(new GameSaveId(1), metadata, savedState);
@@ -2585,7 +2706,7 @@ public sealed class GameViewModelTests
         world.CompleteGameStart();
 
         Assert.That(world.GameModel.ScenarioId, Is.EqualTo("S900SC0000"));
-        Assert.That(world.GameModel.CustomScenarioId, Is.EqualTo(new CustomScenarioId("dee0b652a712113aaf70b7d58a97e6c864236f628c05a16014b9ec6d4ee4d9e7")));
+        Assert.That(world.GameModel.CustomScenarioId, Is.EqualTo(new CustomScenarioId("88b11601e7d7d3088a528cc3127feb1485f0646b879d44d87ff628ebbd0d6809")));
         Assert.That(world.GameModel.Snapshot, Is.EqualTo(
             new GameSnapshot(savedState, BattleState: null, ActiveActions: 0, ViewPlayerId: new WorldPlayerId(2))));
     }
@@ -2597,9 +2718,9 @@ public sealed class GameViewModelTests
 
         GameSaveStore saveStore = new(sb.GetPath("saves"), 10);
         CustomScenarioFile customScenario = CustomScenarioFile.Create(
-            CustomScenarioType.Scenario,
+            modId: null, CustomScenarioType.Scenario,
             File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestScenarios", "GreywaterCrossing.sg")));
-        GameLoader gameLoader = new(new RandomProvider(0));
+        GameLoader gameLoader = new(new RandomProvider(0), GameDataCommon.Path, mod: null);
         (GameSession session, _) = gameLoader.LoadScenario("S900SC0000", customScenario, worldState: null, Language.English);
         GameSaveMetadata metadata = new(
             "Saved game",
@@ -2609,7 +2730,7 @@ public sealed class GameViewModelTests
             1,
             new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero),
             "0.1.0+2d40300",
-            "dee0b652a712113aaf70b7d58a97e6c864236f628c05a16014b9ec6d4ee4d9e7");
+            "88b11601e7d7d3088a528cc3127feb1485f0646b879d44d87ff628ebbd0d6809");
 
         await saveStore.SaveAsync(new GameSaveId(1), metadata, session.World.State);
 
@@ -2638,9 +2759,9 @@ public sealed class GameViewModelTests
 
         GameSaveStore saveStore = new(sb.GetPath("saves"), 10);
         CustomScenarioFile customScenario = CustomScenarioFile.Create(
-            CustomScenarioType.Scenario,
+            modId: null, CustomScenarioType.Scenario,
             File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestScenarios", "GreywaterCrossing.sg")));
-        GameLoader gameLoader = new(new RandomProvider(0));
+        GameLoader gameLoader = new(new RandomProvider(0), GameDataCommon.Path, mod: null);
         (GameSession session, _) = gameLoader.LoadScenario("S900SC0000", customScenario, worldState: null, Language.English);
         GameSaveMetadata metadata = new(
             "Saved game",
@@ -2682,9 +2803,9 @@ public sealed class GameViewModelTests
         CustomScenarioStore customScenarioStore = new(sb.GetPath("scenarios"));
         GameSaveStore saveStore = new(sb.GetPath("saves"), 10);
         CustomScenarioFile customScenario = CustomScenarioFile.Create(
-            CustomScenarioType.Campaign,
+            modId: null, CustomScenarioType.Campaign,
             File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestScenarios", "GreywaterChronicle.csg")));
-        GameLoader gameLoader = new(new RandomProvider(0));
+        GameLoader gameLoader = new(new RandomProvider(0), GameDataCommon.Path, mod: null);
         (GameSession session, _) = gameLoader.LoadScenario("S900SC0000", customScenario, worldState: null, Language.English);
         ImmutableSortedDictionary<WorldStackId, WorldStack>.Builder stacks = session.World.State.Stacks.ToBuilder();
 
@@ -2715,7 +2836,7 @@ public sealed class GameViewModelTests
             9,
             new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero),
             "0.1.0+2d40300",
-            "c0d20b970c9606c338078e40bc9403902b08394516ce4f4c76284f93c9df3ad2");
+            "e5bc0f28c999c93934e5db08a2da2e401763a1cc5f11f365f2a159fe94dd3726");
 
         await customScenarioStore.SaveAsync(customScenario);
         await saveStore.SaveAsync(new GameSaveId(1), metadata, savedState);
@@ -2746,7 +2867,7 @@ public sealed class GameViewModelTests
         GameSnapshot snapshot = nextWorld.GameModel.Snapshot;
 
         Assert.That(nextWorld.GameModel.ScenarioId, Is.EqualTo("S901SC0000"));
-        Assert.That(nextWorld.GameModel.CustomScenarioId, Is.EqualTo(new CustomScenarioId("c0d20b970c9606c338078e40bc9403902b08394516ce4f4c76284f93c9df3ad2")));
+        Assert.That(nextWorld.GameModel.CustomScenarioId, Is.EqualTo(new CustomScenarioId("e5bc0f28c999c93934e5db08a2da2e401763a1cc5f11f365f2a159fe94dd3726")));
         Assert.That(snapshot.ViewPlayerId, Is.EqualTo(new WorldPlayerId(3)));
     }
 
@@ -2786,7 +2907,7 @@ public sealed class GameViewModelTests
         await gameModel.World.DispatchCommandAsync(new WorldStartGameCommand());
 
         VictoryVideoScreenViewModel victoryVideo = Assert.IsOfType<VictoryVideoScreenViewModel>(gameViewModel.TopScreen);
-        Assert.That(victoryVideo.Video, Is.EqualTo(new AssetAnimationKey.VictoryVideo(new ScenarioId("test-scenario"))));
+        Assert.That(victoryVideo.Video, Is.EqualTo(new AssetAnimationKey.VictoryVideo(new ScenarioId("test-scenario")) { ModId = null }));
         Assert.That(victoryVideo.HasVoice, Is.True);
         Assert.That(victoryVideo.Music, Is.EqualTo(ScreenMusic.None));
 
@@ -2865,6 +2986,34 @@ public sealed class GameViewModelTests
                 "Music:ambient-music/3,world-music/7,ambient-music/5,world-music/9,ambient-music/7,world-music/8,ambient-music/6,world-music/0,ambient-music/10,world-music/5,ambient-music/1,world-music/2,ambient-music/4,world-music/10,ambient-music/0,world-music/4,ambient-music/2,world-music/6,ambient-music/9,world-music/1,ambient-music/8,world-music/3 from track 0",
                 "Stop:ambient-music/3,world-music/7,ambient-music/5,world-music/9,ambient-music/7,world-music/8,ambient-music/6,world-music/0,ambient-music/10,world-music/5,ambient-music/1,world-music/2,ambient-music/4,world-music/10,ambient-music/0,world-music/4,ambient-music/2,world-music/6,ambient-music/9,world-music/1,ambient-music/8,world-music/3",
                 "Music:victory-music/test-scenario from track 0"
+            ]));
+    }
+
+    [Test]
+    public void ScreenVoiceTest()
+    {
+        TestAudioPlayer audioPlayer = new();
+        GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAudioPlayer(audioPlayer).Build();
+        OpenSoundScreen root = new(null);
+        VoiceScreen popup = new(new AssetSoundKey.ScenarioEventVoice(new ScenarioId("S108SC0000"), new ScenarioTextId("S108EV0001:POPUP_TXT:0")) { ModId = null });
+
+        gameViewModel.ShowScreen(root);
+        gameViewModel.OpenScreen(popup);
+        popup.SetVoice(new AssetSoundKey.ScenarioEventVoice(new ScenarioId("S108SC0000"), new ScenarioTextId("S108EV0001:POPUP_TXT:1")) { ModId = null });
+        popup.SetVoice(null);
+        popup.SetVoice(new AssetSoundKey.ScenarioEventVoice(new ScenarioId("S108SC0000"), new ScenarioTextId("S108EV0001:POPUP_TXT:2")) { ModId = null });
+        gameViewModel.CloseScreen(popup);
+
+        Assert.That(
+            audioPlayer.Actions,
+            Is.EqualTo(
+            [
+                "Voice:scenario-event-voice/s108sc0000/s108ev0001:popup_txt:0",
+                "Stop:scenario-event-voice/s108sc0000/s108ev0001:popup_txt:0",
+                "Voice:scenario-event-voice/s108sc0000/s108ev0001:popup_txt:1",
+                "Stop:scenario-event-voice/s108sc0000/s108ev0001:popup_txt:1",
+                "Voice:scenario-event-voice/s108sc0000/s108ev0001:popup_txt:2",
+                "Stop:scenario-event-voice/s108sc0000/s108ev0001:popup_txt:2"
             ]));
     }
 }

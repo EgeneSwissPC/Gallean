@@ -57,10 +57,10 @@ public sealed class UnitArtAliasesTests
     {
         UnitDefinitionId rider = new("g000uu5991");
 
-        Assert.That(new AssetSpriteKey.UnitFace(rider).CanonicalId, Is.EqualTo("unit-face/g000uu5991"));
-        Assert.That(new AssetSpriteKey.UnitPortrait(rider).CanonicalId, Is.EqualTo("unit-portrait/g000uu5991"));
-        Assert.That(new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(rider)).CanonicalId, Is.EqualTo("unit-event-portrait/g000uu5991"));
-        Assert.That(new AssetAnimationKey.StackUnit(rider, AssetAnimationKey.StackUnitPose.Move, 3).CanonicalId, Is.EqualTo("stack-unit/g000uu5991/move/3"));
-        Assert.That(new AssetAnimationKey.BattleUnit(rider, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker).CanonicalId, Is.EqualTo("battle-unit/g000uu5991/idle/attacker"));
+        Assert.That(new AssetSpriteKey.UnitFace(rider) { ModId = null }.CanonicalId, Is.EqualTo("unit-face/g000uu5991"));
+        Assert.That(new AssetSpriteKey.UnitPortrait(rider) { ModId = null }.CanonicalId, Is.EqualTo("unit-portrait/g000uu5991"));
+        Assert.That(new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(rider)) { ModId = null }.CanonicalId, Is.EqualTo("unit-event-portrait/g000uu5991"));
+        Assert.That(new AssetAnimationKey.StackUnit(rider, AssetAnimationKey.StackUnitPose.Move, 3) { ModId = null }.CanonicalId, Is.EqualTo("stack-unit/g000uu5991/move/3"));
+        Assert.That(new AssetAnimationKey.BattleUnit(rider, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }.CanonicalId, Is.EqualTo("battle-unit/g000uu5991/idle/attacker"));
     }
 }

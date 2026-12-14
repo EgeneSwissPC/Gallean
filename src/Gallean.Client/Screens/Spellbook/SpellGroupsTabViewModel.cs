@@ -20,8 +20,8 @@ internal sealed partial class SpellGroupsTabViewModel : ManagementTabViewModel
     public ManagementScreenViewModel Screen { get; }
 
     public override string TabHeader => Tr("Spell groups");
-    public override AssetSoundKey OpenSound => new AssetSoundKey.BookOpen();
-    public override AssetSoundKey CloseSound => new AssetSoundKey.BookClose();
+    public override AssetSoundKey OpenSound => new AssetSoundKey.BookOpen() { ModId = GameModel.ModId };
+    public override AssetSoundKey CloseSound => new AssetSoundKey.BookClose() { ModId = GameModel.ModId };
     public override ResourceSetProjection ResourceProjection => ResourceSetProjection.Mana;
 
     [ObservableProperty]

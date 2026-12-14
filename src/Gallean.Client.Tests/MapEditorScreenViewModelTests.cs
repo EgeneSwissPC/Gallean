@@ -1,4 +1,5 @@
-﻿using Gallean.Common;
+﻿using Gallean.Entities.GameData;
+using Gallean.Common;
 using Gallean.Configuration;
 using Gallean.Engine;
 using Gallean.Tests.Common;
@@ -9,7 +10,7 @@ public sealed class MapEditorScreenViewModelTests
 {
     private static (GameViewModel Game, GameLoader Loader) Build(Sandbox sb)
     {
-        GameLoader loader = new(new RandomProvider(0), sb.GetPath("maps"));
+        GameLoader loader = new(new RandomProvider(0), GameDataCommon.Path, mod: null, sb.GetPath("maps"));
         GameViewModel game = new TestGameViewModelBuilder()
             .WithGameLoader(loader)
             .WithSaveStore(new GameSaveStore(sb.GetPath("saves"), 10))
@@ -120,7 +121,7 @@ public sealed class MapEditorScreenViewModelTests
         Assert.That(editor.IsDirty, Is.False);
         Assert.That(loader.CreateMapStore()!.List().Select(info => info.Name), Is.EqualTo(new[] { "Two kingdoms, final" }));
 
-        (IReadOnlyList<GameCampaign> campaigns, _, _) = loader.LoadCampaigns(Language.English);
+        (IReadOnlyList<GameCampaign> campaigns, _, _, _) = loader.LoadCampaigns(Language.English);
         GameScenario scenario = campaigns.Single(campaign => campaign.IsSkirmish).Scenarios.Single(candidate => candidate.Id == "S600SC0000");
         Assert.That(scenario.Name, Is.EqualTo("Two kingdoms, final"));
         Assert.That(scenario.MapSize, Is.EqualTo(48));

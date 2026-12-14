@@ -4,6 +4,11 @@ namespace Gallean.Engine;
 
 internal sealed class ShatterAttackResolver : BattleAbstractAttackResolver, IStaticInstance<ShatterAttackResolver>
 {
+    protected override bool CanMiss(UnitAttackTypeInfo info, GlobalVariables globals)
+    {
+        return globals.ShatterAttackCanMiss;
+    }
+
     protected override BattleCommandError? ValidateTarget(
         BattleState state,
         IEngineContext context,
@@ -55,17 +60,17 @@ internal sealed class ShatterAttackResolver : BattleAbstractAttackResolver, ISta
         int fortificationArmor = fortificationEffect?.Armor ?? 0;
 
         UnitDefinition targetDefinition = context.Definitions.GetUnit(target.DefinitionId);
-        UnitStats unitStats = UnitStatsCalculator.GetStats(targetDefinition, target.Level, target.Modifiers, context.Definitions, context.Globals);
+        UnitStats unitStats = UnitStatsCalculator.GetStats(targetDefinition, target.Level, target.Hitpoints, target.Modifiers, context.Definitions, context.Globals);
 
         int result = attackStats.Damage;
         if (result > 0)
         {
             int remainingArmor = Math.Max(0, unitStats.Armor - shatteredArmor - fortificationArmor);
-            int remainingTotalCap = Math.Max(0, context.Globals.ShatterArmorTotalCap - shatteredArmor);
+            int remainingTotalLimit = Math.Max(0, context.Globals.ShatterArmorTotalLimit - shatteredArmor);
 
-            result = Math.Min(result, context.Globals.ShatterArmorPerHitCap);
+            result = Math.Min(result, context.Globals.ShatterArmorPerHitLimit);
             result = Math.Min(result, remainingArmor);
-            result = Math.Min(result, remainingTotalCap);
+            result = Math.Min(result, remainingTotalLimit);
         }
 
         return result;

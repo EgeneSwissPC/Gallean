@@ -33,7 +33,7 @@ internal sealed partial class MapEditorCapitalScreenViewModel : MapEditorUnitsSc
 
     public WorldRace Race { get; }
     public string Title { get; }
-    public AssetSpriteKey ImageKey => new AssetSpriteKey.CapitalImage(Race);
+    public AssetSpriteKey ImageKey => new AssetSpriteKey.CapitalImage(Race) { ModId = null };
     public MapEditorUnitGroup Garrison { get; }
     public MapEditorUnitGroup Army { get; }
 

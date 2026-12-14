@@ -18,9 +18,9 @@ public sealed class CustomMapEventTests
     [OneTimeSetUp]
     public void OneTimeSetUp()
     {
-        globalDb = GlobalDatabaseLoader.Load(RiseOfTheElves.GlobalDatabasePath);
-        campaignDb = CampaignDatabaseLoader.Load(RiseOfTheElves.CampaignDatabasePath);
-        definitions = new GameDefinitionProvider(globalDb);
+        globalDb = GlobalDatabaseLoader.Load(GameDataCommon.Path);
+        campaignDb = CampaignDatabaseLoader.Load(GameDataCommon.Path);
+        definitions = new GameDefinitionProvider(globalDb, modId: null);
     }
 
     [SetUp]
@@ -277,15 +277,16 @@ public sealed class CustomMapEventTests
         }));
 
         // Texts: names and messages in the scenario, the Russian message in the map's Russian text file.
-        GameTextProvider english = new(globalDb, database, database.TextScenarios, LanguageDatabase.Empty);
+        GameTextProvider english = GameTextProvider.CreateScenario(globalDb, database, LanguageDatabase.Empty);
         Assert.That(english.GetScenarioText(Text(1, Db.TextScenario.PopupTextId, 1)), Is.EqualTo("The gates!"));
         Assert.That(english.GetScenarioText(Text(2, Db.TextScenario.ObjectiveTextId, 0)), Is.EqualTo("Hold the gates."));
         Assert.That(english.GetScenarioText(ScenarioTextId.MakeInternal(new Db.Id(Id("EV", 5)), Db.TextScenario.NameTextId, 0)), Is.EqualTo("Northgate"));
-        LanguageDatabase russianTexts = LanguageDatabaseLoader.Load(
-            RiseOfTheElves.GetLanguageGlobalDatabasePath("ru"),
-            CustomMapWriter.GetLanguageDirectory(mapsDirectory, "ru"),
-            scenarioId);
-        GameTextProvider russian = new(globalDb, database, database.TextScenarios, russianTexts);
+        // As ScenarioLibrary loads an editor map's texts: the game's Russian texts plus the map's own translations.
+        LanguageDatabase russianTexts = LanguageDatabaseLoader.LoadIndex(GameDataCommon.Path, null, "ru") with
+        {
+            TextScenarios = LanguageDatabaseLoader.Load(mapsDirectory, null, "ru", scenarioId).TextScenarios
+        };
+        GameTextProvider russian = GameTextProvider.CreateScenario(globalDb, database, russianTexts);
         Assert.That(russian.GetScenarioText(Text(1, Db.TextScenario.PopupTextId, 1)), Is.EqualTo("Ворота!"));
         Assert.That(russian.GetScenarioText(Text(2, Db.TextScenario.ObjectiveTextId, 0)), Is.EqualTo("Hold the gates."), "No translation: the default text.");
         Assert.That(Directory.Exists(Path.Combine(CustomMapWriter.GetLanguageDirectory(mapsDirectory, "de"), MapId)), Is.False);
@@ -624,7 +625,7 @@ public sealed class CustomMapEventTests
         WorldStack created = session.World.State.Stacks.Values.Single(stack => stack.SourceTemplateId is not null);
         (WorldUnit leader, _, _) = created.GetLeader(definitions);
         Assert.That(leader.Name, Is.EqualTo(expected));
-        Assert.That(new GameTextProvider(globalDb, database, database.TextScenarios, LanguageDatabase.Empty).GetUnitName(expected), Is.EqualTo("Gorbag"));
+        Assert.That(GameTextProvider.CreateScenario(globalDb, database, LanguageDatabase.Empty).GetUnitName(expected), Is.EqualTo("Gorbag"));
     }
 
     private CustomMapArmyTemplate Raiders()

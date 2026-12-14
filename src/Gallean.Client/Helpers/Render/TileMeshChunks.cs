@@ -1,3 +1,5 @@
+using System.Buffers;
+using Avalonia.Skia;
 using SkiaSharp;
 
 namespace Gallean.Client;
@@ -74,6 +76,86 @@ internal sealed class TileMeshChunks(IReadOnlyList<TileMeshChunks.Chunk> chunks)
         }
 
         return new TileMeshChunks(result);
+    }
+
+    // Builds one chunk from whole tiles inside one ChunkTiles x ChunkTiles square, with corners on the plain tile lattice
+    // (no bleed). A corner's position then depends only on its lattice point, so the chunk is the same as these tiles in
+    // a whole-map mesh and can be rebuilt on its own when only its tiles change (the map grid does this). A chunk has at
+    // most (ChunkTiles + 1)^2 corners, so its indexes always fit 16 bits whatever the map size.
+    public static Chunk CreateLattice(IReadOnlyList<WorldPosition> tiles)
+    {
+        (SKPoint[] positions, ushort[] indexes, SKRect bounds) = BuildLattice(tiles);
+
+        return new Chunk(SkiaMemoryPressure.CreateVertices(positions, indexes: indexes), bounds);
+    }
+
+    // The geometry CreateLattice uploads: corners in first-use order (top, right, bottom, left of each tile, like the
+    // whole-map meshes), two triangles per tile, and the corners' bounds. Written straight into exact-size arrays: a
+    // 1024 x 1024 map builds about a thousand chunks per line colour.
+    internal static (SKPoint[] Positions, ushort[] Indexes, SKRect Bounds) BuildLattice(IReadOnlyList<WorldPosition> tiles)
+    {
+        ArgumentOutOfRangeException.ThrowIfZero(tiles.Count);
+
+        const int Side = ChunkTiles + 1;
+        int originX = tiles[0].X / ChunkTiles * ChunkTiles;
+        int originY = tiles[0].Y / ChunkTiles * ChunkTiles;
+        int[] corners = new int[Side * Side];
+        SKPoint[] buffer = ArrayPool<SKPoint>.Shared.Rent(Side * Side);
+        ushort[] indexes = new ushort[tiles.Count * 6];
+        int count = 0;
+        int next = 0;
+        float left = float.MaxValue, top = float.MaxValue, right = float.MinValue, bottom = float.MinValue;
+
+        try
+        {
+            Array.Fill(corners, -1);
+
+            foreach (WorldPosition tile in tiles)
+            {
+                if (tile.X / ChunkTiles * ChunkTiles != originX || tile.Y / ChunkTiles * ChunkTiles != originY)
+                {
+                    throw new ArgumentException($"Tile {tile} is outside the chunk at ({originX}, {originY}).", nameof(tiles));
+                }
+
+                ushort t = Corner(tile.X, tile.Y);
+                ushort r = Corner(tile.X + 1, tile.Y);
+                ushort b = Corner(tile.X + 1, tile.Y + 1);
+                ushort l = Corner(tile.X, tile.Y + 1);
+
+                indexes[next++] = t;
+                indexes[next++] = r;
+                indexes[next++] = b;
+                indexes[next++] = t;
+                indexes[next++] = b;
+                indexes[next++] = l;
+            }
+
+            return (buffer.AsSpan(0, count).ToArray(), indexes, new SKRect(left, top, right, bottom));
+        }
+        finally
+        {
+            ArrayPool<SKPoint>.Shared.Return(buffer);
+        }
+
+        ushort Corner(int x, int y)
+        {
+            int slot = (y - originY) * Side + (x - originX);
+            int index = corners[slot];
+
+            if (index < 0)
+            {
+                SKPoint point = WorldTransform.ToWorldPoint(x - 0.5, y - 0.5).ToSKPoint();
+                index = count++;
+                buffer[index] = point;
+                corners[slot] = index;
+                left = Math.Min(left, point.X);
+                top = Math.Min(top, point.Y);
+                right = Math.Max(right, point.X);
+                bottom = Math.Max(bottom, point.Y);
+            }
+
+            return (ushort)index;
+        }
     }
 
     // visible is in the canvas' local (world) coordinates; null draws every chunk.

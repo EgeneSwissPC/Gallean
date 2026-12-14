@@ -146,7 +146,7 @@ public sealed class WorldScreenViewModelTests
     {
         IAssetMetadataProvider metadata = new TestMetadataProviderBuilder()
             .WithAnimation(
-                new AssetAnimationKey.StackBattleEffect(),
+                new AssetAnimationKey.StackBattleEffect { ModId = null },
                 new AssetAnimationMetadata(FrameCount: 17, Width: 86, Height: 67, OffsetX: -43, OffsetY: -34, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
 
@@ -246,20 +246,20 @@ public sealed class WorldScreenViewModelTests
                     new WorldRenderState.Stack(
                         Position: new WorldPosition(0, 0),
                         Depth: 391,
-                        AssetKey: new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Stop, 7),
+                        AssetKey: new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Stop, 7) { ModId = null },
                         ShadowKey: null,
                         AuraKey: null,
-                        BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value),
+                        BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
                         Opacity: 1.0),
                     Theme.World.Highlight.SelectedColor),
                 new WorldRenderState.Highlight(
                     new WorldRenderState.Stack(
                         Position: new WorldPosition(2, 0),
                         Depth: 1415,
-                        AssetKey: new AssetAnimationKey.StackUnit(defender.Id, AssetAnimationKey.StackUnitPose.Stop, 7),
+                        AssetKey: new AssetAnimationKey.StackUnit(defender.Id, AssetAnimationKey.StackUnitPose.Stop, 7) { ModId = null },
                         ShadowKey: null,
                         AuraKey: null,
-                        BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value),
+                        BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
                         Opacity: 1.0),
                     Theme.World.Highlight.HostileColor)
             ]),
@@ -282,10 +282,10 @@ public sealed class WorldScreenViewModelTests
                 new WorldRenderState.Stack(
                     Position: new WorldPosition(2, 0),
                     Depth: 1415,
-                    AssetKey: new AssetAnimationKey.StackUnit(defender.Id, AssetAnimationKey.StackUnitPose.Stop, 7),
+                    AssetKey: new AssetAnimationKey.StackUnit(defender.Id, AssetAnimationKey.StackUnitPose.Stop, 7) { ModId = null },
                     ShadowKey: null,
                     AuraKey: null,
-                    BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value),
+                    BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
                     Opacity: 1.0)
             ],
             Minimap = renderState.Minimap with
@@ -303,20 +303,20 @@ public sealed class WorldScreenViewModelTests
             ]),
             Animation = new WorldRenderState.StackMove(
                 stack1.Id,
-                new AssetSoundKey.StackUnitMove(leader.Id, Variant: 1),
-                new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value),
+                new AssetSoundKey.StackUnitMove(leader.Id, Variant: 1) { ModId = null },
+                new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
                 [
                     new WorldRenderState.StackMoveStep(
                         new WorldPosition(0, 0),
                         391,
-                        new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Move, 6),
+                        new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Move, 6) { ModId = null },
                         ShadowKey: null,
                         AuraKey: null,
                         TimeSpan.Zero),
                     new WorldRenderState.StackMoveStep(
                         new WorldPosition(1, 0),
                         903,
-                        new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Move, 6),
+                        new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Move, 6) { ModId = null },
                         ShadowKey: null,
                         AuraKey: null,
                         TimeSpan.FromMilliseconds(200))
@@ -340,24 +340,24 @@ public sealed class WorldScreenViewModelTests
                 new WorldRenderState.Stack(
                     Position: new WorldPosition(1, 0),
                     Depth: 903,
-                    AssetKey: new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Stop, 6),
+                    AssetKey: new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Stop, 6) { ModId = null },
                     ShadowKey: null,
                     AuraKey: null,
-                    BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value),
+                    BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
                     Opacity: 1.0),
                 new WorldRenderState.Stack(
                     Position: new WorldPosition(2, 0),
                     Depth: 1415,
-                    AssetKey: new AssetAnimationKey.StackUnit(defender.Id, AssetAnimationKey.StackUnitPose.Stop, 7),
+                    AssetKey: new AssetAnimationKey.StackUnit(defender.Id, AssetAnimationKey.StackUnitPose.Stop, 7) { ModId = null },
                     ShadowKey: null,
                     AuraKey: null,
-                    BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value),
+                    BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
                     Opacity: 1.0)
             ],
             Animation = new WorldRenderState.StackBattle(
                 new WorldPosition(2, 0),
                 132910,
-                new AssetAnimationKey.StackBattleEffect(),
+                new AssetAnimationKey.StackBattleEffect { ModId = null },
                 FrameCount: 17)
         }));
         Assert.That(gameViewModel.TopScreen, Is.SameAs(world));
@@ -407,6 +407,7 @@ public sealed class WorldScreenViewModelTests
             player1.LordId,
             banner.Id,
             MinLevel: 1,
+            LeaderCategory: null,
             Priority: 80,
             new GlobalTextId("nameBanner"),
             new GlobalTextId("descriptionBanner"));
@@ -541,6 +542,7 @@ public sealed class WorldScreenViewModelTests
             player1.LordId,
             banner.Id,
             MinLevel: 1,
+            LeaderCategory: null,
             Priority: 80,
             new GlobalTextId("nameBanner"),
             new GlobalTextId("descriptionBanner"));
@@ -667,6 +669,7 @@ public sealed class WorldScreenViewModelTests
             player1.LordId,
             banner.Id,
             MinLevel: 1,
+            LeaderCategory: null,
             Priority: 80,
             new GlobalTextId("nameBanner"),
             new GlobalTextId("descriptionBanner"));
@@ -785,6 +788,7 @@ public sealed class WorldScreenViewModelTests
             player1.LordId,
             banner.Id,
             MinLevel: 1,
+            LeaderCategory: null,
             Priority: 80,
             new GlobalTextId("nameBanner"),
             new GlobalTextId("descriptionBanner"));
@@ -893,7 +897,7 @@ public sealed class WorldScreenViewModelTests
             popup.Messages,
             Is.EqualTo(new ScenarioEventPopupMessageViewModel[]
             {
-                new(new ScenarioEventPopupMessage([new ScenarioTextSpan("Greetings Milord!", ScenarioTextSpanType.Text)], "", PortraitKey: null, IsPortraitLeft: true))
+                new(new ScenarioEventPopupMessage([new ScenarioTextSpan("Greetings Milord!", ScenarioTextSpanType.Text)], Emote: null, "", PortraitKey: null, IsPortraitLeft: true, Voice: new AssetSoundKey.ScenarioEventVoice(new ScenarioId("test-scenario"), new ScenarioTextId("Greetings Milord!")) { ModId = null }))
             }));
         Assert.That(world.IsActive, Is.False);
 
@@ -951,8 +955,8 @@ public sealed class WorldScreenViewModelTests
 
         await gameModel.World.DispatchCommandAsync(new WorldStartGameCommand());
 
-        ScenarioEventPopupMessage firstMessage = new([new ScenarioTextSpan("First", ScenarioTextSpanType.Text)], "Squire", new AssetSpriteKey.UnitEventPortrait(firstPortraitId), IsPortraitLeft: true);
-        ScenarioEventPopupMessage secondMessage = new([new ScenarioTextSpan("Second", ScenarioTextSpanType.Text)], "Wizard", new AssetSpriteKey.UnitEventPortrait(secondPortraitId), IsPortraitLeft: false);
+        ScenarioEventPopupMessage firstMessage = new([new ScenarioTextSpan("First", ScenarioTextSpanType.Text)], Emote: null, "Squire", new AssetSpriteKey.UnitEventPortrait(firstPortraitId) { ModId = null }, IsPortraitLeft: true, Voice: new AssetSoundKey.ScenarioEventVoice(new ScenarioId("test-scenario"), new ScenarioTextId("First")) { ModId = null });
+        ScenarioEventPopupMessage secondMessage = new([new ScenarioTextSpan("Second", ScenarioTextSpanType.Text)], Emote: null, "Wizard", new AssetSpriteKey.UnitEventPortrait(secondPortraitId) { ModId = null }, IsPortraitLeft: false, Voice: new AssetSoundKey.ScenarioEventVoice(new ScenarioId("test-scenario"), new ScenarioTextId("Second")) { ModId = null });
 
         ScenarioEventPopupViewModel popup = Assert.IsOfType<ScenarioEventPopupViewModel>(gameViewModel.TopScreen);
 
@@ -1036,7 +1040,7 @@ public sealed class WorldScreenViewModelTests
             popup.Messages,
             Is.EqualTo(new ScenarioEventPopupMessageViewModel[]
             {
-                new(new ScenarioEventPopupMessage([new ScenarioTextSpan("Welcome.", ScenarioTextSpanType.Text)], "name", new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leader.Id)), IsPortraitLeft: false))
+                new(new ScenarioEventPopupMessage([new ScenarioTextSpan("Welcome.", ScenarioTextSpanType.Text)], Emote: null, "name", new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leader.Id)) { ModId = null }, IsPortraitLeft: false, Voice: new AssetSoundKey.ScenarioEventVoice(new ScenarioId("test-scenario"), new ScenarioTextId("Welcome.")) { ModId = null }))
             }));
 
         gameViewModel.CloseScreen(popup);
@@ -1091,7 +1095,7 @@ public sealed class WorldScreenViewModelTests
             popup.Messages,
             Is.EqualTo(new ScenarioEventPopupMessageViewModel[]
             {
-                new(new ScenarioEventPopupMessage([new ScenarioTextSpan("The elves speak.", ScenarioTextSpanType.Text)], string.Empty, new AssetSpriteKey.UnitEventPortrait(portraitId), IsPortraitLeft: true))
+                new(new ScenarioEventPopupMessage([new ScenarioTextSpan("The elves speak.", ScenarioTextSpanType.Text)], Emote: null, string.Empty, new AssetSpriteKey.UnitEventPortrait(portraitId) { ModId = null }, IsPortraitLeft: true, Voice: new AssetSoundKey.ScenarioEventVoice(new ScenarioId("test-scenario"), new ScenarioTextId("The elves speak.")) { ModId = null }))
             }));
     }
 
@@ -1176,7 +1180,7 @@ public sealed class WorldScreenViewModelTests
             popup.Messages,
             Is.EqualTo(new ScenarioEventPopupMessageViewModel[]
             {
-                new(new ScenarioEventPopupMessage([new ScenarioTextSpan("The dead walk again.", ScenarioTextSpanType.Text)], "", PortraitKey: null, IsPortraitLeft: true))
+                new(new ScenarioEventPopupMessage([new ScenarioTextSpan("The dead walk again.", ScenarioTextSpanType.Text)], Emote: null, "", PortraitKey: null, IsPortraitLeft: true, Voice: new AssetSoundKey.ScenarioEventVoice(new ScenarioId("test-scenario"), new ScenarioTextId("The dead walk again.")) { ModId = null }))
             }));
     }
 
@@ -1222,7 +1226,7 @@ public sealed class WorldScreenViewModelTests
             popup.Messages,
             Is.EqualTo(new ScenarioEventPopupMessageViewModel[]
             {
-                new(new ScenarioEventPopupMessage([new ScenarioTextSpan("The graves are empty.", ScenarioTextSpanType.Text)], "", PortraitKey: null, IsPortraitLeft: true))
+                new(new ScenarioEventPopupMessage([new ScenarioTextSpan("The graves are empty.", ScenarioTextSpanType.Text)], Emote: null, "", PortraitKey: null, IsPortraitLeft: true, Voice: new AssetSoundKey.ScenarioEventVoice(new ScenarioId("test-scenario"), new ScenarioTextId("The graves are empty.")) { ModId = null }))
             }));
     }
 
@@ -1292,6 +1296,7 @@ public sealed class WorldScreenViewModelTests
         Assert.That(gameViewModel.DevTools.IsFogEnabled, Is.True);
         Assert.That(renderState, Is.EqualTo(new WorldRenderState(
             Terrain: new WorldRenderState.MapTerrain(
+                ModId: null,
                 map,
                 [
                     new WorldRenderState.MapTile(
@@ -1317,6 +1322,7 @@ public sealed class WorldScreenViewModelTests
             ObjectiveMarkers: [], AmbientSounds: [],
             SelectedPath: null,
             Cursors: [],
+            MapGrid: null,
             Reach: null,
             Highlights: new WorldRenderState.HighlightOverlay([]),
             Minimap: new MinimapState(
@@ -1964,27 +1970,27 @@ public sealed class WorldScreenViewModelTests
             SelectedPath = null,
             Animation = new WorldRenderState.StackMove(
                 stack.Id,
-                new AssetSoundKey.StackUnitMove(leader.Id, Variant: 2),
-                new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value),
+                new AssetSoundKey.StackUnitMove(leader.Id, Variant: 2) { ModId = null },
+                new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
                 [
                     new WorldRenderState.StackMoveStep(
                         new WorldPosition(0, 0),
                         391,
-                        new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Move, 6),
+                        new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Move, 6) { ModId = null },
                         ShadowKey: null,
                         AuraKey: null,
                         TimeSpan.Zero),
                     new WorldRenderState.StackMoveStep(
                         new WorldPosition(1, 0),
                         903,
-                        new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Move, 6),
+                        new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Move, 6) { ModId = null },
                         ShadowKey: null,
                         AuraKey: null,
                         TimeSpan.FromMilliseconds(200)),
                     new WorldRenderState.StackMoveStep(
                         new WorldPosition(2, 0),
                         1415,
-                        new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Move, 6),
+                        new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Move, 6) { ModId = null },
                         ShadowKey: null,
                         AuraKey: null,
                         TimeSpan.FromMilliseconds(400))
@@ -2007,10 +2013,10 @@ public sealed class WorldScreenViewModelTests
                 new WorldRenderState.Stack(
                     Position: new WorldPosition(2, 0),
                     Depth: 1415,
-                    AssetKey: new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Stop, 6),
+                    AssetKey: new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Stop, 6) { ModId = null },
                     ShadowKey: null,
                     AuraKey: null,
-                    BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value),
+                    BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
                     Opacity: 1.0)
             ],
             Minimap = renderState.Minimap with
@@ -2102,34 +2108,34 @@ public sealed class WorldScreenViewModelTests
             Cursors = [],
             Animation = new WorldRenderState.StackMove(
                 stack.Id,
-                new AssetSoundKey.StackUnitMove(leader.Id, Variant: 1),
-                new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value),
+                new AssetSoundKey.StackUnitMove(leader.Id, Variant: 1) { ModId = null },
+                new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
                 [
                     new WorldRenderState.StackMoveStep(
                         new WorldPosition(0, 0),
                         391,
-                        new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Move, 6),
+                        new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Move, 6) { ModId = null },
                         ShadowKey: null,
                         AuraKey: null,
                         TimeSpan.Zero),
                     new WorldRenderState.StackMoveStep(
                         new WorldPosition(1, 0),
                         903,
-                        new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Move, 6),
+                        new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Move, 6) { ModId = null },
                         ShadowKey: null,
                         AuraKey: null,
                         TimeSpan.FromMilliseconds(200)),
                     new WorldRenderState.StackMoveStep(
                         new WorldPosition(2, 0),
                         1415,
-                        new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Move, 6),
+                        new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Move, 6) { ModId = null },
                         ShadowKey: null,
                         AuraKey: null,
                         TimeSpan.FromMilliseconds(400)),
                     new WorldRenderState.StackMoveStep(
                         new WorldPosition(3, 0),
                         1927,
-                        new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Move, 6),
+                        new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Move, 6) { ModId = null },
                         ShadowKey: null,
                         AuraKey: null,
                         TimeSpan.FromMilliseconds(600))
@@ -2151,10 +2157,10 @@ public sealed class WorldScreenViewModelTests
                 new WorldRenderState.Stack(
                     Position: new WorldPosition(3, 0),
                     Depth: 1927,
-                    AssetKey: new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Stop, 6),
+                    AssetKey: new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Stop, 6) { ModId = null },
                     ShadowKey: null,
                     AuraKey: null,
-                    BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value),
+                    BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
                     Opacity: 1.0)
             ],
             Minimap = renderState.Minimap with
@@ -2632,10 +2638,10 @@ public sealed class WorldScreenViewModelTests
                 new WorldRenderState.Stack(
                     Position: new WorldPosition(3, 0),
                     Depth: 1927,
-                    AssetKey: new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Stop, 6),
+                    AssetKey: new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Stop, 6) { ModId = null },
                     ShadowKey: null,
                     AuraKey: null,
-                    BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value),
+                    BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
                     Opacity: 1.0)
             ],
             Minimap = renderState.Minimap with
@@ -2722,10 +2728,10 @@ public sealed class WorldScreenViewModelTests
                 new WorldRenderState.Stack(
                     Position: new WorldPosition(3, 0),
                     Depth: 1927,
-                    AssetKey: new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Stop, 6),
+                    AssetKey: new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Stop, 6) { ModId = null },
                     ShadowKey: null,
                     AuraKey: null,
-                    BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value),
+                    BannerKey: new AssetSpriteKey.StackBanner(TestHelpers.NeutralSubrace.BannerVariant.Value) { ModId = null },
                     Opacity: 1.0)
             ],
             Minimap = renderState.Minimap with
@@ -2892,18 +2898,18 @@ public sealed class WorldScreenViewModelTests
                 new WorldRenderState.Stack(
                     Position: new WorldPosition(0, 0),
                     Depth: 391,
-                    AssetKey: new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Stop, 7),
+                    AssetKey: new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Stop, 7) { ModId = null },
                     ShadowKey: null,
                     AuraKey: null,
-                    BannerKey: new AssetSpriteKey.StackBanner(subrace.BannerVariant.Value),
+                    BannerKey: new AssetSpriteKey.StackBanner(subrace.BannerVariant.Value) { ModId = null },
                     Opacity: 1.0),
                 new WorldRenderState.Stack(
                     Position: new WorldPosition(2, 0),
                     Depth: 1415,
-                    AssetKey: new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Stop, 2),
+                    AssetKey: new AssetAnimationKey.StackUnit(leader.Id, AssetAnimationKey.StackUnitPose.Stop, 2) { ModId = null },
                     ShadowKey: null,
                     AuraKey: null,
-                    BannerKey: new AssetSpriteKey.StackBanner(subrace.BannerVariant.Value),
+                    BannerKey: new AssetSpriteKey.StackBanner(subrace.BannerVariant.Value) { ModId = null },
                     Opacity: 1.0)
             ],
             Minimap = renderState.Minimap with
@@ -3319,28 +3325,28 @@ public sealed class WorldScreenViewModelTests
 
         IReadOnlyList<AssetSoundKey> tracks =
         [
-            new AssetSoundKey.AmbientMusic(3),
-            new AssetSoundKey.WorldMusic(7),
-            new AssetSoundKey.AmbientMusic(5),
-            new AssetSoundKey.WorldMusic(9),
-            new AssetSoundKey.AmbientMusic(7),
-            new AssetSoundKey.WorldMusic(8),
-            new AssetSoundKey.AmbientMusic(6),
-            new AssetSoundKey.WorldMusic(0),
-            new AssetSoundKey.AmbientMusic(10),
-            new AssetSoundKey.WorldMusic(5),
-            new AssetSoundKey.AmbientMusic(1),
-            new AssetSoundKey.WorldMusic(2),
-            new AssetSoundKey.AmbientMusic(4),
-            new AssetSoundKey.WorldMusic(10),
-            new AssetSoundKey.AmbientMusic(0),
-            new AssetSoundKey.WorldMusic(4),
-            new AssetSoundKey.AmbientMusic(2),
-            new AssetSoundKey.WorldMusic(6),
-            new AssetSoundKey.AmbientMusic(9),
-            new AssetSoundKey.WorldMusic(1),
-            new AssetSoundKey.AmbientMusic(8),
-            new AssetSoundKey.WorldMusic(3)
+            new AssetSoundKey.AmbientMusic(3) { ModId = null },
+            new AssetSoundKey.WorldMusic(7) { ModId = null },
+            new AssetSoundKey.AmbientMusic(5) { ModId = null },
+            new AssetSoundKey.WorldMusic(9) { ModId = null },
+            new AssetSoundKey.AmbientMusic(7) { ModId = null },
+            new AssetSoundKey.WorldMusic(8) { ModId = null },
+            new AssetSoundKey.AmbientMusic(6) { ModId = null },
+            new AssetSoundKey.WorldMusic(0) { ModId = null },
+            new AssetSoundKey.AmbientMusic(10) { ModId = null },
+            new AssetSoundKey.WorldMusic(5) { ModId = null },
+            new AssetSoundKey.AmbientMusic(1) { ModId = null },
+            new AssetSoundKey.WorldMusic(2) { ModId = null },
+            new AssetSoundKey.AmbientMusic(4) { ModId = null },
+            new AssetSoundKey.WorldMusic(10) { ModId = null },
+            new AssetSoundKey.AmbientMusic(0) { ModId = null },
+            new AssetSoundKey.WorldMusic(4) { ModId = null },
+            new AssetSoundKey.AmbientMusic(2) { ModId = null },
+            new AssetSoundKey.WorldMusic(6) { ModId = null },
+            new AssetSoundKey.AmbientMusic(9) { ModId = null },
+            new AssetSoundKey.WorldMusic(1) { ModId = null },
+            new AssetSoundKey.AmbientMusic(8) { ModId = null },
+            new AssetSoundKey.WorldMusic(3) { ModId = null }
         ];
 
         MusicQueue queue = Assert.NotNull(world.Music.Queue);
@@ -3408,28 +3414,28 @@ public sealed class WorldScreenViewModelTests
 
         IReadOnlyList<AssetSoundKey> tracks =
         [
-            new AssetSoundKey.AmbientMusic(3),
-            new AssetSoundKey.WorldMusic(7),
-            new AssetSoundKey.AmbientMusic(5),
-            new AssetSoundKey.WorldMusic(9),
-            new AssetSoundKey.AmbientMusic(7),
-            new AssetSoundKey.WorldMusic(8),
-            new AssetSoundKey.AmbientMusic(6),
-            new AssetSoundKey.WorldMusic(0),
-            new AssetSoundKey.AmbientMusic(10),
-            new AssetSoundKey.WorldMusic(5),
-            new AssetSoundKey.AmbientMusic(1),
-            new AssetSoundKey.WorldMusic(2),
-            new AssetSoundKey.AmbientMusic(4),
-            new AssetSoundKey.WorldMusic(10),
-            new AssetSoundKey.AmbientMusic(0),
-            new AssetSoundKey.WorldMusic(4),
-            new AssetSoundKey.AmbientMusic(2),
-            new AssetSoundKey.WorldMusic(6),
-            new AssetSoundKey.AmbientMusic(9),
-            new AssetSoundKey.WorldMusic(1),
-            new AssetSoundKey.AmbientMusic(8),
-            new AssetSoundKey.WorldMusic(3)
+            new AssetSoundKey.AmbientMusic(3) { ModId = null },
+            new AssetSoundKey.WorldMusic(7) { ModId = null },
+            new AssetSoundKey.AmbientMusic(5) { ModId = null },
+            new AssetSoundKey.WorldMusic(9) { ModId = null },
+            new AssetSoundKey.AmbientMusic(7) { ModId = null },
+            new AssetSoundKey.WorldMusic(8) { ModId = null },
+            new AssetSoundKey.AmbientMusic(6) { ModId = null },
+            new AssetSoundKey.WorldMusic(0) { ModId = null },
+            new AssetSoundKey.AmbientMusic(10) { ModId = null },
+            new AssetSoundKey.WorldMusic(5) { ModId = null },
+            new AssetSoundKey.AmbientMusic(1) { ModId = null },
+            new AssetSoundKey.WorldMusic(2) { ModId = null },
+            new AssetSoundKey.AmbientMusic(4) { ModId = null },
+            new AssetSoundKey.WorldMusic(10) { ModId = null },
+            new AssetSoundKey.AmbientMusic(0) { ModId = null },
+            new AssetSoundKey.WorldMusic(4) { ModId = null },
+            new AssetSoundKey.AmbientMusic(2) { ModId = null },
+            new AssetSoundKey.WorldMusic(6) { ModId = null },
+            new AssetSoundKey.AmbientMusic(9) { ModId = null },
+            new AssetSoundKey.WorldMusic(1) { ModId = null },
+            new AssetSoundKey.AmbientMusic(8) { ModId = null },
+            new AssetSoundKey.WorldMusic(3) { ModId = null }
         ];
 
         MusicQueue queue = Assert.NotNull(world.Music.Queue);
@@ -3449,15 +3455,15 @@ public sealed class WorldScreenViewModelTests
         WorldStatusViewModel expectedStatus = new(
             human.Id,
             "Turn 1",
-            new AssetSpriteKey.LordFace(WorldRace.Undead, 0, IsLarge: false),
+            new AssetSpriteKey.LordFace(WorldRace.Undead, 0, IsLarge: false) { ModId = null },
             new ResourceSetViewModel(new WorldResourceSet(350, 26, 2, 3, 4, 5), new WorldResourceSet(250, 1, 2, 3, 4, 5), ResourceSetProjection.All),
             new WorldIncomeViewModel(new WorldGetPlayerInfoCommand.Result(
                 TotalIncome: new WorldResourceSet(100, 25, 0, 0, 0, 0),
                 CapitalIncome: new WorldResourceSet(100, 25, 0, 0, 0, 0),
                 ResourceNodesIncome: WorldResourceSet.Empty)) { Treasury = new WorldResourceSet(350, 26, 2, 3, 4, 5) },
             new WorldTerrainViewModel([
-                new WorldTerrainRowViewModel(new AssetSpriteKey.CityShield(WorldRace.Undead, IsCapital: true), "Undead Hordes", 0, IsViewPlayer: true),
-                new WorldTerrainRowViewModel(new AssetSpriteKey.CityShield(WorldRace.Heretic, IsCapital: true), "Legions of the Damned", 0, IsViewPlayer: false)
+                new WorldTerrainRowViewModel(new AssetSpriteKey.CityShield(WorldRace.Undead, IsCapital: true) { ModId = null }, "Undead Hordes", 0, IsViewPlayer: true),
+                new WorldTerrainRowViewModel(new AssetSpriteKey.CityShield(WorldRace.Heretic, IsCapital: true) { ModId = null }, "Legions of the Damned", 0, IsViewPlayer: false)
             ]));
 
         Assert.That(world.Status, Is.EqualTo(expectedStatus));
@@ -3829,6 +3835,7 @@ public sealed class WorldScreenViewModelTests
             player.LordId,
             banner.Id,
             MinLevel: 1,
+            LeaderCategory: null,
             Priority: 80,
             new GlobalTextId("nameBanner"),
             new GlobalTextId("descriptionBanner"));
@@ -4488,7 +4495,7 @@ public sealed class WorldScreenViewModelTests
             popup.Messages,
             Is.EqualTo(new ScenarioEventPopupMessageViewModel[]
             {
-                new(new ScenarioEventPopupMessage([new ScenarioTextSpan("Greetings Milord!", ScenarioTextSpanType.Text)], "", PortraitKey: null, IsPortraitLeft: true))
+                new(new ScenarioEventPopupMessage([new ScenarioTextSpan("Greetings Milord!", ScenarioTextSpanType.Text)], Emote: null, "", PortraitKey: null, IsPortraitLeft: true, Voice: new AssetSoundKey.ScenarioEventVoice(new ScenarioId("test-scenario"), new ScenarioTextId("Greetings Milord!")) { ModId = null }))
             }));
     }
 
@@ -4976,8 +4983,8 @@ public sealed class WorldScreenViewModelTests
             loot.Items,
             Is.EqualTo(new LootItem[]
             {
-                new("2 × Healing potion", "Heals 50 hit points", new IconViewModel.Item(new AssetSpriteKey.ItemIcon(new AssetSpriteKey.ItemIconSource.Item(potion.Id)))),
-                new("Elixir of life", "Heals 50 hit points", new IconViewModel.Item(new AssetSpriteKey.ItemIcon(new AssetSpriteKey.ItemIconSource.Item(elixir.Id))))
+                new("2 × Healing potion", "Heals 50 hit points", new IconViewModel.Item(new AssetSpriteKey.ItemIcon(new AssetSpriteKey.ItemIconSource.Item(potion.Id)) { ModId = null })),
+                new("Elixir of life", "Heals 50 hit points", new IconViewModel.Item(new AssetSpriteKey.ItemIcon(new AssetSpriteKey.ItemIconSource.Item(elixir.Id)) { ModId = null }))
             }));
 
         gameViewModel.EscapeCommand.Execute(null);
@@ -5121,7 +5128,7 @@ public sealed class WorldScreenViewModelTests
             loot.Items,
             Is.EqualTo(new LootItem[]
             {
-                new("Healing potion", "Heals 50 hit points", new IconViewModel.Item(new AssetSpriteKey.ItemIcon(new AssetSpriteKey.ItemIconSource.Item(potion.Id))))
+                new("Healing potion", "Heals 50 hit points", new IconViewModel.Item(new AssetSpriteKey.ItemIcon(new AssetSpriteKey.ItemIconSource.Item(potion.Id)) { ModId = null }))
             }));
     }
 
@@ -5249,9 +5256,11 @@ public sealed class WorldScreenViewModelTests
         Assert.That(popup.Messages, Is.EqualTo([
             new ScenarioEventPopupMessageViewModel(new ScenarioEventPopupMessage(
                 [new ScenarioTextSpan("Bethrezen is dead!", ScenarioTextSpanType.Text)],
+                Emote: null,
                 "name",
-                new AssetSpriteKey.UnitEventPortrait(new ScenarioEventPortraitId("slayer")),
-                IsPortraitLeft: true))
+                new AssetSpriteKey.UnitEventPortrait(new ScenarioEventPortraitId("slayer")) { ModId = null },
+                IsPortraitLeft: true,
+                Voice: new AssetSoundKey.ScenarioEventVoice(new ScenarioId("test-scenario"), new ScenarioTextId("Bethrezen is dead!")) { ModId = null }))
         ]));
 
         popup.CloseCommand.Execute(null);
@@ -5679,12 +5688,12 @@ public sealed class WorldScreenViewModelTests
             Assert.That(info.VisitingStackTitle, Is.EqualTo("name's party"));
             Assert.That(info.VisitingStack.Units, Is.EqualTo(new WorldUnitGroupInfoUnitViewModel[]
             {
-                new(new AssetSpriteKey.UnitFace(leader.Id), "name", 100, 100, IsAlive: true, HighLevelRank: 0, Row: 2, Column: 1, ColumnSpan: 1, Statuses: [])
+                new(new AssetSpriteKey.UnitFace(leader.Id) { ModId = null }, "name", 100, 100, IsAlive: true, HighLevelRank: 0, Row: 2, Column: 1, ColumnSpan: 1, Statuses: [])
             }));
             Assert.That(info.VisitingStack.IsFacingLeft, Is.False);
             Assert.That(info.Defenses.Units, Is.EqualTo(new WorldUnitGroupInfoUnitViewModel[]
             {
-                new(new AssetSpriteKey.UnitFace(guard.Id), "name", 50, 50, IsAlive: true, HighLevelRank: 0, Row: 2, Column: 0, ColumnSpan: 1, Statuses: [])
+                new(new AssetSpriteKey.UnitFace(guard.Id) { ModId = null }, "name", 50, 50, IsAlive: true, HighLevelRank: 0, Row: 2, Column: 0, ColumnSpan: 1, Statuses: [])
             }));
             Assert.That(info.Defenses.IsFacingLeft, Is.True);
         }
@@ -6268,7 +6277,7 @@ public sealed class WorldScreenViewModelTests
             loot.Items,
             Is.EqualTo(new LootItem[]
             {
-                new("Healing potion", "Heals 50 hit points", new IconViewModel.Item(new AssetSpriteKey.ItemIcon(new AssetSpriteKey.ItemIconSource.Item(potion.Id))))
+                new("Healing potion", "Heals 50 hit points", new IconViewModel.Item(new AssetSpriteKey.ItemIcon(new AssetSpriteKey.ItemIconSource.Item(potion.Id)) { ModId = null }))
             }));
 
         loot.Close();
@@ -6477,7 +6486,7 @@ public sealed class WorldScreenViewModelTests
             popup.Messages,
             Is.EqualTo(new ScenarioEventPopupMessageViewModel[]
             {
-                new(new ScenarioEventPopupMessage([new ScenarioTextSpan("The city has fallen.", ScenarioTextSpanType.Text)], "", PortraitKey: null, IsPortraitLeft: true))
+                new(new ScenarioEventPopupMessage([new ScenarioTextSpan("The city has fallen.", ScenarioTextSpanType.Text)], Emote: null, "", PortraitKey: null, IsPortraitLeft: true, Voice: new AssetSoundKey.ScenarioEventVoice(new ScenarioId("test-scenario"), new ScenarioTextId("The city has fallen.")) { ModId = null }))
             }));
         Assert.That(world.ObjectiveText, Is.EqualTo("Hold the pass."));
         Assert.That(world.IsObjectiveExpanded, Is.False);
@@ -6485,6 +6494,7 @@ public sealed class WorldScreenViewModelTests
         Assert.That(audioPlayer.Actions, Is.EqualTo([
             "Music:ambient-music/3,world-music/7,ambient-music/5,world-music/9,ambient-music/7,world-music/8,ambient-music/6,world-music/0,ambient-music/10,world-music/5,ambient-music/1,world-music/2,ambient-music/4,world-music/10,ambient-music/0,world-music/4,ambient-music/2,world-music/6,ambient-music/9,world-music/1,ambient-music/8,world-music/3",
             "Sound:turn-start",
+            "Voice:scenario-event-voice/test-scenario/the city has fallen.",
             "Sound:interface-open"
         ]));
 
@@ -6495,7 +6505,7 @@ public sealed class WorldScreenViewModelTests
         Assert.That(world.ObjectiveText, Is.EqualTo("Capture the city."));
         Assert.That(world.IsObjectiveExpanded, Is.True);
         Assert.That(changes, Is.EqualTo(["Capture the city."]));
-        Assert.That(audioPlayer.Actions, Is.Empty);
+        Assert.That(audioPlayer.Actions, Is.EqualTo(["Stop:scenario-event-voice/test-scenario/the city has fallen."]));
     }
 
     [Test]
@@ -6587,7 +6597,7 @@ public sealed class WorldScreenViewModelTests
         Assert.That(result.ActionName, Is.EqualTo("Spy-name"));
         Assert.That(result.ActionIcon, Is.EqualTo(IconMoniker.ThiefSpy));
         Assert.That(result.IsSuccess, Is.True);
-        Assert.That(result.ImageKey, Is.EqualTo(new AssetSpriteKey.ThiefActionImage(WorldThiefActionType.Spy, IsLarge: true)));
+        Assert.That(result.ImageKey, Is.EqualTo(new AssetSpriteKey.ThiefActionImage(WorldThiefActionType.Spy, IsLarge: true) { ModId = null }));
 
         gameViewModel.EscapeCommand.Execute(null);
 
@@ -6663,7 +6673,7 @@ public sealed class WorldScreenViewModelTests
         Assert.That(result.ActionName, Is.EqualTo("PoisonStack-name"));
         Assert.That(result.ActionIcon, Is.EqualTo(IconMoniker.ThiefPoisonStack));
         Assert.That(result.IsSuccess, Is.False);
-        Assert.That(result.ImageKey, Is.EqualTo(new AssetSpriteKey.ThiefActionImage(WorldThiefActionType.PoisonStack, IsLarge: true)));
+        Assert.That(result.ImageKey, Is.EqualTo(new AssetSpriteKey.ThiefActionImage(WorldThiefActionType.PoisonStack, IsLarge: true) { ModId = null }));
 
         gameViewModel.EscapeCommand.Execute(null);
 
@@ -6728,7 +6738,7 @@ public sealed class WorldScreenViewModelTests
         Assert.That(result.Text, Is.EqualTo("Player2 has poisoned your party."));
         Assert.That(result.ActionName, Is.EqualTo("PoisonStack-name"));
         Assert.That(result.ActionIcon, Is.EqualTo(IconMoniker.ThiefPoisonStack));
-        Assert.That(result.ImageKey, Is.EqualTo(new AssetSpriteKey.ThiefActionImage(WorldThiefActionType.PoisonStack, IsLarge: true)));
+        Assert.That(result.ImageKey, Is.EqualTo(new AssetSpriteKey.ThiefActionImage(WorldThiefActionType.PoisonStack, IsLarge: true) { ModId = null }));
 
         gameViewModel.EscapeCommand.Execute(null);
 
@@ -6932,7 +6942,7 @@ public sealed class WorldScreenViewModelTests
         Assert.That(world.StackActions, Is.EqualTo(new WorldStackActionsViewModel(
             [
                 new WorldStackActionItemViewModel("Learn a new ability (1)", IconMoniker.LearnAbility, "L", IsAvailable: true, IsHighlighted: true, new WorldStackAction.LearnAbility(stack.Id)),
-                new WorldStackActionItemViewModel("Plant rod", IconMoniker.PlantRod, "R", IsAvailable: false, IsHighlighted: false, new WorldStackAction.CreateRod(stack.Id)),
+                new WorldStackActionItemViewModel("Plant rod", IconMoniker.PlantRod, "", IsAvailable: false, IsHighlighted: false, new WorldStackAction.CreateRod(stack.Id)),
                 new WorldStackActionItemViewModel("Destroy rod", IconMoniker.DestroyRod, "Shift+R", IsAvailable: false, IsHighlighted: false, new WorldStackAction.DestroyRod(stack.Id))
             ])));
         Assert.That(world.InspectStackCommand.CanExecute(null), Is.True);
@@ -7060,7 +7070,7 @@ public sealed class WorldScreenViewModelTests
 
         Assert.That(world.StackActions, Is.EqualTo(new WorldStackActionsViewModel(
             [
-                new WorldStackActionItemViewModel("Plant rod", IconMoniker.PlantRod, "R", IsAvailable: false, IsHighlighted: false, new WorldStackAction.CreateRod(nearRod.Id)),
+                new WorldStackActionItemViewModel("Plant rod", IconMoniker.PlantRod, "", IsAvailable: false, IsHighlighted: false, new WorldStackAction.CreateRod(nearRod.Id)),
                 new WorldStackActionItemViewModel("Destroy rod", IconMoniker.DestroyRod, "Shift+R", IsAvailable: true, IsHighlighted: true, new WorldStackAction.DestroyRod(nearRod.Id))
             ])));
 
@@ -7068,7 +7078,7 @@ public sealed class WorldScreenViewModelTests
 
         Assert.That(world.StackActions, Is.EqualTo(new WorldStackActionsViewModel(
             [
-                new WorldStackActionItemViewModel("Plant rod", IconMoniker.PlantRod, "R", IsAvailable: false, IsHighlighted: false, new WorldStackAction.CreateRod(inCity.Id)),
+                new WorldStackActionItemViewModel("Plant rod", IconMoniker.PlantRod, "", IsAvailable: false, IsHighlighted: false, new WorldStackAction.CreateRod(inCity.Id)),
                 new WorldStackActionItemViewModel("Destroy rod", IconMoniker.DestroyRod, "Shift+R", IsAvailable: false, IsHighlighted: false, new WorldStackAction.DestroyRod(inCity.Id))
             ])));
     }
@@ -7853,7 +7863,7 @@ public sealed class WorldScreenViewModelTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(prompt.PortraitKey, Is.EqualTo(new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leader.Id))));
+            Assert.That(prompt.PortraitKey, Is.EqualTo(new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leader.Id)) { ModId = null }));
             Assert.That(prompt.Message.Text, Is.EqualTo("The path to the destination leads into battle with name."));
             Assert.That(prompt.IsTargetKnown, Is.True);
         }
@@ -8384,7 +8394,7 @@ public sealed class WorldScreenViewModelTests
 
         Assert.That(firstTurn.Title, Is.EqualTo(new TextSpans([new TextSpan("Player1", TextStyle.None)])));
         Assert.That(firstTurn.RaceTitle, Is.EqualTo("Lord of the Empire"));
-        Assert.That(firstTurn.PortraitKey, Is.EqualTo(new AssetSpriteKey.LordFace(WorldRace.Human, 0, IsLarge: true)));
+        Assert.That(firstTurn.PortraitKey, Is.EqualTo(new AssetSpriteKey.LordFace(WorldRace.Human, 0, IsLarge: true) { ModId = null }));
 
         gameViewModel.EscapeCommand.Execute(null);
 
@@ -8396,7 +8406,7 @@ public sealed class WorldScreenViewModelTests
 
         Assert.That(secondTurn.Title, Is.EqualTo(new TextSpans([new TextSpan("Player2", TextStyle.None)])));
         Assert.That(secondTurn.RaceTitle, Is.EqualTo("Lord of the Undead Hordes"));
-        Assert.That(secondTurn.PortraitKey, Is.EqualTo(new AssetSpriteKey.LordFace(WorldRace.Undead, 0, IsLarge: true)));
+        Assert.That(secondTurn.PortraitKey, Is.EqualTo(new AssetSpriteKey.LordFace(WorldRace.Undead, 0, IsLarge: true) { ModId = null }));
 
         gameViewModel.EscapeCommand.Execute(null);
 
@@ -8671,7 +8681,7 @@ public sealed class WorldScreenViewModelTests
             loot.Items,
             Is.EqualTo(new LootItem[]
             {
-                new("Healing potion", "Heals 50 hit points", new IconViewModel.Item(new AssetSpriteKey.ItemIcon(new AssetSpriteKey.ItemIconSource.Item(potion.Id))))
+                new("Healing potion", "Heals 50 hit points", new IconViewModel.Item(new AssetSpriteKey.ItemIcon(new AssetSpriteKey.ItemIconSource.Item(potion.Id)) { ModId = null }))
             }));
 
         loot.Close();
@@ -8727,7 +8737,7 @@ public sealed class WorldScreenViewModelTests
             loot.Items,
             Is.EqualTo(new LootItem[]
             {
-                new("Haste", "Restores movement", new IconViewModel.Spell(new AssetSpriteKey.SpellIcon(spell.Id), IconViewModel.Spell.BackgroundType.Light))
+                new("Haste", "Restores movement", new IconViewModel.Spell(new AssetSpriteKey.SpellIcon(spell.Id) { ModId = null }, IconViewModel.Spell.BackgroundType.Light))
             }));
 
         loot.Close();
@@ -9110,7 +9120,7 @@ public sealed class WorldScreenViewModelTests
                 new WorldAnimationState.StackMoveStep(new WorldPosition(2, 0), WorldStackDirection.SouthEast, TimeSpan.FromMilliseconds(400))
             ])));
         Assert.That(world.IsViewPlayerTurn, Is.False);
-        Assert.That(world.CurrentPlayerPortraitKey, Is.EqualTo(new AssetSpriteKey.LordFace(WorldRace.Heretic, 2, IsLarge: true)));
+        Assert.That(world.CurrentPlayerPortraitKey, Is.EqualTo(new AssetSpriteKey.LordFace(WorldRace.Heretic, 2, IsLarge: true) { ModId = null }));
 
         world.CompleteAnimation();
 
@@ -9921,11 +9931,11 @@ public sealed class WorldScreenViewModelTests
         Assert.That(highlighted.Reach, Is.EqualTo(new WorldRenderState.ReachOverlay([new WorldPosition(0, 0), new WorldPosition(1, 0), new WorldPosition(2, 0)])));
         Assert.That(FormatHighlights(highlighted.Highlights), Is.EqualTo(["Stack 0,0 | #ff74b0ff"]));
 
-        gameViewModel.UpdateSettings(GameSettings.Create(70, 70, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, false, true));
+        gameViewModel.UpdateSettings(GameSettings.Create(70, 70, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, false, true, false));
 
         Assert.That(BuildWorldState(world), Is.EqualTo(highlighted with { Reach = null }));
 
-        gameViewModel.UpdateSettings(GameSettings.Create(70, 70, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true));
+        gameViewModel.UpdateSettings(GameSettings.Create(70, 70, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true, false));
 
         Assert.That(BuildWorldState(world), Is.EqualTo(highlighted));
     }
@@ -10035,7 +10045,7 @@ public sealed class WorldScreenViewModelTests
         gameViewModel.ShowScreen(world);
         world.CompleteGameStart();
 
-        gameViewModel.UpdateSettings(GameSettings.Create(70, 70, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, false));
+        gameViewModel.UpdateSettings(GameSettings.Create(70, 70, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, false, false));
 
         await world.HandleMapClickAsync(new WorldPosition(0, 0), null, 1);
         await world.HandleMapClickAsync(new WorldPosition(4, 0), null, 1);
@@ -10106,7 +10116,7 @@ public sealed class WorldScreenViewModelTests
 
         Assert.That(FormatReach(map, Assert.NotNull(BuildWorldState(world).Reach)), Is.EqualTo(["*****", "*****"]));
 
-        gameViewModel.UpdateSettings(GameSettings.Create(70, 70, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, false));
+        gameViewModel.UpdateSettings(GameSettings.Create(70, 70, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, false, false));
 
         Assert.That(FormatReach(map, Assert.NotNull(BuildWorldState(world).Reach)), Is.EqualTo(["***..", "**..."]));
 
@@ -10741,5 +10751,163 @@ public sealed class WorldScreenViewModelTests
         world.Update(TimeSpan.FromSeconds(60.0), TimeSpan.Zero);
 
         Assert.That(audioPlayer.Actions, Is.EqualTo(["Sound:stack-unit-idle/leader/1"]));
+    }
+
+    [Test]
+    public async Task ThiefActionMarketTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(7, 7);
+
+        WorldPlayer player1 = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Undead, map);
+
+        UnitDefinition thief = TestHelpers.SimpleThiefDefinition();
+
+        WorldStack thiefStack = TestHelpers.SimpleStack(
+            new WorldStackId("thief"),
+            player1.Id,
+            new WorldPosition(5, 4),
+            TestHelpers.SingleUnitGrid(new WorldUnitId("thief"), thief),
+            movementPoints: 20);
+
+        WorldMarketSite site = new(
+            new WorldSiteId("site"),
+            new WorldFootprint(new WorldPosition(2, 2), 3, 3),
+            Variant: new WorldObjectVariant(0),
+            TitleTextId: new ScenarioTextId("Title"),
+            GreetingTextId: new ScenarioTextId("Greeting"),
+            Resources: new WorldResourceSet(500, 0, 0, 100, 0, 0),
+            InfiniteResources: [],
+            VisitorIds: [],
+            AiPriority: 3);
+
+        (GameSession session, _) = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithRandom(new TestSequenceRandomProvider(1, 41, 0, 0))
+            .WithGlobals(new GlobalVariables { StealMarketResourceLimit = 700 })
+            .WithDefinition(thief)
+            .WithDefinition(TestHelpers.SimpleThiefActionDefinition(WorldThiefActionType.StealMarket, 70))
+            .WithDefinition(TestHelpers.SimpleLord(player1.LordId, player1.Race, LordCategory.Warrior))
+            .WithPlayer(player1)
+            .WithStack(thiefStack)
+            .WithSite(site)
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .BuildSession();
+
+        GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
+        GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
+        WorldScreenViewModel world = new(gameModel, gameViewModel, new RandomProvider(0));
+        gameViewModel.ShowScreen(world);
+        world.CompleteGameStart();
+
+        await world.HandleMapClickAsync(thiefStack.Position, null, 1);
+        world.UpdateHover(site.Entrance, null);
+
+        Assert.That(world.CursorType, Is.EqualTo(AssetAnimationKey.CursorType.Negotiate));
+
+        await world.HandleMapClickAsync(site.Entrance, null, 1);
+        await world.HandleMapClickAsync(site.Entrance, null, 1);
+
+        ThiefActionScreenViewModel thiefScreen = Assert.IsOfType<ThiefActionScreenViewModel>(gameViewModel.TopScreen);
+
+        Assert.That(FormatThiefActions(thiefScreen), Is.EqualTo([WorldThiefActionType.StealMarket]));
+
+        await thiefScreen.Actions[0].SelectCommand.ExecuteAsync(null);
+
+        ThiefActionResultScreenViewModel result = Assert.IsOfType<ThiefActionResultScreenViewModel>(gameViewModel.TopScreen);
+
+        Assert.That(result.Title, Is.EqualTo(new TextSpans([new TextSpan("Success!", TextStyle.None)])));
+        Assert.That(result.Text, Is.EqualTo("Resources have been stolen from the market!"));
+        Assert.That(result.ActionName, Is.EqualTo("StealMarket-name"));
+        Assert.That(result.ActionIcon, Is.EqualTo(IconMoniker.ThiefStealGold));
+        Assert.That(result.IsSuccess, Is.True);
+        Assert.That(result.ImageKey, Is.EqualTo(new AssetSpriteKey.ThiefActionImage(WorldThiefActionType.StealGold, IsLarge: true) { ModId = null }));
+        Assert.That(gameModel.Snapshot.WorldState.Players[player1.Id].Resources, Is.EqualTo(new WorldResourceSet(0, 0, 0, 42, 0, 0)));
+        Assert.That(gameModel.Snapshot.WorldState.Sites[site.Id], Is.EqualTo(site with { Resources = new WorldResourceSet(500, 0, 0, 58, 0, 0) }));
+
+        gameViewModel.EscapeCommand.Execute(null);
+
+        Assert.That(gameViewModel.TopScreen, Is.SameAs(world));
+        Assert.That(world.IsActive, Is.True);
+    }
+
+    [Test]
+    public async Task ThiefMarketWithoutActionTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(7, 7);
+
+        WorldPlayer player1 = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Undead, map);
+
+        UnitDefinition thief = TestHelpers.SimpleThiefDefinition();
+
+        WorldStack thiefStack = TestHelpers.SimpleStack(
+            new WorldStackId("thief"),
+            player1.Id,
+            new WorldPosition(5, 4),
+            TestHelpers.SingleUnitGrid(new WorldUnitId("thief"), thief),
+            movementPoints: 20);
+
+        WorldMarketSite site = new(
+            new WorldSiteId("site"),
+            new WorldFootprint(new WorldPosition(2, 2), 3, 3),
+            Variant: new WorldObjectVariant(0),
+            TitleTextId: new ScenarioTextId("Title"),
+            GreetingTextId: new ScenarioTextId("Greeting"),
+            Resources: new WorldResourceSet(500, 0, 0, 100, 0, 0),
+            InfiniteResources: [],
+            VisitorIds: [],
+            AiPriority: 3);
+
+        (GameSession session, _) = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(thief)
+            .WithDefinition(TestHelpers.SimpleLord(player1.LordId, player1.Race, LordCategory.Warrior))
+            .WithPlayer(player1)
+            .WithStack(thiefStack)
+            .WithSite(site)
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .BuildSession();
+
+        GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
+        GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
+        WorldScreenViewModel world = new(gameModel, gameViewModel, new RandomProvider(0));
+        gameViewModel.ShowScreen(world);
+        world.CompleteGameStart();
+
+        await world.HandleMapClickAsync(thiefStack.Position, null, 1);
+        world.UpdateHover(site.Entrance, null);
+
+        Assert.That(world.CursorType, Is.EqualTo(AssetAnimationKey.CursorType.Default));
+    }
+
+    [Test]
+    public void MapGridSettingTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(3, 1);
+        WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Undead, map);
+
+        (GameSession session, _) = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(TestHelpers.SimpleLord(player.LordId, player.Race, LordCategory.Warrior))
+            .WithPlayer(player)
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .BuildSession();
+
+        GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
+        using GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
+        WorldScreenViewModel world = new(gameModel, gameViewModel, new RandomProvider(0));
+        gameViewModel.ShowScreen(world);
+        world.CompleteGameStart();
+
+        WorldRenderState plain = BuildWorldState(world);
+
+        Assert.That(plain.MapGrid, Is.Null);
+
+        gameViewModel.UpdateSettings(GameSettings.Create(70, 70, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true, true));
+
+        Assert.That(BuildWorldState(world), Is.EqualTo(plain with { MapGrid = new WorldRenderState.MapGridOverlay([new WorldRenderState.MapGridArea(Theme.World.MapGrid.LightLineColor, [new WorldPosition(0, 0), new WorldPosition(1, 0), new WorldPosition(2, 0)])]) }));
+
+        gameViewModel.UpdateSettings(GameSettings.Create(70, 70, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true, false));
+
+        Assert.That(BuildWorldState(world), Is.EqualTo(plain));
     }
 }

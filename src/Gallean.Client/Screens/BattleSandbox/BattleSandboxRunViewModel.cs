@@ -168,7 +168,7 @@ internal sealed partial class BattleSandboxRunViewModel : AbstractScreenViewMode
             Tr("Wins {0} % ± {1}", Math.Round(summary.Wins.Share * 100), Math.Ceiling(summary.Wins.Margin * 100)),
             details,
             [.. summary.UnitSurvival.Select(unit => new BattleSandboxUnitResultViewModel(
-                new AssetSpriteKey.UnitFace(unit.TypeId),
+                new AssetSpriteKey.UnitFace(unit.TypeId) { ModId = null },
                 unitName(unit.TypeId),
                 Tr("survived {0} of {1}", unit.Survived, runs),
                 (double)unit.Survived / runs))]);

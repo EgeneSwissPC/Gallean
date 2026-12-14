@@ -9,6 +9,7 @@ namespace Gallean.Client;
 internal sealed class WorldEventActionBuilder(
     IGameDefinitionProvider definitions,
     IGameTextProvider texts,
+    ScenarioId scenarioId,
     IRandomProvider random,
     GameSnapshot snapshot,
     BattleModel? activeBattle,
@@ -93,7 +94,7 @@ internal sealed class WorldEventActionBuilder(
             (WorldUnit leader, GridPosition _, UnitDefinition _) = stackDestroy.Stack.GetLeader(definitions);
             WorldEventAction.Animation animation = Animate(stackDestroy, visibility);
 
-            return animation with { Sounds = [new AssetSoundKey.StackUnitDeath(leader.DefinitionId)] };
+            return animation with { Sounds = [new AssetSoundKey.StackUnitDeath(leader.DefinitionId) { ModId = definitions.ModId }] };
         }
         else
         {
@@ -238,7 +239,7 @@ internal sealed class WorldEventActionBuilder(
             (WorldUnit leader, GridPosition _, UnitDefinition _) = attacker.GetLeader(definitions);
 
             return new WorldEventAction.Battle(
-                [new AssetSoundKey.StackUnitAttack(leader.DefinitionId), new AssetSoundKey.WorldBattleStart()],
+                [new AssetSoundKey.StackUnitAttack(leader.DefinitionId) { ModId = definitions.ModId }, new AssetSoundKey.WorldBattleStart { ModId = definitions.ModId }],
                 battle.GetFocusPosition(ViewPlayerId),
                 battle.Position);
         }
@@ -248,7 +249,7 @@ internal sealed class WorldEventActionBuilder(
 
             if (visibility.IsRevealed(battle.Position))
             {
-                return Sound(new AssetSoundKey.WorldBattleStart());
+                return Sound(new AssetSoundKey.WorldBattleStart { ModId = definitions.ModId });
             }
             else
             {
@@ -269,7 +270,7 @@ internal sealed class WorldEventActionBuilder(
             ScenarioTextFormatter formatter = new(texts.Names);
             ImmutableArray<ScenarioEventPopupMessage> messages =
             [
-                .. scenarioPopup.Messages.Select(message => ScenarioEventPopupMessage.Create(texts, definitions, formatter, message))
+                .. scenarioPopup.Messages.Select(message => ScenarioEventPopupMessage.Create(texts, definitions, formatter, scenarioId, message))
             ];
 
             return new WorldEventAction.ScenarioPopup([], FocusPosition: null, messages);
@@ -292,7 +293,7 @@ internal sealed class WorldEventActionBuilder(
             (WorldUnit leader, GridPosition _, UnitDefinition _) = stack.GetLeader(definitions);
             int variant = random.Next(AssetSoundKey.StackUnitIdle.VariantCount);
 
-            return Sound(new AssetSoundKey.StackUnitIdle(leader.DefinitionId, variant));
+            return Sound(new AssetSoundKey.StackUnitIdle(leader.DefinitionId, variant) { ModId = definitions.ModId });
         }
         else
         {
@@ -304,7 +305,7 @@ internal sealed class WorldEventActionBuilder(
     {
         if (turnStart.PlayerId == ViewPlayerId)
         {
-            AssetSoundKey sound = new AssetSoundKey.TurnStart();
+            AssetSoundKey sound = new AssetSoundKey.TurnStart { ModId = definitions.ModId };
 
             WorldEventAction.AutoSave? autoSave = null;
 
@@ -345,7 +346,7 @@ internal sealed class WorldEventActionBuilder(
                 player.Id,
                 WorldPlayerFormatter.FormatLordName(texts, player),
                 WorldPlayerFormatter.FormatRaceName(definitions, texts, player),
-                new AssetSpriteKey.LordFace(player.Race, player.FaceVariant.Value, IsLarge: true));
+                new AssetSpriteKey.LordFace(player.Race, player.FaceVariant.Value, IsLarge: true) { ModId = definitions.ModId });
         }
         else
         {
@@ -373,8 +374,8 @@ internal sealed class WorldEventActionBuilder(
 
         return fortification switch
         {
-            WorldCapital => Sound(new AssetSoundKey.CityEnter()),
-            WorldCity => Sound(new AssetSoundKey.CityEnter()),
+            WorldCapital => Sound(new AssetSoundKey.CityEnter { ModId = definitions.ModId }),
+            WorldCity => Sound(new AssetSoundKey.CityEnter { ModId = definitions.ModId }),
             WorldRuin => WorldEventAction.None,
             null => WorldEventAction.None
         };
@@ -395,11 +396,11 @@ internal sealed class WorldEventActionBuilder(
 
         if (state.Stacks.TryGetValue(exit.StackId, out WorldStack? stack) && stack.OwnerId == ViewPlayerId)
         {
-            return new WorldEventAction.FortificationExit([new AssetSoundKey.CityExit()], stack.Id);
+            return new WorldEventAction.FortificationExit([new AssetSoundKey.CityExit { ModId = definitions.ModId }], stack.Id);
         }
         else
         {
-            return Sound(new AssetSoundKey.CityExit());
+            return Sound(new AssetSoundKey.CityExit { ModId = definitions.ModId });
         }
     }
 
@@ -419,14 +420,14 @@ internal sealed class WorldEventActionBuilder(
         if (looter.OwnerId == ViewPlayerId)
         {
             return new WorldEventAction.RuinLoot(
-                [new AssetSoundKey.RuinEnter(), new AssetSoundKey.RuinLoot()],
+                [new AssetSoundKey.RuinEnter { ModId = definitions.ModId }, new AssetSoundKey.RuinLoot { ModId = definitions.ModId }],
                 ruinLoot.GetFocusPosition(ViewPlayerId),
                 ruinLoot.Resources,
                 ruinLoot.Item);
         }
         else
         {
-            return Sound(new AssetSoundKey.RuinLoot());
+            return Sound(new AssetSoundKey.RuinLoot { ModId = definitions.ModId });
         }
     }
 
@@ -437,7 +438,7 @@ internal sealed class WorldEventActionBuilder(
         if (stack.OwnerId == ViewPlayerId)
         {
             return new WorldEventAction.ItemsReceive(
-                [new AssetSoundKey.BagPickUp()],
+                [new AssetSoundKey.BagPickUp { ModId = definitions.ModId }],
                 bagPickUp.GetFocusPosition(ViewPlayerId),
                 bagPickUp.Items);
         }
@@ -452,7 +453,7 @@ internal sealed class WorldEventActionBuilder(
         if (itemsReceive.PlayerId == ViewPlayerId)
         {
             return new WorldEventAction.ItemsReceive(
-                [new AssetSoundKey.BagPickUp()],
+                [new AssetSoundKey.BagPickUp { ModId = definitions.ModId }],
                 itemsReceive.GetFocusPosition(ViewPlayerId),
                 new WorldInventory(itemsReceive.Items));
         }
@@ -467,7 +468,7 @@ internal sealed class WorldEventActionBuilder(
         if (spellsReceive.PlayerId == ViewPlayerId)
         {
             return new WorldEventAction.SpellsReceive(
-                [new AssetSoundKey.BagPickUp()],
+                [new AssetSoundKey.BagPickUp { ModId = definitions.ModId }],
                 spellsReceive.GetFocusPosition(ViewPlayerId),
                 spellsReceive.Spells);
         }
@@ -482,7 +483,7 @@ internal sealed class WorldEventActionBuilder(
         if (resourcesCapture.PlayerId == ViewPlayerId)
         {
             return new WorldEventAction.ResourcesCapture(
-                [new AssetSoundKey.BagPickUp()],
+                [new AssetSoundKey.BagPickUp { ModId = definitions.ModId }],
                 resourcesCapture.GetFocusPosition(ViewPlayerId),
                 resourcesCapture.Resources);
         }
@@ -545,7 +546,7 @@ internal sealed class WorldEventActionBuilder(
         if (result.PlayerId == ViewPlayerId)
         {
             return new WorldEventAction.ThiefActionMineResult(
-                [new AssetSoundKey.ThiefAction()],
+                [new AssetSoundKey.ThiefAction { ModId = definitions.ModId }],
                 result.GetFocusPosition(ViewPlayerId),
                 result.Type,
                 actionName,
@@ -556,7 +557,7 @@ internal sealed class WorldEventActionBuilder(
             WorldPlayer player = result.State.Players[result.PlayerId];
 
             return new WorldEventAction.ThiefActionTheirResult(
-                [new AssetSoundKey.ThiefAction()],
+                [new AssetSoundKey.ThiefAction { ModId = definitions.ModId }],
                 result.GetFocusPosition(ViewPlayerId),
                 result.Type,
                 actionName,
@@ -625,7 +626,7 @@ internal sealed class WorldEventActionBuilder(
         if (stack.OwnerId == ViewPlayerId && snapshot.IsViewPlayerTurn && site.IsEntranceAt(stack.Position))
         {
             return new WorldEventAction.SiteEnter(
-                [new AssetSoundKey.SiteEnter()],
+                [new AssetSoundKey.SiteEnter { ModId = definitions.ModId }],
                 entry.GetFocusPosition(ViewPlayerId),
                 stack.Id,
                 site.Id);

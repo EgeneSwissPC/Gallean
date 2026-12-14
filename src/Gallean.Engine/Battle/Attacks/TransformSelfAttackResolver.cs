@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Gallean.Common;
 
 namespace Gallean.Engine;
@@ -32,31 +33,39 @@ internal sealed class TransformSelfAttackResolver : IBattleAttackResolver, IStat
             return BattleAttackResult.Fail(BattleCommandError.TargetDead);
         }
 
-        if (attacker.HasStatusEffect<BattleTransformStatusEffect>())
+        ImmutableArray<UnitDefinition> forms = BattleTransformationCalculator.GetForms(context, attacker, attack);
+
+        if (forms.IsEmpty)
         {
-            return BattleAttackResult.Fail(BattleCommandError.UnitAlreadyTransformed);
+            return BattleAttackResult.Fail(BattleCommandError.TargetIncorrect);
         }
 
-        UnitDefinition attackerDefinition = context.Definitions.GetUnit(attacker.DefinitionId);
-        UnitDefinitionId transformDefinitionId;
-
-        if (attackerDefinition.IsLarge)
-        {
-            transformDefinitionId = attack.LargeTransformUnitId ?? attack.SmallTransformUnitId!.Value;
-        }
-        else
-        {
-            transformDefinitionId = attack.SmallTransformUnitId ?? attack.LargeTransformUnitId!.Value;
-        }
-
-        UnitDefinition transformDefinition = context.Definitions.GetUnit(transformDefinitionId);
+        UnitDefinition transformDefinition = BattleTransformationCalculator.SelectForm(state, context, attacker, forms);
+        ImmutableArray<UnitModifierEffects> attackerEffects = UnitModifierCalculator.GetEffects(
+            attacker.Modifiers,
+            context.Definitions.GetUnit(attacker.DefinitionId),
+            attacker.Level,
+            attacker.Hitpoints,
+            context.Definitions,
+            context.Globals);
+        int levelBonus = attackerEffects.Sum(modifierEffects => modifierEffects.TransformSelfLevelBonus);
+        int experiencePercent = attackerEffects.Sum(modifierEffects => modifierEffects.TransformSelfExperiencePercent);
+        int inheritedLevel = BattleUnitLevelInheritanceCalculator.GetLevel(
+            context.Globals.TransformSelfLevelInheritance,
+            state,
+            context,
+            transformDefinition,
+            attackerId,
+            attacker.Level,
+            experiencePercent);
+        int level = Math.Max(transformDefinition.Level, inheritedLevel + levelBonus);
         (int hitpointsAfter, int maxHitpointsAfter) = BattleTransformationCalculator.GetTransformedHitpoints(
             state,
             context,
             attackerId,
             BattleTransformType.TransformSelf,
-            transformDefinitionId,
-            transformDefinition.Level);
+            transformDefinition.Id,
+            level);
 
         return new BattleAttackResult(
             [
@@ -64,8 +73,8 @@ internal sealed class TransformSelfAttackResolver : IBattleAttackResolver, IStat
                     attackerId,
                     attackerId,
                     BattleTransformType.TransformSelf,
-                    transformDefinitionId,
-                    transformDefinition.Level,
+                    transformDefinition.Id,
+                    level,
                     hitpointsAfter,
                     maxHitpointsAfter,
                     RemainingTurns: null)

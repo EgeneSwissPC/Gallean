@@ -6,10 +6,13 @@ namespace Gallean.Client;
 internal sealed class ScenarioEventPopupViewModel : AbstractLiveBackgroundScreenViewModel
 {
     private readonly ImmutableArray<ScenarioEventPopupMessage> messages;
+    private readonly ModId? modId;
+    private AssetSoundKey? voice;
 
-    public ScenarioEventPopupViewModel(ImmutableArray<ScenarioEventPopupMessage> messages)
+    public ScenarioEventPopupViewModel(ImmutableArray<ScenarioEventPopupMessage> messages, ModId? modId)
     {
         this.messages = messages;
+        this.modId = modId;
 
         Reveal(messages[0]);
     }
@@ -19,7 +22,8 @@ internal sealed class ScenarioEventPopupViewModel : AbstractLiveBackgroundScreen
     public ScenarioEventPopupPortraitViewModel RightPortrait { get; } = new();
 
     public override TimeSpan RevealDuration => TimeSpan.FromMilliseconds(250);
-    public override AssetSoundKey OpenSound => new AssetSoundKey.InterfaceOpen();
+    public override AssetSoundKey OpenSound => new AssetSoundKey.InterfaceOpen { ModId = modId };
+    public override AssetSoundKey? Voice => voice;
     public override bool CanContinue => true;
 
     protected override bool TryClose()
@@ -41,6 +45,8 @@ internal sealed class ScenarioEventPopupViewModel : AbstractLiveBackgroundScreen
     private void Reveal(ScenarioEventPopupMessage message)
     {
         Messages.Add(new ScenarioEventPopupMessageViewModel(message));
+        voice = message.Voice;
+        OnPropertyChanged(nameof(Voice));
 
         if (message.PortraitKey is { } portraitKey)
         {

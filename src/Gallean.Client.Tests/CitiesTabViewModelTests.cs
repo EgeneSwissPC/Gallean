@@ -146,13 +146,13 @@ public sealed class CitiesTabViewModelTests
             Assert.That(cities.LevelsText, Is.EqualTo("Levels: 3"));
             Assert.That(cities.LandText, Is.EqualTo($"Land: +{globals.CapitalTerrainTilesPerTurn + cityGrowth1 + cityGrowth2} per turn"));
 
-            Assert.That(castle.ImageKey, Is.EqualTo(new AssetSpriteKey.CapitalImage(WorldRace.Human)));
-            Assert.That(zeta.ImageKey, Is.EqualTo(new AssetSpriteKey.CityImage(2)));
+            Assert.That(castle.ImageKey, Is.EqualTo(new AssetSpriteKey.CapitalImage(WorldRace.Human) { ModId = null }));
+            Assert.That(zeta.ImageKey, Is.EqualTo(new AssetSpriteKey.CityImage(2) { ModId = null }));
             Assert.That(castle.UpgradeText, Is.Null);
             Assert.That(castle.Statuses, Is.EqualTo(new[] { new CityStatusViewModel("Enemy 14 tiles away", IsWarning: false), new CityStatusViewModel("No garrison", IsWarning: true) }));
 
             Assert.That(zeta.GarrisonText, Is.EqualTo("1 / 2"));
-            Assert.That(zeta.GarrisonFaces, Is.EqualTo(new[] { new CityGarrisonFaceViewModel(new AssetSpriteKey.UnitFace(SoldierDefinition.Id), IsDead: false, IsWounded: false) }));
+            Assert.That(zeta.GarrisonFaces, Is.EqualTo(new[] { new CityGarrisonFaceViewModel(new AssetSpriteKey.UnitFace(SoldierDefinition.Id) { ModId = null }, IsDead: false, IsWounded: false) }));
             Assert.That(zeta.Statuses, Is.EqualTo(new[] { new CityStatusViewModel("Enemy 6 tiles away", IsWarning: true) }));
             Assert.That(zeta.HasVisitor, Is.False);
             Assert.That(zeta.UpgradeText, Is.EqualTo("To level 3"));
@@ -160,7 +160,7 @@ public sealed class CitiesTabViewModelTests
             Assert.That(zeta.CanUpgrade, Is.True);
 
             Assert.That(alpha.VisitorName, Is.EqualTo(UnitNameResolver.Resolve(visitor, setup.Context.Definitions, TestGameTextProvider.Instance)));
-            Assert.That(alpha.VisitorFaceKey, Is.EqualTo(new AssetSpriteKey.UnitFace(LeaderDefinition.Id)));
+            Assert.That(alpha.VisitorFaceKey, Is.EqualTo(new AssetSpriteKey.UnitFace(LeaderDefinition.Id) { ModId = null }));
             Assert.That(alpha.GarrisonText, Is.EqualTo("0 / 1"));
             Assert.That(alpha.Center, Is.EqualTo(new WorldPosition(5, 15)));
         }

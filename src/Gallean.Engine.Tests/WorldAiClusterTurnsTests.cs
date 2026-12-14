@@ -21,9 +21,9 @@ public sealed class WorldAiClusterTurnsTests
     [OneTimeSetUp]
     public void OneTimeSetUp()
     {
-        globalDb = GlobalDatabaseLoader.Load(RiseOfTheElves.GlobalDatabasePath);
-        campaignDb = CampaignDatabaseLoader.Load(RiseOfTheElves.CampaignDatabasePath);
-        definitions = new GameDefinitionProvider(globalDb);
+        globalDb = GlobalDatabaseLoader.Load(GameDataCommon.Path);
+        campaignDb = CampaignDatabaseLoader.Load(GameDataCommon.Path);
+        definitions = new GameDefinitionProvider(globalDb, modId: null);
     }
 
     [SetUp]

@@ -5,9 +5,9 @@ namespace Gallean.Client;
 
 internal sealed record ItemDetailsViewModel(
     AssetSpriteKey.ItemIcon IconKey,
-    string Name,
+    TextSpans Name,
     string CategoryText,
-    string Description,
+    TextSpans Description,
     ItemAttackViewModel? Attack,
     IReadOnlyList<SummonViewModel> Summons,
     IReadOnlyList<StatRowViewModel> Stats,
@@ -49,6 +49,8 @@ internal sealed record ItemDetailsViewModel(
         ItemDefinition definition = definitions.GetItem(definitionId);
         UnitAttackDefinition? attack = GetAttack(definition, definitions);
         IReadOnlyList<StatRowViewModel> stats = [.. ItemStatRowBuilder.Build(definition, definitions, texts)];
+        GlobalText name = texts.GetGlobalText(definition.NameTextId);
+        GlobalText description = texts.GetGlobalText(definition.DescriptionTextId);
 
         WorldResourceSet? castingCost = GetCastingCost(definition);
         OfferPriceViewModel? castingCostViewModel;
@@ -75,10 +77,10 @@ internal sealed record ItemDetailsViewModel(
 
         return new ItemDetailsViewModel(
             ItemIconResolver.Resolve(definitions, definitionId),
-            ItemFormatter.FormatName(definitions, texts, definitionId, charges),
+            FormatName(name, charges),
             ItemFormatter.FormatCategory(definition.Category),
-            ItemFormatter.FormatDescription(definitions, texts, definitionId),
-            CreateAttack(attack),
+            GlobalTextFormatter.Format(description),
+            CreateAttack(attack, definitions, texts),
             CreateSummons(definition, attack, definitions, texts),
             stats,
             GetSpellEffect(definition, definitions, texts),
@@ -102,6 +104,20 @@ internal sealed record ItemDetailsViewModel(
         hash.Add(Value);
 
         return hash.ToHashCode();
+    }
+
+    private static TextSpans FormatName(GlobalText name, int? charges)
+    {
+        TextSpans spans = GlobalTextFormatter.Format(name);
+
+        if (charges is null)
+        {
+            return spans;
+        }
+        else
+        {
+            return new TextSpans([.. spans.Spans, new TextSpan($" ({charges})", TextStyle.None)]);
+        }
     }
 
     private static UnitAttackDefinition? GetAttack(ItemDefinition definition, IGameDefinitionProvider definitions)
@@ -152,11 +168,11 @@ internal sealed record ItemDetailsViewModel(
         }
     }
 
-    private static ItemAttackViewModel? CreateAttack(UnitAttackDefinition? attack)
+    private static ItemAttackViewModel? CreateAttack(UnitAttackDefinition? attack, IGameDefinitionProvider definitions, IGameTextProvider texts)
     {
         if (attack is not null && attack.SummonUnitIds.IsEmpty)
         {
-            return ItemAttackViewModel.Create(attack, attacksTwice: false);
+            return ItemAttackViewModel.Create(attack, attacksTwice: false, definitions, texts);
         }
         else
         {
@@ -176,7 +192,7 @@ internal sealed record ItemDetailsViewModel(
         {
             UnitDefinition unit = definitions.GetUnit(unitId);
 
-            summons.Add(SummonViewModel.Create(unit, texts));
+            summons.Add(SummonViewModel.Create(unit, definitions, texts));
         }
 
         return summons;

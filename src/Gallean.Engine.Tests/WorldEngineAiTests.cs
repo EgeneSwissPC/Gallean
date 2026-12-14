@@ -290,7 +290,7 @@ public sealed class WorldEngineAiTests
 
         TestWorldAiRunner runner = new(session, engine);
 
-        Assert.That(TestWorldAiTraceFormatter.Format(runner.PlayTurn()), Is.EqualTo(["[P2 7] Move Main -> (1, 0) (Attacker wins)"]));
+        Assert.That(TestWorldAiTraceFormatter.Format(runner.PlayTurn()), Is.EqualTo(["[P2 4] Move Main -> (1, 0) (Attacker wins)"]));
         Assert.That(session.World.State.Stacks.Keys, Is.EqualTo([mainStack.Id]));
         Assert.That(session.Battle, Is.Null);
     }
@@ -2823,6 +2823,7 @@ public sealed class WorldEngineAiTests
             RequiredId: null,
             Category: WorldPlayerBuildingCategory.Heal,
             UnitBranch: null,
+            IsSideshow: false,
             Level: 1,
             Cost: WorldResourceSet.Empty,
             UnitIds: []);
@@ -2884,6 +2885,7 @@ public sealed class WorldEngineAiTests
             RequiredId: null,
             Category: WorldPlayerBuildingCategory.Heal,
             UnitBranch: null,
+            IsSideshow: false,
             Level: 1,
             Cost: new WorldResourceSet(100, 0, 0, 0, 0, 0),
             UnitIds: []);
@@ -2940,6 +2942,7 @@ public sealed class WorldEngineAiTests
             RequiredId: null,
             Category: WorldPlayerBuildingCategory.Unit,
             UnitBranch: null,
+            IsSideshow: false,
             Level: 1,
             Cost: new WorldResourceSet(50, 0, 0, 0, 0, 0),
             UnitIds: []);
@@ -2950,6 +2953,7 @@ public sealed class WorldEngineAiTests
             RequiredId: null,
             Category: WorldPlayerBuildingCategory.Heal,
             UnitBranch: null,
+            IsSideshow: false,
             Level: 1,
             Cost: new WorldResourceSet(100, 0, 0, 0, 0, 0),
             UnitIds: []);

@@ -1,6 +1,7 @@
-using System.Collections.Immutable;
+using System.IO.Compression;
 using Gallean.Common;
 using Gallean.Entities.GameData;
+using Gallean.Tests.Common;
 
 namespace Gallean.Engine.Tests;
 
@@ -11,22 +12,7 @@ public sealed class ScenarioLibraryTests
     [SetUp]
     public void SetUp()
     {
-        Dictionary<Language, ScenarioLibraryLanguageConfiguration> languages = [];
-
-        foreach (Language language in Enum.GetValues<Language>())
-        {
-            languages.Add(language, new ScenarioLibraryLanguageConfiguration(
-                RiseOfTheElves.GetLanguageGlobalDatabasePath(language.Code),
-                RiseOfTheElves.GetLanguageScenarioDatabasePath(language.Code)));
-        }
-
-        library = new ScenarioLibrary(
-            new RandomProvider(0),
-            new ScenarioLibraryConfiguration(
-                RiseOfTheElves.GlobalDatabasePath,
-                RiseOfTheElves.ScenarioDatabasePath,
-                RiseOfTheElves.CampaignDatabasePath,
-                languages.ToImmutableDictionary()));
+        library = new ScenarioLibrary(new RandomProvider(0), GameDataCommon.Path, modId: null);
     }
 
     private static IReadOnlyList<string> FormatCampaign(ScenarioCampaign campaign, IGameTextProvider texts)
@@ -37,7 +23,9 @@ public sealed class ScenarioLibraryTests
         {
             string name = texts.GetScenarioText(scenario.InfoTexts.Name);
 
-            rows.Add($"{scenario.Id} | {name} | {scenario.SuggestedLevel} | {scenario.MapSize} | {scenario.CityCount} | {scenario.Difficulty}");
+            string races = string.Join(", ", scenario.PlayableRaces.Select(race => race.Race));
+
+            rows.Add($"{scenario.Id} | {name} | {scenario.SuggestedLevel} | {scenario.MapSize} | {scenario.CityCount} | {scenario.Difficulty} | {races}");
         }
 
         return rows;
@@ -157,7 +145,7 @@ public sealed class ScenarioLibraryTests
         Assert.That(file.Name, Is.EqualTo("Greywater Crossing"));
         Assert.That(FormatCampaign(campaign, texts), Is.EqualTo([
             "C000CC0001 | Neutral | True | True",
-            "S900SC0000 | Greywater Crossing | 2 | 48 | 3 | Average"
+            "S900SC0000 | Greywater Crossing | 2 | 48 | 3 | Average | Dwarf, Undead"
         ]));
         Assert.That(session.EngineContext.Scenario.Definition.NextScenarioId, Is.Null);
         Assert.That(FormatPlayers(session.World.State), Is.EqualTo([
@@ -179,8 +167,8 @@ public sealed class ScenarioLibraryTests
         Assert.That(file.Name, Is.EqualTo("The Greywater Chronicle"));
         Assert.That(FormatCampaign(campaign, texts), Is.EqualTo([
             "C000CC0900 | Undead | False | True",
-            "S900SC0000 | Greywater Crossing | 2 | 48 | 3 | Average",
-            "S901SC0000 | Greywater Siege | 2 | 48 | 3 | Average"
+            "S900SC0000 | Greywater Crossing | 2 | 48 | 3 | Average | Dwarf, Undead",
+            "S901SC0000 | Greywater Siege | 2 | 48 | 3 | Average | Dwarf, Undead"
         ]));
         Assert.That(session.EngineContext.Scenario.Definition.NextScenarioId, Is.EqualTo(new ScenarioId("S901SC0000")));
         Assert.That(FormatPlayers(session.World.State), Is.EqualTo([
@@ -198,5 +186,32 @@ public sealed class ScenarioLibraryTests
         Assert.That(
             () => library.OpenCampaignFile(stream),
             Throws.TypeOf<InvalidDataException>().With.Message.EqualTo("Archive does not start with 'MQDB'."));
+    }
+
+    [Test]
+    public void LoadModsTest()
+    {
+        using Sandbox sb = Sandbox.Create();
+
+        sb.CreateDirectory("Data/Mods/alliance");
+        sb.CreateDirectory("Data/Mods/nevendaar");
+        sb.WriteTextFile("Data/Mods/alliance/Mod.json", """{"Name":"Alliance","Version":"0.9"}""");
+        sb.WriteTextFile("Data/Mods/nevendaar/Mod.json", """{"Name":"Nevendaar","Version":"1.2"}""");
+        ZipFile.CreateFromDirectory(sb.GetPath("Data"), sb.GetPath("Data.galleandata"));
+
+        IReadOnlyList<ModInfo> mods = ScenarioLibrary.LoadMods(sb.GetPath("Data.galleandata"));
+
+        Assert.That(mods, Is.EqualTo([
+            new ModInfo(new ModId("alliance"), "Alliance", "0.9"),
+            new ModInfo(new ModId("nevendaar"), "Nevendaar", "1.2")
+        ]));
+    }
+
+    [Test]
+    public void LoadModsEmptyTest()
+    {
+        IReadOnlyList<ModInfo> mods = ScenarioLibrary.LoadMods(GameDataCommon.Path);
+
+        Assert.That(mods, Is.Empty);
     }
 }

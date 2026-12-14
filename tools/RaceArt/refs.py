@@ -25,7 +25,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 from galleanpack import PackReader  # noqa: E402
 
-DATA = os.path.join(HERE, "..", "..", "src", "Gallean.Entities.GameData", "RiseOfTheElves")
+DATA = os.path.join(HERE, "..", "..", "src", "Gallean.Entities.GameData", "Common")
 PACK = os.path.expanduser(os.environ.get("BASE_PACK", "~/work/gallean-assets/assets-v1.galleanpack"))
 WINDOW = (158, 215, 542, 712)          # picture area inside the event portrait's frame (700x900)
 REF_SIZE = (192, 248)

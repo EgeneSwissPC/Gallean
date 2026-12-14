@@ -11,6 +11,16 @@ public static class ScenarioLoader
     private const int ChanceLimit = 100;
     private const int TextSequenceZero = 0;
 
+    private static readonly ImmutableArray<WorldResourceType> ResourceTypesByBit =
+    [
+        WorldResourceType.LifeMana,
+        WorldResourceType.InfernalMana,
+        WorldResourceType.RuneMana,
+        WorldResourceType.DeathMana,
+        WorldResourceType.GroveMana,
+        WorldResourceType.Gold
+    ];
+
     public static IReadOnlyList<ScenarioCampaign> EnumerateCampaigns(
         IGlobalDatabaseIndex globalDb,
         IScenarioDatabaseIndex scenarioDb,
@@ -43,7 +53,8 @@ public static class ScenarioLoader
                     info.MapSize,
                     info.QuantityCities,
                     MapDifficulty(info.DifficultyGame),
-                    LoadPlayableRaces(globalDb, info)));
+                    LoadPlayableRaces(globalDb, info, scenarioDb.ScenarioPlayersByScenario[info.ScenarioId]),
+                    LoadEmptyCapitalRaces(globalDb, scenarioDb.ScenarioPlayersByScenario[info.ScenarioId], scenarioDb.ScenarioFortificationsByScenario[info.ScenarioId])));
             }
 
             result.Add(new ScenarioCampaign(
@@ -117,9 +128,9 @@ public static class ScenarioLoader
         IReadOnlyDictionary<Db.Id, Db.ScenarioLocation> locations =
             scenarioDb.ScenarioLocationsByScenario[scenarioId].ToDictionary(location => location.LocationId);
         WorldMap worldMap =
-            LoadMap(scenarioDb, scenarioId, scenarioInfo, definitions);
+            LoadMap(scenarioDb, scenarioId, scenarioInfo);
         ImmutableSortedDictionary<WorldPlayerId, WorldPlayer> players =
-            LoadPlayers(globalDb, scenarioDb, campaignDb, scenarioId, scenarioInfo, playerIds, globals, difficulty, configuration);
+            LoadPlayers(globalDb, scenarioDb, campaignDb, scenarioId, scenarioInfo, playerIds, definitions, globals, difficulty, configuration);
         WorldTurnInfo turnInfo =
             LoadTurnInfo(scenarioInfo, players);
         ImmutableSortedDictionary<WorldRelationId, WorldRelation> relations =
@@ -152,60 +163,10 @@ public static class ScenarioLoader
             LoadEvents(scenarioDb, scenarioId, playerIds, subraces, locations, fortifications, variableDefinitions, globals);
         List<ScenarioLocationDefinition> locationDefinitions =
             LoadLocations(scenarioDb, scenarioId);
+        List<ScenarioPlayerDefinition> playerDefinitions =
+            LoadPlayerDefinitions(playerIds);
         List<ScenarioStackTemplateDefinition> stackTemplates =
             LoadStackTemplates(scenarioDb, scenarioId, playerIds, definitions, globals, locations, fortifications);
-
-        if (configuration is not null)
-        {
-            if (configuration.Leader is not null)
-            {
-                WorldPlayer owner = FindPlayer(players, configuration.HumanPlayers[0].Race);
-                WorldStack capitalStack = FindCapitalStack(stacks, fortifications, owner.Id);
-
-                int aiLeaderLevel = GetAiInitialLeaderLevel(configuration.Leader, difficulty, scenarioInfo, globals);
-
-                stacks = ImportLeader(stacks, capitalStack, configuration.Leader, definitions, globals);
-
-                foreach (WorldStack stack in stacks.Values)
-                {
-                    if (players[stack.OwnerId].IsAi && IsCapitalStack(stack, fortifications))
-                    {
-                        stacks = UpgradeLeader(stacks, stack, aiLeaderLevel, definitions, globals);
-                    }
-                }
-            }
-
-            foreach (ScenarioPlayerConfiguration player in configuration.HumanPlayers)
-            {
-                if (player.StartingLeaderId is not null)
-                {
-                    WorldPlayer owner = FindPlayer(players, player.Race);
-                    WorldStack capitalStack = FindCapitalStack(stacks, fortifications, owner.Id);
-                    (WorldUnit placeholder, _, _) = capitalStack.GetLeader(definitions);
-                    UnitDefinition definition = definitions.GetUnit(player.StartingLeaderId.Value);
-                    WorldUnit unit = new(placeholder.Id, player.StartingLeaderId.Value, definition.MaxHitpoints, 0, scenarioInfo.SuggestedLevel, [], placeholder.Name, false);
-                    int pendingUpgrades = Math.Min(scenarioInfo.SuggestedLevel, globals.MaxLeaderAbilities) - 1;
-                    ScenarioLeader leader = new(unit, LeaderEquipment.Empty, WorldInventory.Empty, pendingUpgrades, 0);
-
-                    stacks = ImportLeader(stacks, capitalStack, leader, definitions, globals);
-                }
-
-                string leaderName = player.LeaderName.Trim();
-
-                if (leaderName.Length > globals.MaxLeaderNameLength)
-                {
-                    throw new InvalidOperationException($"Leader name '{leaderName}' is too long.");
-                }
-
-                if (leaderName.Length > 0)
-                {
-                    WorldPlayer owner = FindPlayer(players, player.Race);
-                    WorldStack capitalStack = FindCapitalStack(stacks, fortifications, owner.Id);
-
-                    stacks = SetLeaderName(stacks, capitalStack, new LiteralUnitName(leaderName), definitions);
-                }
-            }
-        }
 
         ScenarioId? nextScenarioId = FindNextScenarioId(campaignDb, scenarioInfo);
 
@@ -256,12 +217,21 @@ public static class ScenarioLoader
         GameScenarioProvider scenarioProvider = new(
             eventDefinitions,
             locationDefinitions,
+            playerDefinitions,
             stackTemplates,
             variableDefinitions,
             scenarioDefinition);
 
+        if (configuration is not null)
+        {
+            state = ConfigureLeaders(state, configuration, scenarioInfo, definitions, globals);
+        }
+
         ValidateMapPositions(state);
 
+        state = UnitNativeModifierCalculator.UpdateUnitModifiers(state, definitions);
+        state = UnitWorldModifierCalculator.UpdateUnitModifiers(state, definitions);
+        state = UnitGroupModifierCalculator.UpdateUnitModifiers(state, definitions);
         state = FortificationCalculator.UpdateUnitModifiers(state, definitions);
 
         return new Scenario(state, scenarioProvider);
@@ -382,6 +352,18 @@ public static class ScenarioLoader
         }
 
         return result.ToImmutable();
+    }
+
+    private static List<ScenarioPlayerDefinition> LoadPlayerDefinitions(ImmutableDictionary<Db.Id, WorldPlayerId> playerIds)
+    {
+        List<ScenarioPlayerDefinition> result = [];
+
+        foreach ((Db.Id id, WorldPlayerId playerId) in playerIds.OrderBy(entry => entry.Value))
+        {
+            result.Add(new ScenarioPlayerDefinition(new ScenarioPlayerId(id), playerId));
+        }
+
+        return result;
     }
 
     private static ImmutableSortedDictionary<WorldResourceNodeId, WorldResourceNode> LoadResourceNodes(
@@ -1139,7 +1121,21 @@ public static class ScenarioLoader
             Db.ScenarioEventConditionType.StackExistence => new ScenarioEventStackExistenceCondition(
                 RequireStackReference(),
                 RequireExistence(condition.MiscInt, condition)),
-            Db.ScenarioEventConditionType.VariableInRange => MapVariableInRange()
+            Db.ScenarioEventConditionType.VariableInRange => MapVariableInRange(),
+            Db.ScenarioEventConditionType.OwningResource => new ScenarioEventOwningResourceCondition(
+                MapResourceSet(RequireResourceSet(condition.Bank, condition)),
+                RequireBool(condition.GreaterOrEqual, condition)),
+            Db.ScenarioEventConditionType.GameMode => new ScenarioEventGameModeCondition(
+                RequireGameMode(condition.Mode, condition)),
+            Db.ScenarioEventConditionType.PlayerType => new ScenarioEventPlayerTypeCondition(
+                RequireBool(condition.Ai, condition)),
+            Db.ScenarioEventConditionType.VariableComparison => new ScenarioEventVariableComparisonCondition(
+                RequireVariable(condition.Variable1),
+                RequireVariable(condition.Variable2),
+                RequireComparison(condition.Comparison, condition)),
+            Db.ScenarioEventConditionType.Script => new ScenarioEventScriptCondition(
+                RequireText(condition.Code, condition),
+                RequireText(condition.Description, condition))
         };
 
         ScenarioEventVariableInRangeCondition MapVariableInRange()
@@ -1166,17 +1162,22 @@ public static class ScenarioLoader
 
         ScenarioVariableRange MapVariableRange(int? variableValue, int? min, int? max)
         {
-            ScenarioVariableId variable = new(RequireInt(variableValue, condition));
+            return new ScenarioVariableRange(
+                RequireVariable(variableValue),
+                RequireInt(min, condition),
+                RequireInt(max, condition));
+        }
+
+        ScenarioVariableId RequireVariable(int? value)
+        {
+            ScenarioVariableId variable = new(RequireInt(value, condition));
 
             if (!variableIds.Contains(variable))
             {
                 throw new InvalidDataException($"Event condition '{condition.Id}' ({condition.Category}) has an unexpected variable.");
             }
 
-            return new ScenarioVariableRange(
-                variable,
-                RequireInt(min, condition),
-                RequireInt(max, condition));
+            return variable;
         }
 
         ScenarioStackReference RequireStackReference()
@@ -1201,6 +1202,21 @@ public static class ScenarioLoader
             return value ?? throw MakeMissingFieldError(condition);
         }
 
+        static bool RequireBool(bool? value, Db.ScenarioEventCondition condition)
+        {
+            return value ?? throw MakeMissingFieldError(condition);
+        }
+
+        static string RequireText(string? text, Db.ScenarioEventCondition condition)
+        {
+            return text ?? throw MakeMissingFieldError(condition);
+        }
+
+        static Db.ResourceSet RequireResourceSet(Db.ResourceSet? resources, Db.ScenarioEventCondition condition)
+        {
+            return resources ?? throw MakeMissingFieldError(condition);
+        }
+
         static bool RequireExistence(int? value, Db.ScenarioEventCondition condition)
         {
             return RequireInt(value, condition) switch
@@ -1208,6 +1224,30 @@ public static class ScenarioLoader
                 0 => true,
                 1 => false,
                 _ => throw new InvalidDataException($"Event condition '{condition.Id}' ({condition.Category}) has an unexpected existence value.")
+            };
+        }
+
+        static ScenarioEventGameMode RequireGameMode(int? value, Db.ScenarioEventCondition condition)
+        {
+            return RequireInt(value, condition) switch
+            {
+                0 => ScenarioEventGameMode.SinglePlayer,
+                1 => ScenarioEventGameMode.Hotseat,
+                _ => throw new InvalidDataException($"Event condition '{condition.Id}' ({condition.Category}) has an unsupported game mode.")
+            };
+        }
+
+        static ScenarioVariableComparisonType RequireComparison(int? value, Db.ScenarioEventCondition condition)
+        {
+            return RequireInt(value, condition) switch
+            {
+                0 => ScenarioVariableComparisonType.Equal,
+                1 => ScenarioVariableComparisonType.NotEqual,
+                2 => ScenarioVariableComparisonType.Greater,
+                3 => ScenarioVariableComparisonType.GreaterOrEqual,
+                4 => ScenarioVariableComparisonType.Less,
+                5 => ScenarioVariableComparisonType.LessOrEqual,
+                _ => throw new InvalidDataException($"Event condition '{condition.Id}' ({condition.Category}) has an unexpected comparison.")
             };
         }
 
@@ -1308,8 +1348,7 @@ public static class ScenarioLoader
     private static WorldMap LoadMap(
         ScenarioDatabase scenarioDb,
         Db.ScenarioId scenarioId,
-        Db.ScenarioInfo scenarioInfo,
-        IGameDefinitionProvider definitions)
+        Db.ScenarioInfo scenarioInfo)
     {
         int mapSize = scenarioInfo.MapSize;
 
@@ -1326,13 +1365,6 @@ public static class ScenarioLoader
 
             cells[i] = new WorldMapCell(cellTerrain, cellFeature, new WorldObjectVariant(tileInfo.ImageVariant));
         }
-
-        ApplyMapElements(
-            cells,
-            mapSize,
-            scenarioDb.ScenarioMapElementsByScenario[scenarioId],
-            GetScenarioObjects(scenarioDb.ScenarioLandmarksByScenarioAndLandmarkId, scenarioId),
-            definitions);
 
         foreach (Db.ScenarioRoad road in scenarioDb.ScenarioRoadsByScenario[scenarioId])
         {
@@ -1387,34 +1419,6 @@ public static class ScenarioLoader
         };
     }
 
-    private static void ApplyMapElements(
-        WorldMapCell[] cells,
-        int mapSize,
-        IEnumerable<Db.ScenarioMapElement> mapElements,
-        IReadOnlyDictionary<Db.Id, Db.ScenarioLandmark> scenarioLandmarks,
-        IGameDefinitionProvider definitions)
-    {
-        foreach (Db.ScenarioMapElement mapElement in mapElements)
-        {
-            if (scenarioLandmarks.TryGetValue(mapElement.ElementId, out Db.ScenarioLandmark? scenarioLandmark))
-            {
-                WorldLandmarkDefinition landmark = definitions.GetLandmark(new WorldLandmarkDefinitionId(scenarioLandmark.TypeId));
-
-                if (landmark.Mountain)
-                {
-                    WorldPosition position = new(mapElement.PositionX, mapElement.PositionY);
-                    if (position.X < 0 || position.X >= mapSize || position.Y < 0 || position.Y >= mapSize)
-                    {
-                        continue;
-                    }
-
-                    int cellIndex = position.Y * mapSize + position.X;
-                    cells[cellIndex] = cells[cellIndex] with { Feature = WorldMapFeature.Mountain };
-                }
-            }
-        }
-    }
-
     private static void ApplyScenarioMountains(
         WorldMapCell[] cells,
         int mapSize,
@@ -1445,6 +1449,7 @@ public static class ScenarioLoader
         Db.ScenarioId scenarioId,
         Db.ScenarioInfo scenarioInfo,
         IReadOnlyDictionary<Db.Id, WorldPlayerId> playerIds,
+        IGameDefinitionProvider definitions,
         GlobalVariables globals,
         WorldDifficulty difficulty,
         ScenarioConfiguration? configuration)
@@ -1473,9 +1478,9 @@ public static class ScenarioLoader
                 .Where(building => building.LordId == lordId)
                 .Where(building =>
                 {
-                    Db.Building definition = globalDb.Buildings[building.BuildingId];
+                    WorldPlayerBuildingDefinition definition = definitions.GetPlayerBuilding(new WorldPlayerBuildingDefinitionId(building.BuildingId));
 
-                    if (definition.Category == Db.BuildingType.Unit &&
+                    if (definition.Category == WorldPlayerBuildingCategory.Unit &&
                         definition.Level > scenarioInfo.MaxUnit)
                     {
                         return false;
@@ -1499,7 +1504,23 @@ public static class ScenarioLoader
                 .Select(spell => new WorldSpellDefinitionId(spell.SpellId))
                 .ToImmutableSortedSet();
 
-            WorldPlayerBuildings buildings = new(availableBuildings, []);
+            ImmutableSortedSet<WorldPlayerBuildingDefinitionId> acquiredBuildings;
+
+            if (globals.EnableScenarioBuildings)
+            {
+                ILookup<Db.Id, Db.ScenarioBuilding> acquiredBuildingsByGroup =
+                    GetScenarioObjectsLookup(scenarioDb.ScenarioBuildingsByScenarioAndBuildsId, scenarioId);
+
+                acquiredBuildings = acquiredBuildingsByGroup[player.BuildsId]
+                    .Select(building => new WorldPlayerBuildingDefinitionId(building.BuildingId))
+                    .ToImmutableSortedSet();
+            }
+            else
+            {
+                acquiredBuildings = [];
+            }
+
+            WorldPlayerBuildings buildings = new(availableBuildings, acquiredBuildings);
             WorldPlayerSpellbook spellbook = new(availableSpells, knownSpells);
 
             WorldResourceSet resources = ResourceSetCalculator.Add(MapResourceSet(player.Bank), MapResourceSet(player.SpellBank));
@@ -1648,7 +1669,7 @@ public static class ScenarioLoader
         IReadOnlyList<Db.ScenarioPlayer> players,
         WorldRace race)
     {
-        IReadOnlyList<ScenarioRace> playableRaces = LoadPlayableRaces(globalDb, scenarioInfo);
+        IReadOnlyList<ScenarioRace> playableRaces = LoadPlayableRaces(globalDb, scenarioInfo, players);
 
         if (!ContainsRace(playableRaces, race))
         {
@@ -1681,7 +1702,10 @@ public static class ScenarioLoader
         return false;
     }
 
-    private static IReadOnlyList<ScenarioRace> LoadPlayableRaces(IGlobalDatabaseIndex globalDb, Db.ScenarioInfo scenarioInfo)
+    private static IReadOnlyList<ScenarioRace> LoadPlayableRaces(
+        IGlobalDatabaseIndex globalDb,
+        Db.ScenarioInfo scenarioInfo,
+        IEnumerable<Db.ScenarioPlayer> players)
     {
         int[] playerRaces =
         [
@@ -1707,11 +1731,33 @@ public static class ScenarioLoader
             if (playerRace != PlayerRaceUnset)
             {
                 Db.Race race = FindRaceByType(globalDb, (Db.RaceType)playerRace);
+                bool isAlwaysAi = players.Any(player => player.RaceId == race.RaceId && player.AlwaysAi is true);
 
-                if (race.Playable)
+                if (race.Playable && !isAlwaysAi)
                 {
                     result.Add(new ScenarioRace(MapRace(race.RaceType), new GlobalTextId(race.NameText)));
                 }
+            }
+        }
+
+        return result;
+    }
+
+    private static IReadOnlyList<WorldRace> LoadEmptyCapitalRaces(
+        IGlobalDatabaseIndex globalDb,
+        IEnumerable<Db.ScenarioPlayer> players,
+        IEnumerable<Db.ScenarioFortification> fortifications)
+    {
+        List<WorldRace> result = [];
+
+        foreach (Db.ScenarioFortification fortification in fortifications)
+        {
+            if (fortification.Size is null && fortification.Stack is null)
+            {
+                Db.ScenarioPlayer owner = players.Single(player => player.PlayerId == fortification.OwnerId);
+                Db.Race race = globalDb.Races[owner.RaceId];
+
+                result.Add(MapRace(race.RaceType));
             }
         }
 
@@ -1742,7 +1788,8 @@ public static class ScenarioLoader
         ImmutableSortedDictionary<WorldFortificationId, WorldFortification>.Builder result = ImmutableSortedDictionary.CreateBuilder<WorldFortificationId, WorldFortification>();
 
         IReadOnlyDictionary<Db.Id, Db.ScenarioUnit> scenarioUnits = GetScenarioObjects(scenarioDb.ScenarioUnitsByScenarioAndUnitId, scenarioId);
-        IReadOnlyDictionary<Db.Id, Db.ScenarioUnitGroup> scenarioUnitGroups = GetScenarioObjects(scenarioDb.ScenarioUnitGroupsByScenarioAndGroupId, scenarioId);
+        // Gallean Upgrade (v0.21.0 merge Q1): editor maps saved before the merge use the old POS order.
+        IReadOnlyDictionary<Db.Id, Db.ScenarioUnitGroup> scenarioUnitGroups = CustomMapGridOrder.Upgrade(GetScenarioObjects(scenarioDb.ScenarioUnitGroupsByScenarioAndGroupId, scenarioId), CustomMapGridOrder.IsLegacy(scenarioDb, scenarioId));
         IReadOnlyDictionary<Db.Id, Db.ScenarioSubrace> scenarioSubraces = GetScenarioObjects(scenarioDb.ScenarioSubracesByScenarioAndSubraceId, scenarioId);
         IReadOnlyDictionary<Db.Id, Db.ScenarioPlayer> scenarioPlayers = GetScenarioObjects(scenarioDb.ScenarioPlayersByScenarioAndPlayerId, scenarioId);
         ILookup<Db.Id, Db.ScenarioUnitModifier> scenarioUnitModifiers = GetScenarioObjectsLookup(scenarioDb.ScenarioUnitModifiersByScenarioAndUnitId, scenarioId);
@@ -1860,7 +1907,8 @@ public static class ScenarioLoader
         ImmutableSortedDictionary<WorldStackId, WorldStack>.Builder result = ImmutableSortedDictionary.CreateBuilder<WorldStackId, WorldStack>();
 
         IReadOnlyDictionary<Db.Id, Db.ScenarioUnit> units = GetScenarioObjects(scenarioDb.ScenarioUnitsByScenarioAndUnitId, scenarioId);
-        IReadOnlyDictionary<Db.Id, Db.ScenarioUnitGroup> unitGroups = GetScenarioObjects(scenarioDb.ScenarioUnitGroupsByScenarioAndGroupId, scenarioId);
+        // Gallean Upgrade (v0.21.0 merge Q1): editor maps saved before the merge use the old POS order.
+        IReadOnlyDictionary<Db.Id, Db.ScenarioUnitGroup> unitGroups = CustomMapGridOrder.Upgrade(GetScenarioObjects(scenarioDb.ScenarioUnitGroupsByScenarioAndGroupId, scenarioId), CustomMapGridOrder.IsLegacy(scenarioDb, scenarioId));
         ILookup<Db.Id, Db.ScenarioUnitModifier> unitModifiers = GetScenarioObjectsLookup(scenarioDb.ScenarioUnitModifiersByScenarioAndUnitId, scenarioId);
         ILookup<Db.Id, Db.TextScenario> unitNames = GetScenarioTextsLookup(scenarioDb, scenarioId, Db.TextScenario.NameTextId);
         ILookup<Db.Id, Db.ScenarioInventory> inventories = GetScenarioObjectsLookup(scenarioDb.ScenarioInventoriesByScenarioAndInventoryId, scenarioId);
@@ -1906,6 +1954,92 @@ public static class ScenarioLoader
         return result.ToImmutable();
     }
 
+    private static WorldState ConfigureLeaders(
+        WorldState state,
+        ScenarioConfiguration configuration,
+        Db.ScenarioInfo scenarioInfo,
+        IGameDefinitionProvider definitions,
+        GlobalVariables globals)
+    {
+        ImmutableSortedDictionary<WorldStackId, WorldStack> stacks = state.Stacks;
+
+        if (configuration.Leader is not null)
+        {
+            WorldPlayer owner = FindPlayer(state.Players, configuration.HumanPlayers[0].Race);
+            WorldStack? capitalStack = FindCapitalStack(stacks, state.Fortifications, owner.Id);
+
+            int aiLeaderLevel = GetAiInitialLeaderLevel(configuration.Leader, state.Difficulty, scenarioInfo, globals);
+
+            if (capitalStack is not null)
+            {
+                stacks = ImportLeader(stacks, capitalStack, configuration.Leader, definitions, globals);
+            }
+            else
+            {
+                WorldStack leaderStack = CreateCapitalStack(state, owner.Id, configuration.Leader, definitions, globals);
+
+                stacks = stacks.Add(leaderStack.Id, leaderStack);
+            }
+
+            foreach (WorldStack stack in stacks.Values)
+            {
+                if (state.Players[stack.OwnerId].IsAi && IsCapitalStack(stack, state.Fortifications))
+                {
+                    stacks = UpgradeLeader(stacks, stack, aiLeaderLevel, definitions, globals);
+                }
+            }
+        }
+
+        foreach (ScenarioPlayerConfiguration player in configuration.HumanPlayers)
+        {
+            if (player.StartingLeaderId is not null)
+            {
+                WorldPlayer owner = FindPlayer(state.Players, player.Race);
+                WorldStack? capitalStack = FindCapitalStack(stacks, state.Fortifications, owner.Id);
+
+                if (capitalStack is not null)
+                {
+                    (WorldUnit placeholder, _, _) = capitalStack.GetLeader(definitions);
+                    UnitDefinition definition = definitions.GetUnit(player.StartingLeaderId.Value);
+                    WorldUnit unit = new(
+                        placeholder.Id,
+                        player.StartingLeaderId.Value,
+                        definition.MaxHitpoints,
+                        0,
+                        scenarioInfo.SuggestedLevel,
+                        [],
+                        placeholder.Name,
+                        false);
+
+                    int pendingUpgrades = Math.Min(scenarioInfo.SuggestedLevel, globals.MaxLeaderAbilities) - 1;
+                    ScenarioLeader leader = new(unit, LeaderEquipment.Empty, WorldInventory.Empty, pendingUpgrades, 0);
+
+                    stacks = ImportLeader(stacks, capitalStack, leader, definitions, globals);
+                }
+            }
+
+            string leaderName = player.LeaderName.Trim();
+
+            if (leaderName.Length > globals.MaxLeaderNameLength)
+            {
+                throw new InvalidOperationException($"Leader name '{leaderName}' is too long.");
+            }
+
+            if (leaderName.Length > 0)
+            {
+                WorldPlayer owner = FindPlayer(state.Players, player.Race);
+                WorldStack? capitalStack = FindCapitalStack(stacks, state.Fortifications, owner.Id);
+
+                if (capitalStack is not null)
+                {
+                    stacks = SetLeaderName(stacks, capitalStack, new LiteralUnitName(leaderName), definitions);
+                }
+            }
+        }
+
+        return state with { Stacks = stacks };
+    }
+
     private static ImmutableSortedDictionary<WorldStackId, WorldStack> ImportLeader(
         ImmutableSortedDictionary<WorldStackId, WorldStack> stacks,
         WorldStack stack,
@@ -1934,12 +2068,12 @@ public static class ScenarioLoader
         stack = stack with { Units = units };
 
         (WorldUnit leader, _, UnitDefinition leaderDefinition) = stack.GetLeader(definitions);
-        UnitStats leaderStats = UnitStatsCalculator.GetStats(leaderDefinition, leader.Level, leader.Modifiers, definitions, globals);
-        int movementPoints = UnitStatsCalculator.GetMaxMovementPoints(leaderDefinition, leader.Level, leader.Modifiers, definitions, globals);
+        int leaderMaxHitpoints = UnitStatsCalculator.GetMaxHitpoints(leaderDefinition, leader.Level, leader.Modifiers, definitions, globals);
+        int movementPoints = UnitStatsCalculator.GetMaxMovementPoints(leaderDefinition, leader.Level, leaderMaxHitpoints, leader.Modifiers, definitions, globals);
 
         stack = stack with
         {
-            Units = units.Replace(leader, leader with { Hitpoints = leaderStats.MaxHitpoints }),
+            Units = units.Replace(leader, leader with { Hitpoints = leaderMaxHitpoints }),
             MovementPoints = movementPoints,
             Inventory = stack.Inventory.AddRange(stack.Equipment.Items.Values).AddRange(scenarioLeader.Inventory.Items),
             Equipment = scenarioLeader.Equipment,
@@ -1948,6 +2082,51 @@ public static class ScenarioLoader
         };
 
         return stacks.SetItem(stack.Id, stack);
+    }
+
+    private static WorldStack CreateCapitalStack(
+        WorldState state,
+        WorldPlayerId ownerId,
+        ScenarioLeader scenarioLeader,
+        IGameDefinitionProvider definitions,
+        GlobalVariables globals)
+    {
+        WorldCapital capital = FindCapital(state.Fortifications, ownerId);
+        WorldUnitId unitId = WorldCommandHelpers.GenerateUnitIds(state).First();
+
+        WorldStackBuilder builder = new(definitions);
+        builder.PlaceUnit(scenarioLeader.Unit with { Id = unitId }, GridPosition.FrontCenter);
+
+        UnitGrid<WorldUnit> units = LeaderEquipmentCalculator.UpdateUnitModifiers(builder.Build(), scenarioLeader.Equipment, definitions);
+
+        WorldStack stack = new(
+            WorldCommandHelpers.GenerateStackId(state),
+            ownerId,
+            capital.Entrance,
+            WorldStackDirection.South,
+            units,
+            MovementPoints: 0,
+            scenarioLeader.Inventory,
+            scenarioLeader.Equipment,
+            WorldCommandHelpers.GetPlayerSubraceId(state, ownerId),
+            globals.AiDefaultPriority,
+            AiIgnore: false,
+            Concealed: false,
+            WorldStackOrder.Normal.Instance,
+            ExpirationTurn: null,
+            scenarioLeader.PendingLeaderUpgrades,
+            scenarioLeader.BattlesWon,
+            SourceTemplateId: null);
+
+        (WorldUnit leader, _, UnitDefinition leaderDefinition) = stack.GetLeader(definitions);
+        int leaderMaxHitpoints = UnitStatsCalculator.GetMaxHitpoints(leaderDefinition, leader.Level, leader.Modifiers, definitions, globals);
+        int movementPoints = UnitStatsCalculator.GetMaxMovementPoints(leaderDefinition, leader.Level, leaderMaxHitpoints, leader.Modifiers, definitions, globals);
+
+        return stack with
+        {
+            Units = units.Replace(leader, leader with { Hitpoints = leaderMaxHitpoints }),
+            MovementPoints = movementPoints
+        };
     }
 
     private static int GetAiInitialLeaderLevel(
@@ -1978,12 +2157,12 @@ public static class ScenarioLoader
 
         if (leader.Level < level)
         {
-            UnitStats leaderStats = UnitStatsCalculator.GetStats(leaderDefinition, level, leader.Modifiers, definitions, globals);
+            int leaderMaxHitpoints = UnitStatsCalculator.GetMaxHitpoints(leaderDefinition, level, leader.Modifiers, definitions, globals);
             int upgrades = Math.Min(level, globals.MaxLeaderAbilities) - Math.Min(leader.Level, globals.MaxLeaderAbilities);
 
             stack = stack with
             {
-                Units = stack.Units.Replace(leader, leader with { Hitpoints = leaderStats.MaxHitpoints, Experience = 0, Level = level }),
+                Units = stack.Units.Replace(leader, leader with { Hitpoints = leaderMaxHitpoints, Experience = 0, Level = level }),
                 PendingLeaderUpgrades = stack.PendingLeaderUpgrades + upgrades
             };
 
@@ -2021,7 +2200,22 @@ public static class ScenarioLoader
         throw new InvalidDataException($"Player of race '{race}' was not found.");
     }
 
-    private static WorldStack FindCapitalStack(
+    private static WorldCapital FindCapital(
+        ImmutableSortedDictionary<WorldFortificationId, WorldFortification> fortifications,
+        WorldPlayerId playerId)
+    {
+        foreach (WorldFortification fortification in fortifications.Values)
+        {
+            if (fortification is WorldCapital capital && capital.OwnerId == playerId)
+            {
+                return capital;
+            }
+        }
+
+        throw new InvalidDataException("Scenario has no capital for the leader.");
+    }
+
+    private static WorldStack? FindCapitalStack(
         ImmutableSortedDictionary<WorldStackId, WorldStack> stacks,
         ImmutableSortedDictionary<WorldFortificationId, WorldFortification> fortifications,
         WorldPlayerId playerId)
@@ -2034,7 +2228,7 @@ public static class ScenarioLoader
             }
         }
 
-        throw new InvalidDataException("Scenario has no initial leader.");
+        return null;
     }
 
     private static bool IsCapitalStack(WorldStack stack, ImmutableSortedDictionary<WorldFortificationId, WorldFortification> fortifications)
@@ -2068,9 +2262,14 @@ public static class ScenarioLoader
         ILookup<Db.Id, Db.TextScenario> templateNames =
             GetScenarioTextsLookup(scenarioDb, scenarioId, Db.TextScenario.NameTextId);
 
-        foreach (Db.ScenarioStackTemplate template in scenarioDb.ScenarioStackTemplatesByScenario[scenarioId])
+        // Gallean Upgrade (v0.21.0 merge Q1): editor maps saved before the merge use the old POS order.
+        bool legacyGridOrder = CustomMapGridOrder.IsLegacy(scenarioDb, scenarioId);
+
+        foreach (Db.ScenarioStackTemplate row in scenarioDb.ScenarioStackTemplatesByScenario[scenarioId])
         {
-            UnitGrid<ScenarioStackTemplateUnit> units = LoadStackTemplateUnits(template, templateModifiers[template.Id], templateNames, definitions, globals);
+            Db.ScenarioStackTemplate template = legacyGridOrder ? CustomMapGridOrder.Upgrade(row) : row;
+            IEnumerable<Db.ScenarioStackTemplateModifier> modifiers = legacyGridOrder ? templateModifiers[template.Id].Select(CustomMapGridOrder.Upgrade) : templateModifiers[template.Id];
+            UnitGrid<ScenarioStackTemplateUnit> units = LoadStackTemplateUnits(template, modifiers, templateNames, definitions, globals);
 
             WorldStackDirection? direction = null;
             if (template.UseFacing)
@@ -2114,7 +2313,7 @@ public static class ScenarioLoader
             {
                 UnitDefinitionId definitionId = new(unitId);
                 UnitDefinition definition = definitions.GetUnit(definitionId);
-                GridPosition gridPosition = new(position % 2, position / 2);
+                GridPosition gridPosition = GridPositionDecoder.Decode(position);
 
                 if (definition.IsLarge && gridPosition.IsBackLine)
                 {
@@ -2124,7 +2323,7 @@ public static class ScenarioLoader
                 {
                     ImmutableArray<UnitModifier> modifiers = LoadStackTemplateUnitModifiers(modifiersByPosition[position], definitions);
                     int level = unitLevels[unitIndex];
-                    int hitpoints = UnitStatsCalculator.GetStats(definition, level, modifiers, definitions, globals).MaxHitpoints;
+                    int hitpoints = UnitStatsCalculator.GetMaxHitpoints(definition, level, modifiers, definitions, globals);
                     UnitName? name = unitIndex == leaderIndex ? LoadUnitName(templateNames, template.Id, definition) : null;
                     ScenarioStackTemplateUnit templateUnit = new(definitionId, hitpoints, level, modifiers, name);
 
@@ -2161,7 +2360,7 @@ public static class ScenarioLoader
 
             if (definition.Leadership is > 0)
             {
-                return Math.Min(movementPoints, UnitStatsCalculator.GetMaxMovementPoints(definition, unit.Level, unit.Modifiers, definitions, globals));
+                return Math.Min(movementPoints, UnitStatsCalculator.GetMaxMovementPoints(definition, unit.Level, unit.Hitpoints, unit.Modifiers, definitions, globals));
             }
         }
 
@@ -2430,6 +2629,19 @@ public static class ScenarioLoader
                 TowerRaces = TowerRestockCalculator.ParseRaces(site.TowerRaces)
             };
         }
+        else if (site.Bank is not null)
+        {
+            return new WorldMarketSite(
+                siteId,
+                footprint,
+                new WorldObjectVariant(site.ImageIso),
+                titleTextId,
+                greetingTextId,
+                MapResourceSet(Db.ResourceSet.Parse(site.Bank)),
+                MapMarketInfiniteResources(site),
+                VisitorIds: [],
+                site.AiPriority);
+        }
         else
         {
             return new WorldTrainerSite(
@@ -2441,6 +2653,33 @@ public static class ScenarioLoader
                 VisitorIds: [],
                 site.AiPriority);
         }
+    }
+
+    private static ImmutableSortedSet<WorldResourceType> MapMarketInfiniteResources(Db.ScenarioSite site)
+    {
+        if (site.Infinite is null)
+        {
+            throw new InvalidDataException($"Site '{site.SiteId}' is missing a required field.");
+        }
+
+        int mask = site.Infinite.Value;
+
+        if (mask < 0 || mask >> ResourceTypesByBit.Length != 0)
+        {
+            throw new InvalidDataException($"Unexpected data in site '{site.SiteId}'.");
+        }
+
+        ImmutableSortedSet<WorldResourceType>.Builder result = ImmutableSortedSet.CreateBuilder<WorldResourceType>();
+
+        for (int bit = 0; bit < ResourceTypesByBit.Length; bit++)
+        {
+            if ((mask & (1 << bit)) != 0)
+            {
+                result.Add(ResourceTypesByBit[bit]);
+            }
+        }
+
+        return result.ToImmutable();
     }
 
     private static WorldAiAttitudeType MapAiAttitude(Db.AiAttitudeType attitude)
@@ -2668,7 +2907,7 @@ public static class ScenarioLoader
             return false;
         }
 
-        GridPosition gridPosition = new(position % 2, position / 2);
+        GridPosition gridPosition = GridPositionDecoder.Decode(position);
         gridBuilder.Place(worldUnit, gridPosition, definition.IsLarge);
 
         return true;

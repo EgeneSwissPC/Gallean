@@ -52,10 +52,10 @@ public sealed class WorldAiThreatSpeedupTests
             WorldPlan plan = WorldPlan.For(state);
             WorldMovementCalculator.MovementProfile profile = WorldMovementCalculator.GetMovementProfile(stack, engine.Definitions);
             int maxMovementPoints = engine.UnitStats.GetWorldStackStats(stack).MaxMovementPoints;
-            int maxCost = WorldAiEstimator.GetReachMaxCost(plan, profile, maxMovementPoints);
+            int maxCost = WorldAiEstimator.GetReachMaxCost(plan, profile, new GlobalVariables(), maxMovementPoints);
 
-            ImmutableArray<WorldPosition> expected = plan.CalculatePathMapUncached(stack.Position, null, profile, null)?.GetReachablePositions(maxMovementPoints) ?? [];
-            ImmutableArray<WorldPosition> actual = plan.GetPathMap(stack.Position, null, profile, null, maxCost)?.GetReachablePositions(maxMovementPoints) ?? [];
+            ImmutableArray<WorldPosition> expected = plan.CalculatePathMapUncached(stack.Position, null, profile, null, new GlobalVariables())?.GetReachablePositions(maxMovementPoints) ?? [];
+            ImmutableArray<WorldPosition> actual = plan.GetPathMap(stack.Position, null, profile, null, new GlobalVariables(), maxCost)?.GetReachablePositions(maxMovementPoints) ?? [];
 
             Assert.That(actual.ToHashSet().SetEquals(expected), Is.True, $"fixture {fixture}: {width}x{height}, start {start}, MP {maxMovementPoints}");
             Assert.That(actual.Length, Is.EqualTo(expected.Length), $"fixture {fixture}");

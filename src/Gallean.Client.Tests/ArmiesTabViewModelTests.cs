@@ -246,7 +246,7 @@ public sealed class ArmiesTabViewModelTests
             Assert.That((leader.LevelText, leader.IsWounded, leader.IsAlive), Is.EqualTo(("3", false, true)));
             Assert.That((wounded.Hitpoints, wounded.MaxHitpoints, wounded.IsWounded, wounded.IsAlive), Is.EqualTo((30, 50, true, true)));
             Assert.That((dead.IsAlive, dead.IsWounded), Is.EqualTo((false, false)), "Dead is greyed, not wounded.");
-            Assert.That(wounded.FaceKey, Is.EqualTo(new AssetSpriteKey.UnitFace(new UnitDefinitionId("soldier"))));
+            Assert.That(wounded.FaceKey, Is.EqualTo(new AssetSpriteKey.UnitFace(new UnitDefinitionId("soldier")) { ModId = null }));
             Assert.That(wounded.ToolTip, Is.EqualTo("Soldier, level 1: 30 / 50 hit points"));
         }
     }

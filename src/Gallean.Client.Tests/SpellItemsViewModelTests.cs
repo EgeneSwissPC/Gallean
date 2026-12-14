@@ -15,7 +15,7 @@ public sealed class SpellItemsViewModelTests
         {
             foreach (SpellItemViewModel item in group.Items)
             {
-                rows.Add($"{group.Title}: {item.Details.Name} x{item.Count}");
+                rows.Add($"{group.Title}: {item.Details.Name.Text} x{item.Count}");
             }
         }
 
@@ -260,7 +260,7 @@ public sealed class SpellItemsViewModelTests
 
         Assert.That(world.StackActions, Is.EqualTo(new WorldStackActionsViewModel(
             [
-                new WorldStackActionItemViewModel("Scrolls and staffs", IconMoniker.Magic, "I", IsAvailable: true, IsHighlighted: false, new WorldStackAction.SpellItems(stack.Id))
+                new WorldStackActionItemViewModel("Scrolls and staffs", IconMoniker.Magic, "Shift+I", IsAvailable: true, IsHighlighted: false, new WorldStackAction.SpellItems(stack.Id))
             ])));
 
         await world.ActivateStackActionCommand.ExecuteAsync(new WorldStackAction.SpellItems(stack.Id));

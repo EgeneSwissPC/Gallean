@@ -13,9 +13,9 @@ public sealed class CustomMapTests
     [OneTimeSetUp]
     public void OneTimeSetUp()
     {
-        globalDb = GlobalDatabaseLoader.Load(RiseOfTheElves.GlobalDatabasePath);
-        campaignDb = CampaignDatabaseLoader.Load(RiseOfTheElves.CampaignDatabasePath);
-        definitions = new GameDefinitionProvider(globalDb);
+        globalDb = GlobalDatabaseLoader.Load(GameDataCommon.Path);
+        campaignDb = CampaignDatabaseLoader.Load(GameDataCommon.Path);
+        definitions = new GameDefinitionProvider(globalDb, modId: null);
     }
 
     [SetUp]
@@ -227,20 +227,20 @@ public sealed class CustomMapTests
     public void QuestListTest()
     {
         CustomMapStore store = new(mapsDirectory, globalDb, campaignDb);
-        ScenarioDatabaseIndex bundled = ScenarioDatabaseLoader.LoadIndex(RiseOfTheElves.ScenarioDatabasePath);
+        ScenarioDatabaseIndex bundled = ScenarioDatabaseLoader.LoadIndex(GameDataCommon.Path);
 
         Assert.That(store.MergeInto(bundled), Is.SameAs(bundled));
 
         store.Save(CreateMap());
         ScenarioDatabaseIndex merged = store.MergeInto(bundled);
-        IReadOnlyList<ScenarioCampaign> campaigns = ScenarioLoader.EnumerateCampaigns(GlobalDatabaseLoader.LoadIndex(RiseOfTheElves.GlobalDatabasePath), merged, campaignDb);
+        IReadOnlyList<ScenarioCampaign> campaigns = ScenarioLoader.EnumerateCampaigns(GlobalDatabaseLoader.LoadIndex(GameDataCommon.Path), merged, campaignDb);
         ScenarioCampaign skirmish = campaigns.Single(campaign => campaign.IsSkirmish);
         ScenarioMetadata custom = skirmish.Scenarios.Last();
 
         Assert.That(custom.Id, Is.EqualTo(new ScenarioId("S600SC0000")));
         Assert.That(custom.MapSize, Is.EqualTo(48));
         Assert.That(custom.PlayableRaces.Select(race => race.Race), Is.EquivalentTo(new[] { WorldRace.Human, WorldRace.Elf }));
-        Assert.That(skirmish.Scenarios.Count, Is.EqualTo(ScenarioLoader.EnumerateCampaigns(GlobalDatabaseLoader.LoadIndex(RiseOfTheElves.GlobalDatabasePath), bundled, campaignDb).Single(campaign => campaign.IsSkirmish).Scenarios.Count + 1));
+        Assert.That(skirmish.Scenarios.Count, Is.EqualTo(ScenarioLoader.EnumerateCampaigns(GlobalDatabaseLoader.LoadIndex(GameDataCommon.Path), bundled, campaignDb).Single(campaign => campaign.IsSkirmish).Scenarios.Count + 1));
     }
 
     private IReadOnlyList<UnitDefinition> Units => new CustomMapStore(mapsDirectory, globalDb, campaignDb).ListUnits(definitions);
@@ -334,6 +334,159 @@ public sealed class CustomMapTests
         Assert.That(reopened.Players, Is.EqualTo(map.Players), "Capital garrisons are not read back as armies.");
     }
 
+    // v0.21.0 merge (decision Q1): a unit in a top slot stays on top from the editor to the game and back. The saved
+    // POS follows upstream's GridPositionDecoder (POS 0 = front top), and the map is marked with SRules GRID_ORDER.
+    [Test]
+    public void GridOrderEditorGameEditorRoundTripTest()
+    {
+        CustomMap map = CreateMap();
+        CustomMapStore store = new(mapsDirectory, globalDb, campaignDb);
+        CustomMapUnit?[] slots = Slots((GridPosition.FrontCenter, NeutralLeader), (GridPosition.FrontTop, NeutralSoldier), (GridPosition.BackBottom, NeutralSoldier));
+
+        Assert.That(map.PlaceStack(new WorldPosition(20, 40), WorldRace.Neutral, slots).Error, Is.Null);
+        store.Save(map);
+
+        Db.ScenarioRules rules = DbTableFile.Read<Db.ScenarioRules>(Path.Combine(mapsDirectory, map.Id, "SRules.json")).Single();
+        Assert.That(rules.GridOrder, Is.EqualTo(CustomMapGridOrder.CurrentVersion));
+        Assert.That(File.ReadAllText(Path.Combine(mapsDirectory, map.Id, "SRules.json")), Does.Contain("\"GRID_ORDER\": 1"));
+
+        ScenarioLibrary library = new(new FixedRandomProvider(), GameDataCommon.Path, modId: null) { CustomMapsDirectory = mapsDirectory };
+        (GameSession session, _) = library.LoadScenario(new ScenarioId(map.Id), file: null, worldState: null, Language.English);
+        WorldStack army = session.World.State.Stacks.Values.Single(stack => stack.Position == new WorldPosition(20, 40));
+
+        Assert.That(army.Units[GridPosition.FrontTop]?.DefinitionId, Is.EqualTo(NeutralSoldier.TypeId), "Top stays top in the game.");
+        Assert.That(army.Units[GridPosition.BackBottom]?.DefinitionId, Is.EqualTo(NeutralSoldier.TypeId));
+        Assert.That(army.Units[GridPosition.FrontBottom], Is.Null);
+        Assert.That(army.Units[GridPosition.BackTop], Is.Null);
+
+        CustomMap reopened = store.Open(map.Id, definitions);
+        Assert.That(reopened.Stacks.Single(stack => stack.Position == new WorldPosition(20, 40)).Slots, Is.EqualTo(slots), "Top stays top back in the editor.");
+    }
+
+    // v0.21.0 merge (decision Q1): an editor map saved before the merge (old POS order, no GRID_ORDER) loads with its
+    // armies, garrisons, ruin guards and templates where the author put them, in the editor and in the game, even
+    // when it is played without being saved again. Saving it writes the new order once; reopening doesn't flip it back.
+    [Test]
+    public void OldGridOrderMapLoadsUnmirroredTest()
+    {
+        CustomMap map = CreateMap();
+        CustomMapStore store = new(mapsDirectory, globalDb, campaignDb);
+        WorldPosition armyAt = new(20, 40);
+        CustomMapUnit?[] army = Slots((GridPosition.FrontCenter, NeutralLeader), (GridPosition.FrontTop, NeutralSoldier), (GridPosition.BackBottom, NeutralSoldier));
+        CustomMapUnit?[] garrison = Slots((GridPosition.FrontTop, LargeSoldier), (GridPosition.BackCenter, NeutralSoldier));
+        CustomMapUnit?[] guards = Slots((GridPosition.FrontBottom, NeutralSoldier), (GridPosition.BackTop, NeutralSoldier));
+        CustomMapUnit?[] template = Slots((GridPosition.FrontCenter, NeutralLeader), (GridPosition.BackTop, NeutralSoldier));
+        CustomMapUnit?[] capital = store.GetCapitalDefaults(WorldRace.Human, definitions).Garrison;
+        capital[GridPosition.FrontTop.ToIndex()] = NeutralSoldier;
+
+        Assert.That(map.PlaceStack(armyAt, WorldRace.Neutral, army).Error, Is.Null);
+        CustomMapVillage village = map.PlaceVillage(new WorldPosition(20, 12), 3, WorldRace.Neutral, "Greyford").Village!;
+        Assert.That(map.UpdateVillage(village.Id, 3, WorldRace.Neutral, "Greyford", garrison), Is.Null);
+        CustomMapRuin ruin = map.PlaceRuin(new WorldPosition(30, 20), 0, "Old tower").Ruin!;
+        Assert.That(map.UpdateRuin(ruin.Id, 0, "Old tower", 100, null, guards), Is.Null);
+        Assert.That(map.UpdateCapital(WorldRace.Human, capital), Is.Null);
+        map.AddTemplate(new CustomMapArmyTemplate(0, "Raiders", WorldRace.Neutral, [.. template], CustomMapArmyOrder.Normal));
+        store.Save(map);
+
+        string folder = Path.Combine(mapsDirectory, map.Id);
+        string newGroups = File.ReadAllText(Path.Combine(folder, "SUGroup.json"));
+        WriteOldGridOrder(folder);
+        Assert.That(File.ReadAllText(Path.Combine(folder, "SUGroup.json")), Is.Not.EqualTo(newGroups), "The fixture holds the old order.");
+        Assert.That(File.ReadAllText(Path.Combine(folder, "SRules.json")), Does.Not.Contain("GRID_ORDER"));
+
+        void AssertGame(string because)
+        {
+            ScenarioLibrary library = new(new FixedRandomProvider(), GameDataCommon.Path, modId: null) { CustomMapsDirectory = mapsDirectory };
+            (GameSession session, _) = library.LoadScenario(new ScenarioId(map.Id), file: null, worldState: null, Language.English);
+            WorldState state = session.World.State;
+
+            Assert.That(SlotTypes(state.Stacks.Values.Single(stack => stack.Position == armyAt).Units), Is.EqualTo(SlotTypes(army)), because);
+            Assert.That(SlotTypes(state.Fortifications.Values.OfType<WorldCity>().Single().Garrison), Is.EqualTo(SlotTypes(garrison)), because);
+            Assert.That(SlotTypes(state.Fortifications.Values.OfType<WorldRuin>().Single().Garrison), Is.EqualTo(SlotTypes(guards)), because);
+            Assert.That(SlotTypes(state.Fortifications.Values.OfType<WorldCapital>().Single(city => state.Players[city.OwnerId].Race == WorldRace.Human).Garrison), Is.EqualTo(SlotTypes(capital)), because);
+            Assert.That(SlotTypes(session.EngineContext.Scenario.StackTemplates.Single().Units), Is.EqualTo(SlotTypes(template)), because);
+        }
+
+        void AssertEditor(CustomMap opened, string because)
+        {
+            Assert.That(opened.Stacks.Single(stack => stack.Position == armyAt).Slots, Is.EqualTo(army), because);
+            Assert.That(opened.Villages.Single().Garrison, Is.EqualTo(garrison), because);
+            Assert.That(opened.Ruins.Single().Guards, Is.EqualTo(guards), because);
+            Assert.That(opened.Players.Single(player => player.Race == WorldRace.Human).Garrison, Is.EqualTo(capital), because);
+            Assert.That(opened.Templates.Single().Slots, Is.EqualTo(template), because);
+        }
+
+        AssertGame("An old map played without saving it again.");
+
+        ScenarioLibrary importer = new(new FixedRandomProvider(), GameDataCommon.Path, modId: null);
+        using MemoryStream stream = new(CustomMapSgExporter.Export(mapsDirectory, map.Id), writable: false);
+        ScenarioLibraryFile file = importer.OpenScenarioFile(stream);
+        ScenarioMetadata exported = importer.LoadCampaign(file, Language.English).Campaign.Scenarios.Single();
+        (GameSession imported, _) = importer.LoadScenario(exported.Id, file, worldState: null, Language.English);
+        Assert.That(SlotTypes(imported.World.State.Stacks.Values.Single(stack => stack.Position == armyAt).Units), Is.EqualTo(SlotTypes(army)), "An old map exported as .sg without saving it again.");
+
+        CustomMap reopened = store.Open(map.Id, definitions);
+        AssertEditor(reopened, "An old map opened in the editor.");
+
+        store.Save(reopened);
+        Assert.That(DbTableFile.Read<Db.ScenarioRules>(Path.Combine(folder, "SRules.json")).Single().GridOrder, Is.EqualTo(CustomMapGridOrder.CurrentVersion));
+        Assert.That(File.ReadAllText(Path.Combine(folder, "SUGroup.json")), Is.EqualTo(newGroups), "Saving writes the new order.");
+        AssertEditor(store.Open(map.Id, definitions), "Reopened after the save: not flipped again.");
+        AssertGame("Played after the save.");
+    }
+
+    // Unit type per slot (GridPosition.ToIndex order); a large unit counts in its front slot only.
+    private static string?[] SlotTypes(IReadOnlyList<CustomMapUnit?> slots)
+    {
+        return [.. slots.Select(unit => unit?.TypeId.Value)];
+    }
+
+    private static string?[] SlotTypes<T>(UnitGrid<T> grid) where T : class
+    {
+        return [.. GridPosition.All.Select(position =>
+            grid[position] is { } unit && !(position.IsBackLine && grid[GridPosition.AtFrontLine(position.Flank)] == unit)
+                ? unit switch { WorldUnit worldUnit => worldUnit.DefinitionId.Value, ScenarioStackTemplateUnit templateUnit => templateUnit.DefinitionId.Value, _ => null }
+                : null)];
+    }
+
+    // Rewrites a saved map the way the pre-merge writer saved it: POS p = line + 2 * flank (0 = front bottom) and no
+    // GRID_ORDER marker.
+    private static void WriteOldGridOrder(string folder)
+    {
+        static int[] ToOld(int[] positions)
+        {
+            int[] old = new int[GridPosition.Count];
+
+            for (int q = 0; q < GridPosition.Count; q++)
+            {
+                GridPosition slot = GridPositionDecoder.Decode(q);
+                old[slot.Line + (GridPosition.LineCount * slot.Flank)] = positions[q];
+            }
+
+            return old;
+        }
+
+        string groupsPath = Path.Combine(folder, "SUGroup.json");
+        DbTableFile.Write(groupsPath, [.. DbTableFile.Read<Db.ScenarioUnitGroup>(groupsPath).Select(group =>
+        {
+            int[] old = ToOld([group.Pos0, group.Pos1, group.Pos2, group.Pos3, group.Pos4, group.Pos5]);
+            return group with { Pos0 = old[0], Pos1 = old[1], Pos2 = old[2], Pos3 = old[3], Pos4 = old[4], Pos5 = old[5] };
+        })]);
+
+        string templatesPath = Path.Combine(folder, "SStkTemp.json");
+        DbTableFile.Write(templatesPath, [.. DbTableFile.Read<Db.ScenarioStackTemplate>(templatesPath).Select(template =>
+        {
+            int[] old = ToOld([template.Position0, template.Position1, template.Position2, template.Position3, template.Position4, template.Position5]);
+            return template with { Position0 = old[0], Position1 = old[1], Position2 = old[2], Position3 = old[3], Position4 = old[4], Position5 = old[5] };
+        })]);
+
+        string rulesPath = Path.Combine(folder, "SRules.json");
+        string rules = File.ReadAllText(rulesPath);
+        string oldRules = System.Text.RegularExpressions.Regex.Replace(rules, @",\s*""GRID_ORDER"":\s*\d+", string.Empty);
+        Assert.That(oldRules, Is.Not.EqualTo(rules));
+        File.WriteAllText(rulesPath, oldRules);
+    }
+
     // Gallean Upgrade (map editor "Export as .sg"): an exported editor map loads through upstream's custom scenario
     // importer (ScenarioLibrary.OpenScenarioFile) into the same world the editor map plays as: terrain, armies, towns,
     // capitals, mines, ruins, bags and the scenario name.
@@ -355,19 +508,7 @@ public sealed class CustomMapTests
 
         byte[] data = CustomMapSgExporter.Export(mapsDirectory, map.Id);
 
-        Dictionary<Language, ScenarioLibraryLanguageConfiguration> languages = [];
-        foreach (Language language in Enum.GetValues<Language>())
-        {
-            languages.Add(language, new ScenarioLibraryLanguageConfiguration(
-                RiseOfTheElves.GetLanguageGlobalDatabasePath(language.Code),
-                RiseOfTheElves.GetLanguageScenarioDatabasePath(language.Code)));
-        }
-
-        ScenarioLibrary library = new(new FixedRandomProvider(), new ScenarioLibraryConfiguration(
-            RiseOfTheElves.GlobalDatabasePath,
-            RiseOfTheElves.ScenarioDatabasePath,
-            RiseOfTheElves.CampaignDatabasePath,
-            languages.ToImmutableDictionary()));
+        ScenarioLibrary library = new(new FixedRandomProvider(), GameDataCommon.Path, modId: null);
         using MemoryStream stream = new(data, writable: false);
         ScenarioLibraryFile file = library.OpenScenarioFile(stream);
         (ScenarioCampaign campaign, IGameTextProvider texts) = library.LoadCampaign(file, Language.English);
@@ -828,7 +969,7 @@ public sealed class CustomMapTests
         // A levelled unit has the full hit points of that level; levels stay between its own level and 99.
         CustomMapUnit veteran = CustomMapUnit.From(soldier, soldier.Level + 4, definitions);
         Assert.That(veteran.Level, Is.EqualTo(soldier.Level + 4));
-        Assert.That(veteran.Hitpoints, Is.EqualTo(UnitStatsCalculator.GetStats(soldier, veteran.Level, [], definitions, new GlobalVariables()).MaxHitpoints));
+        Assert.That(veteran.Hitpoints, Is.EqualTo(UnitStatsCalculator.GetStats(soldier, veteran.Level, soldier.MaxHitpoints, [], definitions, new GlobalVariables()).MaxHitpoints));
         Assert.That(veteran.Hitpoints, Is.GreaterThan(soldier.MaxHitpoints));
         Assert.That(CustomMapUnit.From(soldier, 0, definitions), Is.EqualTo(CustomMapUnit.From(soldier)));
         Assert.That(CustomMapUnit.From(soldier, 500, definitions).Level, Is.EqualTo(CustomMapUnit.MaxLevel));
@@ -856,7 +997,7 @@ public sealed class CustomMapTests
 
         foreach (WorldUnit unit in stackUnits.Append(cityUnit).Append(ruinUnit))
         {
-            Assert.That(unit.Hitpoints, Is.EqualTo(UnitStatsCalculator.GetStats(definitions.GetUnit(unit.DefinitionId), unit.Level, [], definitions, new GlobalVariables()).MaxHitpoints));
+            Assert.That(unit.Hitpoints, Is.EqualTo(UnitStatsCalculator.GetStats(definitions.GetUnit(unit.DefinitionId), unit.Level, unit.Hitpoints, [], definitions, new GlobalVariables()).MaxHitpoints));
         }
 
         CustomMap reopened = store.Open(map.Id, definitions);
@@ -1114,11 +1255,13 @@ public sealed class CustomMapTests
             (CustomMapWriter.GetLandmarkId(map.Id, rocky), mountain.Id, new WorldFootprint(new WorldPosition(20, 40), 3, 3))
         }));
 
-        // In the game landmarks block armies; the mountain type also turns its tiles into mountains.
+        // In the game landmarks block armies. Since upstream 141b43cd the mountain type no longer turns its tiles into
+        // mountain tiles (so removing it by an event frees them); it blocks them as a landmark like the others.
         WorldPlan plan = WorldPlan.For(state);
         Assert.That(plan.IsObstacleAt(new WorldPosition(15, 15)), Is.True);
         Assert.That(plan.GetLandmarkAt(new WorldPosition(23, 23))!.DefinitionId, Is.EqualTo(small.Id));
-        Assert.That(state.Map.GetCellAt(new WorldPosition(21, 41)).Feature, Is.EqualTo(WorldMapFeature.Mountain));
+        Assert.That(plan.IsObstacleAt(new WorldPosition(21, 41)), Is.True);
+        Assert.That(state.Map.GetCellAt(new WorldPosition(21, 41)).Feature, Is.EqualTo(WorldMapFeature.None));
         Assert.That(state.Map.GetCellAt(new WorldPosition(15, 15)).Feature, Is.EqualTo(WorldMapFeature.None));
 
         // Reopened, the map is the same, with the mountain-type landmark's tiles free again.
@@ -2540,7 +2683,7 @@ public sealed class CustomMapTests
         Scenario plain = ScenarioLoader.Load(globalDb, store.LoadDatabase(map.Id), campaignDb, new ScenarioId(map.Id), definitions, globals);
         EngineContext plainContext = new(new FixedRandomProvider(), definitions, new UnitStatsProvider(definitions, globals, plain.Provider.Definition), plain.Provider, globals);
         Assert.That(MageSiteCalculator.GetPurchaseInfo(site, army, human, foreign.Id, plainContext).Cost, Is.EqualTo(foreign.PurchaseCost));
-        Assert.That(ScenarioLoader.Load(globalDb, ScenarioDatabaseLoader.Load(RiseOfTheElves.ScenarioDatabasePath, new Db.ScenarioId("S135SC0000")), campaignDb, new ScenarioId("S135SC0000"), definitions, globals).Provider.Definition.ForeignSpellMarkup, Is.Zero);
+        Assert.That(ScenarioLoader.Load(globalDb, ScenarioDatabaseLoader.Load(GameDataCommon.Path, new Db.ScenarioId("S135SC0000")), campaignDb, new ScenarioId("S135SC0000"), definitions, globals).Provider.Definition.ForeignSpellMarkup, Is.Zero);
     }
 
     // Map rule "town income" (docs/town-income.md): towns pay their owner gold by level from the map's table, an
@@ -2651,7 +2794,7 @@ public sealed class CustomMapTests
         Assert.That(PlayerIncomeCalculator.GetIncomeInfo(human, state, plainContext).Total.Gold, Is.EqualTo(100));
         Assert.That(PlayerIncomeCalculator.GetIncomeInfo(neutral, state, plainContext).Total, Is.EqualTo(WorldResourceSet.Empty), "Rule off: neutrals earn nothing.");
         Assert.That(new WorldGetCityInfoCommand(hill.Id).Execute(humanTurn, plainContext).Data!.TownIncome, Is.Null, "Rule off: no line on the city screen.");
-        Assert.That(ScenarioLoader.Load(globalDb, ScenarioDatabaseLoader.Load(RiseOfTheElves.ScenarioDatabasePath, new Db.ScenarioId("S135SC0000")), campaignDb, new ScenarioId("S135SC0000"), definitions, globals).Provider.Definition.TownIncome, Is.Empty);
+        Assert.That(ScenarioLoader.Load(globalDb, ScenarioDatabaseLoader.Load(GameDataCommon.Path, new Db.ScenarioId("S135SC0000")), campaignDb, new ScenarioId("S135SC0000"), definitions, globals).Provider.Definition.TownIncome, Is.Empty);
     }
 
     // Town income phase 3: every neutral side starts with the map's neutral gold and earns from its own towns at its

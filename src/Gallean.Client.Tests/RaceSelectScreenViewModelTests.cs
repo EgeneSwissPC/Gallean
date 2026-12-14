@@ -1,5 +1,6 @@
 using Gallean.Common;
 using Gallean.Engine;
+using Gallean.Entities.GameData;
 using Gallean.Tests.Common;
 
 namespace Gallean.Client.Tests;
@@ -22,6 +23,7 @@ public sealed class RaceSelectScreenViewModelTests
     public void SelectionTest()
     {
         GameScenario scenario = new(
+            ModId: null,
             CustomScenarioId: null,
             "S217SC0000",
             "Fardale's Web",
@@ -36,10 +38,11 @@ public sealed class RaceSelectScreenViewModelTests
             [
                 new ScenarioRace(WorldRace.Elf, new GlobalTextId("X000TG0013")),
                 new ScenarioRace(WorldRace.Human, new GlobalTextId("X000TG0000"))
-            ]);
-        (_, IGameTextProvider texts, IGameDefinitionProvider definitions) = new GameLoader(new RandomProvider(0)).LoadCampaigns(Language.English);
+            ],
+            []);
+        (_, IGameTextProvider texts, IGameDefinitionProvider definitions, IUnitStatsProvider stats) = new GameLoader(new RandomProvider(0), GameDataCommon.Path, mod: null).LoadCampaigns(Language.English);
         GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
-        RaceSelectScreenViewModel viewModel = new(gameViewModel, NullAssetPreloader.Instance, texts, definitions, scenario);
+        RaceSelectScreenViewModel viewModel = new(gameViewModel, NullAssetPreloader.Instance, texts, definitions, stats, scenario);
 
         Assert.That(FormatRaces(viewModel.Races), Is.EqualTo([
             "Elf Elven Alliance Human",
@@ -47,19 +50,20 @@ public sealed class RaceSelectScreenViewModelTests
         ]));
         Assert.That(viewModel.SelectedRace, Is.SameAs(viewModel.Races[0]));
         MenuBackgroundViewModel elvenBackground = Assert.NotNull(viewModel.Background);
-        Assert.That(elvenBackground.SpriteKey, Is.EqualTo(new AssetSpriteKey.RaceSelectionBackground(WorldRace.Elf)));
+        Assert.That(elvenBackground.SpriteKey, Is.EqualTo(new AssetSpriteKey.RaceSelectionBackground(WorldRace.Elf) { ModId = null }));
 
         viewModel.SelectedRace = viewModel.Races[1];
 
         Assert.That(viewModel.SelectedRace, Is.SameAs(viewModel.Races[1]));
         MenuBackgroundViewModel humanBackground = Assert.NotNull(viewModel.Background);
-        Assert.That(humanBackground.SpriteKey, Is.EqualTo(new AssetSpriteKey.RaceSelectionBackground(WorldRace.Human)));
+        Assert.That(humanBackground.SpriteKey, Is.EqualTo(new AssetSpriteKey.RaceSelectionBackground(WorldRace.Human) { ModId = null }));
     }
 
     [Test]
     public void PlayerTypeTest()
     {
         GameScenario scenario = new(
+            ModId: null,
             CustomScenarioId: null,
             "S217SC0000",
             "Fardale's Web",
@@ -74,10 +78,11 @@ public sealed class RaceSelectScreenViewModelTests
             [
                 new ScenarioRace(WorldRace.Elf, new GlobalTextId("X000TG0013")),
                 new ScenarioRace(WorldRace.Human, new GlobalTextId("X000TG0000"))
-            ]);
-        (_, IGameTextProvider texts, IGameDefinitionProvider definitions) = new GameLoader(new RandomProvider(0)).LoadCampaigns(Language.English);
+            ],
+            []);
+        (_, IGameTextProvider texts, IGameDefinitionProvider definitions, IUnitStatsProvider stats) = new GameLoader(new RandomProvider(0), GameDataCommon.Path, mod: null).LoadCampaigns(Language.English);
         GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
-        RaceSelectScreenViewModel viewModel = new(gameViewModel, NullAssetPreloader.Instance, texts, definitions, scenario);
+        RaceSelectScreenViewModel viewModel = new(gameViewModel, NullAssetPreloader.Instance, texts, definitions, stats, scenario);
 
         viewModel.Races[1].PlayerType = PlayerType.Human;
 
@@ -128,8 +133,8 @@ public sealed class RaceSelectScreenViewModelTests
         Assert.That(scenarioConfiguration.IsLastPlayer, Is.True);
         Assert.That(
             scenarioConfiguration.GameConfiguration,
-            Is.EqualTo(new GameConfiguration("S200SC0000", new ScenarioConfiguration([new ScenarioPlayerConfiguration(WorldRace.Elf, LordCategory.Warrior, new WorldObjectVariant(0), new UnitDefinitionId("G000UU8009"), LeaderName: "")], WorldDifficulty.Average, Leader: null), CustomScenarioId: null)));
-        Assert.That(scenarioConfiguration.PortraitKey, Is.EqualTo(new AssetSpriteKey.LordFace(WorldRace.Elf, 0, IsLarge: true)));
+            Is.EqualTo(new GameConfiguration("S200SC0000", new ScenarioConfiguration([new ScenarioPlayerConfiguration(WorldRace.Elf, LordCategory.Warrior, new WorldObjectVariant(0), new UnitDefinitionId("G000UU8009"), LeaderName: "")], WorldDifficulty.Average, Leader: null), CustomScenarioId: null, ModId: null)));
+        Assert.That(scenarioConfiguration.PortraitKey, Is.EqualTo(new AssetSpriteKey.LordFace(WorldRace.Elf, 0, IsLarge: true) { ModId = null }));
     }
 
     [Test]
@@ -152,7 +157,7 @@ public sealed class RaceSelectScreenViewModelTests
 
         Assert.That(firstPlayer.PlayerCaption, Is.EqualTo("Player 1 of 2 · Undead Hordes"));
         Assert.That(firstPlayer.IsLastPlayer, Is.False);
-        Assert.That(firstPlayer.PortraitKey, Is.EqualTo(new AssetSpriteKey.LordFace(WorldRace.Undead, 0, IsLarge: true)));
+        Assert.That(firstPlayer.PortraitKey, Is.EqualTo(new AssetSpriteKey.LordFace(WorldRace.Undead, 0, IsLarge: true) { ModId = null }));
 
         firstPlayer.SelectedLordCategory = LordCategory.Mage;
         firstPlayer.SelectedDifficulty = WorldDifficulty.Hard;
@@ -165,7 +170,7 @@ public sealed class RaceSelectScreenViewModelTests
         Assert.That(secondPlayer.PlayerCaption, Is.EqualTo("Player 2 of 2 · Elven Alliance"));
         Assert.That(secondPlayer.IsLastPlayer, Is.True);
         Assert.That(secondPlayer.SelectedDifficulty, Is.EqualTo(WorldDifficulty.Hard));
-        Assert.That(secondPlayer.PortraitKey, Is.EqualTo(new AssetSpriteKey.LordFace(WorldRace.Elf, 0, IsLarge: true)));
+        Assert.That(secondPlayer.PortraitKey, Is.EqualTo(new AssetSpriteKey.LordFace(WorldRace.Elf, 0, IsLarge: true) { ModId = null }));
 
         secondPlayer.SelectedLordCategory = LordCategory.Guildmaster;
 
@@ -179,7 +184,7 @@ public sealed class RaceSelectScreenViewModelTests
                         new ScenarioPlayerConfiguration(WorldRace.Elf, LordCategory.Guildmaster, new WorldObjectVariant(0), new UnitDefinitionId("G000UU8009"), LeaderName: "")
                     ],
                     WorldDifficulty.Hard,
-                    Leader: null), CustomScenarioId: null)));
+                    Leader: null), CustomScenarioId: null, ModId: null)));
 
         gameViewModel.EscapeCommand.Execute(null);
 

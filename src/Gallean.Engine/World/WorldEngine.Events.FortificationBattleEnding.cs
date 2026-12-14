@@ -27,7 +27,11 @@ internal partial class WorldEngine
             };
         }
 
-        return FortificationCalculator.UpdateUnitModifiers(resolvedState, Context.Definitions);
+        resolvedState = UnitWorldModifierCalculator.UpdateUnitModifiers(resolvedState, Context.Definitions);
+        resolvedState = UnitGroupModifierCalculator.UpdateUnitModifiers(resolvedState, Context.Definitions);
+        resolvedState = FortificationCalculator.UpdateUnitModifiers(resolvedState, Context.Definitions);
+
+        return resolvedState;
     }
 
     private static WorldState EndCityBattle(WorldState state, WorldFortificationBattleEndingEvent ev, WorldFortification fortification)

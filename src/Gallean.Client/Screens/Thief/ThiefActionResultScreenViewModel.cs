@@ -9,14 +9,15 @@ internal sealed class ThiefActionResultScreenViewModel : AbstractScreenViewModel
         string text,
         WorldThiefActionType type,
         string actionName,
-        bool isSuccess)
+        bool isSuccess,
+        ModId? modId)
     {
         IsSuccess = isSuccess;
         Title = title;
         Text = text;
         ActionName = actionName;
         ActionIcon = ThiefActionIconResolver.Resolve(type);
-        ImageKey = new AssetSpriteKey.ThiefActionImage(type, IsLarge: true);
+        ImageKey = new AssetSpriteKey.ThiefActionImage(GetImageType(type), IsLarge: true) { ModId = modId };
     }
 
     public bool IsSuccess { get; }
@@ -31,12 +32,13 @@ internal sealed class ThiefActionResultScreenViewModel : AbstractScreenViewModel
     public static ThiefActionResultScreenViewModel CreateMineResult(
         WorldThiefActionType type,
         string actionName,
-        bool isSuccess)
+        bool isSuccess,
+        ModId? modId)
     {
         TextSpans title = FormatMineTitle(isSuccess);
         string text = FormatMineText(type, isSuccess);
 
-        return new ThiefActionResultScreenViewModel(title, text, type, actionName, isSuccess);
+        return new ThiefActionResultScreenViewModel(title, text, type, actionName, isSuccess, modId);
     }
 
     public static ThiefActionResultScreenViewModel CreateTheirResult(
@@ -44,34 +46,37 @@ internal sealed class ThiefActionResultScreenViewModel : AbstractScreenViewModel
         string actionName,
         WorldUnitGroup target,
         bool isSuccess,
-        string theirLordName)
+        string theirLordName,
+        ModId? modId)
     {
         TextSpans title = TrSpans("Thief actions");
         string text = FormatTheirText(type, target, isSuccess, theirLordName);
 
-        return new ThiefActionResultScreenViewModel(title, text, type, actionName, isSuccess);
+        return new ThiefActionResultScreenViewModel(title, text, type, actionName, isSuccess, modId);
     }
 
     public static ThiefActionResultScreenViewModel CreateMineSpyDiscovery(
         string actionName,
         string theirLordName,
-        string theirRaceName)
+        string theirRaceName,
+        ModId? modId)
     {
         TextSpans title = TrSpans("Thief actions");
         string text = Tr("{0}, Lord of the {1}, has discovered the spy you infiltrated in their army. The spy has been captured and executed!", theirLordName, theirRaceName);
 
-        return new ThiefActionResultScreenViewModel(title, text, WorldThiefActionType.Spy, actionName, isSuccess: false);
+        return new ThiefActionResultScreenViewModel(title, text, WorldThiefActionType.Spy, actionName, isSuccess: false, modId);
     }
 
     public static ThiefActionResultScreenViewModel CreateTheirSpyDiscovery(
         string actionName,
         string theirLordName,
-        string theirRaceName)
+        string theirRaceName,
+        ModId? modId)
     {
         TextSpans title = TrSpans("Thief actions");
         string text = Tr("{0}, Lord of the {1}, had infiltrated a spy in your army. The spy has been captured and executed!", theirLordName, theirRaceName);
 
-        return new ThiefActionResultScreenViewModel(title, text, WorldThiefActionType.Spy, actionName, isSuccess: false);
+        return new ThiefActionResultScreenViewModel(title, text, WorldThiefActionType.Spy, actionName, isSuccess: false, modId);
     }
 
     protected override bool TryClose()
@@ -79,6 +84,29 @@ internal sealed class ThiefActionResultScreenViewModel : AbstractScreenViewModel
         CloseSelf();
 
         return true;
+    }
+
+    private static WorldThiefActionType GetImageType(WorldThiefActionType type)
+    {
+        return type switch
+        {
+            WorldThiefActionType.PoisonStack => WorldThiefActionType.PoisonStack,
+            WorldThiefActionType.Spy => WorldThiefActionType.Spy,
+            WorldThiefActionType.StealItem => WorldThiefActionType.StealItem,
+            WorldThiefActionType.Assassinate => WorldThiefActionType.Assassinate,
+            WorldThiefActionType.CounterfeitOrders => WorldThiefActionType.CounterfeitOrders,
+            WorldThiefActionType.Duel => WorldThiefActionType.Duel,
+            WorldThiefActionType.PoisonCity => WorldThiefActionType.PoisonCity,
+            WorldThiefActionType.StealSpell => WorldThiefActionType.StealSpell,
+            WorldThiefActionType.Bribe => WorldThiefActionType.Bribe,
+            WorldThiefActionType.StealGold => WorldThiefActionType.StealGold,
+            WorldThiefActionType.StealMerchant => WorldThiefActionType.StealMerchant,
+            WorldThiefActionType.StealMage => WorldThiefActionType.StealMage,
+            WorldThiefActionType.SpyRuin => WorldThiefActionType.SpyRuin,
+            WorldThiefActionType.RiotCity => WorldThiefActionType.RiotCity,
+            WorldThiefActionType.StealMarket => WorldThiefActionType.StealGold,
+            WorldThiefActionType.SabotageMarket => WorldThiefActionType.RiotCity
+        };
     }
 
     private static TextSpans FormatMineTitle(bool isSuccess)
@@ -122,7 +150,9 @@ internal sealed class ThiefActionResultScreenViewModel : AbstractScreenViewModel
             WorldThiefActionType.StealMerchant => Tr("An item has been stolen from the merchant!"),
             WorldThiefActionType.StealMage => Tr("A spell has been stolen from the mage tower!"),
             WorldThiefActionType.SpyRuin => Tr("Your thief has scouted the ruin. Right-click it to reveal information about it!"),
-            WorldThiefActionType.RiotCity => Tr("Your thief has incited a riot in the city!")
+            WorldThiefActionType.RiotCity => Tr("Your thief has incited a riot in the city!"),
+            WorldThiefActionType.StealMarket => Tr("Resources have been stolen from the market!"),
+            WorldThiefActionType.SabotageMarket => Tr("Sabotage was carried out at the market!")
         };
     }
 
@@ -157,7 +187,7 @@ internal sealed class ThiefActionResultScreenViewModel : AbstractScreenViewModel
             WorldThiefActionType.Bribe => Tr("{0} has bribed your city.", theirLordName),
             WorldThiefActionType.StealGold => Tr("{0} has stolen gold from you.", theirLordName),
             WorldThiefActionType.RiotCity => Tr("A riot has been provoked inside the city!"),
-            WorldThiefActionType.StealMerchant or WorldThiefActionType.StealMage or WorldThiefActionType.SpyRuin =>
+            WorldThiefActionType.StealMerchant or WorldThiefActionType.StealMage or WorldThiefActionType.SpyRuin or WorldThiefActionType.StealMarket or WorldThiefActionType.SabotageMarket =>
                 throw new ArgumentOutOfRangeException(nameof(type), type, null)
         };
     }

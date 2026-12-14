@@ -84,7 +84,10 @@ public sealed class BattleEngineEquipmentAttackTests
             HighLevelUpgrade: UnitDynamicUpgrade.Empty);
         UnitModifierDefinition damageBonus = TestHelpers.SimpleModifier("damage") with
         {
-            Damage = new UnitStatModifier(0, 100)
+            Effects = TestHelpers.SimpleModifierEffects() with
+            {
+                Damage = new UnitStatModifier(0, 100, 0)
+            }
         };
 
         BattleUnit leader = new(
@@ -313,7 +316,7 @@ public sealed class BattleEngineEquipmentAttackTests
     [Test]
     public void HornOfIncubusTest()
     {
-        GameDefinitionProvider gameDefinitions = new(GlobalDatabaseLoader.Load(RiseOfTheElves.GlobalDatabasePath));
+        GameDefinitionProvider gameDefinitions = new(GlobalDatabaseLoader.Load(GameDataCommon.Path), modId: null);
         ItemDefinition horn = gameDefinitions.GetItem(new ItemDefinitionId("G000IG3016"));
         UnitAttackDefinitionId hornAttackId = Assert.NotNull(horn.EquipmentAttackId);
         UnitAttackDefinition hornAttack = gameDefinitions.GetAttack(hornAttackId);
@@ -442,7 +445,7 @@ public sealed class BattleEngineEquipmentAttackTests
                     .Place(leader, GridPosition.FrontBottom, false)
                     .Build(),
                 DefenderGrid = new UnitGrid<BattleUnit>.Builder()
-                    .Place(defender with { Hitpoints = 90, Wards = [ward] }, GridPosition.FrontBottom, false)
+                    .Place(defender with { Hitpoints = 90 }, GridPosition.FrontBottom, false)
                     .Build(),
                 CurrentUnitTurn = new BattleUnitTurn(leader.Id, BattleUnitTurnType.Normal),
                 CurrentRound = BattleRound.Normal(2)

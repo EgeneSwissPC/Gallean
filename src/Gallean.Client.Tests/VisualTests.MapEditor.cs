@@ -1,3 +1,4 @@
+using Gallean.Entities.GameData;
 using Avalonia;
 using Avalonia.Headless;
 using Avalonia.Headless.NUnit;
@@ -15,7 +16,7 @@ public sealed partial class VisualTests
 {
     private (GameViewModel Game, GameView Window, GameLoader Loader) InitializeMapEditor(Sandbox sb)
     {
-        GameLoader loader = new(new RandomProvider(0), sb.GetPath("maps"));
+        GameLoader loader = new(new RandomProvider(0), GameDataCommon.Path, mod: null, sb.GetPath("maps"));
         NullAudioPlayer audioPlayer = new();
         GameViewModel gameViewModel = new TestGameViewModelBuilder()
             .WithAssets(assets)

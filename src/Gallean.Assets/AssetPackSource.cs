@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using Gallean.Engine.Contracts;
 
 namespace Gallean.Assets;
@@ -63,7 +64,7 @@ public sealed class AssetPackSource<TPixels> : IAssetSource<TPixels>
 
     public AssetSprite<TPixels>? TryGetSprite(AssetSpriteKey key)
     {
-        if (sprites.TryGetValue(key.CanonicalId, out (AssetPack Pack, AssetManifestSprite Sprite) found))
+        if (TryGetBaseSprite(key, out (AssetPack Pack, AssetManifestSprite Sprite) found))
         {
             return decoder.DecodeFrame(found.Sprite.Metadata, found.Pack.ReadSprite(found.Sprite));
         }
@@ -75,7 +76,7 @@ public sealed class AssetPackSource<TPixels> : IAssetSource<TPixels>
 
     public AssetSpriteMetadata? TryGetSpriteMetadata(AssetSpriteKey key)
     {
-        if (sprites.TryGetValue(key.CanonicalId, out (AssetPack Pack, AssetManifestSprite Sprite) found))
+        if (TryGetBaseSprite(key, out (AssetPack Pack, AssetManifestSprite Sprite) found))
         {
             return found.Sprite.Metadata;
         }
@@ -87,7 +88,7 @@ public sealed class AssetPackSource<TPixels> : IAssetSource<TPixels>
 
     public AssetSpriteLayer<TPixels>? TryGetSpriteLayer(AssetSpriteKey key, AssetSpriteLayerType type)
     {
-        if (!sprites.TryGetValue(key.CanonicalId, out (AssetPack Pack, AssetManifestSprite Sprite) found))
+        if (!TryGetBaseSprite(key, out (AssetPack Pack, AssetManifestSprite Sprite) found))
         {
             return null;
         }
@@ -102,9 +103,22 @@ public sealed class AssetPackSource<TPixels> : IAssetSource<TPixels>
         return decoder.DecodeLayer(found.Sprite.Metadata, layer.PixelWidth, layer.PixelHeight, found.Pack.ReadSpriteLayer(layer));
     }
 
+    public AssetColorTable<TPixels>? TryGetSpriteColorTable(AssetSpriteKey key)
+    {
+        if (TryGetEntry(sprites, key, out (AssetPack Pack, AssetManifestSprite Sprite) found) &&
+            found.Sprite.ColorTable is not null)
+        {
+            return decoder.DecodeColorTable(found.Sprite.ColorTable.Size, found.Pack.ReadColorTable(found.Sprite.ColorTable));
+        }
+        else
+        {
+            return null;
+        }
+    }
+
     public IReadOnlyList<AssetSpriteLayer<TPixels>>? TryGetAnimationLayer(AssetAnimationKey key, AssetSpriteLayerType type)
     {
-        if (!animations.TryGetValue(key.CanonicalId, out (AssetPack Pack, AssetManifestAnimation Animation) found))
+        if (!TryGetBaseAnimation(key, out (AssetPack Pack, AssetManifestAnimation Animation) found))
         {
             return null;
         }
@@ -133,9 +147,22 @@ public sealed class AssetPackSource<TPixels> : IAssetSource<TPixels>
         return frames;
     }
 
+    public AssetColorTable<TPixels>? TryGetAnimationColorTable(AssetAnimationKey key)
+    {
+        if (TryGetEntry(animations, key, out (AssetPack Pack, AssetManifestAnimation Animation) found) &&
+            found.Animation.ColorTable is not null)
+        {
+            return decoder.DecodeColorTable(found.Animation.ColorTable.Size, found.Pack.ReadColorTable(found.Animation.ColorTable));
+        }
+        else
+        {
+            return null;
+        }
+    }
+
     public AssetAnimation<TPixels>? TryGetAnimation(AssetAnimationKey key)
     {
-        if (animations.TryGetValue(key.CanonicalId, out (AssetPack Pack, AssetManifestAnimation Animation) found))
+        if (TryGetBaseAnimation(key, out (AssetPack Pack, AssetManifestAnimation Animation) found))
         {
             Dictionary<(AssetSpriteMetadata Metadata, long Offset, int Length), AssetSprite<TPixels>> decoded = [];
             List<AssetSprite<TPixels>> frames = [];
@@ -161,7 +188,7 @@ public sealed class AssetPackSource<TPixels> : IAssetSource<TPixels>
 
     public AssetAnimationMetadata? TryGetAnimationMetadata(AssetAnimationKey key)
     {
-        if (animations.TryGetValue(key.CanonicalId, out (AssetPack Pack, AssetManifestAnimation Animation) found))
+        if (TryGetBaseAnimation(key, out (AssetPack Pack, AssetManifestAnimation Animation) found))
         {
             return found.Animation.Metadata;
         }
@@ -173,7 +200,7 @@ public sealed class AssetPackSource<TPixels> : IAssetSource<TPixels>
 
     public AssetSprite<TPixels>? TryGetAnimationFrame(AssetAnimationKey key, int index)
     {
-        if (animations.TryGetValue(key.CanonicalId, out (AssetPack Pack, AssetManifestAnimation Animation) found))
+        if (TryGetBaseAnimation(key, out (AssetPack Pack, AssetManifestAnimation Animation) found))
         {
             if (index >= 0 && index < found.Animation.Frames.Count)
             {
@@ -194,7 +221,7 @@ public sealed class AssetPackSource<TPixels> : IAssetSource<TPixels>
 
     public AssetSound? TryGetSound(AssetSoundKey key)
     {
-        if (sounds.TryGetValue(key.CanonicalId, out (AssetPack Pack, AssetManifestSound Sound) found))
+        if (TryGetBaseSound(key, out (AssetPack Pack, AssetManifestSound Sound) found))
         {
             return new AssetSound(found.Sound.Metadata, found.Pack.OpenSound(found.Sound));
         }
@@ -206,7 +233,7 @@ public sealed class AssetPackSource<TPixels> : IAssetSource<TPixels>
 
     public AssetSoundMetadata? TryGetSoundMetadata(AssetSoundKey key)
     {
-        if (sounds.TryGetValue(key.CanonicalId, out (AssetPack Pack, AssetManifestSound Sound) found))
+        if (TryGetBaseSound(key, out (AssetPack Pack, AssetManifestSound Sound) found))
         {
             return found.Sound.Metadata;
         }
@@ -218,12 +245,12 @@ public sealed class AssetPackSource<TPixels> : IAssetSource<TPixels>
 
     public AssetStream? TryGetStream(AssetKey key)
     {
-        if (sprites.TryGetValue(key.CanonicalId, out (AssetPack Pack, AssetManifestSprite Sprite) sprite))
+        if (TryGetBaseSprite(key, out (AssetPack Pack, AssetManifestSprite Sprite) sprite))
         {
             return sprite.Pack.OpenSprite(sprite.Sprite);
         }
 
-        if (sounds.TryGetValue(key.CanonicalId, out (AssetPack Pack, AssetManifestSound Sound) sound))
+        if (key is AssetSoundKey soundKey && TryGetBaseSound(soundKey, out (AssetPack Pack, AssetManifestSound Sound) sound))
         {
             return sound.Pack.OpenSound(sound.Sound);
         }
@@ -237,6 +264,92 @@ public sealed class AssetPackSource<TPixels> : IAssetSource<TPixels>
         {
             pack.Dispose();
         }
+    }
+
+    private bool TryGetBaseSprite(AssetKey key, out (AssetPack Pack, AssetManifestSprite Sprite) found)
+    {
+        if (!TryGetEntry(sprites, key, out found))
+        {
+            return false;
+        }
+
+        if (found.Sprite.BaseId is not null)
+        {
+            return sprites.TryGetValue(found.Sprite.BaseId, out found) && found.Sprite.BaseId is null;
+        }
+        else
+        {
+            return true;
+        }
+    }
+
+    private bool TryGetBaseAnimation(AssetKey key, out (AssetPack Pack, AssetManifestAnimation Animation) found)
+    {
+        if (!TryGetEntry(animations, key, out found))
+        {
+            return false;
+        }
+
+        if (found.Animation.BaseId is not null)
+        {
+            return animations.TryGetValue(found.Animation.BaseId, out found) && found.Animation.BaseId is null;
+        }
+        else
+        {
+            return true;
+        }
+    }
+
+    private bool TryGetBaseSound(AssetSoundKey key, out (AssetPack Pack, AssetManifestSound Sound) found)
+    {
+        if (!TryGetEntry(sounds, key, out found))
+        {
+            return false;
+        }
+
+        if (found.Sound.BaseId is not null)
+        {
+            return sounds.TryGetValue(GetBaseSoundId(key, found.Sound.BaseId), out found) && found.Sound.BaseId is null;
+        }
+        else
+        {
+            return true;
+        }
+    }
+
+    private static string GetBaseSoundId(AssetSoundKey key, string baseId)
+    {
+        if (key.Language is not null &&
+            AssetSoundKey.TryParse(baseId, null, out AssetSoundKey? baseKey) &&
+            baseKey.Language is null)
+        {
+            AssetSoundKey localizedBaseKey = baseKey with { Language = key.Language };
+
+            return localizedBaseKey.CanonicalId;
+        }
+        else
+        {
+            return baseId;
+        }
+    }
+
+    private static bool TryGetEntry<TEntry>(
+        IReadOnlyDictionary<string, TEntry> entries,
+        AssetKey key,
+        [MaybeNullWhen(false)] out TEntry entry)
+    {
+        if (entries.TryGetValue(key.CanonicalId, out entry))
+        {
+            return true;
+        }
+
+        if (key.ModId is not null &&
+            entries.TryGetValue((key with { ModId = null }).CanonicalId, out entry))
+        {
+            return true;
+        }
+
+        return false;
     }
 
     private static AssetManifestSpriteLayer? FindSpriteLayer(IReadOnlyList<AssetManifestSpriteLayer> layers, AssetSpriteLayerType type)

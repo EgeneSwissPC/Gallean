@@ -3,6 +3,7 @@ namespace Gallean.Engine.Tests;
 internal sealed class TestGameDefinitionProviderBuilder
 {
     private readonly Dictionary<UnitAttackDefinitionId, UnitAttackDefinition> attacks = [];
+    private readonly Dictionary<UnitAttackSource, UnitAttackSourceDefinition> attackSources = [];
     private readonly Dictionary<WorldCityDefinitionId, WorldCityDefinition> cities = [];
     private readonly Dictionary<ItemDefinitionId, ItemDefinition> items = [];
     private readonly Dictionary<WorldLandmarkDefinitionId, WorldLandmarkDefinition> landmarks = [];
@@ -12,6 +13,7 @@ internal sealed class TestGameDefinitionProviderBuilder
     private readonly List<WorldSpellResearchCost> researchableSpells = [];
     private readonly Dictionary<WorldSpellDefinitionId, WorldSpellDefinition> spells = [];
     private readonly Dictionary<WorldPlayerBuildingDefinitionId, WorldPlayerBuildingDefinition> techBuildings = [];
+    private readonly Dictionary<string, ScenarioScriptModuleDefinition> scenarioScriptModules = [];
     private readonly Dictionary<WorldThiefActionType, WorldThiefActionDefinition> thiefActions = [];
     private readonly Dictionary<UnitDefinitionId, UnitDynamicUpgradeDefinition> unitDynamicUpgrades = [];
     private readonly Dictionary<UnitModifierDefinitionId, UnitModifierDefinition> unitModifiers = [];
@@ -35,6 +37,12 @@ internal sealed class TestGameDefinitionProviderBuilder
     public TestGameDefinitionProviderBuilder AddAttack(UnitAttackDefinition attack)
     {
         attacks[attack.Id] = attack;
+        return this;
+    }
+
+    public TestGameDefinitionProviderBuilder AddAttackSource(UnitAttackSourceDefinition source)
+    {
+        attackSources[source.Source] = source;
         return this;
     }
 
@@ -116,11 +124,18 @@ internal sealed class TestGameDefinitionProviderBuilder
         return this;
     }
 
+    public TestGameDefinitionProviderBuilder AddScenarioScriptModule(ScenarioScriptModuleDefinition module)
+    {
+        scenarioScriptModules[module.Name] = module;
+        return this;
+    }
+
     public IGameDefinitionProvider Build()
     {
         return new TestGameDefinitionProvider(
             units.Values,
             attacks.Values,
+            attackSources.Values,
             unitUpgrades,
             unitDynamicUpgrades.Values,
             unitModifiers.Values,
@@ -134,6 +149,7 @@ internal sealed class TestGameDefinitionProviderBuilder
             spells.Values,
             researchableSpells,
             thiefActions.Values,
-            TestGameDefinitionProvider.CreateDefaultAiAttitudes());
+            TestGameDefinitionProvider.CreateDefaultAiAttitudes(),
+            scenarioScriptModules.Values);
     }
 }

@@ -46,7 +46,9 @@ internal sealed class BattleStateBuilder(IGameDefinitionProvider definitions)
         UnitGrid<BattleUnit> attackerGrid = BuildGrid(positionedUnits, BattleSide.Attacker, definitions);
         UnitGrid<BattleUnit> defenderGrid = BuildGrid(positionedUnits, BattleSide.Defender, definitions);
 
-        return new BattleState(attackerGrid, defenderGrid, default, [], [], [.. items], BattleRound.Normal(1), null, modifiers, info);
+        BattleState state = new(attackerGrid, defenderGrid, default, [], [], [.. items], BattleRound.Normal(1), null, modifiers, info);
+
+        return UnitGroupModifierCalculator.UpdateUnitModifiers(state, definitions);
     }
 
     private static UnitGrid<BattleUnit> BuildGrid(
@@ -61,12 +63,8 @@ internal sealed class BattleStateBuilder(IGameDefinitionProvider definitions)
             if (unit.Side == side)
             {
                 UnitDefinition definition = definitions.GetUnit(unit.DefinitionId);
-                BattleUnit unitWithWards = unit with
-                {
-                    Wards = BattleUnitWardCalculator.GetInitialWards(unit, definitions)
-                };
 
-                builder.Place(unitWithWards, position, definition.IsLarge);
+                builder.Place(unit, position, definition.IsLarge);
             }
         }
 

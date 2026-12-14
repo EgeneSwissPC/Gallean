@@ -168,7 +168,7 @@ internal sealed partial class MapEditorScreenViewModel : AbstractScreenViewModel
 
     public WorldRenderRequest RenderRequest => renderRequest;
 
-    private readonly MusicQueue musicQueue = MusicQueue.Create([new AssetSoundKey.MenuMusic()], isLooping: true);
+    private readonly MusicQueue musicQueue = MusicQueue.Create([new AssetSoundKey.MenuMusic() { ModId = null }], isLooping: true);
 
     public override bool PaintsOwnBackground => true;
     public override ScreenMusic Music => ScreenMusic.Tracks(musicQueue);
@@ -1095,7 +1095,7 @@ internal sealed partial class MapEditorScreenViewModel : AbstractScreenViewModel
             [new ScenarioPlayerConfiguration(race, LordCategory.Warrior, new WorldObjectVariant(0), null, LeaderName: "")],
             WorldDifficulty.Average,
             Leader: null);
-        GameConfiguration game = new(map.Id, configuration, CustomScenarioId: null);
+        GameConfiguration game = new(map.Id, configuration, CustomScenarioId: null, ModId: null);
 
         if (Game.StartGameCommand.CanExecute(game))
         {
@@ -1230,7 +1230,15 @@ internal sealed partial class MapEditorScreenViewModel : AbstractScreenViewModel
         // The spread preview shows a later turn's land instead.
         WorldState shown = spreadState ?? (roadGhostTiles is { } ghost ? state with { Map = map.ToWorldMap(ghost) } : state);
 
-        return new WorldRenderRequest(shown, ViewPlayerId, cursor, FogEnabled: false, Animation: null, IsPlayingEvent: false, ReachHighlightEnabled: false, ObjectHighlightEnabled: false);
+        // v0.21.0 merge (decision Q5): the grid follows the game's Map grid setting (Ctrl+G here and in the game).
+        return new WorldRenderRequest(shown, ViewPlayerId, cursor, FogEnabled: false, Animation: null, IsPlayingEvent: false, ReachHighlightEnabled: false, MapGridEnabled: Game.Settings.MapGrid, ObjectHighlightEnabled: false);
+    }
+
+    [RelayCommand]
+    private void ToggleMapGrid()
+    {
+        Game.ToggleMapGrid();
+        SetRenderRequest(CreateRenderRequest());
     }
 
     private void SetRenderRequest(WorldRenderRequest request)

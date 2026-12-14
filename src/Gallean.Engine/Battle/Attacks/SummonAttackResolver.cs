@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Gallean.Common;
 
 namespace Gallean.Engine;
@@ -8,7 +9,7 @@ internal sealed class SummonAttackResolver : IBattleAttackResolver, IStaticInsta
         BattleState state,
         BattleUnitId attackerId,
         BattleAttackTarget target,
-        UnitAttackDefinition attack)
+        UnitAttackStats attackStats)
     {
         BattleAttackTileTarget? tileTarget = ResolveTargetTile(state, target);
 
@@ -19,7 +20,7 @@ internal sealed class SummonAttackResolver : IBattleAttackResolver, IStaticInsta
 
         List<BattleAttackTarget> targets = [];
 
-        foreach (GridPosition position in GetTargetPositions(state, tileTarget.Side, tileTarget.Position, attack))
+        foreach (GridPosition position in GetTargetPositions(state, attackerId, tileTarget.Position, attackStats.Reach))
         {
             targets.Add(new BattleAttackTileTarget(tileTarget.Side, position));
         }
@@ -58,7 +59,7 @@ internal sealed class SummonAttackResolver : IBattleAttackResolver, IStaticInsta
             return BattleAttackResult.Fail(BattleCommandError.SummonTargetOccupied);
         }
 
-        IReadOnlyList<GridPosition> positions = GetTargetPositions(state, attacker.Side, tileTarget.Position, attack);
+        IReadOnlyList<GridPosition> positions = GetTargetPositions(state, attackerId, tileTarget.Position, attackStats.Reach);
         IReadOnlyList<BattleSummonPlacement> placements = SummonCalculator.GetSummonPlacements(
             attack,
             state,
@@ -67,42 +68,138 @@ internal sealed class SummonAttackResolver : IBattleAttackResolver, IStaticInsta
             context.Definitions,
             context.Random);
 
+        UnitDefinition attackerDefinition = context.Definitions.GetUnit(attacker.DefinitionId);
+        UnitAttacks attackerAttacks = context.UnitStats.GetBattleUnitAttacks(state, attackerId);
+        BattleUnitLevelInheritance levelInheritance;
+
+        if (IsOwnAttack(attackerAttacks, attack))
+        {
+            levelInheritance = context.Globals.SummonLevelInheritance;
+        }
+        else
+        {
+            levelInheritance = context.Globals.ItemSummonLevelInheritance;
+        }
+
+        ImmutableArray<UnitModifierEffects> attackerEffects = UnitModifierCalculator.GetEffects(
+            attacker.Modifiers,
+            attackerDefinition,
+            attacker.Level,
+            attacker.Hitpoints,
+            context.Definitions,
+            context.Globals);
+        int levelBonus = attackerEffects.Sum(modifierEffects => modifierEffects.SummonLevelBonus);
+        int experiencePercent = attackerEffects.Sum(modifierEffects => modifierEffects.SummonExperiencePercent);
+
         List<BattleEvent> events = [];
         int nextUnitId = state.GetNextUnitId().Value;
 
         foreach (BattleSummonPlacement placement in placements)
         {
             UnitDefinition summonDefinition = context.Definitions.GetUnit(placement.UnitDefinitionId);
+            int inheritedLevel = BattleUnitLevelInheritanceCalculator.GetLevel(
+                levelInheritance,
+                state,
+                context,
+                summonDefinition,
+                attackerId,
+                attacker.Level,
+                experiencePercent);
+            int level = Math.Max(summonDefinition.Level, inheritedLevel + levelBonus);
+            UnitStats summonStats = UnitStatsCalculator.GetBaseStats(summonDefinition, level, context.Definitions, context.Globals);
 
             events.Add(new BattleUnitSummonedEvent(
                 new BattleUnitId(nextUnitId),
                 placement.UnitDefinitionId,
                 attacker.Side,
                 placement.Position,
-                summonDefinition.MaxHitpoints,
-                summonDefinition.Level,
+                summonStats.MaxHitpoints,
+                level,
                 attackerId));
 
             nextUnitId++;
         }
 
         return new BattleAttackResult(events, DidHit: false, Error: null);
+
+        static bool IsOwnAttack(UnitAttacks attacks, UnitAttackDefinition attack)
+        {
+            return attacks.Attack.Id == attack.Id ||
+                   attacks.Attack.AlternativeAttackId == attack.Id ||
+                   attacks.SecondaryAttack?.Id == attack.Id;
+        }
     }
 
     private static IReadOnlyList<GridPosition> GetTargetPositions(
         BattleState state,
-        BattleSide side,
+        BattleUnitId attackerId,
         GridPosition targetPosition,
-        UnitAttackDefinition attack)
+        UnitAttackReach reach)
     {
-        if (attack.Reach == UnitAttackReach.All)
+        BattleUnit attacker = state.GetUnit(attackerId);
+        GridPosition attackerPosition = state.GetUnitPosition(attackerId);
+        IReadOnlyList<GridPosition> summonPositions = SummonCalculator.GetSummonPositions(state, attacker.Side);
+
+        return reach.Area switch
         {
-            return SummonCalculator.GetSummonPositions(state, side);
-        }
-        else
+            UnitAttackArea.All => summonPositions,
+            UnitAttackArea.Pattern pattern => GetPatternPositions(targetPosition, pattern, summonPositions),
+            UnitAttackArea.Block block => GetAreaPositions(targetPosition, AttackAreaCalculator.GetBlockPositions(block, targetPosition, attackerPosition), summonPositions),
+            UnitAttackArea.NearNeighbor => GetNearNeighborPositions(targetPosition, attackerPosition, summonPositions),
+            UnitAttackArea.NearLine => GetAreaPositions(targetPosition, AttackAreaCalculator.GetNearLinePositions(targetPosition, attackerPosition), summonPositions),
+            UnitAttackArea.AllReachable => [targetPosition],
+            UnitAttackArea.NearestLineOrAll => [targetPosition],
+            UnitAttackArea.NearPierce => [targetPosition],
+            UnitAttackArea.Pierce => [targetPosition],
+            UnitAttackArea.RandomPick => [targetPosition],
+            UnitAttackArea.SlowerUnits => [targetPosition],
+            UnitAttackArea.WhenWounded => [targetPosition],
+            UnitAttackArea.StatusUnits => [targetPosition],
+            UnitAttackArea.ChancePick => [targetPosition]
+        };
+    }
+
+    private static IReadOnlyList<GridPosition> GetPatternPositions(
+        GridPosition targetPosition,
+        UnitAttackArea.Pattern pattern,
+        IReadOnlyList<GridPosition> summonPositions)
+    {
+        List<GridPosition> positions = [];
+
+        foreach (UnitAttackAreaOffset offset in pattern.Offsets)
         {
-            return [targetPosition];
+            positions.Add(new GridPosition(targetPosition.Line + offset.Line, targetPosition.Flank + offset.Flank));
         }
+
+        return GetAreaPositions(targetPosition, positions, summonPositions);
+    }
+
+    private static IReadOnlyList<GridPosition> GetNearNeighborPositions(
+        GridPosition targetPosition,
+        GridPosition attackerPosition,
+        IReadOnlyList<GridPosition> summonPositions)
+    {
+        IReadOnlyList<GridPosition> neighborPositions = AttackAreaCalculator.GetNearNeighborPositions(targetPosition, attackerPosition);
+
+        return GetAreaPositions(targetPosition, [.. neighborPositions.Where(summonPositions.Contains).Take(1)], summonPositions);
+    }
+
+    private static IReadOnlyList<GridPosition> GetAreaPositions(
+        GridPosition targetPosition,
+        IReadOnlyList<GridPosition> areaPositions,
+        IReadOnlyList<GridPosition> summonPositions)
+    {
+        List<GridPosition> positions = [targetPosition];
+
+        foreach (GridPosition position in areaPositions)
+        {
+            if (summonPositions.Contains(position) && !positions.Contains(position))
+            {
+                positions.Add(position);
+            }
+        }
+
+        return positions;
     }
 
     private static BattleAttackTileTarget? ResolveTargetTile(BattleState state, BattleAttackTarget target)
@@ -122,15 +219,8 @@ internal sealed class SummonAttackResolver : IBattleAttackResolver, IStaticInsta
         }
 
         BattleUnit targetUnit = state.GetUnit(targetUnitId.Value);
+        GridPosition position = state.GetUnitPosition(targetUnit.Id);
 
-        foreach ((BattleUnit unit, GridPosition position) in state.GetGrid(targetUnit.Side).GetUnits())
-        {
-            if (unit.Id == targetUnit.Id)
-            {
-                return new BattleAttackTileTarget(targetUnit.Side, position);
-            }
-        }
-
-        return null;
+        return new BattleAttackTileTarget(targetUnit.Side, position);
     }
 }

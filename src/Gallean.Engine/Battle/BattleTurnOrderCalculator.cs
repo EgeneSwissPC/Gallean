@@ -103,10 +103,10 @@ internal static class BattleTurnOrderCalculator
 
     private static bool IsOpeningRoundUnit(BattleState state, IEngineContext context, BattleUnit unit)
     {
-        UnitDefinition definition = context.Definitions.GetUnit(unit.DefinitionId);
+        UnitAttacks attacks = context.UnitStats.GetBattleUnitAttacks(state, unit.Id);
 
-        return definition.Attack.Type == UnitAttackType.Doppelganger &&
-               HasAttackTarget(state, context, unit.Id, definition.Attack);
+        return attacks.Attack.Type == UnitAttackType.Doppelganger &&
+               HasAttackTarget(state, context, unit.Id, attacks.Attack);
     }
 
     private static bool HasAttackTarget(BattleState state, IEngineContext context, BattleUnitId attackerId, UnitAttackDefinition attack)
@@ -127,9 +127,9 @@ internal static class BattleTurnOrderCalculator
 
     private static bool IsRecoveryRoundUnit(BattleState state, IEngineContext context, BattleUnit unit)
     {
-        UnitDefinition definition = context.Definitions.GetUnit(unit.DefinitionId);
+        UnitAttacks attacks = context.UnitStats.GetBattleUnitAttacks(state, unit.Id);
 
-        foreach (UnitAttackDefinition attack in EnumerateRecoveryAttacks(definition))
+        foreach (UnitAttackDefinition attack in EnumerateRecoveryAttacks(attacks))
         {
             if (HasRecoveryTarget(state, context, unit, attack))
             {
@@ -151,7 +151,7 @@ internal static class BattleTurnOrderCalculator
             BattleAttackUnitTarget target = new(ally.Id);
             BattleAttackResult result = resolver.Resolve(state, context, unit.Id, target, attack, attackStats);
 
-            if (result is { Failed: false, Events.Count: > 0 })
+            if (!result.Failed && result.Events.Any(ev => ev is BattleUnitHealedEvent or BattleUnitRevivedEvent))
             {
                 return true;
             }
@@ -160,23 +160,23 @@ internal static class BattleTurnOrderCalculator
         return false;
     }
 
-    private static IEnumerable<UnitAttackDefinition> EnumerateRecoveryAttacks(UnitDefinition definition)
+    private static IEnumerable<UnitAttackDefinition> EnumerateRecoveryAttacks(UnitAttacks attacks)
     {
-        UnitAttackTypeInfo attackInfo = definition.Attack.Type.GetInfo();
-
-        if (attackInfo.IsRecovery)
+        if (IsRecoveryAttack(attacks.Attack))
         {
-            yield return definition.Attack;
+            yield return attacks.Attack;
         }
 
-        if (definition.SecondaryAttack is not null)
+        if (attacks.SecondaryAttack is not null && IsRecoveryAttack(attacks.SecondaryAttack))
         {
-            UnitAttackTypeInfo secondaryAttackInfo = definition.SecondaryAttack.Type.GetInfo();
+            yield return attacks.SecondaryAttack;
+        }
 
-            if (secondaryAttackInfo.IsRecovery)
-            {
-                yield return definition.SecondaryAttack;
-            }
+        static bool IsRecoveryAttack(UnitAttackDefinition attack)
+        {
+            UnitAttackTypeInfo attackInfo = attack.Type.GetInfo();
+
+            return attackInfo.IsRecovery || attack.Heal > 0;
         }
     }
 }

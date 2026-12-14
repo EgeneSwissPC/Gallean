@@ -80,7 +80,7 @@ internal sealed partial class MapEditorSiteScreenViewModel : AbstractScreenViewM
     public int GreetingLength => MaxGreetingLength;
     public bool HasGoods => Type != CustomMapSiteType.Trainer;
     public bool IsTrainer => Type == CustomMapSiteType.Trainer;
-    public AssetAnimationKey PreviewKey => new AssetAnimationKey.Site(ToAssetType(Type), SelectedLook.Value);
+    public AssetAnimationKey PreviewKey => new AssetAnimationKey.Site(ToAssetType(Type), SelectedLook.Value) { ModId = null };
 
     public string GoodsTitle => Type switch
     {
@@ -244,7 +244,7 @@ internal sealed partial class MapEditorSiteScreenViewModel : AbstractScreenViewM
 
         Goods.Add(new MapEditorStockRowViewModel(
             unit,
-            new IconViewModel.Unit(new AssetSpriteKey.UnitPortrait(unit)),
+            new IconViewModel.Unit(new AssetSpriteKey.UnitPortrait(unit) { ModId = null }),
             MapEditorLibrary.GetUnitName(editorGame, unit),
             Math.Max(level, baseLevel),
             baseLevel,

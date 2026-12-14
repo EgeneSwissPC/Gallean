@@ -38,5 +38,11 @@ public static partial class Db
         // Shop restock item types (docs/shop-restock-item-types.md): 14 relative weights in ItemCategory order
         // (Armor .. Travel item, no Special), comma-separated; null = defaults (tenths of a percent, Valuables 100).
         [property: JsonPropertyName("SHOP_RESTOCK_TYPE_WEIGHTS")] string? ShopRestockTypeWeights = null
-    );
+    )
+    {
+        // Unit group POS order (v0.21.0 merge): 1 = GridPositionDecoder's order (0 = front top); null = an editor map
+        // saved before the merge (0 = front bottom), read in the old order until it is saved again.
+        [JsonPropertyName("GRID_ORDER")]
+        public int? GridOrder { get; init; }
+    }
 }

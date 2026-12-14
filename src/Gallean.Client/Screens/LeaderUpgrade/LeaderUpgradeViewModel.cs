@@ -108,7 +108,7 @@ internal sealed partial class LeaderUpgradeViewModel : AbstractGameScreenViewMod
         string name = UnitNameResolver.Resolve(leader, GameModel.Definitions, GameModel.Texts);
 
         Header = new LeaderUpgradeHeaderViewModel(
-            new AssetSpriteKey.UnitFace(leader.DefinitionId),
+            new AssetSpriteKey.UnitFace(leader.DefinitionId) { ModId = GameModel.ModId },
             Tr("{0} reached level {1}", name, leader.Level),
             TrSpans("Upgrades to select: {0:*}", stack.PendingLeaderUpgrades),
             UnitDetailsViewModel.CreateFromWorld(leader, owner, GameModel.Definitions, GameModel.Texts, GameModel.Stats));
@@ -154,12 +154,15 @@ internal sealed partial class LeaderUpgradeViewModel : AbstractGameScreenViewMod
                 unavailableReason = null;
             }
 
+            GlobalText name = GameModel.Texts.GetGlobalText(definition.NameTextId);
+            GlobalText description = GameModel.Texts.GetGlobalText(definition.DescriptionTextId);
+
             result.Add(new LeaderUpgradeItemViewModel(
                 this,
                 definition.ModifierId,
                 UnitModifierIconResolver.Resolve(GameModel.Definitions.GetUnitModifier(definition.ModifierId)),
-                GameModel.Texts.GetGlobalText(definition.NameTextId).Text,
-                GameModel.Texts.GetGlobalText(definition.DescriptionTextId).Text,
+                GlobalTextFormatter.Format(name),
+                GlobalTextFormatter.Format(description),
                 definition == recommendedUpgrade,
                 unavailableReason));
         }
@@ -175,7 +178,7 @@ internal sealed partial class LeaderUpgradeViewModel : AbstractGameScreenViewMod
             {
                 UnitModifierDefinition modifier = GameModel.Definitions.GetUnitModifier(upgrade.Definition.ModifierId);
 
-                if (modifier.Leadership.Flat > 0)
+                if (modifier.Effects.Leadership.Flat > 0)
                 {
                     return upgrade.Definition;
                 }

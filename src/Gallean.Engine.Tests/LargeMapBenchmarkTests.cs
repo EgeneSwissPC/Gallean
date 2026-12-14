@@ -3,8 +3,10 @@ using Gallean.Entities.GameData;
 
 namespace Gallean.Engine.Tests;
 
-// Measures how scenario size affects load time, memory and AI turn time. Explicit: run on demand, e.g. with a
-// generated large map installed in the test output's RiseOfTheElves folder (GALLEAN_BENCH_SCENARIOS=S216SC0000,S900SC0000).
+// Measures how scenario size affects load time, memory and AI turn time. Explicit: run on demand, e.g. with the
+// generated large map (tools/LargeMapGenerator) in the test output's overlay data folder (run the script on
+// src/Gallean.Engine.Tests/bin/<config>/net11.0, or point GALLEAN_DATA_OVERLAY at a build's CommonOverlay) and
+// GALLEAN_BENCH_SCENARIOS=S216SC0000,S900SC0000.
 [Explicit]
 [Category("Benchmark")]
 public sealed class LargeMapBenchmarkTests
@@ -24,14 +26,14 @@ public sealed class LargeMapBenchmarkTests
     {
         int turnCount = int.TryParse(Environment.GetEnvironmentVariable("GALLEAN_BENCH_TURNS"), out int turns) ? turns : 5;
 
-        GlobalDatabase globalDb = GlobalDatabaseLoader.Load(RiseOfTheElves.GlobalDatabasePath);
-        CampaignDatabase campaignDb = CampaignDatabaseLoader.Load(RiseOfTheElves.CampaignDatabasePath);
-        IGameDefinitionProvider definitions = new GameDefinitionProvider(globalDb);
+        GlobalDatabase globalDb = GlobalDatabaseLoader.Load(GameDataCommon.Path);
+        CampaignDatabase campaignDb = CampaignDatabaseLoader.Load(GameDataCommon.Path);
+        IGameDefinitionProvider definitions = new GameDefinitionProvider(globalDb, modId: null);
         GlobalVariables globals = new();
 
         long memoryBefore = GetManagedMemory();
         Stopwatch load = Stopwatch.StartNew();
-        ScenarioDatabase scenarioDb = ScenarioDatabaseLoader.Load(RiseOfTheElves.ScenarioDatabasePath, new Db.ScenarioId(scenarioId));
+        ScenarioDatabase scenarioDb = ScenarioDatabaseLoader.Load(GameDataCommon.Path, new Db.ScenarioId(scenarioId));
         Scenario scenario = ScenarioLoader.Load(globalDb, scenarioDb, campaignDb, new ScenarioId(scenarioId), definitions, globals);
         load.Stop();
 

@@ -15,12 +15,15 @@ public sealed class CustomMapStore
     private readonly string mapsDirectory;
     private readonly GlobalDatabase globalDb;
     private readonly CampaignDatabase campaignDb;
+    private readonly GlobalVariables globals;
 
-    internal CustomMapStore(string mapsDirectory, GlobalDatabase globalDb, CampaignDatabase campaignDb)
+    // globals: the game rules the maps are loaded with (the library's; defaults = the base game).
+    internal CustomMapStore(string mapsDirectory, GlobalDatabase globalDb, CampaignDatabase campaignDb, GlobalVariables? globals = null)
     {
         this.mapsDirectory = mapsDirectory;
         this.globalDb = globalDb;
         this.campaignDb = campaignDb;
+        this.globals = globals ?? new GlobalVariables();
     }
 
     public string MapsDirectory => mapsDirectory;
@@ -109,7 +112,7 @@ public sealed class CustomMapStore
     {
         Db.ScenarioInfo info = ListInfos().Single(candidate => string.Equals(candidate.ScenarioId.Value, mapId, StringComparison.OrdinalIgnoreCase));
         ScenarioDatabase database = LoadDatabase(mapId);
-        Scenario scenario = ScenarioLoader.Load(globalDb, database, campaignDb, new ScenarioId(info.ScenarioId.Value), definitions, new GlobalVariables());
+        Scenario scenario = ScenarioLoader.Load(globalDb, database, campaignDb, new ScenarioId(info.ScenarioId.Value), definitions, globals);
         Dictionary<string, string> texts = database.TextScenariosByScenario[info.ScenarioId]
             .Where(text => text.Text is not null)
             .GroupBy(text => $"{text.IdObject.Value}/{text.IdString}", StringComparer.OrdinalIgnoreCase)
@@ -159,7 +162,7 @@ public sealed class CustomMapStore
 
             ScenarioDatabase database = ScenarioDatabaseLoader.Load(previewDirectory, new Db.ScenarioId(map.Id));
 
-            return (ScenarioLoader.Load(globalDb, database, campaignDb, new ScenarioId(map.Id), definitions, new GlobalVariables()), database);
+            return (ScenarioLoader.Load(globalDb, database, campaignDb, new ScenarioId(map.Id), definitions, globals), database);
         }
         finally
         {

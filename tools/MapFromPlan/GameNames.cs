@@ -1,9 +1,11 @@
+using System.IO.Compression;
 using System.Text.Json;
 using Gallean.Engine;
 
 namespace MapFromPlan;
 
-// Finds units, items, spells and landmarks by their English names (Globals/Tglobal.json), the way a plan names them.
+// Finds units, items, spells and landmarks by their English names (Globals/Tglobal.json in the game data archive), the
+// way a plan names them.
 internal sealed class GameNames
 {
     private readonly Dictionary<string, string> texts = new(StringComparer.OrdinalIgnoreCase);
@@ -14,9 +16,12 @@ internal sealed class GameNames
     private readonly CustomMapStore store;
     private readonly IGameDefinitionProvider definitions;
 
-    public GameNames(string globalsDirectory, CustomMapStore store, IGameDefinitionProvider definitions)
+    public GameNames(string gameDataPath, CustomMapStore store, IGameDefinitionProvider definitions)
     {
-        using JsonDocument document = JsonDocument.Parse(File.ReadAllText(Path.Combine(globalsDirectory, "Tglobal.json")));
+        using ZipArchive archive = ZipFile.OpenRead(gameDataPath);
+        ZipArchiveEntry entry = archive.GetEntry("Globals/Tglobal.json") ?? throw new FileNotFoundException($"Globals/Tglobal.json is missing from {gameDataPath}.");
+        using Stream stream = entry.Open();
+        using JsonDocument document = JsonDocument.Parse(stream);
         JsonElement rows = document.RootElement.ValueKind == JsonValueKind.Object ? document.RootElement.GetProperty("rows") : document.RootElement;
 
         foreach (JsonElement row in rows.EnumerateArray())

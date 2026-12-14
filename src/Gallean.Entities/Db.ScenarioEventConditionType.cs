@@ -20,6 +20,11 @@ public static partial class Db
         StackToCity = 15,
         ItemToLocation = 16,
         StackExistence = 17,
-        VariableInRange = 18
+        VariableInRange = 18,
+        OwningResource = 19,
+        GameMode = 20,
+        PlayerType = 21,
+        VariableComparison = 22,
+        Script = 23
     }
 }

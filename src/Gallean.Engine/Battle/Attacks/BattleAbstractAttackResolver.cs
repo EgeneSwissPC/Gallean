@@ -42,13 +42,13 @@ internal abstract class BattleAbstractAttackResolver : IBattleAttackResolver
         List<BattleEvent> events = [new BattleUnitAttackedEvent(attackerId, targetId, attack.Id)];
         bool didHit;
 
-        if (!info.CanMiss || HitCalculator.RollHit(attackStats.Accuracy, context.Random))
+        if (!CanMiss(info, context.Globals) || HitCalculator.RollHit(attackStats.Accuracy, context.Random))
         {
             UnitWard? ward;
 
             if (info.IsWardable)
             {
-                ward = BattleUnitWardCalculator.FindBlockingWard(targetUnit, attack);
+                ward = BattleUnitWardCalculator.FindBlockingWard(targetUnit, attack, attackStats, context.Definitions, context.Globals);
             }
             else
             {
@@ -74,8 +74,10 @@ internal abstract class BattleAbstractAttackResolver : IBattleAttackResolver
                 int modifierDrainPercent = attackStats.DrainPercent - attackDrainPercent;
                 int drainHeal = (drainedHitpoints * attackDrainPercent / 100) + (drainedHitpoints * modifierDrainPercent / 100);
 
+                UnitAttackStats hitStats = attackStats with { IsInfinite = HitCalculator.RollInfinite(attackStats, context.Random) };
+
                 events.Add(new BattleUnitAttackHitEvent(attackerId, targetId, attack.Id, damage));
-                events.AddRange(OnHit(state, context, attackerId, targetId, attack, attackStats));
+                events.AddRange(OnHit(state, context, attackerId, targetId, attack, hitStats));
                 events.AddRange(ResolveDrain(state, context, attackerId, drainHeal, DistributesDrainOverflow));
 
                 didHit = true;
@@ -89,6 +91,11 @@ internal abstract class BattleAbstractAttackResolver : IBattleAttackResolver
         }
 
         return new BattleAttackResult(events, didHit, Error: null);
+    }
+
+    protected virtual bool CanMiss(UnitAttackTypeInfo info, GlobalVariables globals)
+    {
+        return info.CanMiss;
     }
 
     protected virtual int GetAttackDrainPercent(GlobalVariables globals)

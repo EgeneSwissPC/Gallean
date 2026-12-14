@@ -59,7 +59,7 @@ internal sealed partial class LeaderExportSelectScreenViewModel : AbstractGameSc
         WorldStack stack = WorldState.Stacks[SelectedLeader.StackId];
         ScenarioLeader scenarioLeader = scenarioExporter.ExportLeader(stack, WorldState.Players[stack.OwnerId]);
 
-        if (await Game.TryExportLeaderAsync(scenarioLeader))
+        if (await Game.TryExportLeaderAsync(GameModel.ModId, scenarioLeader))
         {
             Game.ShowInfo(IconMoniker.Leader, Tr("Leader exported"), SelectedLeader.Name);
             onExported(this);
@@ -109,7 +109,7 @@ internal sealed partial class LeaderExportSelectScreenViewModel : AbstractGameSc
 
             result.Add(new LeaderExportLeaderViewModel(
                 stack.Id,
-                new AssetSpriteKey.UnitPortrait(leader.DefinitionId),
+                new AssetSpriteKey.UnitPortrait(leader.DefinitionId) { ModId = GameModel.ModId },
                 UnitNameResolver.Resolve(leader, GameModel.Definitions, GameModel.Texts),
                 LeaderFormatter.FormatLevel(leader.Level),
                 LeaderFormatter.FormatBattlesWon(stack.BattlesWon),

@@ -110,7 +110,7 @@ public sealed class StackTabViewModelTests
 
     private static UnitModifierDefinition WeaponModifier()
     {
-        return TestHelpers.SimpleModifier("weapon-mod") with { Damage = new UnitStatModifier(20, 0) };
+        return TestHelpers.SimpleModifier("weapon-mod") with { Effects = TestHelpers.SimpleModifierEffects() with { Damage = new UnitStatModifier(20, 0, 0) } };
     }
 
     private static ItemDefinition Weapon(UnitModifierDefinitionId modifierId)
@@ -190,6 +190,18 @@ public sealed class StackTabViewModelTests
         }
 
         throw new InvalidOperationException($"Inventory filter {type} was not found.");
+    }
+
+    private static IReadOnlyList<string> FormatInventory(InventoryViewModel inventory)
+    {
+        List<string> rows = [];
+
+        foreach (InventoryItemViewModel item in inventory.Items)
+        {
+            rows.Add($"{item.Name} x{item.Count}");
+        }
+
+        return rows;
     }
 
     [Test]
@@ -459,7 +471,7 @@ public sealed class StackTabViewModelTests
             (LeaderEquipmentSlot.Boots, HasItem: false, IsHighlighted: false)
         ]));
 
-        InventoryItemViewModel item = screen.Inventory.Items[0];
+        InventoryItemViewModel item = screen.InventoryTransfer.Inventory.Items[0];
         screen.DragDrop.BeginDrag(item.Reference);
 
         Assert.That(screen.Equipment.Slots.Select(slot => (slot.Slot, HasItem: slot.ItemId is not null, slot.IsHighlighted)), Is.EqualTo([
@@ -538,18 +550,18 @@ public sealed class StackTabViewModelTests
         ManagementScreenViewModel management = new(gameModel, gameViewModel, ScreenMusic.Keep, null, owner => [new MapStackTabViewModel(gameModel, gameViewModel, owner, stack.Id)]);
         MapStackTabViewModel screen = Assert.IsOfType<MapStackTabViewModel>(management.Tabs[0]);
 
-        screen.DragDrop.BeginDrag(screen.Inventory.Items[0].Reference);
+        screen.DragDrop.BeginDrag(screen.InventoryTransfer.Inventory.Items[0].Reference);
         await screen.DragDrop.DropAsync(FindEquipmentSlot(screen, LeaderEquipmentSlot.Artifact2).Reference);
 
         Assert.That(session.World.State.Stacks[stack.Id].Equipment, Is.EqualTo(
             LeaderEquipment.Empty.With(LeaderEquipmentSlot.Artifact2, weaponItem)));
-        Assert.That(screen.Inventory.IsHighlighted, Is.False);
+        Assert.That(screen.InventoryTransfer.Inventory.IsHighlighted, Is.False);
 
         screen.DragDrop.BeginDrag(FindEquipmentSlot(screen, LeaderEquipmentSlot.Artifact2).Reference);
 
-        Assert.That(screen.Inventory.IsHighlighted, Is.True);
+        Assert.That(screen.InventoryTransfer.Inventory.IsHighlighted, Is.True);
 
-        await screen.DragDrop.DropAsync(screen.Inventory.DropReference);
+        await screen.DragDrop.DropAsync(screen.InventoryTransfer.Inventory.DropReference);
 
         WorldStack updatedStack = session.World.State.Stacks[stack.Id];
 
@@ -615,7 +627,7 @@ public sealed class StackTabViewModelTests
         Assert.That(FindSlot(screen.UnitGrid, GridPosition.FrontBottom).IsHighlighted, Is.False);
         Assert.That(FindSlot(screen.UnitGrid, GridPosition.FrontCenter).IsHighlighted, Is.False);
 
-        screen.DragDrop.BeginDrag(screen.Inventory.Items[0].Reference);
+        screen.DragDrop.BeginDrag(screen.InventoryTransfer.Inventory.Items[0].Reference);
 
         Assert.That(FindSlot(screen.UnitGrid, GridPosition.FrontBottom).IsHighlighted, Is.False);
         Assert.That(FindSlot(screen.UnitGrid, GridPosition.FrontCenter).IsHighlighted, Is.True);
@@ -722,7 +734,7 @@ public sealed class StackTabViewModelTests
 
         Assert.That(screen.SpellDropZone.IsVisible, Is.False);
 
-        screen.DragDrop.BeginDrag(screen.Inventory.Items[0].Reference);
+        screen.DragDrop.BeginDrag(screen.InventoryTransfer.Inventory.Items[0].Reference);
 
         Assert.That(screen.SpellDropZone.IsVisible, Is.True);
         Assert.That(screen.SpellDropZone.Content, Is.EqualTo("Use name"));
@@ -732,7 +744,7 @@ public sealed class StackTabViewModelTests
 
         Assert.That(screen.SpellDropZone.IsVisible, Is.False);
 
-        screen.DragDrop.BeginDrag(screen.Inventory.Items[0].Reference);
+        screen.DragDrop.BeginDrag(screen.InventoryTransfer.Inventory.Items[0].Reference);
         await screen.DragDrop.DropAsync(screen.SpellDropZone.DropReference);
 
         WorldStack updatedStack = session.World.State.Stacks[stack.Id];
@@ -805,7 +817,7 @@ public sealed class StackTabViewModelTests
         ManagementScreenViewModel management = new(gameModel, gameViewModel, ScreenMusic.Keep, null, owner => [new MapStackTabViewModel(gameModel, gameViewModel, owner, stack.Id)]);
         MapStackTabViewModel screen = Assert.IsOfType<MapStackTabViewModel>(management.Tabs[0]);
 
-        screen.DragDrop.BeginDrag(screen.Inventory.Items[0].Reference);
+        screen.DragDrop.BeginDrag(screen.InventoryTransfer.Inventory.Items[0].Reference);
 
         Assert.That(FindSlot(screen.UnitGrid, GridPosition.FrontCenter).IsHighlighted, Is.False);
 
@@ -869,7 +881,7 @@ public sealed class StackTabViewModelTests
             Assert.That(screen.Leader, Is.EqualTo(new StackLeaderViewModel(
                 management,
                 stack.Id,
-                new AssetSpriteKey.UnitEventPortrait(new ScenarioEventPortraitId("leader")),
+                new AssetSpriteKey.UnitEventPortrait(new ScenarioEventPortraitId("leader")) { ModId = null },
                 "name",
                 [
                     new StatRowViewModel(IconMoniker.Hitpoint, "Hit points", new StatValueViewModel(TextSpans.FromText("100 / 100"), 0), null, null),
@@ -878,9 +890,9 @@ public sealed class StackTabViewModelTests
                     new StatRowViewModel(IconMoniker.Leadership, "Leadership", new StatValueViewModel(TextSpans.FromText("3"), 0), null, null)
                 ],
                 new UnitDetailsViewModel(
-                    new AssetSpriteKey.UnitEventPortrait(new ScenarioEventPortraitId("leader")),
+                    new AssetSpriteKey.UnitEventPortrait(new ScenarioEventPortraitId("leader")) { ModId = null },
                     "name",
-                    "description",
+                    TextSpans.FromText("description"),
                     1,
                     100,
                     100,
@@ -922,8 +934,8 @@ public sealed class StackTabViewModelTests
 
         WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Human, map);
 
-        UnitModifierDefinition banner = TestHelpers.SimpleModifier("banner") with { LeaderAbilities = LeaderAbility.BannerUse };
-        UnitModifierDefinition armor = TestHelpers.SimpleModifier("armor") with { Armor = new UnitStatModifier(10, 0) };
+        UnitModifierDefinition banner = TestHelpers.SimpleModifier("banner") with { Effects = TestHelpers.SimpleModifierEffects() with { LeaderAbilities = LeaderAbility.BannerUse } };
+        UnitModifierDefinition armor = TestHelpers.SimpleModifier("armor") with { Effects = TestHelpers.SimpleModifierEffects() with { Armor = new UnitStatModifier(10, 0, 0) } };
         UnitDefinition leaderDefinition = TestHelpers.SimpleLeaderDefinition(
                 TestHelpers.SimpleUnitDefinition("leader", maxHitpoints: 100, initiative: 50, damage: 10),
                 movementPoints: 20, leadership: 3) with
@@ -983,7 +995,7 @@ public sealed class StackTabViewModelTests
         Assert.That(screen.Leader, Is.EqualTo(new StackLeaderViewModel(
             management,
             stack.Id,
-            new AssetSpriteKey.UnitEventPortrait(new ScenarioEventPortraitId("leader")),
+            new AssetSpriteKey.UnitEventPortrait(new ScenarioEventPortraitId("leader")) { ModId = null },
             "name",
             [
                 new StatRowViewModel(IconMoniker.Hitpoint, "Hit points", new StatValueViewModel(TextSpans.FromText("100 / 100"), 0), null, null),
@@ -992,9 +1004,9 @@ public sealed class StackTabViewModelTests
                 new StatRowViewModel(IconMoniker.Leadership, "Leadership", new StatValueViewModel(TextSpans.FromText("3"), 0), null, null)
             ],
             new UnitDetailsViewModel(
-                new AssetSpriteKey.UnitEventPortrait(new ScenarioEventPortraitId("leader")),
+                new AssetSpriteKey.UnitEventPortrait(new ScenarioEventPortraitId("leader")) { ModId = null },
                 "name",
-                "description",
+                TextSpans.FromText("description"),
                 1,
                 100,
                 100,
@@ -1276,9 +1288,9 @@ public sealed class StackTabViewModelTests
         {
             Assert.That(emptySlot.Details, Is.Null);
             Assert.That(leaderDetails, Is.EqualTo(new UnitDetailsViewModel(
-                new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leaderDefinition.Id)),
+                new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leaderDefinition.Id)) { ModId = null },
                 "name",
-                "description",
+                TextSpans.FromText("description"),
                 1,
                 100,
                 100,
@@ -1309,9 +1321,9 @@ public sealed class StackTabViewModelTests
                 GrantedWards: null,
                 BattleItems: [])));
             Assert.That(soldierDetails, Is.EqualTo(new UnitDetailsViewModel(
-                new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(soldierDefinition.Id)),
+                new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(soldierDefinition.Id)) { ModId = null },
                 "name",
-                "description",
+                TextSpans.FromText("description"),
                 1,
                 35,
                 35,
@@ -1360,40 +1372,128 @@ public sealed class StackTabViewModelTests
         UnitModifierDefinition bannerModifier = new(
             new UnitModifierDefinitionId("banner-mod"),
             DescriptionTextId: new GlobalTextId("description"),
-            MoveAbility: UnitMoveAbility.None,
-            MaxMovement: default,
-            Leadership: default,
-            VisionRadius: default,
-            Hitpoints: default,
-            RegenerationPercent: default,
-            Armor: default,
-            Initiative: default,
-            Damage: default,
-            Accuracy: default,
-            DrainPercent: 0,
-            FastRetreat: false,
-            PurchaseDiscountPercent: 0,
-            LeaderAbilities: LeaderAbility.BannerUse,
-            Wards: []);
+            new UnitModifierEffects(
+                MoveAbility: UnitMoveAbility.None,
+                MaxMovement: default,
+                Leadership: default,
+                VisionRadius: default,
+                Negotiate: default,
+                Hitpoints: default,
+                RegenerationPercent: 0,
+                Armor: default,
+                Initiative: default,
+                ExperienceKilled: default,
+                ExperienceNextLevel: default,
+                Damage: default,
+                Accuracy: default,
+                Heal: default,
+                DrainPercent: 0,
+                CriticalHit: null,
+                CriticalHitDamagePercent: 0,
+                CriticalHitAccuracy: 0,
+                MaxCriticalHitDamagePercent: 0,
+                ReduceLevelExperience: 0,
+                ReduceLevelCount: 0,
+                ReduceLevelResistancePercent: 0,
+                AttackId: null,
+                RemoveSecondaryAttack: false,
+                AttackType: null,
+                AttackConversion: null,
+                AttackSource: null,
+                AttackReach: null,
+                AttackDamageRatioPercent: null,
+                AttackDamageRatioBonus: 0,
+                RepeatAttackDamageRatio: false,
+                AttackIsInfinite: null,
+                AttackInfiniteChancePercent: 0,
+                AttackLevelBonus: 0,
+                AttacksTwice: null,
+                AttackProtectionPercent: 0,
+                IgnoreAttackProtection: false,
+                CanBeIntimidated: false,
+                AttackStatusUnits: [],
+                AttackWardModifierIds: [],
+                ModifierChances: [],
+                PickModifierIds: [],
+                AttackChancePickPercent: 0,
+                AttackWoundChancePickPercent: 0,
+                SummonLevelBonus: 0,
+                DoppelgangerLevelBonus: 0,
+                TransformSelfLevelBonus: 0,
+                SummonExperiencePercent: 0,
+                DoppelgangerExperiencePercent: 0,
+                TransformSelfExperiencePercent: 0,
+                WeakenSpellResistancePercent: 0,
+                FastRetreat: false,
+                PurchaseDiscountPercent: 0,
+                LeaderAbilities: LeaderAbility.BannerUse,
+                Wards: []),
+            ConditionalEffects: [],
+            GroupModifiers: [],
+            WorldModifiers: []);
 
         UnitModifierDefinition orbModifier = new(
             new UnitModifierDefinitionId("orb-mod"),
             DescriptionTextId: new GlobalTextId("description"),
-            MoveAbility: UnitMoveAbility.None,
-            MaxMovement: default,
-            Leadership: default,
-            VisionRadius: default,
-            Hitpoints: default,
-            RegenerationPercent: default,
-            Armor: default,
-            Initiative: default,
-            Damage: default,
-            Accuracy: default,
-            DrainPercent: 0,
-            FastRetreat: false,
-            PurchaseDiscountPercent: 0,
-            LeaderAbilities: LeaderAbility.OrbUse,
-            Wards: []);
+            new UnitModifierEffects(
+                MoveAbility: UnitMoveAbility.None,
+                MaxMovement: default,
+                Leadership: default,
+                VisionRadius: default,
+                Negotiate: default,
+                Hitpoints: default,
+                RegenerationPercent: 0,
+                Armor: default,
+                Initiative: default,
+                ExperienceKilled: default,
+                ExperienceNextLevel: default,
+                Damage: default,
+                Accuracy: default,
+                Heal: default,
+                DrainPercent: 0,
+                CriticalHit: null,
+                CriticalHitDamagePercent: 0,
+                CriticalHitAccuracy: 0,
+                MaxCriticalHitDamagePercent: 0,
+                ReduceLevelExperience: 0,
+                ReduceLevelCount: 0,
+                ReduceLevelResistancePercent: 0,
+                AttackId: null,
+                RemoveSecondaryAttack: false,
+                AttackType: null,
+                AttackConversion: null,
+                AttackSource: null,
+                AttackReach: null,
+                AttackDamageRatioPercent: null,
+                AttackDamageRatioBonus: 0,
+                RepeatAttackDamageRatio: false,
+                AttackIsInfinite: null,
+                AttackInfiniteChancePercent: 0,
+                AttackLevelBonus: 0,
+                AttacksTwice: null,
+                AttackProtectionPercent: 0,
+                IgnoreAttackProtection: false,
+                CanBeIntimidated: false,
+                AttackStatusUnits: [],
+                AttackWardModifierIds: [],
+                ModifierChances: [],
+                PickModifierIds: [],
+                AttackChancePickPercent: 0,
+                AttackWoundChancePickPercent: 0,
+                SummonLevelBonus: 0,
+                DoppelgangerLevelBonus: 0,
+                TransformSelfLevelBonus: 0,
+                SummonExperiencePercent: 0,
+                DoppelgangerExperiencePercent: 0,
+                TransformSelfExperiencePercent: 0,
+                WeakenSpellResistancePercent: 0,
+                FastRetreat: false,
+                PurchaseDiscountPercent: 0,
+                LeaderAbilities: LeaderAbility.OrbUse,
+                Wards: []),
+            ConditionalEffects: [],
+            GroupModifiers: [],
+            WorldModifiers: []);
 
         WorldUnit leader = new(new WorldUnitId("leader"), leaderDefinition.Id, 100, 0, leaderDefinition.Level, [], null, false);
 
@@ -1418,6 +1518,7 @@ public sealed class StackTabViewModelTests
                 player.LordId,
                 bannerModifier.Id,
                 MinLevel: 1,
+                LeaderCategory: null,
                 Priority: 80,
                 new GlobalTextId("banner-name"),
                 new GlobalTextId("banner-description")))
@@ -1425,6 +1526,7 @@ public sealed class StackTabViewModelTests
                 player.LordId,
                 orbModifier.Id,
                 MinLevel: 5,
+                LeaderCategory: null,
                 Priority: 95,
                 new GlobalTextId("orb-name"),
                 new GlobalTextId("orb-description")))
@@ -1443,7 +1545,7 @@ public sealed class StackTabViewModelTests
 
         LeaderUpgradeViewModel upgrades = Assert.IsOfType<LeaderUpgradeViewModel>(gameViewModel.TopScreen);
 
-        Assert.That(upgrades.Options.Select(option => (option.Name, option.Description, option.Status.UnavailableReason)), Is.EqualTo<(string, string, string?)[]>([
+        Assert.That(upgrades.Options.Select(option => (option.Name.Text, option.Description.Text, option.Status.UnavailableReason)), Is.EqualTo<(string, string, string?)[]>([
             ("banner-name", "banner-description", null)
         ]));
 
@@ -1451,7 +1553,7 @@ public sealed class StackTabViewModelTests
 
         upgrades.Options[0].SelectCommand.Execute(null);
 
-        Assert.That(upgrades.Options.Select(option => (option.Name, option.IsSelected)), Is.EqualTo([
+        Assert.That(upgrades.Options.Select(option => (option.Name.Text, option.IsSelected)), Is.EqualTo([
             ("banner-name", true)
         ]));
         Assert.That(session.World.State.Stacks[stack.Id], Is.EqualTo(stack));
@@ -1683,12 +1785,12 @@ public sealed class StackTabViewModelTests
         ManagementScreenViewModel management = new(gameModel, gameViewModel, ScreenMusic.Keep, null, owner => [new MapStackTabViewModel(gameModel, gameViewModel, owner, stack.Id)]);
         MapStackTabViewModel screen = Assert.IsOfType<MapStackTabViewModel>(management.Tabs[0]);
 
-        Assert.That(screen.Inventory.Items.Select(item => item.Name), Is.EqualTo([
+        Assert.That(screen.InventoryTransfer.Inventory.Items.Select(item => item.Name), Is.EqualTo([
             "Talisman of Fire (3)",
             "name"
         ]));
 
-        Assert.That(screen.Equipment.Slots.Select(slot => slot.Details?.Name), Is.EqualTo([
+        Assert.That(screen.Equipment.Slots.Select(slot => slot.Details?.Name.Text), Is.EqualTo([
             null,
             null,
             "Talisman of Fire (1)",
@@ -1818,7 +1920,7 @@ public sealed class StackTabViewModelTests
         ManagementScreenViewModel management = new(gameModel, gameViewModel, ScreenMusic.Keep, null, owner => [new MapStackTabViewModel(gameModel, gameViewModel, owner, stack.Id)]);
         MapStackTabViewModel screen = Assert.IsOfType<MapStackTabViewModel>(management.Tabs[0]);
 
-        screen.DragDrop.BeginDrag(screen.Inventory.Items[0].Reference);
+        screen.DragDrop.BeginDrag(screen.InventoryTransfer.Inventory.Items[0].Reference);
 
         Assert.That(screen.Equipment.Slots.Select(slot => (slot.Slot, slot.ItemId, slot.IsHighlighted)), Is.EqualTo([
             (LeaderEquipmentSlot.Banner, ItemId: (ItemDefinitionId?)null, IsHighlighted: false),
@@ -1887,7 +1989,7 @@ public sealed class StackTabViewModelTests
         ManagementScreenViewModel management = new(gameModel, gameViewModel, ScreenMusic.Keep, null, owner => [new MapStackTabViewModel(gameModel, gameViewModel, owner, stack.Id)]);
         MapStackTabViewModel screen = Assert.IsOfType<MapStackTabViewModel>(management.Tabs[0]);
 
-        screen.DragDrop.BeginDrag(screen.Inventory.Items[0].Reference);
+        screen.DragDrop.BeginDrag(screen.InventoryTransfer.Inventory.Items[0].Reference);
         await screen.DragDrop.DropAsync(FindEquipmentSlot(screen, LeaderEquipmentSlot.Battle2).Reference);
 
         WorldStack updatedStack = session.World.State.Stacks[stack.Id];
@@ -1946,7 +2048,7 @@ public sealed class StackTabViewModelTests
         MapStackTabViewModel screen = Assert.IsOfType<MapStackTabViewModel>(management.Tabs[0]);
 
         screen.DragDrop.BeginDrag(FindEquipmentSlot(screen, LeaderEquipmentSlot.Battle1).Reference);
-        await screen.DragDrop.DropAsync(screen.Inventory.DropReference);
+        await screen.DragDrop.DropAsync(screen.InventoryTransfer.Inventory.DropReference);
 
         WorldStack updatedStack = session.World.State.Stacks[stack.Id];
 
@@ -2007,7 +2109,7 @@ public sealed class StackTabViewModelTests
         ManagementScreenViewModel management = new(gameModel, gameViewModel, ScreenMusic.Keep, null, owner => [new MapStackTabViewModel(gameModel, gameViewModel, owner, stack.Id)]);
         MapStackTabViewModel screen = Assert.IsOfType<MapStackTabViewModel>(management.Tabs[0]);
 
-        screen.DragDrop.BeginDrag(screen.Inventory.Items[0].Reference);
+        screen.DragDrop.BeginDrag(screen.InventoryTransfer.Inventory.Items[0].Reference);
         await screen.DragDrop.DropAsync(FindEquipmentSlot(screen, LeaderEquipmentSlot.Battle1).Reference);
 
         WorldStack updatedStack = session.World.State.Stacks[stack.Id];
@@ -2149,7 +2251,7 @@ public sealed class StackTabViewModelTests
         ManagementScreenViewModel management = new(gameModel, gameViewModel, ScreenMusic.Keep, null, owner => [new MapStackTabViewModel(gameModel, gameViewModel, owner, stack.Id)]);
         MapStackTabViewModel screen = Assert.IsOfType<MapStackTabViewModel>(management.Tabs[0]);
 
-        screen.DragDrop.BeginDrag(screen.Inventory.Items[0].Reference);
+        screen.DragDrop.BeginDrag(screen.InventoryTransfer.Inventory.Items[0].Reference);
         await screen.DragDrop.DropAsync(FindSlot(screen.UnitGrid, GridPosition.FrontCenter).Reference);
 
         WorldStack updatedStack = session.World.State.Stacks[stack.Id];
@@ -2294,9 +2396,9 @@ public sealed class StackTabViewModelTests
         UnitDetailsViewModel summonDetails = Assert.NotNull(FindSlot(screen.UnitGrid, GridPosition.FrontCenter).Details);
 
         Assert.That(summonDetails, Is.EqualTo(new UnitDetailsViewModel(
-            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(summonDefinition.Id)),
+            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(summonDefinition.Id)) { ModId = null },
             "name",
-            "description",
+            TextSpans.FromText("description"),
             1,
             35,
             35,
@@ -2429,11 +2531,14 @@ public sealed class StackTabViewModelTests
 
         UnitModifierDefinition modifier = TestHelpers.SimpleModifier("modifier") with
         {
-            Hitpoints = new UnitStatModifier(20, 0),
-            Armor = new UnitStatModifier(15, 0),
-            Initiative = new UnitStatModifier(0, 10),
-            Damage = new UnitStatModifier(0, 50),
-            Accuracy = new UnitStatModifier(-10, 0)
+            Effects = TestHelpers.SimpleModifierEffects() with
+            {
+                Hitpoints = new UnitStatModifier(20, 0, 0),
+                Armor = new UnitStatModifier(15, 0, 0),
+                Initiative = new UnitStatModifier(0, 10, 0),
+                Damage = new UnitStatModifier(0, 50, 0),
+                Accuracy = new UnitStatModifier(-10, 0, 0)
+            }
         };
         UnitDefinition leaderDefinition = TestHelpers.SimpleLeaderDefinition(
             TestHelpers.SimpleUnitDefinition("leader", maxHitpoints: 100, initiative: 50, damage: 10),
@@ -2472,9 +2577,9 @@ public sealed class StackTabViewModelTests
         UnitDetailsViewModel leaderDetails = Assert.NotNull(FindSlot(screen.UnitGrid, GridPosition.FrontBottom).Details);
 
         Assert.That(leaderDetails, Is.EqualTo(new UnitDetailsViewModel(
-            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leaderDefinition.Id)),
+            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leaderDefinition.Id)) { ModId = null },
             "name",
-            "description",
+            TextSpans.FromText("description"),
             1,
             120,
             120,
@@ -2521,7 +2626,10 @@ public sealed class StackTabViewModelTests
 
         UnitModifierDefinition modifier = TestHelpers.SimpleModifier("modifier") with
         {
-            Accuracy = new UnitStatModifier(-10, 0)
+            Effects = TestHelpers.SimpleModifierEffects() with
+            {
+                Accuracy = new UnitStatModifier(-10, 0, 0)
+            }
         };
         UnitAttackDefinition secondaryAttack = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("paralyze"), initiative: 50, damage: 0, accuracy: 60, reach: UnitAttackReach.Adjacent) with { Type = UnitAttackType.Paralyze, Source = UnitAttackSource.Mind };
         UnitDefinition leaderDefinition = TestHelpers.SimpleLeaderDefinition(
@@ -2561,9 +2669,9 @@ public sealed class StackTabViewModelTests
         UnitDetailsViewModel leaderDetails = Assert.NotNull(FindSlot(screen.UnitGrid, GridPosition.FrontBottom).Details);
 
         Assert.That(leaderDetails, Is.EqualTo(new UnitDetailsViewModel(
-            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leaderDefinition.Id)),
+            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leaderDefinition.Id)) { ModId = null },
             "name",
-            "description",
+            TextSpans.FromText("description"),
             1,
             100,
             100,
@@ -2639,9 +2747,9 @@ public sealed class StackTabViewModelTests
         UnitDetailsViewModel leaderDetails = Assert.NotNull(FindSlot(screen.UnitGrid, GridPosition.FrontBottom).Details);
 
         Assert.That(leaderDetails, Is.EqualTo(new UnitDetailsViewModel(
-            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leaderDefinition.Id)),
+            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leaderDefinition.Id)) { ModId = null },
             "name",
-            "description",
+            TextSpans.FromText("description"),
             1,
             100,
             100,
@@ -2661,6 +2769,170 @@ public sealed class StackTabViewModelTests
                 new StatRowViewModel(IconMoniker.Target, "Targets", new StatValueViewModel(new TextSpans([new TextSpan("1", TextStyle.Bold), new TextSpan(" ", TextStyle.None), new TextSpan("(Ranged)", TextStyle.Italic)]), 0), null, null),
                 new StatRowViewModel(IconMoniker.Armor, "Armor", new StatValueViewModel(TextSpans.FromText("0"), 0), null, null),
                 new StatRowViewModel(IconMoniker.Accuracy, "Accuracy", new StatValueViewModel(TextSpans.FromText("100%"), 0), new StatValueViewModel(TextSpans.FromText("100%"), 0), null),
+                new StatRowViewModel(IconMoniker.Initiative, "Initiative", new StatValueViewModel(TextSpans.FromText("50"), 0), null, null)
+            ],
+            null,
+            null,
+            new StatRowViewModel(IconMoniker.Leadership, "Leadership", new StatValueViewModel(TextSpans.FromText("3"), 0), null, null),
+            [],
+            [],
+            Summons: null,
+            GrantedWards: null,
+            BattleItems: [])));
+    }
+
+    [Test]
+    public void InspectSecondaryReduceDamageTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(8, 8);
+
+        WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Human, map);
+
+        UnitAttackDefinition secondaryAttack = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("weaken"), initiative: 50, damage: 0, accuracy: 80, reach: UnitAttackReach.Any) with
+        {
+            Type = UnitAttackType.ReduceDamage,
+            Source = UnitAttackSource.Mind,
+            Level = 1
+        };
+        UnitDefinition leaderDefinition = TestHelpers.SimpleLeaderDefinition(
+            TestHelpers.SimpleUnitDefinition("leader", maxHitpoints: 100, initiative: 50, damage: 100) with { SecondaryAttack = secondaryAttack },
+            movementPoints: 20, leadership: 3);
+
+        WorldUnit leader = new(new WorldUnitId("leader"), leaderDefinition.Id, 100, 0, leaderDefinition.Level, [], null, false);
+        IGameDefinitionProvider stackDefinitions = new TestGameDefinitionProviderBuilder()
+            .AddUnit(leaderDefinition)
+            .Build();
+
+        WorldStack stack = TestHelpers.SimpleStack(
+            new WorldStackId("Virgile"),
+            player.Id,
+            new WorldPosition(4, 4),
+            TestHelpers.StackUnitGrid(stackDefinitions, [(leader, GridPosition.FrontBottom)]),
+            movementPoints: 20);
+
+        (GameSession session, _) = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(TestHelpers.SimpleLord(player.LordId, player.Race, LordCategory.Warrior))
+            .WithPlayer(player)
+            .WithDefinition(leaderDefinition)
+            .WithStack(stack)
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .BuildSession();
+
+        session.World.DispatchCommand(new WorldStartGameCommand());
+
+        GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
+        GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
+        ManagementScreenViewModel management = new(gameModel, gameViewModel, ScreenMusic.Keep, null, owner => [new MapStackTabViewModel(gameModel, gameViewModel, owner, stack.Id)]);
+        MapStackTabViewModel screen = Assert.IsOfType<MapStackTabViewModel>(management.Tabs[0]);
+
+        UnitDetailsViewModel leaderDetails = Assert.NotNull(FindSlot(screen.UnitGrid, GridPosition.FrontBottom).Details);
+
+        Assert.That(leaderDetails, Is.EqualTo(new UnitDetailsViewModel(
+            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leaderDefinition.Id)) { ModId = null },
+            "name",
+            TextSpans.FromText("description"),
+            1,
+            100,
+            100,
+            0,
+            1000,
+            false,
+            false,
+            false,
+            false,
+            new UnitAttackViewModel("attack", new UnitAttackSourceViewModel(IconMoniker.AttackSourceWeapon, "Weapon", Theme.AttackSource.WeaponColor), false, null, null),
+            new StatValueViewModel(TextSpans.FromText("100"), 0),
+            false,
+            null,
+            new UnitAttackViewModel("Reduce damage by 50%", new UnitAttackSourceViewModel(IconMoniker.AttackSourceMind, "Mind", Theme.AttackSource.MindColor), false, null, null),
+            null,
+            [
+                new StatRowViewModel(IconMoniker.Target, "Targets", new StatValueViewModel(new TextSpans([new TextSpan("1", TextStyle.Bold), new TextSpan(" ", TextStyle.None), new TextSpan("(Ranged)", TextStyle.Italic)]), 0), null, null),
+                new StatRowViewModel(IconMoniker.Armor, "Armor", new StatValueViewModel(TextSpans.FromText("0"), 0), null, null),
+                new StatRowViewModel(IconMoniker.Accuracy, "Accuracy", new StatValueViewModel(TextSpans.FromText("100%"), 0), new StatValueViewModel(TextSpans.FromText("80%"), 0), null),
+                new StatRowViewModel(IconMoniker.Initiative, "Initiative", new StatValueViewModel(TextSpans.FromText("50"), 0), null, null)
+            ],
+            null,
+            null,
+            new StatRowViewModel(IconMoniker.Leadership, "Leadership", new StatValueViewModel(TextSpans.FromText("3"), 0), null, null),
+            [],
+            [],
+            Summons: null,
+            GrantedWards: null,
+            BattleItems: [])));
+    }
+
+    [Test]
+    public void InspectSecondaryReduceInitiativeTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(8, 8);
+
+        WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Human, map);
+
+        UnitAttackDefinition secondaryAttack = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("slow"), initiative: 50, damage: 0, accuracy: 80, reach: UnitAttackReach.Any) with
+        {
+            Type = UnitAttackType.ReduceInitiative,
+            Source = UnitAttackSource.Mind,
+            Level = 1
+        };
+        UnitDefinition leaderDefinition = TestHelpers.SimpleLeaderDefinition(
+            TestHelpers.SimpleUnitDefinition("leader", maxHitpoints: 100, initiative: 50, damage: 100) with { SecondaryAttack = secondaryAttack },
+            movementPoints: 20, leadership: 3);
+
+        WorldUnit leader = new(new WorldUnitId("leader"), leaderDefinition.Id, 100, 0, leaderDefinition.Level, [], null, false);
+        IGameDefinitionProvider stackDefinitions = new TestGameDefinitionProviderBuilder()
+            .AddUnit(leaderDefinition)
+            .Build();
+
+        WorldStack stack = TestHelpers.SimpleStack(
+            new WorldStackId("Virgile"),
+            player.Id,
+            new WorldPosition(4, 4),
+            TestHelpers.StackUnitGrid(stackDefinitions, [(leader, GridPosition.FrontBottom)]),
+            movementPoints: 20);
+
+        (GameSession session, _) = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(TestHelpers.SimpleLord(player.LordId, player.Race, LordCategory.Warrior))
+            .WithPlayer(player)
+            .WithDefinition(leaderDefinition)
+            .WithStack(stack)
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .BuildSession();
+
+        session.World.DispatchCommand(new WorldStartGameCommand());
+
+        GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
+        GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
+        ManagementScreenViewModel management = new(gameModel, gameViewModel, ScreenMusic.Keep, null, owner => [new MapStackTabViewModel(gameModel, gameViewModel, owner, stack.Id)]);
+        MapStackTabViewModel screen = Assert.IsOfType<MapStackTabViewModel>(management.Tabs[0]);
+
+        UnitDetailsViewModel leaderDetails = Assert.NotNull(FindSlot(screen.UnitGrid, GridPosition.FrontBottom).Details);
+
+        Assert.That(leaderDetails, Is.EqualTo(new UnitDetailsViewModel(
+            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leaderDefinition.Id)) { ModId = null },
+            "name",
+            TextSpans.FromText("description"),
+            1,
+            100,
+            100,
+            0,
+            1000,
+            false,
+            false,
+            false,
+            false,
+            new UnitAttackViewModel("attack", new UnitAttackSourceViewModel(IconMoniker.AttackSourceWeapon, "Weapon", Theme.AttackSource.WeaponColor), false, null, null),
+            new StatValueViewModel(TextSpans.FromText("100"), 0),
+            false,
+            null,
+            new UnitAttackViewModel("Reduce initiative by 50%", new UnitAttackSourceViewModel(IconMoniker.AttackSourceMind, "Mind", Theme.AttackSource.MindColor), false, null, null),
+            null,
+            [
+                new StatRowViewModel(IconMoniker.Target, "Targets", new StatValueViewModel(new TextSpans([new TextSpan("1", TextStyle.Bold), new TextSpan(" ", TextStyle.None), new TextSpan("(Ranged)", TextStyle.Italic)]), 0), null, null),
+                new StatRowViewModel(IconMoniker.Armor, "Armor", new StatValueViewModel(TextSpans.FromText("0"), 0), null, null),
+                new StatRowViewModel(IconMoniker.Accuracy, "Accuracy", new StatValueViewModel(TextSpans.FromText("100%"), 0), new StatValueViewModel(TextSpans.FromText("80%"), 0), null),
                 new StatRowViewModel(IconMoniker.Initiative, "Initiative", new StatValueViewModel(TextSpans.FromText("50"), 0), null, null)
             ],
             null,
@@ -2724,9 +2996,9 @@ public sealed class StackTabViewModelTests
         UnitDetailsViewModel leaderDetails = Assert.NotNull(FindSlot(screen.UnitGrid, GridPosition.FrontBottom).Details);
 
         Assert.That(leaderDetails, Is.EqualTo(new UnitDetailsViewModel(
-            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leaderDefinition.Id)),
+            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leaderDefinition.Id)) { ModId = null },
             "name",
-            "description",
+            TextSpans.FromText("description"),
             1,
             100,
             100,
@@ -2765,12 +3037,12 @@ public sealed class StackTabViewModelTests
 
         WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Human, map);
 
-        UnitModifierDefinition leadership = TestHelpers.SimpleModifier("leadership") with { Leadership = new UnitStatModifier(1, 0) };
-        UnitModifierDefinition moreLeadership = TestHelpers.SimpleModifier("more-leadership") with { Leadership = new UnitStatModifier(1, 0) };
-        UnitModifierDefinition pathfinding = TestHelpers.SimpleModifier("pathfinding") with { MaxMovement = new UnitStatModifier(0, 20) };
-        UnitModifierDefinition armor = TestHelpers.SimpleModifier("armor") with { Armor = new UnitStatModifier(10, 0) };
-        UnitModifierDefinition plate = TestHelpers.SimpleModifier("plate") with { Armor = new UnitStatModifier(15, 0) };
-        UnitModifierDefinition swiftness = TestHelpers.SimpleModifier("swiftness") with { Initiative = new UnitStatModifier(0, 20) };
+        UnitModifierDefinition leadership = TestHelpers.SimpleModifier("leadership") with { Effects = TestHelpers.SimpleModifierEffects() with { Leadership = new UnitStatModifier(1, 0, 0) } };
+        UnitModifierDefinition moreLeadership = TestHelpers.SimpleModifier("more-leadership") with { Effects = TestHelpers.SimpleModifierEffects() with { Leadership = new UnitStatModifier(1, 0, 0) } };
+        UnitModifierDefinition pathfinding = TestHelpers.SimpleModifier("pathfinding") with { Effects = TestHelpers.SimpleModifierEffects() with { MaxMovement = new UnitStatModifier(0, 20, 0) } };
+        UnitModifierDefinition armor = TestHelpers.SimpleModifier("armor") with { Effects = TestHelpers.SimpleModifierEffects() with { Armor = new UnitStatModifier(10, 0, 0) } };
+        UnitModifierDefinition plate = TestHelpers.SimpleModifier("plate") with { Effects = TestHelpers.SimpleModifierEffects() with { Armor = new UnitStatModifier(15, 0, 0) } };
+        UnitModifierDefinition swiftness = TestHelpers.SimpleModifier("swiftness") with { Effects = TestHelpers.SimpleModifierEffects() with { Initiative = new UnitStatModifier(0, 20, 0) } };
         UnitDefinition leaderDefinition = TestHelpers.SimpleLeaderDefinition(
             TestHelpers.SimpleUnitDefinition("leader", maxHitpoints: 100, initiative: 50, damage: 10),
             movementPoints: 20, leadership: 3);
@@ -2823,6 +3095,7 @@ public sealed class StackTabViewModelTests
                 player.LordId,
                 leadership.Id,
                 MinLevel: 3,
+                LeaderCategory: null,
                 Priority: 99,
                 new GlobalTextId("leadership-name"),
                 new GlobalTextId("leadership-description")))
@@ -2830,6 +3103,7 @@ public sealed class StackTabViewModelTests
                 player.LordId,
                 moreLeadership.Id,
                 MinLevel: 6,
+                LeaderCategory: null,
                 Priority: 99,
                 new GlobalTextId("leadership-name"),
                 new GlobalTextId("leadership-description")))
@@ -2837,6 +3111,7 @@ public sealed class StackTabViewModelTests
                 player.LordId,
                 pathfinding.Id,
                 MinLevel: 2,
+                LeaderCategory: null,
                 Priority: 80,
                 new GlobalTextId("pathfinding-name"),
                 new GlobalTextId("pathfinding-description")))
@@ -2854,9 +3129,9 @@ public sealed class StackTabViewModelTests
         UnitDetailsViewModel leaderDetails = Assert.NotNull(FindSlot(screen.UnitGrid, GridPosition.FrontBottom).Details);
 
         Assert.That(leaderDetails, Is.EqualTo(new UnitDetailsViewModel(
-            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leaderDefinition.Id)),
+            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leaderDefinition.Id)) { ModId = null },
             "name",
-            "description",
+            TextSpans.FromText("description"),
             1,
             100,
             100,
@@ -2951,7 +3226,7 @@ public sealed class StackTabViewModelTests
 
         Assert.That(soldierSlot.Hitpoints, Is.EqualTo(11));
 
-        screen.DragDrop.BeginDrag(screen.Inventory.Items[0].Reference);
+        screen.DragDrop.BeginDrag(screen.InventoryTransfer.Inventory.Items[0].Reference);
         await screen.DragDrop.DropAsync(soldierSlot.Reference);
 
         Assert.That(FindSlot(screen.UnitGrid, GridPosition.FrontCenter), Is.SameAs(soldierSlot));
@@ -3029,7 +3304,7 @@ public sealed class StackTabViewModelTests
         ManagementScreenViewModel management = new(gameModel, gameViewModel, ScreenMusic.Keep, null, owner => [new MapStackTabViewModel(gameModel, gameViewModel, owner, stack.Id)]);
         MapStackTabViewModel screen = Assert.IsOfType<MapStackTabViewModel>(management.Tabs[0]);
 
-        ItemDetailsViewModel weaponDetails = screen.Inventory.Items[0].Details;
+        ItemDetailsViewModel weaponDetails = screen.InventoryTransfer.Inventory.Items[0].Details;
         ItemDetailsViewModel talismanDetails = Assert.NotNull(FindEquipmentSlot(screen, LeaderEquipmentSlot.Battle1).Details);
 
         gameViewModel.ShowDetails(weaponDetails);
@@ -3041,10 +3316,10 @@ public sealed class StackTabViewModelTests
         {
             Assert.That(FindEquipmentSlot(screen, LeaderEquipmentSlot.Battle2).Details, Is.Null);
             Assert.That(weaponDetails, Is.EqualTo(new ItemDetailsViewModel(
-                new AssetSpriteKey.ItemIcon(new AssetSpriteKey.ItemIconSource.Item(weapon.Id)),
-                "name",
+                new AssetSpriteKey.ItemIcon(new AssetSpriteKey.ItemIconSource.Item(weapon.Id)) { ModId = null },
+                TextSpans.FromText("name"),
                 "Weapon",
-                "desc",
+                TextSpans.FromText("desc"),
                 Attack: null,
                 Summons: [],
                 [new StatRowViewModel(IconMoniker.Damage, "Damage", new StatValueViewModel(TextSpans.FromText("+20"), 0), null, null)],
@@ -3052,10 +3327,10 @@ public sealed class StackTabViewModelTests
                 CastingCost: null,
                 new ResourceSetViewModel(WorldResourceSet.Empty with { Gold = 150 }, ResourceSetProjection.All))));
             Assert.That(talismanDetails, Is.EqualTo(new ItemDetailsViewModel(
-                new AssetSpriteKey.ItemIcon(new AssetSpriteKey.ItemIconSource.Item(talisman.Id)),
-                "Talisman of Fire (2)",
+                new AssetSpriteKey.ItemIcon(new AssetSpriteKey.ItemIconSource.Item(talisman.Id)) { ModId = null },
+                new TextSpans([new TextSpan("Talisman of Fire", TextStyle.None), new TextSpan(" (2)", TextStyle.None)]),
                 "Talisman",
-                "desc",
+                TextSpans.FromText("desc"),
                 new ItemAttackViewModel("25", new UnitAttackViewModel("Damage", new UnitAttackSourceViewModel(IconMoniker.AttackSourceFire, "Fire", Theme.AttackSource.FireColor), false, null, null)),
                 Summons: [],
                 [
@@ -3139,10 +3414,10 @@ public sealed class StackTabViewModelTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(details, Is.EqualTo(new ItemDetailsViewModel(
-                new AssetSpriteKey.ItemIcon(new AssetSpriteKey.ItemIconSource.Item(staff.Id)),
-                "Staff of Thunder",
+                new AssetSpriteKey.ItemIcon(new AssetSpriteKey.ItemIconSource.Item(staff.Id)) { ModId = null },
+                TextSpans.FromText("Staff of Thunder"),
                 "Staff",
-                "desc",
+                TextSpans.FromText("desc"),
                 Attack: null,
                 Summons: [],
                 [],
@@ -3225,17 +3500,17 @@ public sealed class StackTabViewModelTests
         ManagementScreenViewModel management = new(gameModel, gameViewModel, ScreenMusic.Keep, null, owner => [new MapStackTabViewModel(gameModel, gameViewModel, owner, stack.Id)]);
         MapStackTabViewModel screen = Assert.IsOfType<MapStackTabViewModel>(management.Tabs[0]);
 
-        ItemDetailsViewModel details = screen.Inventory.Items[0].Details;
+        ItemDetailsViewModel details = screen.InventoryTransfer.Inventory.Items[0].Details;
 
         Assert.That(details, Is.EqualTo(new ItemDetailsViewModel(
-            new AssetSpriteKey.ItemIcon(new AssetSpriteKey.ItemIconSource.Item(orb.Id)),
-            "Squire Orb",
+            new AssetSpriteKey.ItemIcon(new AssetSpriteKey.ItemIconSource.Item(orb.Id)) { ModId = null },
+            TextSpans.FromText("Squire Orb"),
             "Orb",
-            "desc",
+            TextSpans.FromText("desc"),
             Attack: null,
             [
                 new SummonViewModel(
-                    new AssetSpriteKey.UnitPortrait(squireDefinition.Id),
+                    new AssetSpriteKey.UnitPortrait(squireDefinition.Id) { ModId = null },
                     "Squire",
                     1,
                     new ItemAttackViewModel("25", new UnitAttackViewModel("Damage", new UnitAttackSourceViewModel(IconMoniker.AttackSourceWeapon, "Weapon", Theme.AttackSource.WeaponColor), false, null, null)),
@@ -3320,17 +3595,17 @@ public sealed class StackTabViewModelTests
         ManagementScreenViewModel management = new(gameModel, gameViewModel, ScreenMusic.Keep, null, owner => [new MapStackTabViewModel(gameModel, gameViewModel, owner, stack.Id)]);
         MapStackTabViewModel screen = Assert.IsOfType<MapStackTabViewModel>(management.Tabs[0]);
 
-        ItemDetailsViewModel details = screen.Inventory.Items[0].Details;
+        ItemDetailsViewModel details = screen.InventoryTransfer.Inventory.Items[0].Details;
 
         Assert.That(details, Is.EqualTo(new ItemDetailsViewModel(
-            new AssetSpriteKey.ItemIcon(new AssetSpriteKey.ItemIconSource.Scroll(WorldRace.Human)),
-            "Hound Scroll",
+            new AssetSpriteKey.ItemIcon(new AssetSpriteKey.ItemIconSource.Scroll(WorldRace.Human)) { ModId = null },
+            TextSpans.FromText("Hound Scroll"),
             "Scroll",
-            "desc",
+            TextSpans.FromText("desc"),
             Attack: null,
             [
                 new SummonViewModel(
-                    new AssetSpriteKey.UnitPortrait(houndDefinition.Id),
+                    new AssetSpriteKey.UnitPortrait(houndDefinition.Id) { ModId = null },
                     "Hound",
                     1,
                     new ItemAttackViewModel("25", new UnitAttackViewModel("Damage", new UnitAttackSourceViewModel(IconMoniker.AttackSourceWeapon, "Weapon", Theme.AttackSource.WeaponColor), false, null, null)),
@@ -3357,11 +3632,14 @@ public sealed class StackTabViewModelTests
 
         UnitModifierDefinition modifier = TestHelpers.SimpleModifier("modifier") with
         {
-            Hitpoints = new UnitStatModifier(20, 0),
-            Armor = new UnitStatModifier(15, 0),
-            Initiative = new UnitStatModifier(0, 10),
-            Damage = new UnitStatModifier(0, 50),
-            Accuracy = new UnitStatModifier(-10, 0)
+            Effects = TestHelpers.SimpleModifierEffects() with
+            {
+                Hitpoints = new UnitStatModifier(20, 0, 0),
+                Armor = new UnitStatModifier(15, 0, 0),
+                Initiative = new UnitStatModifier(0, 10, 0),
+                Damage = new UnitStatModifier(0, 50, 0),
+                Accuracy = new UnitStatModifier(-10, 0, 0)
+            }
         };
         UnitDefinition leaderDefinition = TestHelpers.SimpleLeaderDefinition(
             TestHelpers.SimpleUnitDefinition("leader", maxHitpoints: 100, initiative: 50, damage: 10),
@@ -3400,9 +3678,9 @@ public sealed class StackTabViewModelTests
         UnitDetailsViewModel leaderDetails = Assert.NotNull(FindSlot(screen.UnitGrid, GridPosition.FrontBottom).Details);
 
         Assert.That(leaderDetails, Is.EqualTo(new UnitDetailsViewModel(
-            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leaderDefinition.Id)),
+            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leaderDefinition.Id)) { ModId = null },
             "name",
-            "description",
+            TextSpans.FromText("description"),
             1,
             120,
             120,
@@ -3499,9 +3777,9 @@ public sealed class StackTabViewModelTests
         UnitDetailsViewModel summonerDetails = Assert.NotNull(FindSlot(screen.UnitGrid, GridPosition.BackCenter).Details);
 
         Assert.That(summonerDetails, Is.EqualTo(new UnitDetailsViewModel(
-            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(summonerDefinition.Id)),
+            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(summonerDefinition.Id)) { ModId = null },
             "name",
-            "description",
+            TextSpans.FromText("description"),
             1,
             35,
             35,
@@ -3532,7 +3810,7 @@ public sealed class StackTabViewModelTests
                 "Summons",
                 [
                     new SummonViewModel(
-                        new AssetSpriteKey.UnitPortrait(houndDefinition.Id),
+                        new AssetSpriteKey.UnitPortrait(houndDefinition.Id) { ModId = null },
                         "Hound",
                         1,
                         new ItemAttackViewModel("25", new UnitAttackViewModel("Damage", new UnitAttackSourceViewModel(IconMoniker.AttackSourceWeapon, "Weapon", Theme.AttackSource.WeaponColor), false, null, null)),
@@ -3569,7 +3847,7 @@ public sealed class StackTabViewModelTests
             {
                 Type = UnitAttackType.TransformSelf,
                 Source = UnitAttackSource.Water,
-                SmallTransformUnitId = beastDefinition.Id
+                TransformUnitIds = [beastDefinition.Id]
             }
         };
 
@@ -3613,9 +3891,9 @@ public sealed class StackTabViewModelTests
         UnitDetailsViewModel transformerDetails = Assert.NotNull(FindSlot(screen.UnitGrid, GridPosition.BackCenter).Details);
 
         Assert.That(transformerDetails, Is.EqualTo(new UnitDetailsViewModel(
-            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(transformerDefinition.Id)),
+            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(transformerDefinition.Id)) { ModId = null },
             "name",
-            "description",
+            TextSpans.FromText("description"),
             1,
             80,
             80,
@@ -3646,7 +3924,7 @@ public sealed class StackTabViewModelTests
                 "Transforms into",
                 [
                     new SummonViewModel(
-                        new AssetSpriteKey.UnitPortrait(beastDefinition.Id),
+                        new AssetSpriteKey.UnitPortrait(beastDefinition.Id) { ModId = null },
                         "Beast",
                         1,
                         new ItemAttackViewModel("40", new UnitAttackViewModel("Damage", new UnitAttackSourceViewModel(IconMoniker.AttackSourceWeapon, "Weapon", Theme.AttackSource.WeaponColor), false, null, null)),
@@ -3687,8 +3965,7 @@ public sealed class StackTabViewModelTests
             {
                 Type = UnitAttackType.TransformEnemy,
                 Source = UnitAttackSource.Water,
-                SmallTransformUnitId = frogDefinition.Id,
-                LargeTransformUnitId = toadDefinition.Id
+                TransformUnitIds = [frogDefinition.Id, toadDefinition.Id]
             }
         };
 
@@ -3733,9 +4010,9 @@ public sealed class StackTabViewModelTests
         UnitDetailsViewModel transformerDetails = Assert.NotNull(FindSlot(screen.UnitGrid, GridPosition.BackCenter).Details);
 
         Assert.That(transformerDetails, Is.EqualTo(new UnitDetailsViewModel(
-            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(transformerDefinition.Id)),
+            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(transformerDefinition.Id)) { ModId = null },
             "name",
-            "description",
+            TextSpans.FromText("description"),
             1,
             80,
             80,
@@ -3766,7 +4043,7 @@ public sealed class StackTabViewModelTests
                 "Transforms enemies into",
                 [
                     new SummonViewModel(
-                        new AssetSpriteKey.UnitPortrait(frogDefinition.Id),
+                        new AssetSpriteKey.UnitPortrait(frogDefinition.Id) { ModId = null },
                         "Frog",
                         1,
                         new ItemAttackViewModel("5", new UnitAttackViewModel("Damage", new UnitAttackSourceViewModel(IconMoniker.AttackSourceWeapon, "Weapon", Theme.AttackSource.WeaponColor), false, null, null)),
@@ -3778,7 +4055,7 @@ public sealed class StackTabViewModelTests
                             new StatRowViewModel(IconMoniker.Initiative, "Initiative", new StatValueViewModel(TextSpans.FromText("30"), 0), null, null)
                         ]),
                     new SummonViewModel(
-                        new AssetSpriteKey.UnitPortrait(toadDefinition.Id),
+                        new AssetSpriteKey.UnitPortrait(toadDefinition.Id) { ModId = null },
                         "Toad",
                         1,
                         new ItemAttackViewModel("15", new UnitAttackViewModel("Damage", new UnitAttackSourceViewModel(IconMoniker.AttackSourceWeapon, "Weapon", Theme.AttackSource.WeaponColor), false, null, null)),
@@ -3868,9 +4145,9 @@ public sealed class StackTabViewModelTests
         {
             Assert.That(leaderDetails.IsUpgradeBlocked, Is.False);
             Assert.That(squireDetails, Is.EqualTo(new UnitDetailsViewModel(
-                new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(squireDefinition.Id)),
+                new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(squireDefinition.Id)) { ModId = null },
                 "name",
-                "description",
+                TextSpans.FromText("description"),
                 1,
                 35,
                 35,
@@ -4036,9 +4313,9 @@ public sealed class StackTabViewModelTests
         UnitDetailsViewModel wardedDetails = Assert.NotNull(FindSlot(screen.UnitGrid, GridPosition.FrontCenter).Details);
 
         Assert.That(wardedDetails, Is.EqualTo(new UnitDetailsViewModel(
-            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(wardedDefinition.Id)),
+            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(wardedDefinition.Id)) { ModId = null },
             "name",
-            "description",
+            TextSpans.FromText("description"),
             1,
             35,
             35,
@@ -4150,17 +4427,17 @@ public sealed class StackTabViewModelTests
         ManagementScreenViewModel management = new(gameModel, gameViewModel, ScreenMusic.Keep, null, owner => [new MapStackTabViewModel(gameModel, gameViewModel, owner, stack.Id)]);
         MapStackTabViewModel screen = Assert.IsOfType<MapStackTabViewModel>(management.Tabs[0]);
 
-        Assert.That(screen.Inventory.Items.Select(item => (item.Index, item.ItemId, item.Count)), Is.EqualTo([
+        Assert.That(screen.InventoryTransfer.Inventory.Items.Select(item => (item.Index, item.ItemId, item.Count)), Is.EqualTo([
             (Index: 0, new WorldItemId("Weapon4"), Count: 3),
             (Index: 1, new WorldItemId("Potion"), Count: 1),
             (Index: 2, new WorldItemId("Weapon3"), Count: 1)
         ]));
 
-        screen.DragDrop.BeginDrag(screen.Inventory.Items[0].Reference);
+        screen.DragDrop.BeginDrag(screen.InventoryTransfer.Inventory.Items[0].Reference);
         await screen.DragDrop.DropAsync(FindEquipmentSlot(screen, LeaderEquipmentSlot.Artifact1).Reference);
 
         Assert.That(session.World.State.Stacks[stack.Id].Equipment, Is.EqualTo(LeaderEquipment.Empty.With(LeaderEquipmentSlot.Artifact1, thirdWeaponItem)));
-        Assert.That(screen.Inventory.Items.Select(item => (item.Index, item.ItemId, item.Count)), Is.EqualTo([
+        Assert.That(screen.InventoryTransfer.Inventory.Items.Select(item => (item.Index, item.ItemId, item.Count)), Is.EqualTo([
             (Index: 0, new WorldItemId("Weapon2"), Count: 2),
             (Index: 1, new WorldItemId("Potion"), Count: 1),
             (Index: 2, new WorldItemId("Weapon3"), Count: 1)
@@ -4212,7 +4489,7 @@ public sealed class StackTabViewModelTests
         Assert.That(screen.Leader, Is.EqualTo(new StackLeaderViewModel(
             management,
             stack.Id,
-            new AssetSpriteKey.UnitEventPortrait(new ScenarioEventPortraitId("leader")),
+            new AssetSpriteKey.UnitEventPortrait(new ScenarioEventPortraitId("leader")) { ModId = null },
             "name",
             [
                 new StatRowViewModel(IconMoniker.Hitpoint, "Hit points", new StatValueViewModel(TextSpans.FromText("100 / 100"), 0), null, null),
@@ -4221,9 +4498,9 @@ public sealed class StackTabViewModelTests
                 new StatRowViewModel(IconMoniker.Leadership, "Leadership", new StatValueViewModel(TextSpans.FromText("3"), 0), null, null)
             ],
             new UnitDetailsViewModel(
-                new AssetSpriteKey.UnitEventPortrait(new ScenarioEventPortraitId("leader")),
+                new AssetSpriteKey.UnitEventPortrait(new ScenarioEventPortraitId("leader")) { ModId = null },
                 "name",
-                "description",
+                TextSpans.FromText("description"),
                 1,
                 100,
                 100,
@@ -4343,7 +4620,7 @@ public sealed class StackTabViewModelTests
         ManagementScreenViewModel management = new(gameModel, gameViewModel, ScreenMusic.Keep, null, owner => [new MapStackTabViewModel(gameModel, gameViewModel, owner, stack.Id)]);
         MapStackTabViewModel screen = Assert.IsOfType<MapStackTabViewModel>(management.Tabs[0]);
 
-        Assert.That(screen.Inventory.Items.Select(item => (item.Index, item.Name, item.Type, item.Count)), Is.EqualTo([
+        Assert.That(screen.InventoryTransfer.Inventory.Items.Select(item => (item.Index, item.Name, item.Type, item.Count)), Is.EqualTo([
             (Index: 0, Name: "Shield", Type: InventoryItemType.Equipment, Count: 1),
             (Index: 1, Name: "Tome", Type: InventoryItemType.Equipment, Count: 1),
             (Index: 2, Name: "Sword", Type: InventoryItemType.Equipment, Count: 1),
@@ -4458,7 +4735,7 @@ public sealed class StackTabViewModelTests
         ManagementScreenViewModel management = new(gameModel, gameViewModel, ScreenMusic.Keep, null, owner => [new MapStackTabViewModel(gameModel, gameViewModel, owner, stack.Id)]);
         MapStackTabViewModel screen = Assert.IsOfType<MapStackTabViewModel>(management.Tabs[0]);
 
-        await screen.Inventory.Items[0].InvokeAsync();
+        await screen.InventoryTransfer.Inventory.Items[0].InvokeAsync();
 
         WorldStack unchangedStack = session.World.State.Stacks[stack.Id];
 
@@ -4470,7 +4747,7 @@ public sealed class StackTabViewModelTests
                 (soldier with { Hitpoints = 31 }, GridPosition.FrontCenter)
             ])));
 
-        await screen.Inventory.Items[1].InvokeAsync();
+        await screen.InventoryTransfer.Inventory.Items[1].InvokeAsync();
 
         WorldStack updatedStack = session.World.State.Stacks[stack.Id];
 
@@ -4712,9 +4989,9 @@ public sealed class StackTabViewModelTests
         UnitDetailsViewModel boosterDetails = Assert.NotNull(FindSlot(screen.UnitGrid, GridPosition.BackBottom).Details);
 
         Assert.That(boosterDetails, Is.EqualTo(new UnitDetailsViewModel(
-            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(boosterDefinition.Id)),
+            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(boosterDefinition.Id)) { ModId = null },
             "name",
-            "description",
+            TextSpans.FromText("description"),
             1,
             50,
             50,
@@ -4753,8 +5030,8 @@ public sealed class StackTabViewModelTests
 
         WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Human, map);
 
-        UnitModifierDefinition fireWard = TestHelpers.SimpleModifier("fireward") with { Wards = [new UnitAttackSourceWard(UnitAttackSource.Fire, UnitWardCategory.Once)] };
-        UnitModifierDefinition airWard = TestHelpers.SimpleModifier("airward") with { Wards = [new UnitAttackSourceWard(UnitAttackSource.Air, UnitWardCategory.Once)] };
+        UnitModifierDefinition fireWard = TestHelpers.SimpleModifier("fireward") with { Effects = TestHelpers.SimpleModifierEffects() with { Wards = [new UnitAttackSourceWard(UnitAttackSource.Fire, UnitWardCategory.Once)] } };
+        UnitModifierDefinition airWard = TestHelpers.SimpleModifier("airward") with { Effects = TestHelpers.SimpleModifierEffects() with { Wards = [new UnitAttackSourceWard(UnitAttackSource.Air, UnitWardCategory.Once)] } };
         UnitAttackDefinition attack = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("ward"), initiative: 50, damage: 0, accuracy: 100, reach: UnitAttackReach.Adjacent) with
         {
             Type = UnitAttackType.GiveProtection,
@@ -4798,9 +5075,9 @@ public sealed class StackTabViewModelTests
         UnitDetailsViewModel leaderDetails = Assert.NotNull(FindSlot(screen.UnitGrid, GridPosition.FrontBottom).Details);
 
         Assert.That(leaderDetails, Is.EqualTo(new UnitDetailsViewModel(
-            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leaderDefinition.Id)),
+            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leaderDefinition.Id)) { ModId = null },
             "name",
-            "description",
+            TextSpans.FromText("description"),
             1,
             100,
             100,
@@ -4900,9 +5177,9 @@ public sealed class StackTabViewModelTests
         UnitDetailsViewModel savageDetails = Assert.NotNull(FindSlot(screen.UnitGrid, GridPosition.FrontCenter).Details);
 
         Assert.That(savageDetails, Is.EqualTo(new UnitDetailsViewModel(
-            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(savageDefinition.Id)),
+            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(savageDefinition.Id)) { ModId = null },
             "name",
-            "description",
+            TextSpans.FromText("description"),
             1,
             210,
             210,
@@ -5053,6 +5330,64 @@ public sealed class StackTabViewModelTests
             Assert.That(screen.TargetedAction, Is.Null);
             Assert.That(screen.TargetingPromptText, Is.Null);
             Assert.That(screen.Game.Alert.Current, Is.EqualTo(new Alert(AlertType.Info, IconMoniker.Delete, "No units can be dismissed", Details: null)));
+        }
+    }
+
+    [Test]
+    public void DismissDeadLeaderTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(8, 8);
+
+        WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Human, map);
+
+        UnitDefinition leaderDefinition = TestHelpers.SimpleLeaderDefinition(
+            TestHelpers.SimpleUnitDefinition("leader", maxHitpoints: 100, initiative: 50, damage: 10),
+            movementPoints: 20, leadership: 3);
+        UnitDefinition soldierDefinition = TestHelpers.SimpleUnitDefinition("soldier", maxHitpoints: 35, initiative: 50, damage: 10);
+
+        WorldUnit leader = new(new WorldUnitId("leader"), leaderDefinition.Id, 0, 0, leaderDefinition.Level, [], null, false);
+        WorldUnit soldier = new(new WorldUnitId("soldier"), soldierDefinition.Id, 35, 0, soldierDefinition.Level, [], null, false);
+        IGameDefinitionProvider stackDefinitions = new TestGameDefinitionProviderBuilder()
+            .AddUnit(leaderDefinition)
+            .AddUnit(soldierDefinition)
+            .Build();
+
+        WorldStack stack = TestHelpers.SimpleStack(
+            new WorldStackId("Virgile"),
+            player.Id,
+            new WorldPosition(4, 4),
+            TestHelpers.StackUnitGrid(
+                stackDefinitions,
+                [
+                    (leader, GridPosition.FrontBottom),
+                    (soldier, GridPosition.FrontCenter)
+                ]),
+            movementPoints: 20);
+
+        (GameSession session, _) = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(TestHelpers.SimpleLord(player.LordId, player.Race, LordCategory.Warrior))
+            .WithPlayer(player)
+            .WithDefinition(leaderDefinition)
+            .WithDefinition(soldierDefinition)
+            .WithStack(stack)
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .BuildSession();
+
+        session.World.DispatchCommand(new WorldStartGameCommand());
+
+        GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
+        GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
+        ManagementScreenViewModel management = new(gameModel, gameViewModel, ScreenMusic.Keep, null, owner => [new MapStackTabViewModel(gameModel, gameViewModel, owner, stack.Id)]);
+        MapStackTabViewModel screen = Assert.IsOfType<MapStackTabViewModel>(management.Tabs[0]);
+
+        screen.DismissCommand.Execute(null);
+
+        using (Assert.EnterMultipleScope())
+        {
+            Assert.That(screen.TargetedAction, Is.Null);
+            Assert.That(screen.TargetingPromptText, Is.Null);
+            Assert.That(screen.Game.Alert.Current, Is.EqualTo(new Alert(AlertType.Info, IconMoniker.Delete, "No units can be dismissed", Details: "The party leader is dead")));
         }
     }
 
@@ -5237,7 +5572,7 @@ public sealed class StackTabViewModelTests
         Assert.That(screen.Leader, Is.EqualTo(new StackLeaderViewModel(
             management,
             stack.Id,
-            new AssetSpriteKey.UnitEventPortrait(new ScenarioEventPortraitId("leader")),
+            new AssetSpriteKey.UnitEventPortrait(new ScenarioEventPortraitId("leader")) { ModId = null },
             "name",
             [
                 new StatRowViewModel(IconMoniker.Hitpoint, "Hit points", new StatValueViewModel(TextSpans.FromText("100 / 100"), 0), null, null),
@@ -5246,9 +5581,9 @@ public sealed class StackTabViewModelTests
                 new StatRowViewModel(IconMoniker.Leadership, "Leadership", new StatValueViewModel(TextSpans.FromText("3"), 0), null, null)
             ],
             new UnitDetailsViewModel(
-                new AssetSpriteKey.UnitEventPortrait(new ScenarioEventPortraitId("leader")),
+                new AssetSpriteKey.UnitEventPortrait(new ScenarioEventPortraitId("leader")) { ModId = null },
                 "name",
-                "description",
+                TextSpans.FromText("description"),
                 1,
                 100,
                 100,
@@ -5340,11 +5675,11 @@ public sealed class StackTabViewModelTests
         ManagementScreenViewModel management = new(gameModel, gameViewModel, ScreenMusic.Keep, null, owner => [new MapStackTabViewModel(gameModel, gameViewModel, owner, stack.Id)]);
         MapStackTabViewModel screen = Assert.IsOfType<MapStackTabViewModel>(management.Tabs[0]);
 
-        Assert.That(screen.Inventory.Items[0].Details, Is.EqualTo(new ItemDetailsViewModel(
-            new AssetSpriteKey.ItemIcon(new AssetSpriteKey.ItemIconSource.Item(crystal.Id)),
-            "Soul Crystal",
+        Assert.That(screen.InventoryTransfer.Inventory.Items[0].Details, Is.EqualTo(new ItemDetailsViewModel(
+            new AssetSpriteKey.ItemIcon(new AssetSpriteKey.ItemIconSource.Item(crystal.Id)) { ModId = null },
+            TextSpans.FromText("Soul Crystal"),
             "Weapon",
-            "desc",
+            TextSpans.FromText("desc"),
             new ItemAttackViewModel(null, new UnitAttackViewModel("Paralyze", new UnitAttackSourceViewModel(IconMoniker.AttackSourceMind, "Mind", Theme.AttackSource.MindColor), false, null, null)),
             Summons: [],
             [
@@ -5480,7 +5815,7 @@ public sealed class StackTabViewModelTests
         ManagementScreenViewModel management = new(gameModel, gameViewModel, ScreenMusic.Keep, null, owner => [new MapStackTabViewModel(gameModel, gameViewModel, owner, stack.Id)]);
         MapStackTabViewModel screen = Assert.IsOfType<MapStackTabViewModel>(management.Tabs[0]);
 
-        await screen.EquipItemAsync(screen.Inventory.Items[0].Reference);
+        await screen.EquipItemAsync(screen.InventoryTransfer.Inventory.Items[0].Reference);
 
         Assert.That(session.World.State.Stacks[stack.Id], Is.EqualTo(stack with
         {
@@ -5490,7 +5825,7 @@ public sealed class StackTabViewModelTests
                 .With(LeaderEquipmentSlot.Battle2, firstCarriedPotionItem)
         }));
 
-        await screen.EquipItemAsync(screen.Inventory.Items[0].Reference);
+        await screen.EquipItemAsync(screen.InventoryTransfer.Inventory.Items[0].Reference);
 
         Assert.That(session.World.State.Stacks[stack.Id], Is.EqualTo(stack with
         {
@@ -5625,47 +5960,47 @@ public sealed class StackTabViewModelTests
         ManagementScreenViewModel management = new(gameModel, gameViewModel, ScreenMusic.Keep, null, owner => [new MapStackTabViewModel(gameModel, gameViewModel, owner, stack.Id)]);
         MapStackTabViewModel screen = Assert.IsOfType<MapStackTabViewModel>(management.Tabs[0]);
 
-        Assert.That(FormatInventoryFilters(screen.Inventory), Is.EqualTo([
+        Assert.That(FormatInventoryFilters(screen.InventoryTransfer.Inventory), Is.EqualTo([
             "[`] All: 5 (selected)",
             "[1] Artifact: 1",
             "[5] Potion: 2",
             "[7] SpellItem: 1",
             "[8] Valuable: 1"
         ]));
-        Assert.That(screen.Inventory.Items.Select(item => $"{item.Index}: {item.Name} x{item.Count}"), Is.EqualTo([
+        Assert.That(screen.InventoryTransfer.Inventory.Items.Select(item => $"{item.Index}: {item.Name} x{item.Count}"), Is.EqualTo([
             "0: Sword x1",
             "1: Healing potion x2",
             "2: Scroll x1",
             "3: Ruby x1"
         ]));
 
-        screen.Inventory.SelectedFilter = FindInventoryFilter(screen.Inventory, InventoryFilterType.Potion);
+        screen.InventoryTransfer.Inventory.SelectedFilter = FindInventoryFilter(screen.InventoryTransfer.Inventory, InventoryFilterType.Potion);
 
-        Assert.That(FormatInventoryFilters(screen.Inventory), Is.EqualTo([
+        Assert.That(FormatInventoryFilters(screen.InventoryTransfer.Inventory), Is.EqualTo([
             "[`] All: 5",
             "[1] Artifact: 1",
             "[5] Potion: 2 (selected)",
             "[7] SpellItem: 1",
             "[8] Valuable: 1"
         ]));
-        Assert.That(screen.Inventory.Items.Select(item => $"{item.Index}: {item.Name} x{item.Count}"), Is.EqualTo([
+        Assert.That(screen.InventoryTransfer.Inventory.Items.Select(item => $"{item.Index}: {item.Name} x{item.Count}"), Is.EqualTo([
             "1: Healing potion x2"
         ]));
 
-        await screen.EquipItemAsync(screen.Inventory.Items[0].Reference);
+        await screen.EquipItemAsync(screen.InventoryTransfer.Inventory.Items[0].Reference);
 
-        Assert.That(FormatInventoryFilters(screen.Inventory), Is.EqualTo([
+        Assert.That(FormatInventoryFilters(screen.InventoryTransfer.Inventory), Is.EqualTo([
             "[`] All: 4",
             "[1] Artifact: 1",
             "[5] Potion: 1 (selected)",
             "[7] SpellItem: 1",
             "[8] Valuable: 1"
         ]));
-        Assert.That(screen.Inventory.Items.Select(item => $"{item.Index}: {item.Name} x{item.Count}"), Is.EqualTo([
+        Assert.That(screen.InventoryTransfer.Inventory.Items.Select(item => $"{item.Index}: {item.Name} x{item.Count}"), Is.EqualTo([
             "1: Healing potion x1"
         ]));
 
-        await screen.EquipItemAsync(screen.Inventory.Items[0].Reference);
+        await screen.EquipItemAsync(screen.InventoryTransfer.Inventory.Items[0].Reference);
 
         Assert.That(session.World.State.Stacks[stack.Id], Is.EqualTo(stack with
         {
@@ -5674,28 +6009,28 @@ public sealed class StackTabViewModelTests
                 .With(LeaderEquipmentSlot.Battle1, secondHealingPotionItem)
                 .With(LeaderEquipmentSlot.Battle2, firstHealingPotionItem)
         }));
-        Assert.That(FormatInventoryFilters(screen.Inventory), Is.EqualTo([
+        Assert.That(FormatInventoryFilters(screen.InventoryTransfer.Inventory), Is.EqualTo([
             "[`] All: 3 (selected)",
             "[1] Artifact: 1",
             "[7] SpellItem: 1",
             "[8] Valuable: 1"
         ]));
-        Assert.That(screen.Inventory.Items.Select(item => $"{item.Index}: {item.Name} x{item.Count}"), Is.EqualTo([
+        Assert.That(screen.InventoryTransfer.Inventory.Items.Select(item => $"{item.Index}: {item.Name} x{item.Count}"), Is.EqualTo([
             "0: Sword x1",
             "1: Scroll x1",
             "2: Ruby x1"
         ]));
-        Assert.That(screen.Inventory.SelectFilterCommand.CanExecute(InventoryFilterType.Potion), Is.False);
+        Assert.That(screen.InventoryTransfer.Inventory.SelectFilterCommand.CanExecute(InventoryFilterType.Potion), Is.False);
 
-        screen.Inventory.SelectFilterCommand.Execute(InventoryFilterType.Artifact);
+        screen.InventoryTransfer.Inventory.SelectFilterCommand.Execute(InventoryFilterType.Artifact);
 
-        Assert.That(FormatInventoryFilters(screen.Inventory), Is.EqualTo([
+        Assert.That(FormatInventoryFilters(screen.InventoryTransfer.Inventory), Is.EqualTo([
             "[`] All: 3",
             "[1] Artifact: 1 (selected)",
             "[7] SpellItem: 1",
             "[8] Valuable: 1"
         ]));
-        Assert.That(screen.Inventory.Items.Select(item => $"{item.Index}: {item.Name} x{item.Count}"), Is.EqualTo([
+        Assert.That(screen.InventoryTransfer.Inventory.Items.Select(item => $"{item.Index}: {item.Name} x{item.Count}"), Is.EqualTo([
             "0: Sword x1"
         ]));
         Assert.That(screen.Game.Alert.Current, Is.Null);
@@ -5739,7 +6074,7 @@ public sealed class StackTabViewModelTests
         ManagementScreenViewModel management = new(gameModel, gameViewModel, ScreenMusic.Keep, null, owner => [new MapStackTabViewModel(gameModel, gameViewModel, owner, stack.Id)]);
         MapStackTabViewModel screen = Assert.IsOfType<MapStackTabViewModel>(management.Tabs[0]);
 
-        Assert.That(FormatInventoryFilters(screen.Inventory), Is.EqualTo([
+        Assert.That(FormatInventoryFilters(screen.InventoryTransfer.Inventory), Is.EqualTo([
             "All: 0 (selected)"
         ]));
     }
@@ -5800,33 +6135,33 @@ public sealed class StackTabViewModelTests
         ManagementScreenViewModel management = new(gameModel, gameViewModel, ScreenMusic.Keep, null, owner => [new MapStackTabViewModel(gameModel, gameViewModel, owner, stack.Id)]);
         MapStackTabViewModel screen = Assert.IsOfType<MapStackTabViewModel>(management.Tabs[0]);
 
-        Assert.That(screen.Inventory.Items.Select(item => $"{item.Index}: {item.Name} x{item.Count}"), Is.EqualTo([
+        Assert.That(screen.InventoryTransfer.Inventory.Items.Select(item => $"{item.Index}: {item.Name} x{item.Count}"), Is.EqualTo([
             "0: Sword x1",
             "1: Healing potion x2",
             "2: Scroll x1",
             "3: Ruby x1"
         ]));
 
-        screen.DragDrop.BeginDrag(screen.Inventory.Items[0].Reference);
-        await screen.DragDrop.DropAsync(screen.Inventory.Items[3].Reference);
+        screen.DragDrop.BeginDrag(screen.InventoryTransfer.Inventory.Items[0].Reference);
+        await screen.DragDrop.DropAsync(screen.InventoryTransfer.Inventory.Items[3].Reference);
 
         Assert.That(session.World.State.Stacks[stack.Id], Is.EqualTo(stack with
         {
             Inventory = new WorldInventory([rubyItem, firstHealingPotionItem, secondHealingPotionItem, scrollItem, swordItem])
         }));
-        Assert.That(screen.Inventory.Items.Select(item => $"{item.Index}: {item.Name} x{item.Count}"), Is.EqualTo([
+        Assert.That(screen.InventoryTransfer.Inventory.Items.Select(item => $"{item.Index}: {item.Name} x{item.Count}"), Is.EqualTo([
             "0: Ruby x1",
             "1: Healing potion x2",
             "2: Scroll x1",
             "3: Sword x1"
         ]));
 
-        screen.Inventory.SelectedFilter = FindInventoryFilter(screen.Inventory, InventoryFilterType.Potion);
-        screen.DragDrop.BeginDrag(screen.Inventory.Items[0].Reference);
-        await screen.DragDrop.DropAsync(screen.Inventory.Items[0].Reference);
+        screen.InventoryTransfer.Inventory.SelectedFilter = FindInventoryFilter(screen.InventoryTransfer.Inventory, InventoryFilterType.Potion);
+        screen.DragDrop.BeginDrag(screen.InventoryTransfer.Inventory.Items[0].Reference);
+        await screen.DragDrop.DropAsync(screen.InventoryTransfer.Inventory.Items[0].Reference);
 
-        screen.DragDrop.BeginDrag(screen.Inventory.Items[0].Reference);
-        await screen.DragDrop.DropAsync(screen.Inventory.DropReference);
+        screen.DragDrop.BeginDrag(screen.InventoryTransfer.Inventory.Items[0].Reference);
+        await screen.DragDrop.DropAsync(screen.InventoryTransfer.Inventory.DropReference);
 
         Assert.That(session.World.State.Stacks[stack.Id], Is.EqualTo(stack with
         {
@@ -5885,9 +6220,9 @@ public sealed class StackTabViewModelTests
         UnitDetailsViewModel giantDetails = Assert.NotNull(FindSlot(screen.UnitGrid, GridPosition.FrontCenter).Details);
 
         Assert.That(giantDetails, Is.EqualTo(new UnitDetailsViewModel(
-            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(giantDefinition.Id)),
+            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(giantDefinition.Id)) { ModId = null },
             "name",
-            "description",
+            TextSpans.FromText("description"),
             1,
             400,
             400,
@@ -5917,5 +6252,729 @@ public sealed class StackTabViewModelTests
             Summons: null,
             GrantedWards: null,
             BattleItems: [])));
+    }
+
+    [Test]
+    public void InspectCustomAttackTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(8, 8);
+
+        WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Human, map);
+
+        UnitAttackSourceDefinition source = new(new UnitAttackSource(8), new GlobalTextId("magic"));
+        UnitAttackReach reach = new(
+            true,
+            UnitAttackRange.Adjacent,
+            new UnitAttackArea.Pattern([new UnitAttackAreaOffset(0, -1), new UnitAttackAreaOffset(0, 1)], false),
+            3,
+            new GlobalTextId("row"),
+            new GlobalTextId("three in a row"));
+        UnitAttackDefinition attack = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("leader"), initiative: 50, damage: 10, accuracy: 100, reach: reach) with { Source = source.Source };
+        UnitDefinition leaderDefinition = TestHelpers.SimpleLeaderDefinition(
+            TestHelpers.SimpleUnitDefinition("leader", maxHitpoints: 100, initiative: 50, damage: 10) with { Attack = attack },
+            movementPoints: 20, leadership: 3);
+
+        WorldUnit leader = new(new WorldUnitId("leader"), leaderDefinition.Id, 100, 0, leaderDefinition.Level, [], null, false);
+        IGameDefinitionProvider stackDefinitions = new TestGameDefinitionProviderBuilder()
+            .AddUnit(leaderDefinition)
+            .Build();
+
+        WorldStack stack = TestHelpers.SimpleStack(
+            new WorldStackId("Virgile"),
+            player.Id,
+            new WorldPosition(4, 4),
+            TestHelpers.StackUnitGrid(stackDefinitions, [(leader, GridPosition.FrontBottom)]),
+            movementPoints: 20);
+
+        (GameSession session, _) = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(TestHelpers.SimpleLord(player.LordId, player.Race, LordCategory.Warrior))
+            .WithPlayer(player)
+            .WithDefinition(leaderDefinition)
+            .WithDefinition(source)
+            .WithStack(stack)
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .BuildSession();
+
+        session.World.DispatchCommand(new WorldStartGameCommand());
+
+        GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
+        GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
+        ManagementScreenViewModel management = new(gameModel, gameViewModel, ScreenMusic.Keep, null, owner => [new MapStackTabViewModel(gameModel, gameViewModel, owner, stack.Id)]);
+        MapStackTabViewModel screen = Assert.IsOfType<MapStackTabViewModel>(management.Tabs[0]);
+
+        UnitDetailsViewModel leaderDetails = Assert.NotNull(FindSlot(screen.UnitGrid, GridPosition.FrontBottom).Details);
+
+        Assert.That(leaderDetails, Is.EqualTo(new UnitDetailsViewModel(
+            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leaderDefinition.Id)) { ModId = null },
+            "name",
+            TextSpans.FromText("description"),
+            1,
+            100,
+            100,
+            0,
+            1000,
+            false,
+            false,
+            false,
+            false,
+            new UnitAttackViewModel("attack", new UnitAttackSourceViewModel(IconMoniker.Damage, "magic", Theme.AttackSource.WeaponColor), false, null, null),
+            new StatValueViewModel(TextSpans.FromText("10"), 0),
+            false,
+            null,
+            null,
+            null,
+            [
+                new StatRowViewModel(IconMoniker.Target, "Targets", new StatValueViewModel(new TextSpans([new TextSpan("three in a row", TextStyle.Bold), new TextSpan(" ", TextStyle.None), new TextSpan("(Melee)", TextStyle.Italic)]), 0), null, "row"),
+                new StatRowViewModel(IconMoniker.Armor, "Armor", new StatValueViewModel(TextSpans.FromText("0"), 0), null, null),
+                new StatRowViewModel(IconMoniker.Accuracy, "Accuracy", new StatValueViewModel(TextSpans.FromText("100%"), 0), null, null),
+                new StatRowViewModel(IconMoniker.Initiative, "Initiative", new StatValueViewModel(TextSpans.FromText("50"), 0), null, null)
+            ],
+            null,
+            null,
+            new StatRowViewModel(IconMoniker.Leadership, "Leadership", new StatValueViewModel(TextSpans.FromText("3"), 0), null, null),
+            [],
+            [],
+            Summons: null,
+            GrantedWards: null,
+            BattleItems: [])));
+    }
+
+    [Test]
+    public void InspectAlternativeCustomReachTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(8, 8);
+
+        WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Human, map);
+
+        UnitAttackReach reach = new(
+            true,
+            UnitAttackRange.Adjacent,
+            new UnitAttackArea.Pattern([new UnitAttackAreaOffset(0, -1), new UnitAttackAreaOffset(0, 1)], false),
+            3,
+            new GlobalTextId("row"),
+            null);
+        UnitAttackDefinition alternativeAttack = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("slash"), initiative: 50, damage: 30, accuracy: 80, reach: UnitAttackReach.Adjacent) with { NameTextId = new GlobalTextId("slash") };
+        UnitAttackDefinition attack = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("leader"), initiative: 50, damage: 10, accuracy: 100, reach: reach) with
+        {
+            AlternativeAttackId = alternativeAttack.Id
+        };
+        UnitDefinition leaderDefinition = TestHelpers.SimpleLeaderDefinition(
+            TestHelpers.SimpleUnitDefinition("leader", maxHitpoints: 100, initiative: 50, damage: 10) with { Attack = attack },
+            movementPoints: 20, leadership: 3);
+
+        WorldUnit leader = new(new WorldUnitId("leader"), leaderDefinition.Id, 100, 0, leaderDefinition.Level, [], null, false);
+        IGameDefinitionProvider stackDefinitions = new TestGameDefinitionProviderBuilder()
+            .AddUnit(leaderDefinition)
+            .AddAttack(alternativeAttack)
+            .Build();
+
+        WorldStack stack = TestHelpers.SimpleStack(
+            new WorldStackId("Virgile"),
+            player.Id,
+            new WorldPosition(4, 4),
+            TestHelpers.StackUnitGrid(stackDefinitions, [(leader, GridPosition.FrontBottom)]),
+            movementPoints: 20);
+
+        (GameSession session, _) = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(TestHelpers.SimpleLord(player.LordId, player.Race, LordCategory.Warrior))
+            .WithPlayer(player)
+            .WithDefinition(leaderDefinition)
+            .WithDefinition(alternativeAttack)
+            .WithStack(stack)
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .BuildSession();
+
+        session.World.DispatchCommand(new WorldStartGameCommand());
+
+        GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
+        GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
+        ManagementScreenViewModel management = new(gameModel, gameViewModel, ScreenMusic.Keep, null, owner => [new MapStackTabViewModel(gameModel, gameViewModel, owner, stack.Id)]);
+        MapStackTabViewModel screen = Assert.IsOfType<MapStackTabViewModel>(management.Tabs[0]);
+
+        UnitDetailsViewModel leaderDetails = Assert.NotNull(FindSlot(screen.UnitGrid, GridPosition.FrontBottom).Details);
+
+        Assert.That(leaderDetails, Is.EqualTo(new UnitDetailsViewModel(
+            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leaderDefinition.Id)) { ModId = null },
+            "name",
+            TextSpans.FromText("description"),
+            1,
+            100,
+            100,
+            0,
+            1000,
+            false,
+            false,
+            false,
+            false,
+            new UnitAttackViewModel("attack", new UnitAttackSourceViewModel(IconMoniker.AttackSourceWeapon, "Weapon", Theme.AttackSource.WeaponColor), false, null, null),
+            new StatValueViewModel(TextSpans.FromText("10"), 0),
+            false,
+            null,
+            null,
+            new UnitAttackViewModel("or slash", new UnitAttackSourceViewModel(IconMoniker.AttackSourceWeapon, "Weapon", Theme.AttackSource.WeaponColor), false, null, null),
+            [
+                new StatRowViewModel(IconMoniker.Target, "Targets", new StatValueViewModel(new TextSpans([new TextSpan("3", TextStyle.Bold), new TextSpan(" ", TextStyle.None), new TextSpan("(Melee)", TextStyle.Italic)]), 0), new StatValueViewModel(new TextSpans([new TextSpan("1", TextStyle.Bold), new TextSpan(" ", TextStyle.None), new TextSpan("(Melee)", TextStyle.Italic)]), 0), "row / —"),
+                new StatRowViewModel(IconMoniker.Armor, "Armor", new StatValueViewModel(TextSpans.FromText("0"), 0), null, null),
+                new StatRowViewModel(IconMoniker.Accuracy, "Accuracy", new StatValueViewModel(TextSpans.FromText("100%"), 0), new StatValueViewModel(TextSpans.FromText("80%"), 0), null),
+                new StatRowViewModel(IconMoniker.Initiative, "Initiative", new StatValueViewModel(TextSpans.FromText("50"), 0), null, null)
+            ],
+            null,
+            null,
+            new StatRowViewModel(IconMoniker.Leadership, "Leadership", new StatValueViewModel(TextSpans.FromText("3"), 0), null, null),
+            [],
+            [],
+            Summons: null,
+            GrantedWards: null,
+            BattleItems: [])));
+    }
+
+    [Test]
+    public async Task BagTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(8, 8);
+
+        WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Human, map);
+
+        UnitDefinition leaderDefinition = TestHelpers.SimpleLeaderDefinition(
+            TestHelpers.SimpleUnitDefinition("leader", maxHitpoints: 100, initiative: 50, damage: 10),
+            movementPoints: 20, leadership: 3);
+
+        ItemDefinition potion = Item("Potion", ItemCategory.PotionHeal);
+        ItemDefinition gem = Item("Gem", ItemCategory.Valuable);
+        ItemDefinition ring = Item("Ring", ItemCategory.Jewel);
+
+        WorldItem firstPotionItem = new(new WorldItemId("Potion1"), potion.Id, Charges: null);
+        WorldItem gemItem = new(new WorldItemId("Gem"), gem.Id, Charges: null);
+        WorldItem secondPotionItem = new(new WorldItemId("Potion2"), potion.Id, Charges: null);
+        WorldItem ringItem = new(new WorldItemId("Ring"), ring.Id, Charges: null);
+
+        WorldUnit leader = new(new WorldUnitId("leader"), leaderDefinition.Id, 100, 0, leaderDefinition.Level, [], null, false);
+
+        WorldStack stack = TestHelpers.SimpleStack(
+                new WorldStackId("Virgile"),
+                player.Id,
+                new WorldPosition(4, 4),
+                new UnitGrid<WorldUnit>.Builder()
+                    .Place(leader, GridPosition.FrontBottom, false)
+                    .Build(),
+                movementPoints: 20) with
+            {
+                Inventory = new WorldInventory([firstPotionItem, gemItem, secondPotionItem, ringItem])
+            };
+
+        (GameSession session, _) = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(TestHelpers.SimpleLord(player.LordId, player.Race, LordCategory.Warrior))
+            .WithPlayer(player)
+            .WithDefinition(leaderDefinition)
+            .WithDefinition(potion)
+            .WithDefinition(gem)
+            .WithDefinition(ring)
+            .WithStack(stack)
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .BuildSession();
+
+        session.World.DispatchCommand(new WorldStartGameCommand());
+
+        GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
+        GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
+        WorldScreenViewModel world = new(gameModel, gameViewModel, new RandomProvider(0));
+        gameViewModel.ShowScreen(world);
+        world.CompleteGameStart();
+        gameViewModel.DevTools.IsFogEnabled = false;
+
+        world.SelectStackItemCommand.Execute(stack.Id);
+        world.OpenStackCommand.Execute(null);
+
+        ManagementScreenViewModel management = Assert.IsOfType<ManagementScreenViewModel>(gameViewModel.TopScreen);
+        MapStackTabViewModel tab = Assert.IsOfType<MapStackTabViewModel>(management.SelectedTab);
+
+        Assert.That(tab.IsBagVisible, Is.False);
+        Assert.That(tab.GroundDropZone.IsVisible, Is.False);
+        Assert.That(tab.DropBagCommand.CanExecute(null), Is.False);
+
+        tab.DragDrop.BeginDrag(tab.InventoryTransfer.Inventory.Items[0].Reference);
+
+        Assert.That(tab.GroundDropZone.IsVisible, Is.True);
+        Assert.That(tab.GroundDropZone.Content, Is.EqualTo("Drop Potion"));
+
+        await tab.DragDrop.DropAsync(tab.GroundDropZone.DropReference);
+
+        Assert.That(tab.GroundDropZone.IsVisible, Is.False);
+        Assert.That(tab.IsBagVisible, Is.True);
+        Assert.That(FormatInventory(tab.InventoryTransfer.Inventory), Is.EqualTo(["Potion x1", "Gem x1", "Ring x1"]));
+        Assert.That(FormatInventory(tab.InventoryTransfer.OtherInventory), Is.EqualTo(["Potion x1"]));
+        Assert.That(session.World.State.Stacks[stack.Id], Is.EqualTo(stack));
+        Assert.That(tab.DropBagCommand.CanExecute(null), Is.True);
+
+        tab.DropBagCommand.Execute(null);
+
+        Assert.That(gameViewModel.TopScreen, Is.SameAs(world));
+        Assert.That(world.ActionPromptText, Is.EqualTo("Select a tile to drop the item on."));
+
+        await world.HandleMapClickAsync(new WorldPosition(5, 4), null, 1);
+
+        Assert.That(world.ActionPromptText, Is.Null);
+        Assert.That(session.World.State.Stacks[stack.Id], Is.EqualTo(stack with
+        {
+            Inventory = new WorldInventory([firstPotionItem, gemItem, ringItem])
+        }));
+        Assert.That(session.World.State.Bags.Values, Is.EqualTo([
+            new WorldBag(
+                new WorldBagId("Bag0001"),
+                new WorldPosition(5, 4),
+                new WorldObjectVariant(0),
+                new WorldInventory([secondPotionItem]),
+                AiPriority: 3)
+        ]));
+    }
+
+    [Test]
+    public async Task BagPileTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(8, 8);
+
+        WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Human, map);
+
+        UnitDefinition leaderDefinition = TestHelpers.SimpleLeaderDefinition(
+            TestHelpers.SimpleUnitDefinition("leader", maxHitpoints: 100, initiative: 50, damage: 10),
+            movementPoints: 20, leadership: 3);
+
+        ItemDefinition potion = Item("Potion", ItemCategory.PotionHeal);
+        ItemDefinition gem = Item("Gem", ItemCategory.Valuable);
+        ItemDefinition ring = Item("Ring", ItemCategory.Jewel);
+
+        WorldItem firstPotionItem = new(new WorldItemId("Potion1"), potion.Id, Charges: null);
+        WorldItem gemItem = new(new WorldItemId("Gem"), gem.Id, Charges: null);
+        WorldItem secondPotionItem = new(new WorldItemId("Potion2"), potion.Id, Charges: null);
+        WorldItem ringItem = new(new WorldItemId("Ring"), ring.Id, Charges: null);
+
+        WorldUnit leader = new(new WorldUnitId("leader"), leaderDefinition.Id, 100, 0, leaderDefinition.Level, [], null, false);
+
+        WorldStack stack = TestHelpers.SimpleStack(
+                new WorldStackId("Virgile"),
+                player.Id,
+                new WorldPosition(4, 4),
+                new UnitGrid<WorldUnit>.Builder()
+                    .Place(leader, GridPosition.FrontBottom, false)
+                    .Build(),
+                movementPoints: 20) with
+            {
+                Inventory = new WorldInventory([firstPotionItem, gemItem, secondPotionItem, ringItem])
+            };
+
+        (GameSession session, _) = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(TestHelpers.SimpleLord(player.LordId, player.Race, LordCategory.Warrior))
+            .WithPlayer(player)
+            .WithDefinition(leaderDefinition)
+            .WithDefinition(potion)
+            .WithDefinition(gem)
+            .WithDefinition(ring)
+            .WithStack(stack)
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .BuildSession();
+
+        session.World.DispatchCommand(new WorldStartGameCommand());
+
+        GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
+        GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
+        WorldScreenViewModel world = new(gameModel, gameViewModel, new RandomProvider(0));
+        gameViewModel.ShowScreen(world);
+        world.CompleteGameStart();
+        gameViewModel.DevTools.IsFogEnabled = false;
+
+        world.SelectStackItemCommand.Execute(stack.Id);
+        world.OpenStackCommand.Execute(null);
+
+        ManagementScreenViewModel management = Assert.IsOfType<ManagementScreenViewModel>(gameViewModel.TopScreen);
+        MapStackTabViewModel tab = Assert.IsOfType<MapStackTabViewModel>(management.SelectedTab);
+
+        tab.DragDrop.BeginDrag(tab.InventoryTransfer.Inventory.Items[0].GroupReference);
+
+        Assert.That(tab.GroundDropZone.Content, Is.EqualTo("Drop Potion (2)"));
+
+        await tab.DragDrop.DropAsync(tab.GroundDropZone.DropReference);
+
+        Assert.That(FormatInventory(tab.InventoryTransfer.Inventory), Is.EqualTo(["Gem x1", "Ring x1"]));
+        Assert.That(FormatInventory(tab.InventoryTransfer.OtherInventory), Is.EqualTo(["Potion x2"]));
+
+        tab.DragDrop.BeginDrag(tab.InventoryTransfer.Inventory.Items[1].Reference);
+
+        Assert.That(tab.GroundDropZone.IsVisible, Is.False);
+        Assert.That(tab.InventoryTransfer.Inventory.IsHighlighted, Is.False);
+        Assert.That(tab.InventoryTransfer.OtherInventory.IsHighlighted, Is.True);
+
+        await tab.DragDrop.DropAsync(tab.InventoryTransfer.OtherInventory.Items[0].Reference);
+
+        Assert.That(FormatInventory(tab.InventoryTransfer.Inventory), Is.EqualTo(["Gem x1"]));
+        Assert.That(FormatInventory(tab.InventoryTransfer.OtherInventory), Is.EqualTo(["Potion x2", "Ring x1"]));
+        Assert.That(session.World.State.Stacks[stack.Id], Is.EqualTo(stack));
+
+        tab.DropBagCommand.Execute(null);
+
+        Assert.That(gameViewModel.TopScreen, Is.SameAs(world));
+        Assert.That(world.ActionPromptText, Is.EqualTo("Select a tile to drop the items on."));
+
+        await world.HandleMapClickAsync(new WorldPosition(5, 4), null, 1);
+
+        Assert.That(world.ActionPromptText, Is.Null);
+        Assert.That(session.World.State.Stacks[stack.Id], Is.EqualTo(stack with
+        {
+            Inventory = new WorldInventory([gemItem])
+        }));
+        Assert.That(session.World.State.Bags.Values, Is.EqualTo([
+            new WorldBag(
+                new WorldBagId("Bag0001"),
+                new WorldPosition(5, 4),
+                new WorldObjectVariant(0),
+                new WorldInventory([firstPotionItem, secondPotionItem, ringItem]),
+                AiPriority: 3)
+        ]));
+    }
+
+    [Test]
+    public async Task TakeFromBagTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(8, 8);
+
+        WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Human, map);
+
+        UnitDefinition leaderDefinition = TestHelpers.SimpleLeaderDefinition(
+            TestHelpers.SimpleUnitDefinition("leader", maxHitpoints: 100, initiative: 50, damage: 10),
+            movementPoints: 20, leadership: 3);
+
+        ItemDefinition potion = Item("Potion", ItemCategory.PotionHeal);
+        ItemDefinition gem = Item("Gem", ItemCategory.Valuable);
+        ItemDefinition ring = Item("Ring", ItemCategory.Jewel);
+
+        WorldItem firstPotionItem = new(new WorldItemId("Potion1"), potion.Id, Charges: null);
+        WorldItem gemItem = new(new WorldItemId("Gem"), gem.Id, Charges: null);
+        WorldItem secondPotionItem = new(new WorldItemId("Potion2"), potion.Id, Charges: null);
+        WorldItem ringItem = new(new WorldItemId("Ring"), ring.Id, Charges: null);
+
+        WorldUnit leader = new(new WorldUnitId("leader"), leaderDefinition.Id, 100, 0, leaderDefinition.Level, [], null, false);
+
+        WorldStack stack = TestHelpers.SimpleStack(
+                new WorldStackId("Virgile"),
+                player.Id,
+                new WorldPosition(4, 4),
+                new UnitGrid<WorldUnit>.Builder()
+                    .Place(leader, GridPosition.FrontBottom, false)
+                    .Build(),
+                movementPoints: 20) with
+            {
+                Inventory = new WorldInventory([firstPotionItem, gemItem, secondPotionItem, ringItem])
+            };
+
+        (GameSession session, _) = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(TestHelpers.SimpleLord(player.LordId, player.Race, LordCategory.Warrior))
+            .WithPlayer(player)
+            .WithDefinition(leaderDefinition)
+            .WithDefinition(potion)
+            .WithDefinition(gem)
+            .WithDefinition(ring)
+            .WithStack(stack)
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .BuildSession();
+
+        session.World.DispatchCommand(new WorldStartGameCommand());
+
+        GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
+        GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
+        WorldScreenViewModel world = new(gameModel, gameViewModel, new RandomProvider(0));
+        gameViewModel.ShowScreen(world);
+        world.CompleteGameStart();
+        gameViewModel.DevTools.IsFogEnabled = false;
+
+        world.SelectStackItemCommand.Execute(stack.Id);
+        world.OpenStackCommand.Execute(null);
+
+        ManagementScreenViewModel management = Assert.IsOfType<ManagementScreenViewModel>(gameViewModel.TopScreen);
+        MapStackTabViewModel tab = Assert.IsOfType<MapStackTabViewModel>(management.SelectedTab);
+
+        tab.DragDrop.BeginDrag(tab.InventoryTransfer.Inventory.Items[0].GroupReference);
+        await tab.DragDrop.DropAsync(tab.GroundDropZone.DropReference);
+
+        tab.DragDrop.BeginDrag(tab.InventoryTransfer.OtherInventory.Items[0].Reference);
+
+        Assert.That(tab.InventoryTransfer.Inventory.IsHighlighted, Is.True);
+        Assert.That(tab.InventoryTransfer.OtherInventory.IsHighlighted, Is.False);
+
+        await tab.DragDrop.DropAsync(tab.InventoryTransfer.Inventory.DropReference);
+
+        Assert.That(tab.InventoryTransfer.Inventory.IsHighlighted, Is.False);
+        Assert.That(FormatInventory(tab.InventoryTransfer.Inventory), Is.EqualTo(["Gem x1", "Potion x1", "Ring x1"]));
+        Assert.That(FormatInventory(tab.InventoryTransfer.OtherInventory), Is.EqualTo(["Potion x1"]));
+        Assert.That(tab.DropBagCommand.CanExecute(null), Is.True);
+
+        tab.DragDrop.BeginDrag(tab.InventoryTransfer.OtherInventory.Items[0].Reference);
+        await tab.DragDrop.DropAsync(tab.InventoryTransfer.Inventory.Items[1].Reference);
+
+        Assert.That(FormatInventory(tab.InventoryTransfer.Inventory), Is.EqualTo(["Potion x2", "Gem x1", "Ring x1"]));
+        Assert.That(FormatInventory(tab.InventoryTransfer.OtherInventory), Is.Empty);
+        Assert.That(tab.IsBagVisible, Is.False);
+        Assert.That(tab.DropBagCommand.CanExecute(null), Is.False);
+        Assert.That(session.World.State.Stacks[stack.Id], Is.EqualTo(stack));
+        Assert.That(gameViewModel.TopScreen, Is.SameAs(management));
+    }
+
+    [Test]
+    public async Task ReorderBagTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(8, 8);
+
+        WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Human, map);
+
+        UnitDefinition leaderDefinition = TestHelpers.SimpleLeaderDefinition(
+            TestHelpers.SimpleUnitDefinition("leader", maxHitpoints: 100, initiative: 50, damage: 10),
+            movementPoints: 20, leadership: 3);
+
+        ItemDefinition potion = Item("Potion", ItemCategory.PotionHeal);
+        ItemDefinition gem = Item("Gem", ItemCategory.Valuable);
+        ItemDefinition ring = Item("Ring", ItemCategory.Jewel);
+
+        WorldItem firstPotionItem = new(new WorldItemId("Potion1"), potion.Id, Charges: null);
+        WorldItem gemItem = new(new WorldItemId("Gem"), gem.Id, Charges: null);
+        WorldItem secondPotionItem = new(new WorldItemId("Potion2"), potion.Id, Charges: null);
+        WorldItem ringItem = new(new WorldItemId("Ring"), ring.Id, Charges: null);
+
+        WorldUnit leader = new(new WorldUnitId("leader"), leaderDefinition.Id, 100, 0, leaderDefinition.Level, [], null, false);
+
+        WorldStack stack = TestHelpers.SimpleStack(
+                new WorldStackId("Virgile"),
+                player.Id,
+                new WorldPosition(4, 4),
+                new UnitGrid<WorldUnit>.Builder()
+                    .Place(leader, GridPosition.FrontBottom, false)
+                    .Build(),
+                movementPoints: 20) with
+            {
+                Inventory = new WorldInventory([firstPotionItem, gemItem, secondPotionItem, ringItem])
+            };
+
+        (GameSession session, _) = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(TestHelpers.SimpleLord(player.LordId, player.Race, LordCategory.Warrior))
+            .WithPlayer(player)
+            .WithDefinition(leaderDefinition)
+            .WithDefinition(potion)
+            .WithDefinition(gem)
+            .WithDefinition(ring)
+            .WithStack(stack)
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .BuildSession();
+
+        session.World.DispatchCommand(new WorldStartGameCommand());
+
+        GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
+        GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
+        WorldScreenViewModel world = new(gameModel, gameViewModel, new RandomProvider(0));
+        gameViewModel.ShowScreen(world);
+        world.CompleteGameStart();
+        gameViewModel.DevTools.IsFogEnabled = false;
+
+        world.SelectStackItemCommand.Execute(stack.Id);
+        world.OpenStackCommand.Execute(null);
+
+        ManagementScreenViewModel management = Assert.IsOfType<ManagementScreenViewModel>(gameViewModel.TopScreen);
+        MapStackTabViewModel tab = Assert.IsOfType<MapStackTabViewModel>(management.SelectedTab);
+
+        tab.DragDrop.BeginDrag(tab.InventoryTransfer.Inventory.Items[1].Reference);
+        await tab.DragDrop.DropAsync(tab.GroundDropZone.DropReference);
+
+        tab.DragDrop.BeginDrag(tab.InventoryTransfer.Inventory.Items[0].Reference);
+        await tab.DragDrop.DropAsync(tab.InventoryTransfer.Inventory.Items[1].Reference);
+
+        Assert.That(FormatInventory(tab.InventoryTransfer.Inventory), Is.EqualTo(["Ring x1", "Potion x2"]));
+        Assert.That(FormatInventory(tab.InventoryTransfer.OtherInventory), Is.EqualTo(["Gem x1"]));
+        Assert.That(session.World.State.Stacks[stack.Id], Is.EqualTo(stack with
+        {
+            Inventory = new WorldInventory([ringItem, firstPotionItem, secondPotionItem, gemItem])
+        }));
+
+        tab.DragDrop.BeginDrag(tab.InventoryTransfer.Inventory.Items[0].Reference);
+        await tab.DragDrop.DropAsync(tab.InventoryTransfer.OtherInventory.DropReference);
+
+        tab.DragDrop.BeginDrag(tab.InventoryTransfer.OtherInventory.Items[0].Reference);
+        await tab.DragDrop.DropAsync(tab.InventoryTransfer.OtherInventory.Items[1].Reference);
+
+        Assert.That(FormatInventory(tab.InventoryTransfer.Inventory), Is.EqualTo(["Potion x2"]));
+        Assert.That(FormatInventory(tab.InventoryTransfer.OtherInventory), Is.EqualTo(["Ring x1", "Gem x1"]));
+
+        tab.DropBagCommand.Execute(null);
+
+        await world.HandleMapClickAsync(new WorldPosition(5, 4), null, 1);
+
+        Assert.That(session.World.State.Stacks[stack.Id], Is.EqualTo(stack with
+        {
+            Inventory = new WorldInventory([firstPotionItem, secondPotionItem])
+        }));
+        Assert.That(session.World.State.Bags.Values, Is.EqualTo([
+            new WorldBag(
+                new WorldBagId("Bag0001"),
+                new WorldPosition(5, 4),
+                new WorldObjectVariant(0),
+                new WorldInventory([ringItem, gemItem]),
+                AiPriority: 3)
+        ]));
+    }
+
+    [Test]
+    public async Task UseBagItemTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(8, 8);
+
+        WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Human, map);
+
+        UnitDefinition leaderDefinition = TestHelpers.SimpleLeaderDefinition(
+            TestHelpers.SimpleUnitDefinition("leader", maxHitpoints: 100, initiative: 50, damage: 10),
+            movementPoints: 20, leadership: 3);
+
+        ItemDefinition potion = HealingPotion(new ItemDefinitionId("potion1"), 50);
+        ItemDefinition gem = Item("Gem", ItemCategory.Valuable);
+
+        WorldItem potionItem = new(new WorldItemId("Potion"), potion.Id, Charges: null);
+        WorldItem gemItem = new(new WorldItemId("Gem"), gem.Id, Charges: null);
+
+        WorldUnit leader = new(new WorldUnitId("leader"), leaderDefinition.Id, 40, 0, leaderDefinition.Level, [], null, false);
+
+        WorldStack stack = TestHelpers.SimpleStack(
+                new WorldStackId("Virgile"),
+                player.Id,
+                new WorldPosition(4, 4),
+                new UnitGrid<WorldUnit>.Builder()
+                    .Place(leader, GridPosition.FrontBottom, false)
+                    .Build(),
+                movementPoints: 20) with
+            {
+                Inventory = new WorldInventory([potionItem, gemItem])
+            };
+
+        (GameSession session, _) = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(TestHelpers.SimpleLord(player.LordId, player.Race, LordCategory.Warrior))
+            .WithPlayer(player)
+            .WithDefinition(leaderDefinition)
+            .WithDefinition(potion)
+            .WithDefinition(gem)
+            .WithStack(stack)
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .BuildSession();
+
+        session.World.DispatchCommand(new WorldStartGameCommand());
+
+        GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
+        GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
+        WorldScreenViewModel world = new(gameModel, gameViewModel, new RandomProvider(0));
+        gameViewModel.ShowScreen(world);
+        world.CompleteGameStart();
+        gameViewModel.DevTools.IsFogEnabled = false;
+
+        world.SelectStackItemCommand.Execute(stack.Id);
+        world.OpenStackCommand.Execute(null);
+
+        ManagementScreenViewModel management = Assert.IsOfType<ManagementScreenViewModel>(gameViewModel.TopScreen);
+        MapStackTabViewModel tab = Assert.IsOfType<MapStackTabViewModel>(management.SelectedTab);
+
+        tab.DragDrop.BeginDrag(tab.InventoryTransfer.Inventory.Items[0].Reference);
+        await tab.DragDrop.DropAsync(tab.GroundDropZone.DropReference);
+
+        tab.DragDrop.BeginDrag(tab.InventoryTransfer.Inventory.Items[0].Reference);
+        await tab.DragDrop.DropAsync(tab.InventoryTransfer.OtherInventory.DropReference);
+
+        Assert.That(FormatInventory(tab.InventoryTransfer.Inventory), Is.Empty);
+        Assert.That(FormatInventory(tab.InventoryTransfer.OtherInventory), Is.EqualTo(["name x1", "Gem x1"]));
+
+        tab.DragDrop.BeginDrag(tab.InventoryTransfer.OtherInventory.Items[0].Reference);
+        await tab.DragDrop.DropAsync(FindSlot(tab.UnitGrid, GridPosition.FrontBottom).Reference);
+
+        Assert.That(FormatInventory(tab.InventoryTransfer.Inventory), Is.Empty);
+        Assert.That(FormatInventory(tab.InventoryTransfer.OtherInventory), Is.EqualTo(["Gem x1"]));
+        Assert.That(session.World.State.Stacks[stack.Id], Is.EqualTo(stack with
+        {
+            Inventory = new WorldInventory([gemItem]),
+            Units = new UnitGrid<WorldUnit>.Builder()
+                .Place(leader with { Hitpoints = 100 }, GridPosition.FrontBottom, false)
+                .Build()
+        }));
+    }
+
+    [Test]
+    public void BagInCityTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(8, 8);
+
+        WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Human, map);
+
+        UnitDefinition leaderDefinition = TestHelpers.SimpleLeaderDefinition(
+            TestHelpers.SimpleUnitDefinition("leader", maxHitpoints: 100, initiative: 50, damage: 10),
+            movementPoints: 20, leadership: 3);
+
+        ItemDefinition potion = Item("Potion", ItemCategory.PotionHeal);
+        ItemDefinition gem = Item("Gem", ItemCategory.Valuable);
+        ItemDefinition ring = Item("Ring", ItemCategory.Jewel);
+
+        WorldItem firstPotionItem = new(new WorldItemId("Potion1"), potion.Id, Charges: null);
+        WorldItem gemItem = new(new WorldItemId("Gem"), gem.Id, Charges: null);
+        WorldItem secondPotionItem = new(new WorldItemId("Potion2"), potion.Id, Charges: null);
+        WorldItem ringItem = new(new WorldItemId("Ring"), ring.Id, Charges: null);
+
+        WorldUnit leader = new(new WorldUnitId("leader"), leaderDefinition.Id, 100, 0, leaderDefinition.Level, [], null, false);
+
+        WorldCapital capital = TestHelpers.SimpleCapital(
+            new WorldFortificationId("capital"),
+            player.Id,
+            new WorldPosition(4, 4),
+            UnitGrid<WorldUnit>.Empty);
+
+        WorldStack stack = TestHelpers.SimpleStack(
+                new WorldStackId("Virgile"),
+                player.Id,
+                new WorldPosition(4, 4),
+                new UnitGrid<WorldUnit>.Builder()
+                    .Place(leader, GridPosition.FrontBottom, false)
+                    .Build(),
+                movementPoints: 20) with
+            {
+                Inventory = new WorldInventory([firstPotionItem, gemItem, secondPotionItem, ringItem])
+            };
+
+        (GameSession session, _) = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(TestHelpers.SimpleLord(player.LordId, player.Race, LordCategory.Warrior))
+            .WithPlayer(player)
+            .WithDefinition(leaderDefinition)
+            .WithDefinition(potion)
+            .WithDefinition(gem)
+            .WithDefinition(ring)
+            .WithCapital(capital)
+            .WithStack(stack)
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .BuildSession();
+
+        session.World.DispatchCommand(new WorldStartGameCommand());
+
+        GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
+        GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
+        WorldScreenViewModel world = new(gameModel, gameViewModel, new RandomProvider(0));
+        gameViewModel.ShowScreen(world);
+        world.CompleteGameStart();
+
+        ManagementScreenViewModel management = new(gameModel, gameViewModel, ScreenMusic.Keep, null, owner => [new MapStackTabViewModel(gameModel, gameViewModel, owner, stack.Id)]);
+        gameViewModel.OpenScreen(management);
+
+        MapStackTabViewModel tab = Assert.IsOfType<MapStackTabViewModel>(management.Tabs[0]);
+
+        Assert.That(tab.IsBagVisible, Is.False);
+        Assert.That(tab.DropBagCommand.CanExecute(null), Is.False);
+
+        tab.DragDrop.BeginDrag(tab.InventoryTransfer.Inventory.Items[0].Reference);
+
+        Assert.That(tab.GroundDropZone.IsVisible, Is.False);
+        Assert.That(tab.InventoryTransfer.OtherInventory.IsHighlighted, Is.False);
     }
 }

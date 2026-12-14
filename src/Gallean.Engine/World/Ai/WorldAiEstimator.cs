@@ -5,7 +5,7 @@ namespace Gallean.Engine;
 
 internal sealed partial class WorldAiEstimator(IEngineContext context)
 {
-    private readonly IEngineContext engineContext = new EngineContext(
+    private readonly EngineContext engineContext = new(
         new FixedRandomProvider(),
         context.Definitions,
         context.UnitStats,
@@ -61,7 +61,10 @@ internal sealed partial class WorldAiEstimator(IEngineContext context)
 
     public BattleEstimate EstimateBattle(BattleState initialState)
     {
-        BattleEngine engine = new(engineContext, initialState, NullBattleUnitUpgradeResolver.Instance);
+        BattleEngine engine = new(
+            engineContext with { Random = new QuasiRandomProvider() },
+            initialState,
+            NullBattleUnitUpgradeResolver.Instance);
 
         engine.DispatchCommand(new BattleStartCommand());
         engine.DispatchCommand(new BattleAutoResolveCommand());
@@ -118,14 +121,14 @@ internal sealed partial class WorldAiEstimator(IEngineContext context)
         // Gallean Upgrade (AI speed): search only as far as the stack can get in one turn (exact, see
         // WorldPlan.GetMaxStepCost) instead of the whole map; on a 1024 map that was a 1M-cell search per human army
         // for every AI army decision.
-        int maxCost = GetReachMaxCost(plan, profile, stackStats.MaxMovementPoints);
-        WorldPathMap? pathMap = plan.GetPathMap(stack.Position, fogOfWar: null, profile, interceptingCells: null, maxCost);
+        int maxCost = GetReachMaxCost(plan, profile, context.Globals, stackStats.MaxMovementPoints);
+        WorldPathMap? pathMap = plan.GetPathMap(stack.Position, fogOfWar: null, profile, interceptingCells: null, context.Globals, maxCost);
 
         yield return stack.Position;
 
         if (WorldAiSpeedupVerification.Enabled)
         {
-            WorldPathMap? full = plan.CalculatePathMapUncached(stack.Position, fogOfWar: null, profile, interceptingCells: null);
+            WorldPathMap? full = plan.CalculatePathMapUncached(stack.Position, fogOfWar: null, profile, interceptingCells: null, context.Globals);
             ImmutableArray<WorldPosition> expected = full?.GetReachablePositions(stackStats.MaxMovementPoints) ?? [];
             ImmutableArray<WorldPosition> actual = pathMap?.GetReachablePositions(stackStats.MaxMovementPoints) ?? [];
             WorldAiSpeedupVerification.Check(expected.ToHashSet().SetEquals(actual), $"threat reach of {stack.Id}");
@@ -141,9 +144,9 @@ internal sealed partial class WorldAiEstimator(IEngineContext context)
     }
 
     // Gallean Upgrade (AI speed): the search bound that keeps GetReachablePositions(movementPoints) exact.
-    internal static int GetReachMaxCost(WorldPlan plan, WorldMovementCalculator.MovementProfile profile, int movementPoints)
+    internal static int GetReachMaxCost(WorldPlan plan, WorldMovementCalculator.MovementProfile profile, GlobalVariables globals, int movementPoints)
     {
-        return Math.Max(movementPoints - 1, 0) + plan.GetMaxStepCost(profile);
+        return Math.Max(movementPoints - 1, 0) + plan.GetMaxStepCost(profile, globals);
     }
 
     private bool IsAttackerLeaderAlive(BattleState state)
@@ -175,8 +178,9 @@ internal sealed partial class WorldAiEstimator(IEngineContext context)
             {
                 UnitDefinition definition = context.Definitions.GetUnit(unit.DefinitionId);
                 UnitStats stats = context.UnitStats.GetBattleUnitStats(state, unit.Id);
-                UnitAttackStats attackStats = context.UnitStats.GetBattleAttackStats(state, unit.Id, definition.Attack);
-                power += EstimateUnitPower(unit.Hitpoints, definition, stats, attackStats, targetCount);
+                UnitAttacks attacks = context.UnitStats.GetBattleUnitAttacks(state, unit.Id);
+                UnitAttackStats attackStats = context.UnitStats.GetBattleAttackStats(state, unit.Id, attacks.Attack);
+                power += EstimateUnitPower(unit.Hitpoints, definition, attacks.Attack, stats, attackStats, targetCount);
             }
         }
 
@@ -186,6 +190,7 @@ internal sealed partial class WorldAiEstimator(IEngineContext context)
     private int EstimateUnitPower(
         int hitpoints,
         UnitDefinition definition,
+        UnitAttackDefinition attack,
         UnitStats stats,
         UnitAttackStats attackStats,
         int targetCount)
@@ -197,14 +202,14 @@ internal sealed partial class WorldAiEstimator(IEngineContext context)
 
         int armor = Math.Min(stats.Armor, context.Globals.MaxArmor);
         long effectiveHitpoints = (long)hitpoints * 100 / (100 - armor);
-        int impact = EstimateImpact(definition, stats, attackStats);
+        int impact = EstimateImpact(attack, stats, attackStats);
 
         if (definition.AttacksTwice)
         {
             impact *= 2;
         }
 
-        if (definition.Attack.Reach == UnitAttackReach.All)
+        if (attack.Reach.Area is UnitAttackArea.All)
         {
             impact = impact * (10 + (4 * (targetCount - 1))) / 10;
         }
@@ -212,9 +217,9 @@ internal sealed partial class WorldAiEstimator(IEngineContext context)
         return Math.Max(1, (int)Math.Round(Math.Sqrt(effectiveHitpoints * impact)));
     }
 
-    private int EstimateImpact(UnitDefinition definition, UnitStats stats, UnitAttackStats attackStats)
+    private int EstimateImpact(UnitAttackDefinition attack, UnitStats stats, UnitAttackStats attackStats)
     {
-        int impact = definition.Attack.Type switch
+        int impact = attack.Type switch
         {
             UnitAttackType.Damage => attackStats.Damage * attackStats.Accuracy / 100,
             UnitAttackType.DrainLife => attackStats.Damage * attackStats.Accuracy / 100,

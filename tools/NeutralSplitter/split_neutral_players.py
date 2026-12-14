@@ -6,9 +6,13 @@ subraces (Greenskins, Barbarians, Dragons, ...). This tool copies a scenario und
 subrace type its own neutral player: separate turns, separate AI, hostile to each other. Custom-banner and plain
 neutral subraces stay with the primary neutral player (the first one), which also keeps all scenario events.
 
-Usage: split_neutral_players.py <RiseOfTheElves dir> [--source S216SC0000] [--prefix S901] [--name ...]
-                                [--max-players N]
-Writes into the given RiseOfTheElves directory (use a copy, e.g. a published build).
+Usage: split_neutral_players.py <build output> [--source S216SC0000] [--prefix S901] [--name ...]
+                                [--max-players N] [--overlay DIR]
+<build output> is a game build folder holding the packed game data (Common.galleandata), or the archive itself. The
+source scenario is read from the archive, or from the overlay when it is there (e.g. --source S900SC0000 after
+tools/LargeMapGenerator); the new scenario is written into the build's overlay data folder (CommonOverlay next to the
+archive, or $GALLEAN_DATA_OVERLAY / --overlay) together with full copies of Scens/Sinfo.json,
+Languages/<code>/Scens/Sinfo.json and Campaign/CScen.json. The archive is never changed.
 """
 import argparse
 import collections
@@ -16,6 +20,7 @@ import copy
 import json
 import os
 import sys
+import zipfile
 
 NEUTRAL_RACE = 'g000rr0004'
 NEUTRAL_RACE_TYPE = 4
@@ -37,6 +42,51 @@ def save(path, data):
         json.dump(data, f, ensure_ascii=False, indent=1)
 
 
+def resolve_data(target, overlay):
+    """The packed game data and the overlay folder of a build output (the folder holding Common.galleandata)."""
+    archive = target if os.path.isfile(target) else os.path.join(target, 'Common.galleandata')
+    if not os.path.isfile(archive):
+        sys.exit(f'{archive} not found: pass a build output folder (with Common.galleandata) or the archive itself')
+    overlay = overlay or os.environ.get('GALLEAN_DATA_OVERLAY') or \
+        os.path.join(os.path.dirname(os.path.abspath(archive)), 'CommonOverlay')
+    return archive, overlay
+
+
+class GameData:
+    """The game data as the game reads it with its overlay folder (src/Gallean.Entities/DbArchive.Overlay.cs): a file
+    in the overlay replaces the archive's whole file, folders list the entries of both. Writes go to the overlay."""
+
+    def __init__(self, archive, overlay):
+        self.zip = zipfile.ZipFile(archive)
+        self.names = set(self.zip.namelist())
+        self.overlay = overlay
+
+    def local(self, rel):
+        return os.path.join(self.overlay, *rel.split('/'))
+
+    def isfile(self, rel):
+        return os.path.isfile(self.local(rel)) or rel in self.names
+
+    def isdir(self, rel):
+        prefix = rel.rstrip('/') + '/'
+        return os.path.isdir(self.local(rel)) or any(n.startswith(prefix) for n in self.names)
+
+    def listdir(self, rel):
+        prefix = rel.rstrip('/') + '/'
+        found = {n[len(prefix):].split('/')[0] for n in self.names if n.startswith(prefix) and len(n) > len(prefix)}
+        if os.path.isdir(self.local(rel)):
+            found |= set(os.listdir(self.local(rel)))
+        return sorted(found)
+
+    def load(self, rel):
+        if os.path.isfile(self.local(rel)):
+            return load(self.local(rel))
+        return json.loads(self.zip.read(rel).decode('utf-8-sig'))
+
+    def save(self, rel, data):
+        save(self.local(rel), data)
+
+
 def rename(value, old, new):
     if isinstance(value, str):
         return new + value[len(old):] if value.startswith(old) else value
@@ -49,20 +99,23 @@ def rename(value, old, new):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('root')
+    ap.add_argument('target', help='build output folder with Common.galleandata (or the archive itself)')
+    ap.add_argument('--overlay', default=None,
+                    help='overlay data folder to write (default: $GALLEAN_DATA_OVERLAY, else <target>/CommonOverlay)')
     ap.add_argument('--source', default='S216SC0000')
     ap.add_argument('--prefix', default='S901')
     ap.add_argument('--name', default=None)
     ap.add_argument('--max-players', type=int, default=12, help='maximum number of extra neutral players')
     a = ap.parse_args()
 
-    root, src_id = a.root, a.source
+    src_id = a.source
     old, new = src_id[:4], a.prefix
     new_id = new + src_id[4:]
-    scens = os.path.join(root, 'Scens')
-    src_dir = os.path.join(scens, src_id)
+    game = GameData(*resolve_data(a.target, a.overlay))
+    scens = 'Scens'
+    src_dir = f'{scens}/{src_id}'
 
-    tables = {f: rename(load(os.path.join(src_dir, f)), old, new) for f in os.listdir(src_dir) if f.endswith('.json')}
+    tables = {f: rename(game.load(f'{src_dir}/{f}'), old, new) for f in game.listdir(src_dir) if f.endswith('.json')}
     rows = lambda f: tables[f]['rows'] if f in tables else []
 
     players, subraces = rows('Splayer.json'), rows('SSubRace.json')
@@ -131,11 +184,11 @@ def main():
             s['OWNER'], s['SUBRACE'] = fort['OWNER'], fort['SUBRACE']
             moved_inside += 1
 
-    dst_dir = os.path.join(scens, new_id)
+    dst_dir = f'{scens}/{new_id}'
     for f, t in tables.items():
-        save(os.path.join(dst_dir, f), t)
+        game.save(f'{dst_dir}/{f}', t)
 
-    info_file = load(os.path.join(scens, 'Sinfo.json'))
+    info_file = game.load(f'{scens}/Sinfo.json')
     src_info = next(r for r in info_file['rows'] if r['NO_SCEN'] == src_id)
 
     def info_row(src_row):
@@ -147,33 +200,33 @@ def main():
         return row
 
     info_file['rows'] = [r for r in info_file['rows'] if r['NO_SCEN'] != new_id] + [info_row(src_info)]
-    save(os.path.join(scens, 'Sinfo.json'), info_file)
+    game.save(f'{scens}/Sinfo.json', info_file)
 
-    lang_root = os.path.join(root, 'Languages')
-    for lang in sorted(os.listdir(lang_root)) if os.path.isdir(lang_root) else []:
-        lscens = os.path.join(lang_root, lang, 'Scens')
-        lsrc = os.path.join(lscens, src_id)
-        if os.path.isdir(lsrc):
-            for f in os.listdir(lsrc):
-                data = rename(load(os.path.join(lsrc, f)), old, new)
+    lang_root = 'Languages'
+    for lang in game.listdir(lang_root) if game.isdir(lang_root) else []:
+        lscens = f'{lang_root}/{lang}/Scens'
+        lsrc = f'{lscens}/{src_id}'
+        if game.isdir(lsrc):
+            for f in game.listdir(lsrc):
+                table = rename(game.load(f'{lsrc}/{f}'), old, new)
                 if f == 'Tscen.json':
-                    data['rows'] += [t for t in texts if t['ID_OBJECT'] in {p for p, _, _ in created}]
-                save(os.path.join(lscens, new_id, f), data)
-        linfo_path = os.path.join(lscens, 'Sinfo.json')
-        if os.path.isfile(linfo_path):
-            linfo = load(linfo_path)
+                    table['rows'] += [t for t in texts if t['ID_OBJECT'] in {p for p, _, _ in created}]
+                game.save(f'{lscens}/{new_id}/{f}', table)
+        linfo_path = f'{lscens}/Sinfo.json'
+        if game.isfile(linfo_path):
+            linfo = game.load(linfo_path)
             src_row = next((r for r in linfo['rows'] if r['NO_SCEN'] == src_id), None)
             if src_row:
                 linfo['rows'] = [r for r in linfo['rows'] if r['NO_SCEN'] != new_id] + [info_row(src_row)]
-                save(linfo_path, linfo)
+                game.save(linfo_path, linfo)
 
-    cscen_path = os.path.join(root, 'Campaign', 'CScen.json')
-    cscen = load(cscen_path)
+    cscen_path = 'Campaign/CScen.json'
+    cscen = game.load(cscen_path)
     src_c = next(r for r in cscen['rows'] if r['SCEN_ID'] == src_id)
     others = [r for r in cscen['rows'] if r['SCEN_ID'] != new_id]
     order = max((r['SCEN_NO'] for r in others if r['CAMP_ID'] == src_c['CAMP_ID'] and r['SCEN_NO'] is not None), default=0) + 1
     cscen['rows'] = others + [{**src_c, 'SCEN_ID': new_id, 'SCEN_NO': order}]
-    save(cscen_path, cscen)
+    game.save(cscen_path, cscen)
 
     remaining = sum(1 for s in stacks if s['OWNER'] == primary_id)
     print(f'{new_id} from {src_id}: primary neutral {primary_id} keeps {remaining} stacks; '

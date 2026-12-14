@@ -108,12 +108,7 @@ foreach (AiContender contender in contenders)
 
 // The game data through the engine's scenario library; --maps is its editor maps folder (S600-S899). No texts here,
 // so no languages.
-ScenarioLibrary library = new(new RandomProvider(0), new ScenarioLibraryConfiguration(
-    RiseOfTheElves.GlobalDatabasePath,
-    RiseOfTheElves.ScenarioDatabasePath,
-    RiseOfTheElves.CampaignDatabasePath,
-    ImmutableDictionary<Language, ScenarioLibraryLanguageConfiguration>.Empty,
-    mapsDirectory));
+ScenarioLibrary library = new(new RandomProvider(0), GameDataCommon.Path, modId: null) { CustomMapsDirectory = mapsDirectory };
 AiTournamentRunner runner = library.CreateAiTournament(new ScenarioId(mapId), maxTurns, verbose ? Console.WriteLine : null);
 List<AiGameResult> results = [];
 int seats = runner.CountPlayableSeats();

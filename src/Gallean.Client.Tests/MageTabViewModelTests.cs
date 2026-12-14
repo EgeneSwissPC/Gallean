@@ -248,21 +248,65 @@ public sealed class MageTabViewModelTests
         UnitModifierDefinition discount = new(
             new UnitModifierDefinitionId("discount"),
             DescriptionTextId: new GlobalTextId("description"),
-            MoveAbility: UnitMoveAbility.None,
-            MaxMovement: default,
-            Leadership: default,
-            VisionRadius: default,
-            Hitpoints: default,
-            RegenerationPercent: default,
-            Armor: default,
-            Initiative: default,
-            Damage: default,
-            Accuracy: default,
-            DrainPercent: 0,
-            FastRetreat: false,
-            PurchaseDiscountPercent: 10,
-            LeaderAbilities: LeaderAbility.None,
-            Wards: []);
+            new UnitModifierEffects(
+                MoveAbility: UnitMoveAbility.None,
+                MaxMovement: default,
+                Leadership: default,
+                VisionRadius: default,
+                Negotiate: default,
+                Hitpoints: default,
+                RegenerationPercent: 0,
+                Armor: default,
+                Initiative: default,
+                ExperienceKilled: default,
+                ExperienceNextLevel: default,
+                Damage: default,
+                Accuracy: default,
+                Heal: default,
+                DrainPercent: 0,
+                CriticalHit: null,
+                CriticalHitDamagePercent: 0,
+                CriticalHitAccuracy: 0,
+                MaxCriticalHitDamagePercent: 0,
+                ReduceLevelExperience: 0,
+                ReduceLevelCount: 0,
+                ReduceLevelResistancePercent: 0,
+                AttackId: null,
+                RemoveSecondaryAttack: false,
+                AttackType: null,
+                AttackConversion: null,
+                AttackSource: null,
+                AttackReach: null,
+                AttackDamageRatioPercent: null,
+                AttackDamageRatioBonus: 0,
+                RepeatAttackDamageRatio: false,
+                AttackIsInfinite: null,
+                AttackInfiniteChancePercent: 0,
+                AttackLevelBonus: 0,
+                AttacksTwice: null,
+                AttackProtectionPercent: 0,
+                IgnoreAttackProtection: false,
+                CanBeIntimidated: false,
+                AttackStatusUnits: [],
+                AttackWardModifierIds: [],
+                ModifierChances: [],
+                PickModifierIds: [],
+                AttackChancePickPercent: 0,
+                AttackWoundChancePickPercent: 0,
+                SummonLevelBonus: 0,
+                DoppelgangerLevelBonus: 0,
+                TransformSelfLevelBonus: 0,
+                SummonExperiencePercent: 0,
+                DoppelgangerExperiencePercent: 0,
+                TransformSelfExperiencePercent: 0,
+                WeakenSpellResistancePercent: 0,
+                FastRetreat: false,
+                PurchaseDiscountPercent: 10,
+                LeaderAbilities: LeaderAbility.None,
+                Wards: []),
+            ConditionalEffects: [],
+            GroupModifiers: [],
+            WorldModifiers: []);
 
         WorldSpellDefinition spellDefinition = Spell("spell", level: 2, new WorldResourceSet(200, 0, 0, 0, 0, 0));
 
@@ -338,12 +382,12 @@ public sealed class MageTabViewModelTests
         MageTabViewModel screen = BuildScreen(session, engine, site.Id, stack.Id);
 
         Assert.That(screen.Spells[0].Details, Is.EqualTo(new SpellDetailsViewModel(
-            new IconViewModel.Spell(new AssetSpriteKey.SpellIcon(spellDefinition.Id), IconViewModel.Spell.BackgroundType.Light),
-            "name",
+            new IconViewModel.Spell(new AssetSpriteKey.SpellIcon(spellDefinition.Id) { ModId = null }, IconViewModel.Spell.BackgroundType.Light),
+            TextSpans.FromText("name"),
             "Level 2",
-            "desc",
+            TextSpans.FromText("desc"),
             Summon: null,
-            "effect",
+            TextSpans.FromText("effect"),
             new OfferPriceViewModel(new WorldResourceSet(0, 0, 0, 10, 0, 0)))));
     }
 
@@ -389,12 +433,12 @@ public sealed class MageTabViewModelTests
         MageTabViewModel screen = BuildScreen(session, engine, site.Id, stack.Id);
 
         Assert.That(screen.Spells[0].Details, Is.EqualTo(new SpellDetailsViewModel(
-            new IconViewModel.Spell(new AssetSpriteKey.SpellIcon(spellDefinition.Id), IconViewModel.Spell.BackgroundType.Light),
-            "name",
+            new IconViewModel.Spell(new AssetSpriteKey.SpellIcon(spellDefinition.Id) { ModId = null }, IconViewModel.Spell.BackgroundType.Light),
+            TextSpans.FromText("name"),
             "Level 2",
-            "desc",
+            TextSpans.FromText("desc"),
             new SummonViewModel(
-                new AssetSpriteKey.UnitPortrait(houndDefinition.Id),
+                new AssetSpriteKey.UnitPortrait(houndDefinition.Id) { ModId = null },
                 "Hound",
                 1,
                 new ItemAttackViewModel("25", new UnitAttackViewModel("Damage", new UnitAttackSourceViewModel(IconMoniker.AttackSourceWeapon, "Weapon", Theme.AttackSource.WeaponColor), false, null, null)),
@@ -405,7 +449,7 @@ public sealed class MageTabViewModelTests
                     new StatRowViewModel(IconMoniker.Accuracy, "Accuracy", new StatValueViewModel(TextSpans.FromText("100%"), 0), null, null),
                     new StatRowViewModel(IconMoniker.Initiative, "Initiative", new StatValueViewModel(TextSpans.FromText("50"), 0), null, null)
                 ]),
-            "effect",
+            TextSpans.FromText("effect"),
             new OfferPriceViewModel(new WorldResourceSet(0, 0, 0, 10, 0, 0)))));
     }
 

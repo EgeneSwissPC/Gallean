@@ -169,6 +169,7 @@ public sealed class EnhancementMapTests
             "StackUnit: [Upscale]",
             "StackUnitAura: [Upscale]",
             "StackUnitShadow: [Upscale]",
+            "StartupVideo: [Upscale]",
             "VictoryVideo: [Upscale]",
             "Water: []",
             "WaterLandmark: [Upscale]",
@@ -188,7 +189,7 @@ public sealed class EnhancementMapTests
                 AssetAnimationKey.BattleEffect.AttackType.Touch,
                 layer,
                 AssetAnimationKey.BattleEffect.AttackSide.Defend,
-                0);
+                0) { ModId = null };
 
             IReadOnlyList<EnhancementType> enhancements = EnhancementMap.GetEnhancements(key);
 
@@ -242,7 +243,7 @@ public sealed class EnhancementMapTests
 
         foreach (AssetSpriteKey.GroundBorderSet set in Enum.GetValues<AssetSpriteKey.GroundBorderSet>())
         {
-            AssetSpriteKey.GroundBorder key = new(set, new AssetSpriteKey.GroundBorderShape.Edges(AssetSpriteKey.GroundBorderEdges.North), 0);
+            AssetSpriteKey.GroundBorder key = new(set, new AssetSpriteKey.GroundBorderShape.Edges(AssetSpriteKey.GroundBorderEdges.North), 0) { ModId = null };
 
             IReadOnlyList<EnhancementType> enhancements = EnhancementMap.GetEnhancements(key);
 

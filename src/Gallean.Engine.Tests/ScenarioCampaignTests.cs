@@ -13,10 +13,10 @@ public sealed class ScenarioCampaignTests
     [OneTimeSetUp]
     public void SetUp()
     {
-        globalDb = GlobalDatabaseLoader.Load(RiseOfTheElves.GlobalDatabasePath);
-        scenarioDb = ScenarioDatabaseLoader.Load(RiseOfTheElves.ScenarioDatabasePath);
-        campaignDb = CampaignDatabaseLoader.Load(RiseOfTheElves.CampaignDatabasePath);
-        texts = new GameTextProvider(globalDb, scenarioDb, scenarioDb.TextScenarios, LanguageDatabase.Empty);
+        globalDb = GlobalDatabaseLoader.Load(GameDataCommon.Path);
+        scenarioDb = ScenarioDatabaseLoader.Load(GameDataCommon.Path);
+        campaignDb = CampaignDatabaseLoader.Load(GameDataCommon.Path);
+        texts = GameTextProvider.CreateScenario(globalDb, scenarioDb, LanguageDatabase.Empty);
     }
 
     private static IReadOnlyList<string> FormatCampaigns(IReadOnlyList<ScenarioCampaign> campaigns, IGameTextProvider texts)
@@ -165,17 +165,17 @@ public sealed class ScenarioCampaignTests
             "  S141SC0000 [lvl 1, 96x96, 12 cities, Average, Ethan Petty] [Human/Empire, Heretic/Legions of the Damned, Undead/Undead Hordes, Elf/Elven Alliance] Dividing Line",
             "  S142SC0000 [lvl 1, 120x120, 12 cities, Average, Ethan Petty] [Human/Empire, Dwarf/Mountain Clans, Undead/Undead Hordes, Elf/Elven Alliance] Gallean's Promise",
             "C000CC0012 [Human/Empire] Disciples II - Guardians of the Light campaign",
-            "  S123SC0000 [lvl 12, 72x72, 10 cities, Average, E Petty/ E Bunodiere] [Human/Empire, Undead/Undead Hordes] A Light in the Forest",
-            "  S124SC0000 [lvl 13, 72x72, 8 cities, Average, E Petty/E Bunodiere] [Human/Empire, Dwarf/Mountain Clans, Heretic/Legions of the Damned] The Mark of Heresy",
-            "  S125SC0000 [lvl 14, 96x96, 9 cities, Average, E Petty/E Bunodiere] [Human/Empire, Dwarf/Mountain Clans, Heretic/Legions of the Damned, Undead/Undead Hordes] Firewalk",
+            "  S123SC0000 [lvl 12, 72x72, 10 cities, Average, E Petty/ E Bunodiere] [Human/Empire] A Light in the Forest",
+            "  S124SC0000 [lvl 13, 72x72, 8 cities, Average, E Petty/E Bunodiere] [Human/Empire] The Mark of Heresy",
+            "  S125SC0000 [lvl 14, 96x96, 9 cities, Average, E Petty/E Bunodiere] [Human/Empire] Firewalk",
             "C000CC0013 [Dwarf/Mountain Clans] Disciples II - Guardians of the Light campaign",
             "  S129SC0000 [lvl 12, 72x72, 13 cities, Average, Erin Martel] [Dwarf/Mountain Clans, Heretic/Legions of the Damned, Undead/Undead Hordes] After Ragnarok",
             "  S130SC0000 [lvl 13, 72x72, 12 cities, Average, Erin Martel] [Human/Empire, Dwarf/Mountain Clans, Undead/Undead Hordes] The Call of Wotan",
             "  S131SC0000 [lvl 14, 96x96, 23 cities, Average, Erin Martel] [Human/Empire, Dwarf/Mountain Clans, Heretic/Legions of the Damned, Undead/Undead Hordes] To Unearth a Goddess",
             "C000CC0014 [Heretic/Legions of the Damned] Disciples II - Servants of the Dark campaign",
-            "  S126SC0000 [lvl 12, 72x72, 11 cities, Average, Eva Bunodiere] [Human/Empire, Heretic/Legions of the Damned, Undead/Undead Hordes] Beggar's Banquet",
-            "  S127SC0000 [lvl 13, 72x72, 11 cities, Average, Eva Bunodiere] [Human/Empire, Dwarf/Mountain Clans, Heretic/Legions of the Damned] Deals and Devils",
-            "  S128SC0000 [lvl 14, 96x96, 10 cities, Average, Eva Bunodiere] [Human/Empire, Dwarf/Mountain Clans, Heretic/Legions of the Damned, Undead/Undead Hordes] Breaking of the Three",
+            "  S126SC0000 [lvl 12, 72x72, 11 cities, Average, Eva Bunodiere] [Heretic/Legions of the Damned] Beggar's Banquet",
+            "  S127SC0000 [lvl 13, 72x72, 11 cities, Average, Eva Bunodiere] [Heretic/Legions of the Damned] Deals and Devils",
+            "  S128SC0000 [lvl 14, 96x96, 10 cities, Average, Eva Bunodiere] [Heretic/Legions of the Damned] Breaking of the Three",
             "C000CC0015 [Undead/Undead Hordes] Disciples II - Servants of the Dark campaign",
             "  S132SC0000 [lvl 12, 72x72, 11 cities, Average, Ethan Petty] [Dwarf/Mountain Clans, Undead/Undead Hordes] Boons on Black Tongues",
             "  S133SC0000 [lvl 13, 72x72, 11 cities, Average, Ethan Petty] [Human/Empire, Heretic/Legions of the Damned, Undead/Undead Hordes] A Voice Silenced",
@@ -190,8 +190,8 @@ public sealed class ScenarioCampaignTests
     [Test]
     public void CampaignCatalogFromIndexTest()
     {
-        GlobalDatabaseIndex globalIndex = GlobalDatabaseLoader.LoadIndex(RiseOfTheElves.GlobalDatabasePath);
-        ScenarioDatabaseIndex scenarioIndex = ScenarioDatabaseLoader.LoadIndex(RiseOfTheElves.ScenarioDatabasePath);
+        GlobalDatabaseIndex globalIndex = GlobalDatabaseLoader.LoadIndex(GameDataCommon.Path);
+        ScenarioDatabaseIndex scenarioIndex = ScenarioDatabaseLoader.LoadIndex(GameDataCommon.Path);
 
         IReadOnlyList<ScenarioCampaign> fromIndex = ScenarioLoader.EnumerateCampaigns(globalIndex, scenarioIndex, campaignDb);
         IReadOnlyList<ScenarioCampaign> fromDatabase = ScenarioLoader.EnumerateCampaigns(globalDb, scenarioDb, campaignDb);
@@ -213,7 +213,7 @@ public sealed class ScenarioCampaignTests
             Assert.That(campaign.PlayRace, Is.EqualTo(new ScenarioRace(WorldRace.Human, new GlobalTextId("X000TG0000"))));
             Assert.That(campaign.IsSkirmish, Is.False);
             Assert.That(campaign.CanImportLeader, Is.False);
-            Assert.That(campaign.Scenarios.Select(scenario => scenario with { PlayableRaces = [] }), Is.EqualTo([
+            Assert.That(campaign.Scenarios.Select(scenario => scenario with { PlayableRaces = [], EmptyCapitalRaces = [] }), Is.EqualTo([
                 new ScenarioMetadata(
                     new ScenarioId("S107SC0000"),
                     new ScenarioInfoTexts(
@@ -228,7 +228,8 @@ public sealed class ScenarioCampaignTests
                     48,
                     5,
                     WorldDifficulty.Easy,
-                    PlayableRaces: []),
+                    PlayableRaces: [],
+                    EmptyCapitalRaces: []),
                 new ScenarioMetadata(
                     new ScenarioId("S108SC0000"),
                     new ScenarioInfoTexts(
@@ -243,7 +244,8 @@ public sealed class ScenarioCampaignTests
                     72,
                     7,
                     WorldDifficulty.Easy,
-                    PlayableRaces: []),
+                    PlayableRaces: [],
+                    EmptyCapitalRaces: []),
                 new ScenarioMetadata(
                     new ScenarioId("S095SC0000"),
                     new ScenarioInfoTexts(
@@ -258,7 +260,8 @@ public sealed class ScenarioCampaignTests
                     48,
                     4,
                     WorldDifficulty.Easy,
-                    PlayableRaces: []),
+                    PlayableRaces: [],
+                    EmptyCapitalRaces: []),
                 new ScenarioMetadata(
                     new ScenarioId("S096SC0000"),
                     new ScenarioInfoTexts(
@@ -273,7 +276,8 @@ public sealed class ScenarioCampaignTests
                     72,
                     8,
                     WorldDifficulty.Easy,
-                    PlayableRaces: []),
+                    PlayableRaces: [],
+                    EmptyCapitalRaces: []),
                 new ScenarioMetadata(
                     new ScenarioId("S097SC0000"),
                     new ScenarioInfoTexts(
@@ -288,7 +292,8 @@ public sealed class ScenarioCampaignTests
                     72,
                     8,
                     WorldDifficulty.Easy,
-                    PlayableRaces: []),
+                    PlayableRaces: [],
+                    EmptyCapitalRaces: []),
                 new ScenarioMetadata(
                     new ScenarioId("S098SC0000"),
                     new ScenarioInfoTexts(
@@ -303,7 +308,8 @@ public sealed class ScenarioCampaignTests
                     72,
                     8,
                     WorldDifficulty.Easy,
-                    PlayableRaces: []),
+                    PlayableRaces: [],
+                    EmptyCapitalRaces: []),
                 new ScenarioMetadata(
                     new ScenarioId("S099SC0000"),
                     new ScenarioInfoTexts(
@@ -318,7 +324,8 @@ public sealed class ScenarioCampaignTests
                     96,
                     13,
                     WorldDifficulty.Easy,
-                    PlayableRaces: [])
+                    PlayableRaces: [],
+                    EmptyCapitalRaces: [])
             ]));
         }
     }
@@ -330,7 +337,7 @@ public sealed class ScenarioCampaignTests
 
         ScenarioCampaign campaign = campaigns[5];
 
-        Assert.That(campaign.Scenarios.Select(scenario => scenario with { PlayableRaces = [] }), Is.EqualTo([
+        Assert.That(campaign.Scenarios.Select(scenario => scenario with { PlayableRaces = [], EmptyCapitalRaces = [] }), Is.EqualTo([
             new ScenarioMetadata(
                 new ScenarioId("S135SC0000"),
                 new ScenarioInfoTexts(
@@ -345,7 +352,8 @@ public sealed class ScenarioCampaignTests
                 48,
                 3,
                 WorldDifficulty.Average,
-                PlayableRaces: []),
+                PlayableRaces: [],
+                EmptyCapitalRaces: []),
             new ScenarioMetadata(
                 new ScenarioId("S136SC0000"),
                 new ScenarioInfoTexts(
@@ -360,7 +368,8 @@ public sealed class ScenarioCampaignTests
                 48,
                 4,
                 WorldDifficulty.Average,
-                PlayableRaces: []),
+                PlayableRaces: [],
+                EmptyCapitalRaces: []),
             new ScenarioMetadata(
                 new ScenarioId("S137SC0000"),
                 new ScenarioInfoTexts(
@@ -375,7 +384,8 @@ public sealed class ScenarioCampaignTests
                 48,
                 1,
                 WorldDifficulty.Average,
-                PlayableRaces: []),
+                PlayableRaces: [],
+                EmptyCapitalRaces: []),
             new ScenarioMetadata(
                 new ScenarioId("S138SC0000"),
                 new ScenarioInfoTexts(
@@ -390,7 +400,8 @@ public sealed class ScenarioCampaignTests
                 72,
                 10,
                 WorldDifficulty.Average,
-                PlayableRaces: []),
+                PlayableRaces: [],
+                EmptyCapitalRaces: []),
             new ScenarioMetadata(
                 new ScenarioId("S139SC0000"),
                 new ScenarioInfoTexts(
@@ -405,7 +416,8 @@ public sealed class ScenarioCampaignTests
                 72,
                 8,
                 WorldDifficulty.Average,
-                PlayableRaces: []),
+                PlayableRaces: [],
+                EmptyCapitalRaces: []),
             new ScenarioMetadata(
                 new ScenarioId("S140SC0000"),
                 new ScenarioInfoTexts(
@@ -420,7 +432,8 @@ public sealed class ScenarioCampaignTests
                 48,
                 3,
                 WorldDifficulty.Average,
-                PlayableRaces: []),
+                PlayableRaces: [],
+                EmptyCapitalRaces: []),
             new ScenarioMetadata(
                 new ScenarioId("S141SC0000"),
                 new ScenarioInfoTexts(
@@ -435,7 +448,8 @@ public sealed class ScenarioCampaignTests
                 96,
                 12,
                 WorldDifficulty.Average,
-                PlayableRaces: []),
+                PlayableRaces: [],
+                EmptyCapitalRaces: []),
             new ScenarioMetadata(
                 new ScenarioId("S142SC0000"),
                 new ScenarioInfoTexts(
@@ -450,7 +464,8 @@ public sealed class ScenarioCampaignTests
                 120,
                 12,
                 WorldDifficulty.Average,
-                PlayableRaces: [])
+                PlayableRaces: [],
+                EmptyCapitalRaces: [])
         ]));
     }
 }
