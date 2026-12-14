@@ -3,8 +3,12 @@ using Gallean.Common;
 
 namespace Gallean.Engine;
 
-internal sealed partial class WorldAiEstimator(IEngineContext context)
+internal sealed partial class WorldAiEstimator(IEngineContext context, bool legacyBattleEstimates = false)
 {
+    // Gallean Upgrade (WorldAiProfile.LegacyBattleEstimates): battle estimates with the fixed midpoint random, as before
+    // upstream 7bd04769, instead of a fresh evenly spread random per estimate.
+    public bool LegacyBattleEstimates { get; } = legacyBattleEstimates;
+
     private readonly EngineContext engineContext = new(
         new FixedRandomProvider(),
         context.Definitions,
@@ -62,7 +66,7 @@ internal sealed partial class WorldAiEstimator(IEngineContext context)
     public BattleEstimate EstimateBattle(BattleState initialState)
     {
         BattleEngine engine = new(
-            engineContext with { Random = new QuasiRandomProvider() },
+            LegacyBattleEstimates ? engineContext : engineContext with { Random = new QuasiRandomProvider() },
             initialState,
             NullBattleUnitUpgradeResolver.Instance);
 

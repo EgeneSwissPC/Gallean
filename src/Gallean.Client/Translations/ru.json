@@ -1578,7 +1578,6 @@
     "Cautious": "Осторожный",
     "Ruthless": "Беспощадный",
     "The original AI, but it no longer waits in the capital to save up for a leader.": "Исходный ИИ, но больше не ждёт в столице, копя на нового предводителя.",
-    "Attacks with less advantage and sends armies out earlier, before they are full or healed.": "Нападает при меньшем перевесе и выводит армии раньше, не дожидаясь пополнения и лечения.",
     "Attacks only with a clear advantage and keeps its armies full and healed.": "Нападает только при явном перевесе, держит армии полными и вылеченными.",
     "Hires leaders early, plants rods first and sends armies out with fewer units.": "Рано нанимает предводителей, первым делом ставит жезлы и выводит армии с меньшим числом воинов.",
     "Leaders flee as soon as the battle turns against them.": "Предводители отступают, как только бой оборачивается против них.",
@@ -2047,6 +2046,7 @@
     "F": "F",
     "K": "K",
     "Shift+I": "Shift+I",
-    "Left button: paint · Right button: info · Screen edge, WASD or middle button: move map · Wheel: zoom · Ctrl+Z: undo · Ctrl+S: save · Ctrl+G: grid · P: placement preview": "Левая кнопка: рисовать · Правая кнопка: сведения · Край экрана, WASD или средняя кнопка: двигать карту · Колесо: масштаб · Ctrl+Z: отменить · Ctrl+S: сохранить · Ctrl+G: сетка · P: предпросмотр установки"
+    "Left button: paint · Right button: info · Screen edge, WASD or middle button: move map · Wheel: zoom · Ctrl+Z: undo · Ctrl+S: save · Ctrl+G: grid · P: placement preview": "Левая кнопка: рисовать · Правая кнопка: сведения · Край экрана, WASD или средняя кнопка: двигать карту · Колесо: масштаб · Ctrl+Z: отменить · Ctrl+S: сохранить · Ctrl+G: сетка · P: предпросмотр установки",
+    "Attacks with less advantage, judges battles more optimistically and sends armies out earlier, before they are full.": "Нападает при меньшем перевесе, оценивает бои оптимистичнее и выводит армии раньше, не дожидаясь пополнения."
   }
 }
