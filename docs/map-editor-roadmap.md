@@ -503,7 +503,7 @@ effect kinds now lives in `docs/map-editor-events.md` ("How events work in the g
 
 ## Upstream v0.21.0 merge — editor notes
 - Game data is now one packed `Common.galleandata`; editor maps (plain folders) load through the folder backend of `DbArchive` (9ec8391d). Editor maps appear only in the base game's library, not in a mod's.
-- Army slots: upstream decodes POS as 0 FrontTop, 1 BackTop, 2 FrontCenter, 3 BackCenter, 4 FrontBottom, 5 BackBottom (1b0bc412). The writer uses that order; maps saved before the merge have no `GRID_ORDER` marker in SRules and are flipped top/bottom once on load, in the editor, the game and the .sg export (7783e382). Generated maps (War of the Ring) should be regenerated.
+- Army slots: upstream decodes POS as 0 FrontTop, 1 BackTop, 2 FrontCenter, 3 BackCenter, 4 FrontBottom, 5 BackBottom (1b0bc412). The writer uses that order; maps saved before the merge have no `GRID_ORDER` marker in SRules and are flipped top/bottom once on load, in the editor, the game and the .sg export (7783e382). Generated maps (War of the Ring) are old-format maps in the S600-S899 range and load right through the same migration; regenerating them is optional (it only writes the marker so the per-load conversion is skipped).
 - Map grid: Ctrl+G toggles the saved Map grid setting in the game and the editor (bd7093f5); the grid is drawn in 32x32 chunks, on-screen only (a2873f6a).
 - 512 map / NeutralSplitter write into a `CommonOverlay` data folder next to `Common.galleandata` (or `GALLEAN_DATA_OVERLAY`) (4cc007c4).
 - Not yet in the editor: upstream's market sites and event condition types 19-23 (the .sg export writes them; the editor doesn't offer them).
