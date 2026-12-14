@@ -4,11 +4,16 @@ using Gallean.Engine;
 
 namespace Gallean.Client;
 
-internal sealed class GameLoader(IRandomProvider random, string gameDataPath, ModInfo? mod)
+// customMapsDirectory holds the map editor's maps, a second source of the scenario library, used by the base game's
+// loader only (mod null); null disables custom maps (tests).
+internal sealed class GameLoader(IRandomProvider random, string gameDataPath, ModInfo? mod, string? customMapsDirectory = null)
 {
     public const string TutorialScenarioId = "S253SC0000";
 
-    private readonly ScenarioLibrary library = new(random, gameDataPath, mod?.Id);
+    private readonly ScenarioLibrary library = new(random, gameDataPath, mod?.Id)
+    {
+        CustomMapsDirectory = mod is null ? customMapsDirectory : null
+    };
 
     public ModInfo? Mod => mod;
 
@@ -147,5 +152,26 @@ internal sealed class GameLoader(IRandomProvider random, string gameDataPath, Mo
         {
             return null;
         }
+    }
+
+    public GlobalVariables Globals => library.Globals;
+
+    public CustomMapStore? CreateMapStore()
+    {
+        return library.CreateMapStore();
+    }
+
+    public (Scenario Scenario, IGameTextProvider Texts) BuildEditorPreview(
+        CustomMapStore store,
+        CustomMap map,
+        IGameDefinitionProvider definitions,
+        Language language)
+    {
+        return library.BuildEditorPreview(store, map, definitions, language);
+    }
+
+    public IGameDefinitionProvider CreateDefinitions()
+    {
+        return library.CreateDefinitions();
     }
 }
