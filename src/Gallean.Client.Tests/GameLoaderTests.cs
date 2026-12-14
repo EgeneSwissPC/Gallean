@@ -108,6 +108,29 @@ public sealed class GameLoaderTests
         ]));
     }
 
+    // Editor maps are a second source of the scenario library: listed with the game's scenarios,
+    // loaded from the editor's folder, and their texts reload there when the language changes.
+    [Test]
+    public void EditorMapSourceTest()
+    {
+        using Sandbox sb = Sandbox.Create();
+        GameLoader gameLoader = new(new RandomProvider(0), GameDataCommon.Path, mod: null, sb.GetPath("maps"));
+        CustomMap map = CustomMap.Create("S600SC0000", "Two kingdoms", 48, WorldMapTerrain.Neutral, [WorldRace.Human, WorldRace.Undead]);
+        map.PlaceCapital(WorldRace.Human, new WorldPosition(8, 8));
+        map.PlaceCapital(WorldRace.Undead, new WorldPosition(34, 8));
+        gameLoader.CreateMapStore()!.Save(map);
+
+        (IReadOnlyList<GameCampaign> campaigns, _, _, _) = gameLoader.LoadCampaigns(Language.English);
+        (GameSession session, IGameTextProvider texts) = gameLoader.LoadScenario("S600SC0000", customScenario: null, worldState: null, Language.English);
+        IGameTextProvider reloaded = gameLoader.LoadTexts("S600SC0000", customScenario: null, Language.Russian);
+        ScenarioDefinition definition = session.EngineContext.Scenario.Definition;
+
+        Assert.That(FindScenario(campaigns, "S600SC0000").Name, Is.EqualTo("Two kingdoms"));
+        Assert.That(texts.GetScenarioText(definition.InfoTexts.Name), Is.EqualTo("Two kingdoms"));
+        Assert.That(reloaded.GetScenarioText(definition.InfoTexts.Name), Is.EqualTo("Two kingdoms"));
+        Assert.That(new GameLoader(new RandomProvider(0), GameDataCommon.Path, mod: null).CreateMapStore(), Is.Null);
+    }
+
     [Test]
     public void LoadCustomCampaignTest()
     {
