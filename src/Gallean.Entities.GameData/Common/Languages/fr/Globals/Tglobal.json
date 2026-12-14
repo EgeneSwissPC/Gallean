@@ -1736,6 +1736,30 @@
       "CONTEXT": null
     },
     {
+      "TXT_ID": "x000tg9970",
+      "TEXT": "Pearl Priestess",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tg9972",
+      "TEXT": "Siren",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tg9974",
+      "TEXT": "Abbess of the Deep",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tg9976",
+      "TEXT": "Tide Chantress",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
       "TXT_ID": "x000tg2212",
       "TEXT": "Champion Orque",
       "VERIFIED": false,
@@ -2572,6 +2596,30 @@
     {
       "TXT_ID": "x000tg2826",
       "TEXT": "La Sir\u00E8ne paralyse ses victimes \u00E0 l\u0027aide de son chant hypnotique. Elle d\u00E9vore ensuite leur chair.",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tg9971",
+      "TEXT": "A keeper of the drowned shrines who has earned the great pearl. Its glow closes the wounds of one warrior at a time.",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tg9973",
+      "TEXT": "Her song rolls over the waves like a storm. It strikes every foe with the fury of the sea and can leave them frozen, unable to move.",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tg9975",
+      "TEXT": "The eldest of the shrine keepers guards the pearls of the deep temples. Raising her shell, she mends even grave wounds of one warrior.",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tg9977",
+      "TEXT": "She sings the tide in. Its gentle swell washes over the whole party and eases the wounds of every warrior at once.",
       "VERIFIED": false,
       "CONTEXT": null
     },

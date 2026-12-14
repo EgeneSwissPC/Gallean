@@ -10,6 +10,9 @@ unit.json example:
   "attack_from": "g000aa5028",        # optional: attack row to copy (default: the clone's attack)
   "attack_id": "g000aa5990",          # new attack ID when the attack is changed below
   "attack": {"QTY_DAM": 25},          # optional: attack fields to change (needs attack_id)
+  "attack2_from": "g000aa5526",       # optional: secondary attack row to copy (default: the clone's ATTACK2_ID)
+  "attack2_id": "g000aa6490",         # new secondary attack ID (needed with attack2/attack2_from);
+  "attack2": {"POWER": 30},           #   "attack2_id": "g000000000" drops the clone's secondary attack
   "unit": {"HIT_POINT": 120},         # optional: unit fields to change last
   "name_id": "x000tg9990", "desc_id": "x000tg9991",
   "name": {"en": "Tide Warden", "ru": "Страж прилива"},
@@ -96,11 +99,29 @@ def main(root, spec_path):
             return row
         insert_copy(attacks, "ATT_ID", spec.get("attack_from") or source["ATTACK_ID"], make_attack)
 
+    attack2_id = source["ATTACK2_ID"]
+    if spec.get("attack2_id") == "g000000000":
+        attack2_id = "g000000000"
+    elif spec.get("attack2") or spec.get("attack2_from"):
+        if not spec.get("attack2_id"):
+            sys.exit("changing the secondary attack needs a new attack2_id")
+        attack2_id = spec["attack2_id"]
+        if exists(attacks, "ATT_ID", attack2_id):
+            sys.exit(f"{attack2_id} already exists")
+
+        def make_attack2(row):
+            row = re.sub(r'("ATT_ID": )"[^"]*"', lambda m: m.group(1) + json.dumps(attack2_id), row, count=1)
+            for k, v in (spec.get("attack2") or {}).items():
+                row = set_field(row, k, v)
+            return row
+        insert_copy(attacks, "ATT_ID", spec.get("attack2_from") or source["ATTACK2_ID"], make_attack2)
+
     def make_unit(row):
         row = re.sub(r'("UNIT_ID": )"[^"]*"', lambda m: m.group(1) + json.dumps(uid), row, count=1)
         row = set_field(row, "NAME_TXT", spec["name_id"])
         row = set_field(row, "DESC_TXT", spec["desc_id"])
         row = set_field(row, "ATTACK_ID", attack_id)
+        row = set_field(row, "ATTACK2_ID", attack2_id)
         for k in STAT_FIELDS if stats else []:
             row = set_field(row, k, stats[k])
         for k, v in (spec.get("unit") or {}).items():
@@ -119,7 +140,8 @@ def main(root, spec_path):
                 row = re.sub(r'("TXT_ID": )"[^"]*"', lambda m: m.group(1) + json.dumps(text_id), row, count=1)
                 return set_field(row, "TEXT", text)
             insert_copy(path, "TXT_ID", source_id, make_text)
-    print(f"added {uid} (copy of {clone}{', stats of ' + spec['stats_from'] if stats else ''}), attack {attack_id}, "
+    print(f"added {uid} (copy of {clone}{', stats of ' + spec['stats_from'] if stats else ''}), attack {attack_id}"
+          f"{', secondary ' + attack2_id if attack2_id and attack2_id != 'g000000000' else ''}, "
           f"texts in {len(texts)} files")
     print("update src/Gallean.Entities.Tests/LanguageDatabaseLoaderTests.cs: TextGlobals +2 per language")
 
