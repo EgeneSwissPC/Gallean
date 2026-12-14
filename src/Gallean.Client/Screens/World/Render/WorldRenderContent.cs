@@ -55,7 +55,7 @@ internal sealed record WorldRenderContent(
 
     public sealed record FogChunk(SKVertices Mesh, SKVertices? MapEdgeMesh, SKShader Shader);
 
-    public sealed record MapGridLayer(SKVertices Mesh, SKShader Shader);
+    public sealed record MapGridLayer(TileMeshChunks Mesh, SKShader Shader);
 
     public sealed record ReachLayer(SKVertices? InteriorMesh, SKVertices EdgeMesh, SKShader Tiles);
 

@@ -143,7 +143,7 @@ internal sealed partial class WorldRenderer
 
         DrawBackdrop(canvas, content, visible);
         DrawTerrain(canvas, content, frameIndex, loopTime, terrainExpansionTime, visible);
-        DrawMapGrid(canvas, content);
+        DrawMapGrid(canvas, content, visible);
         DrawReach(canvas, content);
 
         foreach (ObjectiveMarker marker in state.ObjectiveMarkers)
@@ -574,14 +574,15 @@ internal sealed partial class WorldRenderer
         return editor.Build();
     }
 
-    private static void DrawMapGrid(SKCanvas canvas, WorldRenderContent content)
+    // Only the grid chunks on screen are drawn (upstream drew the whole map's mesh every frame).
+    private static void DrawMapGrid(SKCanvas canvas, WorldRenderContent content, Rect visible)
     {
         foreach (MapGridLayer layer in content.MapGrid)
         {
             using SKPaint paint = SkiaHelpers.MakeImagePaint();
             paint.Shader = layer.Shader;
 
-            canvas.DrawVertices(layer.Mesh, SKBlendMode.Modulate, paint);
+            layer.Mesh.Draw(canvas, SKBlendMode.Modulate, paint, visible.ToSKRect());
         }
     }
 

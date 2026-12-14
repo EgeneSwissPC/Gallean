@@ -85,6 +85,7 @@ internal sealed partial class WorldRenderContentProvider
     private readonly Part<WaterTiles, WaterTiles, WaterContent> waterPart = new(static tiles => tiles);
     private readonly Part<MapTerrain, WaterTiles> waterTilesPart = new();
     private readonly SKShader mapGridMask = MapGrid.BuildMask();
+    private readonly MapGrid mapGridBuilder = new();
     private readonly WorldReachShaderProgram reachShaderProgram = Reach.BuildProgram();
     private readonly WorldHighlightShaderProgram highlightShaderProgram = new();
     private readonly WorldMountainCloudShaderProgram mountainCloudShaderProgram = MountainClouds.BuildProgram();
@@ -102,6 +103,9 @@ internal sealed partial class WorldRenderContentProvider
     {
         fogBuilder = new Fog(fogChunkTiles);
     }
+
+    // Tests check which grid chunks a map change rebuilt.
+    internal MapGrid MapGridBuilder => mapGridBuilder;
 
     public WorldRenderContent Get(WorldRenderState state, IAssetProvider assets)
     {
@@ -184,7 +188,7 @@ internal sealed partial class WorldRenderContentProvider
         StackLayer stackLayer = stackLayerPart.Resolve(state.Stacks, objects => BuildStackLayer(objects, assets));
         IReadOnlyList<DirectSprite> directSprites = directSpritesPart.Resolve(new DirectSpriteContent(objectLayer.DirectSprites, stackLayer.DirectSprites), MergeDirectSprites);
         FogContent fog = fogPart.Resolve(state.FogTiles, fogTiles => fogBuilder.Build(fogTiles, state.Terrain.Map));
-        MapGridContent mapGrid = mapGridPart.Resolve(state, source => MapGrid.Build(source.MapGrid, mapGridMask));
+        MapGridContent mapGrid = mapGridPart.Resolve(state, source => mapGridBuilder.Build(source.MapGrid, mapGridMask));
         ReachContent reach = reachPart.Resolve(state, source => Reach.Build(source.Reach));
         IReadOnlyList<HighlightLayer> highlights = highlightsPart.Resolve(state, source => Highlights.Build(source.Highlights, assets));
         SKPath mapClip = mapClipPart.Resolve(state.Terrain, terrain => BuildMapClip(terrain.Map));
