@@ -471,6 +471,151 @@
       </DockPanel>
     </Border>
 
+    <!-- The locations list (L), over the left of the map like the economy panel: sorted by name, with a search box.
+         Names are edited in the row (double-click, or right after placing); hovering a row lights its square up. -->
+    <Border Grid.Column="0"
+            Classes="editor-panel"
+            Width="340"
+            HorizontalAlignment="Left"
+            Margin="0,0,0,60"
+            IsVisible="{Binding IsLocationsOpen}">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Spacing="6">
+          <local:OutlinedTextBlock x:Name="LocationsTitle" Text="{Binding LocationsTitle}" Classes="h4" Foreground="{StaticResource ScenarioSelectAccentBrush}" />
+          <TextBlock Text="{local:Text 'Named zones for events and army orders; the game does not show them. Click a row to go there, double-click to rename.'}"
+                     Classes="caption"
+                     TextWrapping="Wrap"
+                     Foreground="{StaticResource SecondaryTextBrush}" />
+          <TextBox x:Name="LocationSearchBox" Text="{Binding LocationSearch}" PlaceholderText="{local:Text 'Search'}" IsVisible="{Binding HasLocations}" />
+        </StackPanel>
+        <Panel Margin="0,6,0,0">
+          <TextBlock Text="{local:Text 'No locations. Pick the Locations tool and click the map.'}"
+                     Classes="caption"
+                     TextWrapping="Wrap"
+                     IsVisible="{Binding HasNoLocationRows}"
+                     Foreground="{StaticResource SecondaryTextBrush}" />
+          <ListBox x:Name="LocationList"
+                   Classes="select-list"
+                   ItemsSource="{Binding LocationRows}"
+                   SelectedItem="{Binding SelectedLocationRow}"
+                   ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="local:MapEditorLocationRowViewModel">
+                <Border Classes="row"
+                        Background="Transparent"
+                        PointerEntered="OnLocationRowPointerEntered"
+                        PointerExited="OnLocationRowPointerExited"
+                        DoubleTapped="OnLocationRowDoubleTapped">
+                  <DockPanel>
+                    <Button DockPanel.Dock="Right"
+                            Classes="pill"
+                            Width="28"
+                            Height="28"
+                            Padding="0"
+                            VerticalAlignment="Center"
+                            Content="×"
+                            ToolTip.Tip="{local:Text 'Delete'}"
+                            Command="{Binding DeleteCommand}" />
+                    <StackPanel Spacing="2" Margin="0,0,8,0">
+                      <TextBlock Text="{Binding Name}" Classes="body row-title" TextTrimming="CharacterEllipsis" IsVisible="{Binding !IsEditing}" />
+                      <TextBox Text="{Binding EditText}"
+                               MaxLength="60"
+                               IsVisible="{Binding IsEditing}"
+                               KeyDown="OnLocationNameKeyDown"
+                               LostFocus="OnLocationNameLostFocus"
+                               PropertyChanged="OnLocationNameBoxPropertyChanged" />
+                      <TextBlock Text="{Binding Details}" Classes="caption" Foreground="{StaticResource SecondaryTextBrush}" />
+                    </StackPanel>
+                  </DockPanel>
+                </Border>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Panel>
+      </DockPanel>
+    </Border>
+
+    <!-- The events list (V), over the left of the map like the locations list. A row: name (red mark when the event
+         can't be saved yet), races and size, "on at start" box; double-click opens the block editor. -->
+    <Border Grid.Column="0"
+            Classes="editor-panel"
+            Width="360"
+            HorizontalAlignment="Left"
+            Margin="0,0,0,60"
+            IsVisible="{Binding ShowEventsList}">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Top" Spacing="6">
+          <DockPanel>
+            <Button x:Name="NewEventButton" DockPanel.Dock="Right" Classes="pill" Height="28" Padding="10,0" Content="{local:Text 'New event'}" Command="{Binding NewEventCommand}" />
+            <local:OutlinedTextBlock x:Name="EventsTitle" Text="{Binding EventsTitle}" Classes="h4" Foreground="{StaticResource ScenarioSelectAccentBrush}" VerticalAlignment="Center" />
+          </DockPanel>
+          <UniformGrid Columns="3">
+            <Button x:Name="TemplatesButton" Classes="pill" Height="28" Padding="4,0" Margin="0,0,3,0" Content="{local:Text 'Armies'}" ToolTip.Tip="{local:Text 'Army templates: armies that events create'}" Command="{Binding OpenTemplatesCommand}" />
+            <Button x:Name="VariablesButton" Classes="pill" Height="28" Padding="4,0" Margin="3,0,0,0" Content="{local:Text 'Variables'}" ToolTip.Tip="{local:Text 'Numbers events can count with and test'}" Command="{Binding OpenVariablesCommand}" />
+            <Button x:Name="ChainsButton" Classes="pill" Height="28" Padding="4,0" Margin="6,0,0,0" Content="{local:Text 'Chains'}" ToolTip.Tip="{local:Text 'Which event switches which on or off'}" Command="{Binding OpenChainsCommand}" />
+          </UniformGrid>
+          <TextBlock Text="{local:Text 'The map script: when something happens, do something. Double-click an event to edit its blocks.'}"
+                     Classes="caption"
+                     TextWrapping="Wrap"
+                     Foreground="{StaticResource SecondaryTextBrush}" />
+          <DockPanel>
+            <Button x:Name="AddRecipeButton" DockPanel.Dock="Right" Classes="pill" Height="28" Padding="10,0" Margin="6,0,0,0" Content="{local:Text 'Add'}" Command="{Binding AddRecipeCommand}" />
+            <ComboBox x:Name="RecipeBox" HorizontalAlignment="Stretch" ItemsSource="{Binding Recipes}" SelectedItem="{Binding SelectedRecipe}" PlaceholderText="{local:Text 'Recipes: ready-made events'}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="local:MapEditorLabeled">
+                  <TextBlock Text="{Binding Label}" Classes="body" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </DockPanel>
+          <TextBlock Text="{Binding RecipeDescription}" Classes="caption" TextWrapping="Wrap" Foreground="{StaticResource SecondaryTextBrush}" />
+          <TextBox x:Name="EventSearchBox" Text="{Binding EventSearch}" PlaceholderText="{local:Text 'Search'}" IsVisible="{Binding HasEvents}" />
+        </StackPanel>
+        <Panel Margin="0,6,0,0">
+          <TextBlock Text="{local:Text 'No events yet. Click New event to build one from blocks.'}"
+                     Classes="caption"
+                     TextWrapping="Wrap"
+                     IsVisible="{Binding HasNoEventRows}"
+                     Foreground="{StaticResource SecondaryTextBrush}" />
+          <ListBox x:Name="EventList"
+                   Classes="select-list"
+                   ItemsSource="{Binding EventRows}"
+                   ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+            <ListBox.ItemTemplate>
+              <DataTemplate x:DataType="local:MapEditorEventRowViewModel">
+                <Border Classes="row" Background="Transparent" DoubleTapped="OnEventRowDoubleTapped">
+                  <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                      <CheckBox IsChecked="{Binding IsEnabled}" ToolTip.Tip="{local:Text 'On at the start'}" />
+                      <Button Classes="pill" Width="28" Height="28" Padding="0" Content="×" ToolTip.Tip="{local:Text 'Delete'}" Command="{Binding DeleteCommand}" />
+                    </StackPanel>
+                    <StackPanel Spacing="2" Margin="0,0,8,0">
+                      <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding !IsEditing}">
+                        <Ellipse Width="10" Height="10" Fill="#C0392B" VerticalAlignment="Center" IsVisible="{Binding HasProblem}" ToolTip.Tip="{local:Text 'Not saved with the map yet: open it to see why.'}" />
+                        <TextBlock Text="{Binding Name}" Classes="body row-title" TextTrimming="CharacterEllipsis" />
+                      </StackPanel>
+                      <TextBox Text="{Binding EditText}"
+                               MaxLength="60"
+                               IsVisible="{Binding IsEditing}"
+                               KeyDown="OnLocationNameKeyDown"
+                               LostFocus="OnLocationNameLostFocus"
+                               PropertyChanged="OnLocationNameBoxPropertyChanged" />
+                      <TextBlock Text="{Binding Details}" Classes="caption" Foreground="{StaticResource SecondaryTextBrush}" TextTrimming="CharacterEllipsis" />
+                      <StackPanel Orientation="Horizontal" Spacing="4">
+                        <Button Classes="pill" Height="24" Padding="8,0" FontSize="{StaticResource FontSizeSm}" Content="{local:Text 'Open'}" Command="{Binding OpenCommand}" />
+                        <Button Classes="pill" Height="24" Padding="8,0" FontSize="{StaticResource FontSizeSm}" Content="{local:Text 'Rename'}" Command="{Binding BeginEditCommand}" />
+                        <Button Classes="pill" Height="24" Padding="8,0" FontSize="{StaticResource FontSizeSm}" Content="{local:Text 'Duplicate'}" Command="{Binding DuplicateCommand}" />
+                      </StackPanel>
+                    </StackPanel>
+                  </DockPanel>
+                </Border>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </Panel>
+      </DockPanel>
+    </Border>
+
     <Border Grid.Column="1" Classes="editor-panel">
       <DockPanel>
         <StackPanel DockPanel.Dock="Bottom" Spacing="10" Margin="0,12,0,0">
@@ -491,8 +636,11 @@
 
         <ScrollViewer HorizontalScrollBarVisibility="Disabled">
           <StackPanel>
-            <UniformGrid Columns="1">
-              <Button x:Name="EconomyButton" Classes="pill" local:PlateChrome.TextureSeed="5" Height="28" Content="{local:Text 'Economy (E)'}" Command="{Binding ToggleEconomyCommand}" />
+            <!-- Events and Economy share the top row (the panel title made room for them), so they cost the tool settings
+                 no height at 1366x768. -->
+            <UniformGrid Columns="2">
+              <Button x:Name="EventsButton" Classes="pill" local:PlateChrome.TextureSeed="7" Height="28" Margin="0,0,3,0" Content="{local:Text 'Events (V)'}" Command="{Binding ToggleEventsCommand}" />
+              <Button x:Name="EconomyButton" Classes="pill" local:PlateChrome.TextureSeed="5" Height="28" Margin="3,0,0,0" Content="{local:Text 'Economy (E)'}" Command="{Binding ToggleEconomyCommand}" />
             </UniformGrid>
 
             <local:OutlinedTextBlock Text="{local:Text 'Name'}" Classes="caption field-label" />
@@ -650,6 +798,26 @@
                 </ComboBox.ItemTemplate>
               </ComboBox>
               <TextBlock Text="{local:Text 'Click land to plant a rod: like in the game, it turns the nearest 2 tiles into its race land at once and 2 more every turn, and a mine those tiles reach changes owner. Rods need 2 free tiles between them. Click a rod or Shift+click to remove it; its land stays.'}"
+                         Classes="caption"
+                         TextWrapping="Wrap"
+                         Foreground="{StaticResource SecondaryTextBrush}"
+                         Margin="0,6,0,0" />
+            </StackPanel>
+            <StackPanel IsVisible="{Binding IsLocationTool}">
+              <local:OutlinedTextBlock Text="{local:Text 'Size'}" Classes="caption field-label" />
+              <StackPanel Orientation="Horizontal" Spacing="6">
+                <Button x:Name="LocationRadiusDownButton" Classes="pill" Width="28" Height="28" Padding="0" Content="-" Command="{Binding LocationRadiusDownCommand}" />
+                <TextBlock x:Name="LocationSizeText" Text="{Binding LocationSizeText}" Classes="body" Foreground="{StaticResource PrimaryTextBrush}" VerticalAlignment="Center" TextAlignment="Center" MinWidth="44" />
+                <Button x:Name="LocationRadiusUpButton" Classes="pill" Width="28" Height="28" Padding="0" Content="+" Command="{Binding LocationRadiusUpCommand}" />
+                <Button x:Name="LocationsButton" Classes="pill" local:PlateChrome.TextureSeed="6" Height="28" Padding="10,0" Margin="8,0,0,0" Content="{local:Text 'List (L)'}" Command="{Binding ToggleLocationsCommand}" />
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,6,0,0" IsVisible="{Binding HasSelectedLocation}">
+                <TextBlock Text="{local:Text 'X'}" Classes="body" Foreground="{StaticResource SecondaryTextBrush}" VerticalAlignment="Center" />
+                <TextBox x:Name="LocationXBox" Width="56" Text="{Binding LocationXText}" KeyDown="OnLocationPositionKeyDown" LostFocus="OnLocationPositionLostFocus" />
+                <TextBlock Text="{local:Text 'Y'}" Classes="body" Foreground="{StaticResource SecondaryTextBrush}" VerticalAlignment="Center" />
+                <TextBox x:Name="LocationYBox" Width="56" Text="{Binding LocationYText}" KeyDown="OnLocationPositionKeyDown" LostFocus="OnLocationPositionLostFocus" />
+              </StackPanel>
+              <TextBlock Text="{local:Text 'Click the map to place a named zone (+ and - change its size), then type its name. Click a zone to select it, drag it to move it, Ctrl+click to place a zone inside it, Shift+click to remove it. Zones may overlap; near the edge they move inside the map.'}"
                          Classes="caption"
                          TextWrapping="Wrap"
                          Foreground="{StaticResource SecondaryTextBrush}"
