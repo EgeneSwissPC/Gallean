@@ -48,7 +48,8 @@ def main():
     p.add_argument("--portrait")
     p.add_argument("--face")
     p.add_argument("--event-portrait")
-    p.add_argument("--clone-from", help="new unit: copy this unit's sounds from --base under the new ID")
+    p.add_argument("--clone-from", help="new unit: copy this unit's sounds and battle-effect-attack animations "
+                                        "(heal sparkle on the target, hit effects) from --base under the new ID")
     a = p.parse_args()
     unit = a.unit.lower()
     info = json.load(open(os.path.join(a.render, "frames.json")))
@@ -100,6 +101,17 @@ def main():
                     writer.sounds.append({"Id": "/".join(parts), "Metadata": sound["Metadata"],
                                           "Offset": offset, "Length": length})
             print(f"sounds copied from {source}: {len(writer.sounds)}")
+            effects = 0
+            for anim in base.manifest["Animations"]:
+                parts = anim["Id"].split("/")
+                if parts[0] == "battle-effect-attack" and parts[1].lower() == source:
+                    frames = [{"Metadata": f["Metadata"], "data": base.blob(f["Offset"], f["Length"]),
+                               "Layers": [dict(layer, data=base.blob(layer["Offset"], layer["Length"]))
+                                          for layer in f.get("Layers", [])]} for f in anim["Frames"]]
+                    writer.add_animation("/".join([parts[0], unit] + parts[2:]), anim["Metadata"], frames,
+                                         anim["Transforms"])
+                    effects += 1
+            print(f"battle-effect-attack animations copied from {source}: {effects}")
         for anim in base.manifest["Animations"]:
             parts = anim["Id"].split("/")
             if parts[0] in ("battle-unit-shadow", "battle-unit-aura") and parts[1].lower() == source \
