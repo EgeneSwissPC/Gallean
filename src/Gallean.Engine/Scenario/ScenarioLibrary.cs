@@ -193,7 +193,10 @@ public sealed partial class ScenarioLibrary(IRandomProvider random, string gameD
 
     private IGameTextProvider CreateScenarioTextProvider(ScenarioDatabase scenarioDatabase, ScenarioId scenarioId, Language language)
     {
-        LanguageDatabase languageDatabase = LanguageDatabaseLoader.Load(gameDataPath, ConvertModId(modId), language.Code, scenarioId.Value);
+        // An editor map keeps its translations in the editor's folder.
+        LanguageDatabase languageDatabase = GetCustomMapsDirectory(scenarioId) is { } customMapsDirectory
+            ? LoadCustomMapLanguageDatabase(customMapsDirectory, scenarioId, language)
+            : LanguageDatabaseLoader.Load(gameDataPath, ConvertModId(modId), language.Code, scenarioId.Value);
 
         return GameTextProvider.CreateScenario(globalDatabase.Value, scenarioDatabase, languageDatabase);
     }
