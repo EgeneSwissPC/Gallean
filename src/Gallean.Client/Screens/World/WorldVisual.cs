@@ -233,6 +233,8 @@ internal sealed partial class WorldVisual : AbstractAnimatedVisual
             // Gallean Upgrade: M = world map (docs/world-map-overlay.md), continue path moved to G (go).
             (Key.M, KeyModifiers.None) => [ViewModel.ToggleWorldMapCommand],
             (Key.G, KeyModifiers.None) => [ViewModel.ContinuePathCommand],
+            // Gallean Upgrade (v0.21.0 merge Q5): Ctrl+G = map grid, here and in the map editor.
+            (Key.G, KeyModifiers.Control) => [ViewModel.ToggleMapGridCommand],
             // Gallean Upgrade (v0.21.0 merge Q3): X / L / R fall through between our features and upstream's army
             // actions (WorldScreenViewModel.ContextKeys.cs): the first command that can run wins.
             (Key.X, KeyModifiers.None) => [ViewModel.CancelMoveOrderCommand, ViewModel.ExchangeByKeyCommand],

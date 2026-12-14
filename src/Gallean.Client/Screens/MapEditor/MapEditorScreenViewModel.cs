@@ -1230,7 +1230,15 @@ internal sealed partial class MapEditorScreenViewModel : AbstractScreenViewModel
         // The spread preview shows a later turn's land instead.
         WorldState shown = spreadState ?? (roadGhostTiles is { } ghost ? state with { Map = map.ToWorldMap(ghost) } : state);
 
-        return new WorldRenderRequest(shown, ViewPlayerId, cursor, FogEnabled: false, Animation: null, IsPlayingEvent: false, ReachHighlightEnabled: false, MapGridEnabled: false, ObjectHighlightEnabled: false);
+        // v0.21.0 merge (decision Q5): the grid follows the game's Map grid setting (Ctrl+G here and in the game).
+        return new WorldRenderRequest(shown, ViewPlayerId, cursor, FogEnabled: false, Animation: null, IsPlayingEvent: false, ReachHighlightEnabled: false, MapGridEnabled: Game.Settings.MapGrid, ObjectHighlightEnabled: false);
+    }
+
+    [RelayCommand]
+    private void ToggleMapGrid()
+    {
+        Game.ToggleMapGrid();
+        SetRenderRequest(CreateRenderRequest());
     }
 
     private void SetRenderRequest(WorldRenderRequest request)
