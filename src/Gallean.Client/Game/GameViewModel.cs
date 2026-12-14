@@ -1352,6 +1352,12 @@ internal sealed partial class GameViewModel : ObservableObject, IDisposable
         }
 
         Language = language;
+
+        // Gallean Upgrade (live language refresh): texts the open screens compute or store with Tr().
+        foreach (AbstractScreenViewModel screen in Screens.ToList())
+        {
+            screen.RefreshTexts();
+        }
     }
 
     private async Task ReloadGameTextsAsync(GameModel gameModel, Language language)

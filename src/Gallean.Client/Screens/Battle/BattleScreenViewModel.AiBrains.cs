@@ -39,6 +39,18 @@ internal sealed partial class BattleScreenViewModel
         set => SetProperty(ref selectedPlayerAi, value);
     }
 
+    // Gallean Upgrade (live language refresh): the picker's names are stored labels, so a language switch
+    // rebuilds them and keeps the chosen AI. The choice is set after the new items: the picker clears its
+    // selection while they change, and a choice set before would be a value its binding has already seen.
+    protected override void OnLanguageChanged()
+    {
+        string selectedId = SelectedPlayerAi?.Value ?? AiBrainRegistry.ClassicId;
+
+        playerAis = null;
+        OnPropertyChanged(nameof(PlayerAis));
+        SelectedPlayerAi = PlayerAis.FirstOrDefault(option => option.Value == selectedId);
+    }
+
     // The picker shows when the player has a side in this battle (not in the sandbox's Watch).
     public bool ShowPlayerAiPicker => SandboxWatch is null && (!battle.IsAttackerAi || !battle.IsDefenderAi);
 
