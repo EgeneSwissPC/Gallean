@@ -388,4 +388,104 @@ public sealed class DesignedBattleAiTests
         Assert.That(design.Stages.Single().When.Single().Single(), Is.EqualTo(new DesignedBattleCondition.FromRound(2)));
         Assert.That(design.Stages.Single().Tactics, Is.EqualTo(DesignedBattleTactics.Classic with { LeaderFirst = 100 }));
     }
+    // v0.21.0 merge (decision Q6): upstream's AttackItemAction (orbs, talismans) is in every brain's action list. A
+    // leader with a paralysing talisman against a hard hitter and a mage: Classic paralyses the hard hitter (as in
+    // upstream's ParalyzeTalismanTest).
+    private static BattleEngine TalismanBattle(int mageDamage = 10)
+    {
+        UnitDefinition leader = TestHelpers.SimpleUnitDefinition("leader", maxHitpoints: 100, initiative: 50, damage: 1) with
+        {
+            Category = UnitCategory.Leader,
+            LeaderCategory = UnitLeaderCategory.Fighter,
+            Leadership = 1,
+            LeaderAbilities = LeaderAbility.TalismanUse
+        };
+        UnitDefinition brute = Unit("brute", 300, damage: 50, initiative: 30);
+        UnitDefinition mage = Unit("mage", 60, damage: mageDamage, initiative: 40) with
+        {
+            Attack = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("fire"), 40, mageDamage, 100, UnitAttackReach.All)
+        };
+        UnitAttackDefinition paralyze = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("paralyze"), initiative: 50, damage: 0, accuracy: 100, reach: UnitAttackReach.Any) with
+        {
+            Type = UnitAttackType.Paralyze,
+            Source = UnitAttackSource.Mind,
+            Level = 1
+        };
+        ItemDefinition talisman = TestHelpers.SimpleItemDefinition(new ItemDefinitionId("talisman"), ItemCategory.Talisman) with { Effect = new AttackItemEffect(paralyze.Id) };
+
+        return new TestBattleEngineBuilder()
+            .WithDefinition(leader)
+            .WithDefinition(brute)
+            .WithDefinition(mage)
+            .WithDefinition(paralyze)
+            .WithDefinition(talisman)
+            .WithAttacker(TestHelpers.SimpleBattleUnit(Attacker, null, leader.Id, BattleSide.Attacker, hitpoints: 100), GridPosition.FrontBottom)
+            .WithDefender(TestHelpers.SimpleBattleUnit(First, null, brute.Id, BattleSide.Defender, hitpoints: 300), GridPosition.FrontBottom)
+            .WithDefender(TestHelpers.SimpleBattleUnit(Second, null, mage.Id, BattleSide.Defender, hitpoints: 60), GridPosition.BackCenter)
+            .WithItem(new BattleItem(BattleSide.Attacker, LeaderEquipmentSlot.Battle1, talisman.Id, Charges: 5, Used: false))
+            .Build();
+    }
+
+    // The events of one AI decision (a dry run) with the given brain (null = Classic).
+    private static IReadOnlyList<BattleEvent> Decide(BattleEngine engine, string? brainId, bool canUseItems = true, bool canRetreat = true)
+    {
+        ICommandResult<BattleCommandError, BattleEvent, Empty> result = engine.DispatchCommand(new BattleAiActionCommand(canUseItems, canRetreat) { BrainId = brainId }, dryRun: true);
+        Assert.That(result.Error, Is.Null);
+
+        return [.. result.Events];
+    }
+
+    private static string Designed(DesignedBattleTactics tactics)
+    {
+        string id = "custom-battle:items-" + Guid.NewGuid().ToString("N");
+        AiBrainRegistry.SetDesignedBattleAis([new DesignedBattleAi(id, "Test", [DesignedBattleStage.Classic with { Tactics = tactics }])]);
+
+        return id;
+    }
+
+    private static BattleItemUsedEvent? ItemUse(IReadOnlyList<BattleEvent> events)
+    {
+        return events.OfType<BattleItemUsedEvent>().SingleOrDefault();
+    }
+
+    [Test]
+    public void ClassicItemTargetIsUpstreamsTest()
+    {
+        IReadOnlyList<BattleEvent> classic = Decide(TalismanBattle(), brainId: null);
+
+        Assert.That(ItemUse(classic)?.Target, Is.EqualTo(new BattleAttackUnitTarget(First)), "Classic (upstream) paralyses the hard hitter.");
+
+        // A designed AI with Classic tactics has no preferences: the same item command, event for event.
+        Assert.That(Decide(TalismanBattle(), Designed(DesignedBattleTactics.Classic)), Is.EqualTo(classic));
+    }
+
+    // A strong preference (CastersFirst 200 = three times the score) moves the talisman to the mage. Much larger
+    // bonuses saturate both the talisman and the plain attack at the planner's MaxScore, and the attack then wins the
+    // tie (it comes first in the action list).
+    [Test]
+    public void CastersFirstAimsTalismanAtCasterTest()
+    {
+        IReadOnlyList<BattleEvent> casters = Decide(TalismanBattle(), Designed(DesignedBattleTactics.Classic with { CastersFirst = 200 }));
+
+        Assert.That(ItemUse(Decide(TalismanBattle(), brainId: null))?.Target, Is.EqualTo(new BattleAttackUnitTarget(First)), "control: Classic aims elsewhere");
+        Assert.That(ItemUse(casters)?.Target, Is.EqualTo(new BattleAttackUnitTarget(Second)), "Casters first: the talisman goes to the mage.");
+    }
+
+    // The player's own Refuse-to-flee turns (BattleAiActionCommand with CanUseItems false, CanRetreat false) and
+    // Heal-and-defend turns (BattleHealOrDefendCommand) never use orbs or talismans, while the AI would here.
+    [Test]
+    public void PlayerModesNeverUseItemsTest()
+    {
+        Assert.That(ItemUse(Decide(TalismanBattle(), brainId: null)), Is.Not.Null, "control: the AI turn uses the talisman");
+
+        IReadOnlyList<BattleEvent> noFlee = Decide(TalismanBattle(), brainId: null, canUseItems: false, canRetreat: false);
+        Assert.That(noFlee.OfType<BattleItemUsedEvent>(), Is.Empty);
+        Assert.That(noFlee.OfType<BattleUnitAttackEvent>(), Is.Not.Empty, "it attacks instead");
+
+        Assert.That(Decide(TalismanBattle(), Designed(DesignedBattleTactics.Classic with { CastersFirst = 200 }), canUseItems: false).OfType<BattleItemUsedEvent>(), Is.Empty, "a designed AI without items allowed");
+
+        ICommandResult<BattleCommandError, BattleEvent, Empty> heal = TalismanBattle().DispatchCommand(new BattleHealOrDefendCommand(Attacker), dryRun: true);
+        Assert.That(heal.Error, Is.Null);
+        Assert.That(heal.Events.OfType<BattleItemUsedEvent>(), Is.Empty);
+    }
 }
