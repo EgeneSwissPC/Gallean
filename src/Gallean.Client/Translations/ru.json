@@ -1071,7 +1071,7 @@
     "Landmarks": "Ориентиры",
     "Leaders cannot join a garrison.": "Предводители не могут входить в гарнизон.",
     "Leave the editor": "Выйти из редактора",
-    "Left button: paint · Right button: info · Screen edge, WASD or middle button: move map · Wheel: zoom · Ctrl+Z: undo · Ctrl+S: save · P: placement preview": "Левая кнопка: рисовать · Правая кнопка: сведения · Край экрана, WASD или средняя кнопка: двигать карту · Колесо: масштаб · Ctrl+Z: отменить · Ctrl+S: сохранить · P: предпросмотр установки",
+    "Left button: paint · Right button: info · Screen edge, WASD or middle button: move map · Wheel: zoom · Ctrl+Z: undo · Ctrl+S: save · Ctrl+G: grid · P: placement preview": "Левая кнопка: рисовать · Правая кнопка: сведения · Край экрана, WASD или средняя кнопка: двигать карту · Колесо: масштаб · Ctrl+Z: отменить · Ctrl+S: сохранить · Ctrl+G: сетка · P: предпросмотр установки",
     "Legions": "Легионы",
     "Legions land": "Земли Легионов",
     "Legions of the Damned": "Легионы Проклятых",

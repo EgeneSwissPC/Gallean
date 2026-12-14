@@ -1071,7 +1071,7 @@
     "Landmarks": "Landmarks",
     "Leaders cannot join a garrison.": "Leaders cannot join a garrison.",
     "Leave the editor": "Leave the editor",
-    "Left button: paint · Right button: info · Screen edge, WASD or middle button: move map · Wheel: zoom · Ctrl+Z: undo · Ctrl+S: save · P: placement preview": "Left button: paint · Right button: info · Screen edge, WASD or middle button: move map · Wheel: zoom · Ctrl+Z: undo · Ctrl+S: save · P: placement preview",
+    "Left button: paint · Right button: info · Screen edge, WASD or middle button: move map · Wheel: zoom · Ctrl+Z: undo · Ctrl+S: save · Ctrl+G: grid · P: placement preview": "Left button: paint · Right button: info · Screen edge, WASD or middle button: move map · Wheel: zoom · Ctrl+Z: undo · Ctrl+S: save · Ctrl+G: grid · P: placement preview",
     "Legions": "Legions",
     "Legions land": "Legions land",
     "Legions of the Damned": "Legions of the Damned",

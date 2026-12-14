@@ -6,6 +6,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
+using CommunityToolkit.Mvvm.Input;
 using Gallean.Common;
 using Gallean.Configuration;
 
@@ -265,14 +266,9 @@ internal sealed class MapEditorVisual : AbstractAnimatedVisual
 
         if (e.KeyModifiers == KeyModifiers.Control)
         {
-            if (e.Key == Key.Z && ViewModel.UndoCommand.CanExecute(null))
+            if (GetControlKeyCommand(ViewModel, e.Key) is { } command && command.CanExecute(null))
             {
-                ViewModel.UndoCommand.Execute(null);
-                e.Handled = true;
-            }
-            else if (e.Key == Key.S && ViewModel.SaveCommand.CanExecute(null))
-            {
-                ViewModel.SaveCommand.Execute(null);
+                command.Execute(null);
                 e.Handled = true;
             }
 
@@ -313,6 +309,18 @@ internal sealed class MapEditorVisual : AbstractAnimatedVisual
         {
             e.Handled = true;
         }
+    }
+
+    // Ctrl+Z undo, Ctrl+S save, Ctrl+G map grid.
+    internal static IRelayCommand? GetControlKeyCommand(MapEditorScreenViewModel viewModel, Key key)
+    {
+        return key switch
+        {
+            Key.Z => viewModel.UndoCommand,
+            Key.S => viewModel.SaveCommand,
+            Key.G => viewModel.ToggleMapGridCommand,
+            _ => null
+        };
     }
 
     private void OnTopLevelKeyUp(object? sender, KeyEventArgs e)
