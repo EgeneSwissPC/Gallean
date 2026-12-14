@@ -51,7 +51,7 @@ public sealed class SettingsScreenViewModelTests
 
         using GameViewModel gameViewModel = await CreateGameAsync(new TestAudioPlayer(), sb);
 
-        Assert.That(gameViewModel.Settings, Is.EqualTo(GameSettings.Create(70, 70, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true)));
+        Assert.That(gameViewModel.Settings, Is.EqualTo(GameSettings.Create(70, 70, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true, false)));
     }
 
     [Test]
@@ -69,12 +69,12 @@ public sealed class SettingsScreenViewModelTests
         screen.SoundVolume = 25;
         screen.MusicVolume = 60;
 
-        Assert.That(gameViewModel.Settings, Is.EqualTo(GameSettings.Create(25, 60, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true)));
+        Assert.That(gameViewModel.Settings, Is.EqualTo(GameSettings.Create(25, 60, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true, false)));
         Assert.That(audioPlayer.SoundVolume, Is.EqualTo(0.25f));
         Assert.That(audioPlayer.MusicVolume, Is.EqualTo(0.6f));
         Assert.That(
             await new GameSettingsStore(sb.GetPath("config")).TryLoadAsync(),
-            Is.EqualTo(GameSettings.Create(25, 60, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true)));
+            Is.EqualTo(GameSettings.Create(25, 60, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true, false)));
     }
 
     [Test]
@@ -94,10 +94,10 @@ public sealed class SettingsScreenViewModelTests
 
         Assert.That(gameViewModel.IsWindowed, Is.True);
         Assert.That(screen.Windowed, Is.True);
-        Assert.That(gameViewModel.Settings, Is.EqualTo(GameSettings.Create(25, 60, true, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true)));
+        Assert.That(gameViewModel.Settings, Is.EqualTo(GameSettings.Create(25, 60, true, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true, false)));
         Assert.That(
             await new GameSettingsStore(sb.GetPath("config")).TryLoadAsync(),
-            Is.EqualTo(GameSettings.Create(25, 60, true, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true)));
+            Is.EqualTo(GameSettings.Create(25, 60, true, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true, false)));
     }
 
     [Test]
@@ -114,10 +114,10 @@ public sealed class SettingsScreenViewModelTests
 
         gameViewModel.ToggleWindowedCommand.Execute(null);
 
-        Assert.That(gameViewModel.Settings, Is.EqualTo(GameSettings.Create(70, 70, true, 50, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true)));
+        Assert.That(gameViewModel.Settings, Is.EqualTo(GameSettings.Create(70, 70, true, 50, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true, false)));
         Assert.That(
             await new GameSettingsStore(sb.GetPath("config")).TryLoadAsync(),
-            Is.EqualTo(GameSettings.Create(70, 70, true, 50, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true)));
+            Is.EqualTo(GameSettings.Create(70, 70, true, 50, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true, false)));
     }
 
     [Test]
@@ -125,7 +125,7 @@ public sealed class SettingsScreenViewModelTests
     {
         using Sandbox sb = Sandbox.Create();
 
-        new GameSettingsStore(sb.GetPath("config")).Save(GameSettings.Create(15, 45, false, 60, 10, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true));
+        new GameSettingsStore(sb.GetPath("config")).Save(GameSettings.Create(15, 45, false, 60, 10, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true, false));
 
         using GameViewModel gameViewModel = await CreateGameAsync(new TestAudioPlayer(), sb);
 
@@ -133,7 +133,7 @@ public sealed class SettingsScreenViewModelTests
 
         SettingsScreenViewModel screen = Assert.IsOfType<SettingsScreenViewModel>(gameViewModel.TopScreen);
 
-        Assert.That(gameViewModel.Settings, Is.EqualTo(GameSettings.Create(15, 45, false, 60, 10, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true)));
+        Assert.That(gameViewModel.Settings, Is.EqualTo(GameSettings.Create(15, 45, false, 60, 10, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true, false)));
         Assert.That(screen.SoundVolume, Is.EqualTo(15));
         Assert.That(screen.MusicVolume, Is.EqualTo(45));
         Assert.That(screen.RenderResolution, Is.EqualTo(60));
@@ -155,10 +155,10 @@ public sealed class SettingsScreenViewModelTests
         gameViewModel.ToggleWindowedCommand.Execute(null);
 
         Assert.That(screen.AutoSaveIntervals, Is.EqualTo([1, 3, 5, 10, 0]));
-        Assert.That(gameViewModel.Settings, Is.EqualTo(GameSettings.Create(70, 70, true, 100, 0, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true)));
+        Assert.That(gameViewModel.Settings, Is.EqualTo(GameSettings.Create(70, 70, true, 100, 0, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true, false)));
         Assert.That(
             await new GameSettingsStore(sb.GetPath("config")).TryLoadAsync(),
-            Is.EqualTo(GameSettings.Create(70, 70, true, 100, 0, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true)));
+            Is.EqualTo(GameSettings.Create(70, 70, true, 100, 0, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true, false)));
     }
 
     [Test]
@@ -175,10 +175,10 @@ public sealed class SettingsScreenViewModelTests
 
         gameViewModel.ToggleWindowedCommand.Execute(null);
 
-        Assert.That(gameViewModel.Settings, Is.EqualTo(GameSettings.Create(70, 70, true, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, false, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true)));
+        Assert.That(gameViewModel.Settings, Is.EqualTo(GameSettings.Create(70, 70, true, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, false, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true, false)));
         Assert.That(
             await new GameSettingsStore(sb.GetPath("config")).TryLoadAsync(),
-            Is.EqualTo(GameSettings.Create(70, 70, true, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, false, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true)));
+            Is.EqualTo(GameSettings.Create(70, 70, true, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, false, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true, false)));
     }
 
     [Test]
@@ -193,10 +193,10 @@ public sealed class SettingsScreenViewModelTests
         SettingsScreenViewModel screen = Assert.IsOfType<SettingsScreenViewModel>(gameViewModel.TopScreen);
         screen.ReachHighlight = false;
 
-        Assert.That(gameViewModel.Settings, Is.EqualTo(GameSettings.Create(70, 70, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, false, true)));
+        Assert.That(gameViewModel.Settings, Is.EqualTo(GameSettings.Create(70, 70, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, false, true, false)));
         Assert.That(
             await new GameSettingsStore(sb.GetPath("config")).TryLoadAsync(),
-            Is.EqualTo(GameSettings.Create(70, 70, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, false, true)));
+            Is.EqualTo(GameSettings.Create(70, 70, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, false, true, false)));
     }
 
     [Test]
@@ -211,10 +211,10 @@ public sealed class SettingsScreenViewModelTests
         SettingsScreenViewModel screen = Assert.IsOfType<SettingsScreenViewModel>(gameViewModel.TopScreen);
         screen.AllowPathBattles = false;
 
-        Assert.That(gameViewModel.Settings, Is.EqualTo(GameSettings.Create(70, 70, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, false)));
+        Assert.That(gameViewModel.Settings, Is.EqualTo(GameSettings.Create(70, 70, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, false, false)));
         Assert.That(
             await new GameSettingsStore(sb.GetPath("config")).TryLoadAsync(),
-            Is.EqualTo(GameSettings.Create(70, 70, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, false)));
+            Is.EqualTo(GameSettings.Create(70, 70, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, false, false)));
     }
 
     [Test]
@@ -232,10 +232,10 @@ public sealed class SettingsScreenViewModelTests
         gameViewModel.ToggleWindowedCommand.Execute(null);
 
         Assert.That(screen.AutoSaveLimits, Is.EqualTo([1, 3, 5, 10, 20]));
-        Assert.That(gameViewModel.Settings, Is.EqualTo(GameSettings.Create(70, 70, true, 100, 5, 3, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true)));
+        Assert.That(gameViewModel.Settings, Is.EqualTo(GameSettings.Create(70, 70, true, 100, 5, 3, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true, false)));
         Assert.That(
             await new GameSettingsStore(sb.GetPath("config")).TryLoadAsync(),
-            Is.EqualTo(GameSettings.Create(70, 70, true, 100, 5, 3, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true)));
+            Is.EqualTo(GameSettings.Create(70, 70, true, 100, 5, 3, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true, false)));
     }
 
     [Test]
@@ -280,10 +280,10 @@ public sealed class SettingsScreenViewModelTests
         gameViewModel.ToggleWindowedCommand.Execute(null);
 
         Assert.That(screen.BattleSpeeds, Is.EqualTo([BattleSpeed.Normal, BattleSpeed.Fast, BattleSpeed.VeryFast]));
-        Assert.That(gameViewModel.Settings, Is.EqualTo(GameSettings.Create(70, 70, true, 100, 5, 10, BattleSpeed.Fast, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true)));
+        Assert.That(gameViewModel.Settings, Is.EqualTo(GameSettings.Create(70, 70, true, 100, 5, 10, BattleSpeed.Fast, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true, false)));
         Assert.That(
             await new GameSettingsStore(sb.GetPath("config")).TryLoadAsync(),
-            Is.EqualTo(GameSettings.Create(70, 70, true, 100, 5, 10, BattleSpeed.Fast, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true)));
+            Is.EqualTo(GameSettings.Create(70, 70, true, 100, 5, 10, BattleSpeed.Fast, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true, false)));
     }
 
     [Test]
@@ -301,10 +301,10 @@ public sealed class SettingsScreenViewModelTests
         gameViewModel.ToggleWindowedCommand.Execute(null);
 
         Assert.That(screen.MovementSpeeds, Is.EqualTo([MovementSpeed.Normal, MovementSpeed.Fast, MovementSpeed.VeryFast]));
-        Assert.That(gameViewModel.Settings, Is.EqualTo(GameSettings.Create(70, 70, true, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Fast, null, null, BattlePosition.Left, true, true)));
+        Assert.That(gameViewModel.Settings, Is.EqualTo(GameSettings.Create(70, 70, true, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Fast, null, null, BattlePosition.Left, true, true, false)));
         Assert.That(
             await new GameSettingsStore(sb.GetPath("config")).TryLoadAsync(),
-            Is.EqualTo(GameSettings.Create(70, 70, true, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Fast, null, null, BattlePosition.Left, true, true)));
+            Is.EqualTo(GameSettings.Create(70, 70, true, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Fast, null, null, BattlePosition.Left, true, true, false)));
     }
 
     [Test]
@@ -322,10 +322,10 @@ public sealed class SettingsScreenViewModelTests
         gameViewModel.ToggleWindowedCommand.Execute(null);
 
         Assert.That(screen.UiSizes, Is.EqualTo([UiSize.Small, UiSize.Normal, UiSize.Large]));
-        Assert.That(gameViewModel.Settings, Is.EqualTo(GameSettings.Create(70, 70, true, 100, 5, 10, BattleSpeed.Normal, UiSize.Large, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true)));
+        Assert.That(gameViewModel.Settings, Is.EqualTo(GameSettings.Create(70, 70, true, 100, 5, 10, BattleSpeed.Normal, UiSize.Large, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true, false)));
         Assert.That(
             await new GameSettingsStore(sb.GetPath("config")).TryLoadAsync(),
-            Is.EqualTo(GameSettings.Create(70, 70, true, 100, 5, 10, BattleSpeed.Normal, UiSize.Large, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true)));
+            Is.EqualTo(GameSettings.Create(70, 70, true, 100, 5, 10, BattleSpeed.Normal, UiSize.Large, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true, false)));
     }
 
     [Test]
@@ -343,10 +343,10 @@ public sealed class SettingsScreenViewModelTests
         gameViewModel.ToggleWindowedCommand.Execute(null);
 
         Assert.That(screen.AudioLanguage, Is.EqualTo(Language.German));
-        Assert.That(gameViewModel.Settings, Is.EqualTo(GameSettings.Create(70, 70, true, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, Language.German, BattlePosition.Left, true, true)));
+        Assert.That(gameViewModel.Settings, Is.EqualTo(GameSettings.Create(70, 70, true, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, Language.German, BattlePosition.Left, true, true, false)));
         Assert.That(
             await new GameSettingsStore(sb.GetPath("config")).TryLoadAsync(),
-            Is.EqualTo(GameSettings.Create(70, 70, true, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, Language.German, BattlePosition.Left, true, true)));
+            Is.EqualTo(GameSettings.Create(70, 70, true, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, Language.German, BattlePosition.Left, true, true, false)));
     }
 
     [Test]
@@ -365,5 +365,23 @@ public sealed class SettingsScreenViewModelTests
 
         Assert.That(gameViewModel.Screens, Is.EqualTo([gameViewModel.RootScreen]));
         Assert.That(gameViewModel.RootScreen, Is.InstanceOf<MainMenuScreenViewModel>());
+    }
+
+    [Test]
+    public async Task ChangeMapGridTest()
+    {
+        using Sandbox sb = Sandbox.Create();
+
+        using GameViewModel gameViewModel = await CreateGameAsync(new TestAudioPlayer(), sb);
+
+        gameViewModel.OpenSettingsCommand.Execute(null);
+
+        SettingsScreenViewModel screen = Assert.IsOfType<SettingsScreenViewModel>(gameViewModel.TopScreen);
+        screen.MapGrid = true;
+
+        Assert.That(gameViewModel.Settings, Is.EqualTo(GameSettings.Create(70, 70, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true, true)));
+        Assert.That(
+            await new GameSettingsStore(sb.GetPath("config")).TryLoadAsync(),
+            Is.EqualTo(GameSettings.Create(70, 70, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true, true)));
     }
 }

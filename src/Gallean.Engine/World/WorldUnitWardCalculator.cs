@@ -4,17 +4,10 @@ namespace Gallean.Engine;
 
 internal static class WorldUnitWardCalculator
 {
-    public static ImmutableArray<UnitWard> GetWards(WorldUnit unit, IGameDefinitionProvider definitions)
+    public static ImmutableArray<UnitWard> GetWards(WorldUnit unit, IGameDefinitionProvider definitions, GlobalVariables globals)
     {
-        ImmutableArray<UnitWard>.Builder wards = ImmutableArray.CreateBuilder<UnitWard>();
+        UnitDefinition definition = definitions.GetUnit(unit.DefinitionId);
 
-        wards.AddRange(definitions.GetUnit(unit.DefinitionId).Wards);
-
-        foreach (UnitModifier modifier in unit.Modifiers)
-        {
-            wards.AddRange(definitions.GetUnitModifier(modifier.DefinitionId).Wards);
-        }
-
-        return wards.ToImmutable();
+        return UnitStatsCalculator.GetWards(definition, unit.Level, unit.Hitpoints, unit.Modifiers, definitions, globals);
     }
 }

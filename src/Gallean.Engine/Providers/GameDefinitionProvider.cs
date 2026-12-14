@@ -5,8 +5,11 @@ namespace Gallean.Engine;
 
 public sealed class GameDefinitionProvider : IGameDefinitionProvider
 {
+    private const int PercentMax = 100;
+
     private readonly FrozenDictionary<WorldAiAttitudeType, WorldAiAttitudeDefinition> aiAttitudes;
     private readonly FrozenDictionary<UnitAttackDefinitionId, UnitAttackDefinition> attacks;
+    private readonly FrozenDictionary<UnitAttackSource, UnitAttackSourceDefinition> attackSources;
     private readonly FrozenDictionary<WorldCityDefinitionId, WorldCityDefinition> cities;
     private readonly FrozenDictionary<UnitDefinitionId, UnitDynamicUpgradeDefinition> dynamicUpgrades;
     private readonly FrozenDictionary<ItemDefinitionId, ItemDefinition> items;
@@ -15,8 +18,10 @@ public sealed class GameDefinitionProvider : IGameDefinitionProvider
     private readonly FrozenDictionary<LordDefinitionId, ImmutableArray<LeaderUpgradeDefinition>> leaderUpgrades;
     private readonly FrozenDictionary<LordDefinitionId, LordDefinition> lords;
     private readonly FrozenDictionary<UnitDefinitionId, UnitMoveAbility> moveAbilities;
+    private readonly FrozenDictionary<UnitDefinitionId, ImmutableArray<UnitModifierDefinitionId>> nativeModifiers;
     private readonly FrozenDictionary<WorldPlayerBuildingDefinitionId, WorldPlayerBuildingDefinition> playerBuildings;
     private readonly FrozenDictionary<WorldRace, WorldRaceDefinition> races;
+    private readonly FrozenDictionary<string, ScenarioScriptModuleDefinition> scenarioScriptModules;
     private readonly WorldSpellResearchCosts spellResearchCosts;
     private readonly FrozenDictionary<WorldSpellDefinitionId, WorldSpellDefinition> spells;
     private readonly FrozenDictionary<WorldThiefActionType, WorldThiefActionDefinition> thiefActions;
@@ -25,12 +30,15 @@ public sealed class GameDefinitionProvider : IGameDefinitionProvider
     private readonly FrozenDictionary<UnitDefinitionId, ImmutableArray<UnitUpgradeDefinition>> unitUpgrades;
     private readonly FrozenDictionary<UnitDefinitionId, ImmutableArray<UnitWard>> unitWards;
 
-    public GameDefinitionProvider(GlobalDatabase globalDb)
+    public GameDefinitionProvider(GlobalDatabase globalDb, ModId? modId)
     {
+        ModId = modId;
+
         ImmutableArray<WorldCityDefinition> cityDefinitions = [.. LoadCities(globalDb)];
 
         aiAttitudes = LoadAiAttitudes(globalDb).ToFrozenDictionary(a => a.Type);
         attacks = LoadAttacks(globalDb).ToFrozenDictionary(attack => attack.Id);
+        attackSources = LoadAttackSources(globalDb).ToFrozenDictionary(source => source.Source);
         cities = cityDefinitions.ToFrozenDictionary(c => c.Id);
         dynamicUpgrades = LoadDynamicUpgrades(globalDb).ToFrozenDictionary(upgrade => upgrade.UnitDefinitionId);
         items = LoadItems(globalDb).ToFrozenDictionary(item => item.Id);
@@ -39,8 +47,10 @@ public sealed class GameDefinitionProvider : IGameDefinitionProvider
         leaderUpgrades = LoadLeaderUpgrades(globalDb);
         lords = LoadLords(globalDb).ToFrozenDictionary(lord => lord.Id);
         moveAbilities = LoadMoveAbilities(globalDb);
+        nativeModifiers = LoadNativeModifiers(globalDb);
         playerBuildings = LoadPlayerBuildings(globalDb).ToFrozenDictionary(building => building.Id);
         races = LoadRaces(globalDb, cityDefinitions).ToFrozenDictionary(r => r.Race);
+        scenarioScriptModules = LoadScenarioScriptModules(globalDb).ToFrozenDictionary(module => module.Name);
         spellResearchCosts = new WorldSpellResearchCosts(LoadSpellResearchCosts(globalDb));
         spells = LoadSpells(globalDb).ToFrozenDictionary(spell => spell.Id);
         thiefActions = LoadThiefActions(globalDb).ToFrozenDictionary(action => action.Type);
@@ -74,6 +84,8 @@ public sealed class GameDefinitionProvider : IGameDefinitionProvider
 
     private ImmutableArray<WorldSpellDefinition>? allSpells;
 
+    public ModId? ModId { get; }
+
     public UnitDefinition GetUnit(UnitDefinitionId id)
     {
         if (units.TryGetValue(id, out UnitDefinition? definition))
@@ -97,6 +109,16 @@ public sealed class GameDefinitionProvider : IGameDefinitionProvider
         }
 
         throw new GameDefinitionNotFoundException(id.ToString(), $"Attack definition '{id}' was not found.");
+    }
+
+    public UnitAttackSourceDefinition GetAttackSource(UnitAttackSource source)
+    {
+        if (attackSources.TryGetValue(source, out UnitAttackSourceDefinition? definition))
+        {
+            return definition;
+        }
+
+        throw new GameDefinitionNotFoundException(source.ToString(), $"Attack source definition '{source}' was not found.");
     }
 
     public ImmutableArray<UnitUpgradeDefinition> GetUnitUpgrades(UnitDefinitionId id)
@@ -268,6 +290,16 @@ public sealed class GameDefinitionProvider : IGameDefinitionProvider
         throw new GameDefinitionNotFoundException(type.ToString(), $"Thief action definition '{type}' was not found.");
     }
 
+    public WorldThiefActionDefinition? TryGetThiefAction(WorldThiefActionType type)
+    {
+        return thiefActions.GetValueOrDefault(type);
+    }
+
+    public ScenarioScriptModuleDefinition? TryGetScenarioScriptModule(string name)
+    {
+        return scenarioScriptModules.GetValueOrDefault(name);
+    }
+
     public IReadOnlyDictionary<WorldSpellDefinitionId, WorldResourceSet> GetSpellResearchCosts(WorldRace race)
     {
         return spellResearchCosts.GetSpellResearchCosts(race);
@@ -322,7 +354,7 @@ public sealed class GameDefinitionProvider : IGameDefinitionProvider
             secondaryAttack,
             unit.AttackTwice == true,
             ConvertUnitCategory(unit.UnitCategory),
-            ConvertLeaderCategory(unit.LeaderCategory),
+            ConvertLeaderCategory(unit),
             ConvertRace(race.RaceType),
             ConvertSubrace(unit.SubraceType),
             unit.IsMale == true,
@@ -330,7 +362,7 @@ public sealed class GameDefinitionProvider : IGameDefinitionProvider
             unit.SizeSmall != true,
             unit.WaterOnly == true,
             moveAbilities.GetValueOrDefault(id),
-            unit.Scout,
+            ConvertLeaderStat(unit, unit.Scout),
             ConvertResourceSet(unit.EnrollCost),
             ConvertResourceSet(unit.ReviveCost),
             ConvertResourceSet(unit.HealCost),
@@ -339,13 +371,14 @@ public sealed class GameDefinitionProvider : IGameDefinitionProvider
             unit.ExperienceKilled,
             unit.ExperienceNext,
             unit.Level,
-            unit.Leadership,
-            unit.Negotiate,
+            ConvertLeaderStat(unit, unit.Leadership),
+            ConvertLeaderStat(unit, unit.Negotiate),
             unit.Move,
             unit.Lifetime,
             leaderAbilities.GetValueOrDefault(id),
             ConvertOptionalId(unit.PreviousId, static id => new UnitDefinitionId(id)),
-            wards);
+            wards,
+            nativeModifiers[id]);
     }
 
     private static IEnumerable<UnitAttackDefinition> LoadAttacks(GlobalDatabase globalDb)
@@ -353,6 +386,16 @@ public sealed class GameDefinitionProvider : IGameDefinitionProvider
         foreach (Db.Attack attack in globalDb.Attacks.Values)
         {
             yield return ConvertAttack(globalDb, attack);
+        }
+    }
+
+    private static IEnumerable<UnitAttackSourceDefinition> LoadAttackSources(GlobalDatabase globalDb)
+    {
+        foreach (Db.AttackSource source in globalDb.AttackSources.Values)
+        {
+            yield return new UnitAttackSourceDefinition(
+                new UnitAttackSource(source.Id),
+                ConvertOptionalId(source.NameText, static id => new GlobalTextId(id)));
         }
     }
 
@@ -375,35 +418,607 @@ public sealed class GameDefinitionProvider : IGameDefinitionProvider
     {
         foreach (Db.UnitModifier unitModifier in globalDb.UnitModifiers.Values)
         {
-            yield return CreateUnitModifier(globalDb, new UnitModifierDefinitionId(unitModifier.ModifierId));
+            yield return CreateUnitModifier(globalDb, unitModifier);
         }
     }
 
-    private static UnitModifierDefinition CreateUnitModifier(GlobalDatabase globalDb, UnitModifierDefinitionId id)
+    private static UnitModifierDefinition CreateUnitModifier(GlobalDatabase globalDb, Db.UnitModifier unitModifier)
     {
+        UnitModifierDefinitionId id = new(unitModifier.ModifierId);
         Db.Id globalModifierId = new(id.Value);
 
         IReadOnlyList<Db.UnitModifierItem> items = [.. globalDb.UnitModifierItemsByBelongsToId[globalModifierId]];
+        IEnumerable<string> descriptions = items.Select(item => item.Description);
 
-        GlobalTextId descriptionTextId = items
-            .Select(item => new GlobalTextId(item.Description))
+        if (unitModifier.DescriptionText is not null)
+        {
+            descriptions = descriptions.Append(unitModifier.DescriptionText);
+        }
+
+        GlobalTextId descriptionTextId = descriptions
+            .Select(description => new GlobalTextId(description))
             .Distinct()
             .Single();
 
-        UnitModifierDefinition modifier = new(
+        if (items.Any(item => item.Type is Db.UnitModifierItemType.AttackRemoval))
+        {
+            throw new InvalidDataException("Unit modifier attack removal is invalid.");
+        }
+
+        UnitModifierEffects effects = CreateUnitModifierEffects(globalDb, items);
+        ImmutableArray<UnitModifierConditionalEffects>.Builder conditionalEffects = ImmutableArray.CreateBuilder<UnitModifierConditionalEffects>();
+
+        foreach (Db.UnitModifierConditionalEffects entry in globalDb.UnitModifierConditionalEffectsByBelongsToId[globalModifierId])
+        {
+            conditionalEffects.Add(CreateUnitModifierConditionalEffects(globalDb, entry, descriptionTextId));
+        }
+
+        ImmutableArray<UnitGroupModifier>.Builder groupModifiers = ImmutableArray.CreateBuilder<UnitGroupModifier>();
+
+        foreach (Db.UnitGroupModifier entry in globalDb.UnitGroupModifiersByBelongsToId[globalModifierId])
+        {
+            groupModifiers.Add(CreateUnitGroupModifier(globalDb, entry));
+        }
+
+        ImmutableArray<UnitWorldModifier>.Builder worldModifiers = ImmutableArray.CreateBuilder<UnitWorldModifier>();
+
+        IEnumerable<Db.UnitWorldModifier> worldEntries = globalDb.UnitWorldModifiersByBelongsToId[globalModifierId];
+        int pickCount = 0;
+
+        foreach (Db.UnitWorldModifier entry in worldEntries)
+        {
+            if (entry.Type is Db.UnitWorldModifierConditionType.Pick)
+            {
+                pickCount++;
+            }
+        }
+
+        int pickIndex = 0;
+
+        foreach (Db.UnitWorldModifier entry in worldEntries)
+        {
+            worldModifiers.Add(CreateUnitWorldModifier(globalDb, entry, pickIndex, pickCount));
+
+            if (entry.Type is Db.UnitWorldModifierConditionType.Pick)
+            {
+                pickIndex++;
+            }
+        }
+
+        return new UnitModifierDefinition(
             id,
             descriptionTextId,
+            effects,
+            conditionalEffects.ToImmutable(),
+            groupModifiers.ToImmutable(),
+            worldModifiers.ToImmutable());
+    }
+
+    private static UnitWorldModifier CreateUnitWorldModifier(
+        GlobalDatabase globalDb,
+        Db.UnitWorldModifier worldModifier,
+        int pickIndex,
+        int pickCount)
+    {
+        if (!globalDb.UnitModifiers.ContainsKey(worldModifier.ModifierId))
+        {
+            throw new InvalidDataException($"World unit modifier '{worldModifier.ModifierId}' was not found.");
+        }
+
+        UnitWorldModifierCondition condition = worldModifier.Type switch
+        {
+            Db.UnitWorldModifierConditionType.Lord => new UnitWorldModifierCondition.Lord(
+                ConvertLordCategory(RequiredField(worldModifier.LordCategory))),
+            Db.UnitWorldModifierConditionType.Terrain => new UnitWorldModifierCondition.Terrain(
+                ConvertTerrain(RequiredField(worldModifier.Terrain))),
+            Db.UnitWorldModifierConditionType.OwnTerrain => new UnitWorldModifierCondition.OwnTerrain(),
+            Db.UnitWorldModifierConditionType.Ground =>
+                ConvertGroundCondition(RequiredField(worldModifier.Ground)),
+            Db.UnitWorldModifierConditionType.Fortification => new UnitWorldModifierCondition.Fortification(),
+            Db.UnitWorldModifierConditionType.Ruin => new UnitWorldModifierCondition.Ruin(),
+            Db.UnitWorldModifierConditionType.Position => new UnitWorldModifierCondition.Position(
+                ConvertPosition(RequiredField(worldModifier.Position))),
+            Db.UnitWorldModifierConditionType.Nearby =>
+                CreateNearbyCondition(globalDb, worldModifier),
+            Db.UnitWorldModifierConditionType.NearbyRuin => new UnitWorldModifierCondition.NearbyRuin(
+                RequiredField(worldModifier.Radius)),
+            Db.UnitWorldModifierConditionType.NearbyFortification => new UnitWorldModifierCondition.NearbyFortification(
+                RequiredField(worldModifier.Radius)),
+            Db.UnitWorldModifierConditionType.NearbyResourceNode => new UnitWorldModifierCondition.NearbyResourceNode(
+                RequiredField(worldModifier.Radius)),
+            Db.UnitWorldModifierConditionType.EquipmentItem =>
+                CreateEquipmentItemCondition(globalDb, worldModifier),
+            Db.UnitWorldModifierConditionType.EquipmentOccupied => new UnitWorldModifierCondition.EquipmentOccupied(
+                ConvertLeaderEquipmentSlot(RequiredField(worldModifier.Slot))),
+            Db.UnitWorldModifierConditionType.EquipmentEmpty => new UnitWorldModifierCondition.EquipmentEmpty(
+                ConvertLeaderEquipmentSlot(RequiredField(worldModifier.Slot))),
+            Db.UnitWorldModifierConditionType.Pick => new UnitWorldModifierCondition.Pick(pickIndex, pickCount)
+        };
+
+        return new UnitWorldModifier(condition, new UnitModifierDefinitionId(worldModifier.ModifierId));
+    }
+
+    private static UnitWorldModifierCondition CreateNearbyCondition(GlobalDatabase globalDb, Db.UnitWorldModifier worldModifier)
+    {
+        Db.Id modifierId = RequiredField(worldModifier.NearbyModifierId);
+
+        if (!globalDb.UnitModifiers.ContainsKey(modifierId))
+        {
+            throw new InvalidDataException($"Nearby unit modifier '{modifierId}' was not found.");
+        }
+
+        return new UnitWorldModifierCondition.Nearby(
+            new UnitModifierDefinitionId(modifierId),
+            RequiredField(worldModifier.Radius),
+            RequiredField(worldModifier.IsHostile));
+    }
+
+    private static UnitWorldModifierCondition CreateEquipmentItemCondition(GlobalDatabase globalDb, Db.UnitWorldModifier worldModifier)
+    {
+        LeaderEquipmentSlot slot = ConvertLeaderEquipmentSlot(RequiredField(worldModifier.Slot));
+        Db.Id itemId = RequiredField(worldModifier.ItemId);
+
+        if (!globalDb.Items.ContainsKey(itemId))
+        {
+            throw new InvalidDataException($"Equipment item '{itemId}' was not found.");
+        }
+
+        return new UnitWorldModifierCondition.EquipmentItem(slot, new ItemDefinitionId(itemId));
+    }
+
+    private static LeaderEquipmentSlot ConvertLeaderEquipmentSlot(Db.LeaderEquipmentSlotType slot)
+    {
+        return slot switch
+        {
+            Db.LeaderEquipmentSlotType.Banner => LeaderEquipmentSlot.Banner,
+            Db.LeaderEquipmentSlotType.Tome => LeaderEquipmentSlot.Tome,
+            Db.LeaderEquipmentSlotType.Battle1 => LeaderEquipmentSlot.Battle1,
+            Db.LeaderEquipmentSlotType.Battle2 => LeaderEquipmentSlot.Battle2,
+            Db.LeaderEquipmentSlotType.Artifact1 => LeaderEquipmentSlot.Artifact1,
+            Db.LeaderEquipmentSlotType.Artifact2 => LeaderEquipmentSlot.Artifact2,
+            Db.LeaderEquipmentSlotType.Boots => LeaderEquipmentSlot.Boots
+        };
+    }
+
+    private static UnitWorldModifierCondition ConvertGroundCondition(Db.GroundType ground)
+    {
+        return ground switch
+        {
+            Db.GroundType.Forest => new UnitWorldModifierCondition.Feature(WorldMapFeature.Forest),
+            Db.GroundType.Mountain => new UnitWorldModifierCondition.Feature(WorldMapFeature.Mountain),
+            Db.GroundType.Water => new UnitWorldModifierCondition.Terrain(WorldMapTerrain.Water),
+            Db.GroundType.Plain => throw new InvalidDataException("World unit modifier ground 'Plain' is not supported.")
+        };
+    }
+
+    private static GridPosition ConvertPosition(int position)
+    {
+        if (position is < 0 or >= GridPosition.Count)
+        {
+            throw new InvalidDataException($"World unit modifier position '{position}' is not supported.");
+        }
+
+        return GridPositionDecoder.Decode(position);
+    }
+
+    private static UnitGroupModifier CreateUnitGroupModifier(GlobalDatabase globalDb, Db.UnitGroupModifier groupModifier)
+    {
+        if (!globalDb.UnitModifiers.ContainsKey(groupModifier.ModifierId))
+        {
+            throw new InvalidDataException($"Group unit modifier '{groupModifier.ModifierId}' was not found.");
+        }
+
+        UnitGroupModifierType type = groupModifier.Type switch
+        {
+            Db.UnitGroupModifierType.All => UnitGroupModifierType.All,
+            Db.UnitGroupModifierType.Behind => UnitGroupModifierType.Behind,
+            Db.UnitGroupModifierType.LineNeighbor => UnitGroupModifierType.LineNeighbor
+        };
+
+        return new UnitGroupModifier(type, new UnitModifierDefinitionId(groupModifier.ModifierId), groupModifier.OnDeath);
+    }
+
+    private static UnitModifierConditionalEffects CreateUnitModifierConditionalEffects(
+        GlobalDatabase globalDb,
+        Db.UnitModifierConditionalEffects conditionalEffects,
+        GlobalTextId descriptionTextId)
+    {
+        ImmutableArray<UnitModifierCondition> conditions = [.. conditionalEffects.Conditions.Select(condition => ConvertUnitModifierCondition(globalDb, condition))];
+        List<Db.UnitModifierItem> items = [];
+
+        foreach (Db.UnitModifierConditionalEffect effect in conditionalEffects.Effects)
+        {
+            if (!IsUnitModifierConditionalEffect(effect.Type))
+            {
+                throw new InvalidDataException($"Unit modifier conditional effect '{effect.Type}' is not supported.");
+            }
+
+            if (conditionalEffects.IsSecondaryAttack && !IsUnitModifierSecondaryAttackEffect(effect.Type))
+            {
+                throw new InvalidDataException($"Unit modifier secondary attack effect '{effect.Type}' is not supported.");
+            }
+
+            if (conditionalEffects.IsWoundScaled && !IsUnitModifierWoundScaledEffect(effect.Type))
+            {
+                throw new InvalidDataException($"Unit modifier wound scaled effect '{effect.Type}' is not supported.");
+            }
+
+            if (effect.Type is Db.UnitModifierItemType.AttackRemoval && !conditionalEffects.IsSecondaryAttack)
+            {
+                throw new InvalidDataException("Unit modifier attack removal is invalid.");
+            }
+
+            if (effect.Type is Db.UnitModifierItemType.Leadership && conditions.Any(DependsOnHitpoints))
+            {
+                throw new InvalidDataException("Unit modifier conditional effect is invalid.");
+            }
+
+            items.Add(new Db.UnitModifierItem(
+                conditionalEffects.BelongsToId,
+                descriptionTextId.Value,
+                effect.Type,
+                effect.Percent,
+                effect.Number,
+                Ability: null,
+                effect.Immunity,
+                effect.ImmunityType,
+                Move: null,
+                effect.ImmunityClass,
+                effect.ImmunityClassType,
+                effect.CriticalHitDamage,
+                effect.CriticalHitPower,
+                effect.AttackSource,
+                effect.AttackReach,
+                effect.AttackInfinite,
+                effect.AttackTwice,
+                effect.AttackClass,
+                effect.AttackId,
+                effect.AttackConversion,
+                effect.Compound,
+                effect.ModifierId));
+        }
+
+        return new UnitModifierConditionalEffects(
+            conditions,
+            CreateUnitModifierEffects(globalDb, items),
+            conditionalEffects.IsSecondaryAttack,
+            conditionalEffects.IsWoundScaled);
+    }
+
+    private static bool DependsOnHitpoints(UnitModifierCondition condition)
+    {
+        return condition switch
+        {
+            UnitModifierCondition.HitpointsPercent => true,
+            UnitModifierCondition.Hitpoints => true,
+            UnitModifierCondition.Armor => true,
+            UnitModifierCondition.Initiative => true,
+            UnitModifierCondition.Damage => true,
+            UnitModifierCondition.Accuracy => true,
+            UnitModifierCondition.AttackClass => true,
+            UnitModifierCondition.AttackReach => true,
+            UnitModifierCondition.AttackSource => true,
+            UnitModifierCondition.SecondaryAttackClass => true,
+            UnitModifierCondition.NoSecondaryAttack => true,
+            UnitModifierCondition.Level => false,
+            UnitModifierCondition.Size => false,
+            UnitModifierCondition.LeaderCategory => false,
+            UnitModifierCondition.Unit => false,
+            UnitModifierCondition.HasModifier => false,
+            UnitModifierCondition.NoModifier => false
+        };
+    }
+
+    private static bool IsUnitModifierConditionalEffect(Db.UnitModifierItemType type)
+    {
+        return type switch
+        {
+            Db.UnitModifierItemType.Hitpoints => true,
+            Db.UnitModifierItemType.Armor => true,
+            Db.UnitModifierItemType.Initiative => true,
+            Db.UnitModifierItemType.QuantityDamage => true,
+            Db.UnitModifierItemType.Power => true,
+            Db.UnitModifierItemType.Regeneration => true,
+            Db.UnitModifierItemType.AttackDrain => true,
+            Db.UnitModifierItemType.MoveAbility => false,
+            Db.UnitModifierItemType.QuantityTarget => false,
+            Db.UnitModifierItemType.VisionRadius => false,
+            Db.UnitModifierItemType.Leadership => true,
+            Db.UnitModifierItemType.MoveAllowance => true,
+            Db.UnitModifierItemType.LeaderAbility => false,
+            Db.UnitModifierItemType.Immunity => true,
+            Db.UnitModifierItemType.ImmunityClass => true,
+            Db.UnitModifierItemType.FastRetreat => false,
+            Db.UnitModifierItemType.LowerCost => false,
+            Db.UnitModifierItemType.QuantityHeal => true,
+            Db.UnitModifierItemType.ExperienceKilled => true,
+            Db.UnitModifierItemType.ExperienceNextLevel => true,
+            Db.UnitModifierItemType.CriticalHit => true,
+            Db.UnitModifierItemType.CriticalHitDamage => true,
+            Db.UnitModifierItemType.CriticalHitPower => true,
+            Db.UnitModifierItemType.MaxCriticalHitDamage => true,
+            Db.UnitModifierItemType.Negotiate => false,
+            Db.UnitModifierItemType.ReduceLevelExperience => true,
+            Db.UnitModifierItemType.ReduceLevelCount => true,
+            Db.UnitModifierItemType.ReduceLevelResistance => true,
+            Db.UnitModifierItemType.AttackSource => true,
+            Db.UnitModifierItemType.AttackReach => true,
+            Db.UnitModifierItemType.AttackDamageRatio => true,
+            Db.UnitModifierItemType.AttackDamageRatioBonus => true,
+            Db.UnitModifierItemType.AttackDamageRatioRepeat => true,
+            Db.UnitModifierItemType.AttackInfinite => true,
+            Db.UnitModifierItemType.AttackInfiniteChance => true,
+            Db.UnitModifierItemType.AttackLevel => true,
+            Db.UnitModifierItemType.ModifierChance => true,
+            Db.UnitModifierItemType.AttackWard => true,
+            Db.UnitModifierItemType.ModifierPick => true,
+            Db.UnitModifierItemType.AttackClass => true,
+            Db.UnitModifierItemType.AttackRemoval => true,
+            Db.UnitModifierItemType.AttackTwice => true,
+            Db.UnitModifierItemType.AttackProtection => true,
+            Db.UnitModifierItemType.IgnoreAttackProtection => true,
+            Db.UnitModifierItemType.Intimidation => true,
+            Db.UnitModifierItemType.AttackStatusUnits => true,
+            Db.UnitModifierItemType.AttackChancePick => true,
+            Db.UnitModifierItemType.AttackWoundChancePick => true,
+            Db.UnitModifierItemType.SummonLevel => true,
+            Db.UnitModifierItemType.WeakenSpellResistance => false,
+            Db.UnitModifierItemType.Attack => true,
+            Db.UnitModifierItemType.AttackConversion => true,
+            Db.UnitModifierItemType.DoppelgangerLevel => true,
+            Db.UnitModifierItemType.TransformSelfLevel => true,
+            Db.UnitModifierItemType.SummonExperience => true,
+            Db.UnitModifierItemType.DoppelgangerExperience => true,
+            Db.UnitModifierItemType.TransformSelfExperience => true
+        };
+    }
+
+    private static bool IsUnitModifierSecondaryAttackEffect(Db.UnitModifierItemType type)
+    {
+        return type switch
+        {
+            Db.UnitModifierItemType.Hitpoints => false,
+            Db.UnitModifierItemType.Armor => false,
+            Db.UnitModifierItemType.Initiative => false,
+            Db.UnitModifierItemType.QuantityDamage => true,
+            Db.UnitModifierItemType.Power => true,
+            Db.UnitModifierItemType.Regeneration => false,
+            Db.UnitModifierItemType.AttackDrain => true,
+            Db.UnitModifierItemType.MoveAbility => false,
+            Db.UnitModifierItemType.QuantityTarget => false,
+            Db.UnitModifierItemType.VisionRadius => false,
+            Db.UnitModifierItemType.Leadership => false,
+            Db.UnitModifierItemType.MoveAllowance => false,
+            Db.UnitModifierItemType.LeaderAbility => false,
+            Db.UnitModifierItemType.Immunity => false,
+            Db.UnitModifierItemType.ImmunityClass => false,
+            Db.UnitModifierItemType.FastRetreat => false,
+            Db.UnitModifierItemType.LowerCost => false,
+            Db.UnitModifierItemType.QuantityHeal => true,
+            Db.UnitModifierItemType.ExperienceKilled => false,
+            Db.UnitModifierItemType.ExperienceNextLevel => false,
+            Db.UnitModifierItemType.CriticalHit => true,
+            Db.UnitModifierItemType.CriticalHitDamage => true,
+            Db.UnitModifierItemType.CriticalHitPower => true,
+            Db.UnitModifierItemType.MaxCriticalHitDamage => true,
+            Db.UnitModifierItemType.Negotiate => false,
+            Db.UnitModifierItemType.ReduceLevelExperience => false,
+            Db.UnitModifierItemType.ReduceLevelCount => false,
+            Db.UnitModifierItemType.ReduceLevelResistance => false,
+            Db.UnitModifierItemType.AttackSource => true,
+            Db.UnitModifierItemType.AttackReach => false,
+            Db.UnitModifierItemType.AttackDamageRatio => true,
+            Db.UnitModifierItemType.AttackDamageRatioBonus => true,
+            Db.UnitModifierItemType.AttackDamageRatioRepeat => true,
+            Db.UnitModifierItemType.AttackInfinite => true,
+            Db.UnitModifierItemType.AttackInfiniteChance => true,
+            Db.UnitModifierItemType.AttackLevel => true,
+            Db.UnitModifierItemType.ModifierChance => false,
+            Db.UnitModifierItemType.AttackWard => false,
+            Db.UnitModifierItemType.ModifierPick => false,
+            Db.UnitModifierItemType.AttackClass => true,
+            Db.UnitModifierItemType.AttackRemoval => true,
+            Db.UnitModifierItemType.AttackTwice => false,
+            Db.UnitModifierItemType.AttackProtection => false,
+            Db.UnitModifierItemType.IgnoreAttackProtection => false,
+            Db.UnitModifierItemType.Intimidation => false,
+            Db.UnitModifierItemType.AttackStatusUnits => false,
+            Db.UnitModifierItemType.AttackChancePick => false,
+            Db.UnitModifierItemType.AttackWoundChancePick => false,
+            Db.UnitModifierItemType.SummonLevel => false,
+            Db.UnitModifierItemType.WeakenSpellResistance => false,
+            Db.UnitModifierItemType.Attack => true,
+            Db.UnitModifierItemType.AttackConversion => false,
+            Db.UnitModifierItemType.DoppelgangerLevel => false,
+            Db.UnitModifierItemType.TransformSelfLevel => false,
+            Db.UnitModifierItemType.SummonExperience => false,
+            Db.UnitModifierItemType.DoppelgangerExperience => false,
+            Db.UnitModifierItemType.TransformSelfExperience => false
+        };
+    }
+
+    private static bool IsUnitModifierWoundScaledEffect(Db.UnitModifierItemType type)
+    {
+        return type switch
+        {
+            Db.UnitModifierItemType.Hitpoints => false,
+            Db.UnitModifierItemType.Armor => true,
+            Db.UnitModifierItemType.Initiative => true,
+            Db.UnitModifierItemType.QuantityDamage => true,
+            Db.UnitModifierItemType.Power => true,
+            Db.UnitModifierItemType.Regeneration => true,
+            Db.UnitModifierItemType.AttackDrain => true,
+            Db.UnitModifierItemType.MoveAbility => false,
+            Db.UnitModifierItemType.QuantityTarget => false,
+            Db.UnitModifierItemType.VisionRadius => false,
+            Db.UnitModifierItemType.Leadership => false,
+            Db.UnitModifierItemType.MoveAllowance => true,
+            Db.UnitModifierItemType.LeaderAbility => false,
+            Db.UnitModifierItemType.Immunity => false,
+            Db.UnitModifierItemType.ImmunityClass => false,
+            Db.UnitModifierItemType.FastRetreat => false,
+            Db.UnitModifierItemType.LowerCost => false,
+            Db.UnitModifierItemType.QuantityHeal => true,
+            Db.UnitModifierItemType.ExperienceKilled => true,
+            Db.UnitModifierItemType.ExperienceNextLevel => true,
+            Db.UnitModifierItemType.CriticalHit => false,
+            Db.UnitModifierItemType.CriticalHitDamage => true,
+            Db.UnitModifierItemType.CriticalHitPower => true,
+            Db.UnitModifierItemType.MaxCriticalHitDamage => false,
+            Db.UnitModifierItemType.Negotiate => false,
+            Db.UnitModifierItemType.ReduceLevelExperience => true,
+            Db.UnitModifierItemType.ReduceLevelCount => true,
+            Db.UnitModifierItemType.ReduceLevelResistance => true,
+            Db.UnitModifierItemType.AttackSource => false,
+            Db.UnitModifierItemType.AttackReach => false,
+            Db.UnitModifierItemType.AttackDamageRatio => false,
+            Db.UnitModifierItemType.AttackDamageRatioBonus => false,
+            Db.UnitModifierItemType.AttackDamageRatioRepeat => false,
+            Db.UnitModifierItemType.AttackInfinite => false,
+            Db.UnitModifierItemType.AttackInfiniteChance => false,
+            Db.UnitModifierItemType.AttackLevel => false,
+            Db.UnitModifierItemType.ModifierChance => false,
+            Db.UnitModifierItemType.AttackWard => false,
+            Db.UnitModifierItemType.ModifierPick => false,
+            Db.UnitModifierItemType.AttackClass => false,
+            Db.UnitModifierItemType.AttackRemoval => false,
+            Db.UnitModifierItemType.AttackTwice => false,
+            Db.UnitModifierItemType.AttackProtection => true,
+            Db.UnitModifierItemType.IgnoreAttackProtection => false,
+            Db.UnitModifierItemType.Intimidation => false,
+            Db.UnitModifierItemType.AttackStatusUnits => false,
+            Db.UnitModifierItemType.AttackChancePick => false,
+            Db.UnitModifierItemType.AttackWoundChancePick => false,
+            Db.UnitModifierItemType.SummonLevel => true,
+            Db.UnitModifierItemType.WeakenSpellResistance => false,
+            Db.UnitModifierItemType.Attack => false,
+            Db.UnitModifierItemType.AttackConversion => false,
+            Db.UnitModifierItemType.DoppelgangerLevel => true,
+            Db.UnitModifierItemType.TransformSelfLevel => true,
+            Db.UnitModifierItemType.SummonExperience => true,
+            Db.UnitModifierItemType.DoppelgangerExperience => true,
+            Db.UnitModifierItemType.TransformSelfExperience => true
+        };
+    }
+
+    private static UnitModifierCondition ConvertUnitModifierCondition(GlobalDatabase globalDb, Db.UnitModifierCondition condition)
+    {
+        return condition.Type switch
+        {
+            Db.UnitModifierConditionType.HitpointsPercent => new UnitModifierCondition.HitpointsPercent(
+                ConvertUnitModifierComparisonType(RequiredField(condition.Comparison)),
+                RequiredField(condition.Value)),
+            Db.UnitModifierConditionType.Hitpoints => new UnitModifierCondition.Hitpoints(
+                ConvertUnitModifierComparisonType(RequiredField(condition.Comparison)),
+                RequiredField(condition.Value)),
+            Db.UnitModifierConditionType.Level => new UnitModifierCondition.Level(
+                ConvertUnitModifierComparisonType(RequiredField(condition.Comparison)),
+                RequiredField(condition.Value)),
+            Db.UnitModifierConditionType.Small => new UnitModifierCondition.Size(IsLarge: false),
+            Db.UnitModifierConditionType.Large => new UnitModifierCondition.Size(IsLarge: true),
+            Db.UnitModifierConditionType.LeaderCategory => new UnitModifierCondition.LeaderCategory(
+                RequiredField(ConvertLeaderType(condition.LeaderCategory))),
+            Db.UnitModifierConditionType.Unit => new UnitModifierCondition.Unit(
+                new UnitDefinitionId(RequiredField(condition.UnitId))),
+            Db.UnitModifierConditionType.HasModifier => new UnitModifierCondition.HasModifier(
+                new UnitModifierDefinitionId(RequiredField(condition.ModifierId))),
+            Db.UnitModifierConditionType.Armor => new UnitModifierCondition.Armor(
+                ConvertUnitModifierComparisonType(RequiredField(condition.Comparison)),
+                RequiredField(condition.Value)),
+            Db.UnitModifierConditionType.Initiative => new UnitModifierCondition.Initiative(
+                ConvertUnitModifierComparisonType(RequiredField(condition.Comparison)),
+                RequiredField(condition.Value)),
+            Db.UnitModifierConditionType.QuantityDamage => new UnitModifierCondition.Damage(
+                ConvertUnitModifierComparisonType(RequiredField(condition.Comparison)),
+                RequiredField(condition.Value)),
+            Db.UnitModifierConditionType.Power => new UnitModifierCondition.Accuracy(
+                ConvertUnitModifierComparisonType(RequiredField(condition.Comparison)),
+                RequiredField(condition.Value)),
+            Db.UnitModifierConditionType.NoModifier => new UnitModifierCondition.NoModifier(
+                new UnitModifierDefinitionId(RequiredField(condition.ModifierId))),
+            Db.UnitModifierConditionType.AttackClass => new UnitModifierCondition.AttackClass(
+                ConvertAttackType(RequiredField(condition.AttackClass))),
+            Db.UnitModifierConditionType.AttackReach => new UnitModifierCondition.AttackReach(
+                ConvertAttackReach(globalDb, RequiredField(condition.AttackReach))),
+            Db.UnitModifierConditionType.AttackSource => ConvertUnitModifierAttackSourceCondition(globalDb, RequiredField(condition.AttackSource)),
+            Db.UnitModifierConditionType.SecondaryAttackClass => new UnitModifierCondition.SecondaryAttackClass(
+                ConvertAttackType(RequiredField(condition.AttackClass))),
+            Db.UnitModifierConditionType.NoSecondaryAttack => new UnitModifierCondition.NoSecondaryAttack()
+        };
+    }
+
+    private static UnitModifierCondition.AttackSource ConvertUnitModifierAttackSourceCondition(GlobalDatabase globalDb, int sourceId)
+    {
+        Db.AttackSource source = globalDb.AttackSources[sourceId];
+
+        return new UnitModifierCondition.AttackSource(new UnitAttackSource(source.Id));
+    }
+
+    private static UnitModifierCondition.ComparisonType ConvertUnitModifierComparisonType(Db.UnitModifierComparisonType type)
+    {
+        return type switch
+        {
+            Db.UnitModifierComparisonType.Less => UnitModifierCondition.ComparisonType.Less,
+            Db.UnitModifierComparisonType.LessOrEqual => UnitModifierCondition.ComparisonType.LessOrEqual,
+            Db.UnitModifierComparisonType.Greater => UnitModifierCondition.ComparisonType.Greater,
+            Db.UnitModifierComparisonType.GreaterOrEqual => UnitModifierCondition.ComparisonType.GreaterOrEqual
+        };
+    }
+
+    private static UnitModifierEffects CreateUnitModifierEffects(GlobalDatabase globalDb, IReadOnlyList<Db.UnitModifierItem> items)
+    {
+        UnitModifierEffects effects = new(
             MoveAbility: UnitMoveAbility.None,
             MaxMovement: default,
             Leadership: default,
             VisionRadius: default,
+            Negotiate: default,
             Hitpoints: default,
-            RegenerationPercent: default,
+            RegenerationPercent: 0,
             Armor: default,
             Initiative: default,
+            ExperienceKilled: default,
+            ExperienceNextLevel: default,
             Damage: default,
             Accuracy: default,
+            Heal: default,
             DrainPercent: 0,
+            CriticalHit: null,
+            CriticalHitDamagePercent: 0,
+            CriticalHitAccuracy: 0,
+            MaxCriticalHitDamagePercent: 0,
+            ReduceLevelExperience: 0,
+            ReduceLevelCount: 0,
+            ReduceLevelResistancePercent: 0,
+            AttackId: null,
+            RemoveSecondaryAttack: false,
+            AttackType: null,
+            AttackConversion: null,
+            AttackSource: null,
+            AttackReach: null,
+            AttackDamageRatioPercent: null,
+            AttackDamageRatioBonus: 0,
+            RepeatAttackDamageRatio: false,
+            AttackIsInfinite: null,
+            AttackInfiniteChancePercent: 0,
+            AttackLevelBonus: 0,
+            AttacksTwice: null,
+            AttackProtectionPercent: 0,
+            IgnoreAttackProtection: false,
+            CanBeIntimidated: false,
+            AttackStatusUnits: [],
+            AttackWardModifierIds: [],
+            ModifierChances: [],
+            PickModifierIds: [],
+            AttackChancePickPercent: 0,
+            AttackWoundChancePickPercent: 0,
+            SummonLevelBonus: 0,
+            DoppelgangerLevelBonus: 0,
+            TransformSelfLevelBonus: 0,
+            SummonExperiencePercent: 0,
+            DoppelgangerExperiencePercent: 0,
+            TransformSelfExperiencePercent: 0,
+            WeakenSpellResistancePercent: 0,
             FastRetreat: false,
             PurchaseDiscountPercent: 0,
             LeaderAbilities: LeaderAbility.None,
@@ -411,48 +1026,118 @@ public sealed class GameDefinitionProvider : IGameDefinitionProvider
 
         foreach (Db.UnitModifierItem item in items)
         {
-            modifier = item.Type switch
+            effects = item.Type switch
             {
-                Db.UnitModifierItemType.MoveAbility => ApplyMovement(modifier, item.Move),
-                Db.UnitModifierItemType.Hitpoints => modifier with { Hitpoints = AddHitpoints(modifier.Hitpoints, item) },
-                Db.UnitModifierItemType.Armor => modifier with { Armor = AddStat(modifier.Armor, item) },
-                Db.UnitModifierItemType.Initiative => modifier with { Initiative = AddStat(modifier.Initiative, item) },
-                Db.UnitModifierItemType.QuantityDamage => modifier with { Damage = AddStat(modifier.Damage, item) },
-                Db.UnitModifierItemType.Power => modifier with { Accuracy = AddStat(modifier.Accuracy, item) },
-                Db.UnitModifierItemType.QuantityTarget => modifier,
-                Db.UnitModifierItemType.VisionRadius => modifier with { VisionRadius = AddStat(modifier.VisionRadius, item) },
-                Db.UnitModifierItemType.Leadership => modifier with { Leadership = AddStat(modifier.Leadership, item) },
-                Db.UnitModifierItemType.MoveAllowance => modifier with { MaxMovement = AddStat(modifier.MaxMovement, item) },
-                Db.UnitModifierItemType.LeaderAbility => AddLeaderAbility(modifier, item),
-                Db.UnitModifierItemType.Immunity => AddSourceWard(modifier, item),
-                Db.UnitModifierItemType.Regeneration => modifier with { RegenerationPercent = item.Percent ?? 0 },
-                Db.UnitModifierItemType.ImmunityClass => AddClassWard(modifier, item),
-                Db.UnitModifierItemType.AttackDrain => modifier with { DrainPercent = modifier.DrainPercent + (item.Percent ?? 0) },
-                Db.UnitModifierItemType.FastRetreat => modifier with { FastRetreat = true },
-                Db.UnitModifierItemType.LowerCost => AddPurchaseDiscount(modifier, item)
+                Db.UnitModifierItemType.MoveAbility => ApplyMovement(effects, item.Move),
+                Db.UnitModifierItemType.Hitpoints => effects with { Hitpoints = AddHitpoints(effects.Hitpoints, item) },
+                Db.UnitModifierItemType.Armor => effects with { Armor = AddStat(effects.Armor, item) },
+                Db.UnitModifierItemType.Initiative => effects with { Initiative = AddStat(effects.Initiative, item) },
+                Db.UnitModifierItemType.QuantityDamage => effects with { Damage = AddStat(effects.Damage, item) },
+                Db.UnitModifierItemType.Power => effects with { Accuracy = AddStat(effects.Accuracy, item) },
+                Db.UnitModifierItemType.QuantityTarget => effects,
+                Db.UnitModifierItemType.VisionRadius => effects with { VisionRadius = AddStat(effects.VisionRadius, item) },
+                Db.UnitModifierItemType.Negotiate => effects with { Negotiate = AddStat(effects.Negotiate, item) },
+                Db.UnitModifierItemType.Leadership => effects with { Leadership = AddStat(effects.Leadership, item) },
+                Db.UnitModifierItemType.MoveAllowance => effects with { MaxMovement = AddStat(effects.MaxMovement, item) },
+                Db.UnitModifierItemType.LeaderAbility => AddLeaderAbility(effects, item),
+                Db.UnitModifierItemType.Immunity => AddSourceWard(globalDb, effects, item),
+                Db.UnitModifierItemType.Regeneration => effects with { RegenerationPercent = GetWholePercent(item) },
+                Db.UnitModifierItemType.ImmunityClass => AddClassWard(effects, item),
+                Db.UnitModifierItemType.AttackDrain => effects with { DrainPercent = effects.DrainPercent + GetWholePercent(item) },
+                Db.UnitModifierItemType.FastRetreat => effects with { FastRetreat = true },
+                Db.UnitModifierItemType.LowerCost => AddPurchaseDiscount(effects, item),
+                Db.UnitModifierItemType.QuantityHeal => effects with { Heal = AddStat(effects.Heal, item) },
+                Db.UnitModifierItemType.ExperienceKilled => effects with { ExperienceKilled = AddStat(effects.ExperienceKilled, item) },
+                Db.UnitModifierItemType.ExperienceNextLevel => effects with { ExperienceNextLevel = AddStat(effects.ExperienceNextLevel, item) },
+                Db.UnitModifierItemType.CriticalHit => effects with { CriticalHit = new UnitCriticalHit(item.CriticalHitDamage, item.CriticalHitPower) },
+                Db.UnitModifierItemType.CriticalHitDamage => effects with { CriticalHitDamagePercent = effects.CriticalHitDamagePercent + GetWholePercent(item) },
+                Db.UnitModifierItemType.CriticalHitPower => effects with { CriticalHitAccuracy = effects.CriticalHitAccuracy + (item.Number ?? 0) },
+                Db.UnitModifierItemType.MaxCriticalHitDamage => effects with { MaxCriticalHitDamagePercent = effects.MaxCriticalHitDamagePercent + GetWholePercent(item) },
+                Db.UnitModifierItemType.ReduceLevelExperience => effects with { ReduceLevelExperience = effects.ReduceLevelExperience + (item.Number ?? 0) },
+                Db.UnitModifierItemType.ReduceLevelCount => effects with { ReduceLevelCount = effects.ReduceLevelCount + (item.Number ?? 0) },
+                Db.UnitModifierItemType.ReduceLevelResistance => effects with { ReduceLevelResistancePercent = effects.ReduceLevelResistancePercent + GetWholePercent(item) },
+                Db.UnitModifierItemType.AttackSource => SetAttackSource(globalDb, effects, item),
+                Db.UnitModifierItemType.AttackReach => SetAttackReach(globalDb, effects, item),
+                Db.UnitModifierItemType.AttackDamageRatio => SetAttackDamageRatio(effects, item),
+                Db.UnitModifierItemType.AttackDamageRatioBonus => effects with { AttackDamageRatioBonus = effects.AttackDamageRatioBonus + GetWholePercent(item) },
+                Db.UnitModifierItemType.AttackDamageRatioRepeat => effects with { RepeatAttackDamageRatio = true },
+                Db.UnitModifierItemType.AttackInfinite => SetAttackInfinite(effects, item),
+                Db.UnitModifierItemType.AttackInfiniteChance => effects with { AttackInfiniteChancePercent = effects.AttackInfiniteChancePercent + GetWholePercent(item) },
+                Db.UnitModifierItemType.AttackLevel => effects with { AttackLevelBonus = effects.AttackLevelBonus + (item.Number ?? 0) },
+                Db.UnitModifierItemType.AttackTwice => SetAttackTwice(effects, item),
+                Db.UnitModifierItemType.AttackProtection => effects with { AttackProtectionPercent = effects.AttackProtectionPercent + GetWholePercent(item) },
+                Db.UnitModifierItemType.IgnoreAttackProtection => effects with { IgnoreAttackProtection = true },
+                Db.UnitModifierItemType.Intimidation => effects with { CanBeIntimidated = true },
+                Db.UnitModifierItemType.AttackStatusUnits => AddAttackStatusUnits(effects, item),
+                Db.UnitModifierItemType.ModifierChance => AddModifierChance(effects, item),
+                Db.UnitModifierItemType.AttackWard => AddAttackWard(effects, item),
+                Db.UnitModifierItemType.ModifierPick => AddModifierPick(effects, item),
+                Db.UnitModifierItemType.AttackClass => SetAttackType(effects, item),
+                Db.UnitModifierItemType.AttackChancePick => effects with { AttackChancePickPercent = effects.AttackChancePickPercent + GetWholePercent(item) },
+                Db.UnitModifierItemType.AttackWoundChancePick => effects with { AttackWoundChancePickPercent = effects.AttackWoundChancePickPercent + GetWholePercent(item) },
+                Db.UnitModifierItemType.SummonLevel => effects with { SummonLevelBonus = effects.SummonLevelBonus + (item.Number ?? 0) },
+                Db.UnitModifierItemType.WeakenSpellResistance => effects with { WeakenSpellResistancePercent = effects.WeakenSpellResistancePercent + GetWholePercent(item) },
+                Db.UnitModifierItemType.Attack => SetAttack(globalDb, effects, item),
+                Db.UnitModifierItemType.AttackRemoval => effects with { AttackId = null, RemoveSecondaryAttack = true },
+                Db.UnitModifierItemType.AttackConversion => SetAttackConversion(effects, item),
+                Db.UnitModifierItemType.DoppelgangerLevel => effects with { DoppelgangerLevelBonus = effects.DoppelgangerLevelBonus + (item.Number ?? 0) },
+                Db.UnitModifierItemType.TransformSelfLevel => effects with { TransformSelfLevelBonus = effects.TransformSelfLevelBonus + (item.Number ?? 0) },
+                Db.UnitModifierItemType.SummonExperience => effects with { SummonExperiencePercent = effects.SummonExperiencePercent + GetWholePercent(item) },
+                Db.UnitModifierItemType.DoppelgangerExperience => effects with { DoppelgangerExperiencePercent = effects.DoppelgangerExperiencePercent + GetWholePercent(item) },
+                Db.UnitModifierItemType.TransformSelfExperience => effects with { TransformSelfExperiencePercent = effects.TransformSelfExperiencePercent + GetWholePercent(item) }
             };
         }
 
-        return modifier;
+        return effects;
 
-        static UnitModifierDefinition ApplyMovement(UnitModifierDefinition modifier, Db.GroundType? move)
+        static UnitModifierEffects ApplyMovement(UnitModifierEffects effects, Db.GroundType? move)
         {
             if (move is not null)
             {
-                return modifier with
+                return effects with
                 {
-                    MoveAbility = modifier.MoveAbility | ConvertMoveAbility(move.Value)
+                    MoveAbility = effects.MoveAbility | ConvertMoveAbility(move.Value)
                 };
             }
             else
             {
-                return modifier;
+                return effects;
             }
+        }
+
+        static int GetWholePercent(Db.UnitModifierItem item)
+        {
+            decimal percent = item.Percent ?? 0;
+            if (percent != decimal.Truncate(percent))
+            {
+                throw new InvalidDataException("Unit modifier percent is invalid.");
+            }
+
+            return (int)percent;
         }
 
         static UnitStatModifier AddStat(UnitStatModifier modifier, Db.UnitModifierItem item)
         {
-            return new UnitStatModifier(modifier.Flat + (item.Number ?? 0), modifier.Percent + (item.Percent ?? 0));
+            UnitStatModifier result = modifier with { Flat = modifier.Flat + (item.Number ?? 0) };
+
+            if (item.Compound is true)
+            {
+                return AddCompound(result, GetWholePercent(item));
+            }
+            else
+            {
+                return result with { Percent = result.Percent + (item.Percent ?? 0) };
+            }
+        }
+
+        static UnitStatModifier AddCompound(UnitStatModifier modifier, int percent)
+        {
+            if (modifier.CompoundPercent != 0)
+            {
+                throw new InvalidDataException("Unit modifier compound is invalid.");
+            }
+
+            return modifier with { CompoundPercent = percent };
         }
 
         static UnitStatModifier AddHitpoints(UnitStatModifier modifier, Db.UnitModifierItem item)
@@ -463,68 +1148,220 @@ public sealed class GameDefinitionProvider : IGameDefinitionProvider
             }
 
             bool isPercent = item.Number == 1;
-            if (isPercent)
+            if (isPercent && item.Compound is true)
+            {
+                return AddCompound(modifier, GetWholePercent(item));
+            }
+            else if (isPercent)
             {
                 return modifier with { Percent = modifier.Percent + item.Percent.Value };
             }
+            else if (item.Compound is true)
+            {
+                throw new InvalidDataException("Unit modifier compound is invalid.");
+            }
             else
             {
-                return modifier with { Flat = modifier.Flat + item.Percent.Value };
+                return modifier with { Flat = modifier.Flat + GetWholePercent(item) };
             }
         }
 
-        static UnitModifierDefinition AddLeaderAbility(UnitModifierDefinition modifier, Db.UnitModifierItem item)
+        static UnitModifierEffects AddLeaderAbility(UnitModifierEffects effects, Db.UnitModifierItem item)
         {
             if (item.Ability is null)
             {
                 throw new InvalidDataException("Unit modifier leader ability is incomplete.");
             }
 
-            return modifier with
+            return effects with
             {
-                LeaderAbilities = modifier.LeaderAbilities | ConvertLeaderAbility(item.Ability.Value)
+                LeaderAbilities = effects.LeaderAbilities | ConvertLeaderAbility(item.Ability.Value)
             };
         }
 
-        static UnitModifierDefinition AddSourceWard(UnitModifierDefinition modifier, Db.UnitModifierItem item)
+        static UnitModifierEffects AddSourceWard(GlobalDatabase globalDb, UnitModifierEffects effects, Db.UnitModifierItem item)
         {
             if (item.Immunity is null || item.ImmunityType is null)
             {
                 throw new InvalidDataException("Unit modifier source immunity is incomplete.");
             }
 
+            Db.AttackSource source = globalDb.AttackSources[item.Immunity.Value];
             UnitWard ward = new UnitAttackSourceWard(
-                ConvertAttackSource(item.Immunity.Value),
+                new UnitAttackSource(source.Id),
                 ConvertWardCategory(item.ImmunityType.Value));
 
-            return modifier with { Wards = modifier.Wards.Add(ward) };
+            return effects with { Wards = effects.Wards.Add(ward) };
         }
 
-        static UnitModifierDefinition AddClassWard(UnitModifierDefinition modifier, Db.UnitModifierItem item)
+        static UnitModifierEffects SetAttack(GlobalDatabase globalDb, UnitModifierEffects effects, Db.UnitModifierItem item)
         {
-            if (item.Immunity is null || item.ImmunityType is null)
+            if (item.AttackId is null)
+            {
+                throw new InvalidDataException("Unit modifier attack is missing.");
+            }
+
+            if (!globalDb.Attacks.ContainsKey(item.AttackId.Value))
+            {
+                throw new InvalidDataException($"Unit modifier attack '{item.AttackId.Value}' was not found.");
+            }
+
+            return effects with { AttackId = new UnitAttackDefinitionId(item.AttackId.Value), RemoveSecondaryAttack = false };
+        }
+
+        static UnitModifierEffects SetAttackConversion(UnitModifierEffects effects, Db.UnitModifierItem item)
+        {
+            if (item.AttackConversion is null)
+            {
+                throw new InvalidDataException("Unit modifier attack conversion is missing.");
+            }
+
+            UnitAttackConversionType conversion = item.AttackConversion.Value switch
+            {
+                Db.AttackConversionType.Damage => UnitAttackConversionType.Damage,
+                Db.AttackConversionType.DrainLife => UnitAttackConversionType.DrainLife,
+                Db.AttackConversionType.DrainLifeOverflow => UnitAttackConversionType.DrainLifeOverflow,
+                Db.AttackConversionType.Heal => UnitAttackConversionType.Heal,
+                Db.AttackConversionType.Curse => UnitAttackConversionType.Curse
+            };
+
+            return effects with { AttackConversion = conversion };
+        }
+
+        static UnitModifierEffects SetAttackType(UnitModifierEffects effects, Db.UnitModifierItem item)
+        {
+            if (item.AttackClass is null)
+            {
+                throw new InvalidDataException("Unit modifier attack class is missing.");
+            }
+
+            return effects with { AttackType = ConvertAttackType(item.AttackClass.Value) };
+        }
+
+        static UnitModifierEffects SetAttackSource(GlobalDatabase globalDb, UnitModifierEffects effects, Db.UnitModifierItem item)
+        {
+            if (item.AttackSource is null)
+            {
+                throw new InvalidDataException("Unit modifier attack source is missing.");
+            }
+
+            Db.AttackSource source = globalDb.AttackSources[item.AttackSource.Value];
+
+            return effects with { AttackSource = new UnitAttackSource(source.Id) };
+        }
+
+        static UnitModifierEffects SetAttackReach(GlobalDatabase globalDb, UnitModifierEffects effects, Db.UnitModifierItem item)
+        {
+            if (item.AttackReach is null)
+            {
+                throw new InvalidDataException("Unit modifier attack reach is missing.");
+            }
+
+            return effects with { AttackReach = ConvertAttackReach(globalDb, item.AttackReach.Value) };
+        }
+
+        static UnitModifierEffects AddAttackStatusUnits(UnitModifierEffects effects, Db.UnitModifierItem item)
+        {
+            if (item.AttackClass is null || item.Percent is null)
+            {
+                throw new InvalidDataException("Unit modifier attack status units are incomplete.");
+            }
+
+            UnitAttackStatusUnits statusUnits = new(ConvertAttackType(item.AttackClass.Value), GetWholePercent(item));
+
+            return effects with { AttackStatusUnits = effects.AttackStatusUnits.Add(statusUnits) };
+        }
+
+        static UnitModifierEffects AddModifierChance(UnitModifierEffects effects, Db.UnitModifierItem item)
+        {
+            if (item.ModifierId is null || item.Percent is null)
+            {
+                throw new InvalidDataException("Unit modifier chance is incomplete.");
+            }
+
+            UnitModifierChance modifierChance = new(new UnitModifierDefinitionId(item.ModifierId.Value), GetWholePercent(item));
+
+            return effects with { ModifierChances = effects.ModifierChances.Add(modifierChance) };
+        }
+
+        static UnitModifierEffects AddAttackWard(UnitModifierEffects effects, Db.UnitModifierItem item)
+        {
+            if (item.ModifierId is null)
+            {
+                throw new InvalidDataException("Unit modifier attack ward is missing.");
+            }
+
+            UnitModifierDefinitionId modifierId = new(item.ModifierId.Value);
+
+            return effects with { AttackWardModifierIds = effects.AttackWardModifierIds.Add(modifierId) };
+        }
+
+        static UnitModifierEffects AddModifierPick(UnitModifierEffects effects, Db.UnitModifierItem item)
+        {
+            if (item.ModifierId is null)
+            {
+                throw new InvalidDataException("Unit modifier pick is missing.");
+            }
+
+            UnitModifierDefinitionId modifierId = new(item.ModifierId.Value);
+
+            return effects with { PickModifierIds = effects.PickModifierIds.Add(modifierId) };
+        }
+
+        static UnitModifierEffects SetAttackDamageRatio(UnitModifierEffects effects, Db.UnitModifierItem item)
+        {
+            if (item.Percent is null)
+            {
+                throw new InvalidDataException("Unit modifier attack damage ratio is missing.");
+            }
+
+            return effects with { AttackDamageRatioPercent = GetWholePercent(item) };
+        }
+
+        static UnitModifierEffects SetAttackInfinite(UnitModifierEffects effects, Db.UnitModifierItem item)
+        {
+            if (item.AttackInfinite is null)
+            {
+                throw new InvalidDataException("Unit modifier attack infinite flag is missing.");
+            }
+
+            return effects with { AttackIsInfinite = item.AttackInfinite.Value };
+        }
+
+        static UnitModifierEffects SetAttackTwice(UnitModifierEffects effects, Db.UnitModifierItem item)
+        {
+            if (item.AttackTwice is null)
+            {
+                throw new InvalidDataException("Unit modifier attack twice flag is missing.");
+            }
+
+            return effects with { AttacksTwice = item.AttackTwice.Value };
+        }
+
+        static UnitModifierEffects AddClassWard(UnitModifierEffects effects, Db.UnitModifierItem item)
+        {
+            if (item.ImmunityClass is null || item.ImmunityClassType is null)
             {
                 throw new InvalidDataException("Unit modifier attack class immunity is incomplete.");
             }
 
-            Db.AttackType attackType = (Db.AttackType)(int)item.Immunity.Value;
             UnitWard ward = new UnitAttackClassWard(
-                ConvertAttackType(attackType),
-                ConvertWardCategory(item.ImmunityType.Value));
+                ConvertAttackType(item.ImmunityClass.Value),
+                ConvertWardCategory(item.ImmunityClassType.Value));
 
-            return modifier with { Wards = modifier.Wards.Add(ward) };
+            return effects with { Wards = effects.Wards.Add(ward) };
         }
 
-        static UnitModifierDefinition AddPurchaseDiscount(UnitModifierDefinition modifier, Db.UnitModifierItem item)
+        static UnitModifierEffects AddPurchaseDiscount(UnitModifierEffects effects, Db.UnitModifierItem item)
         {
             if (item.Percent is null)
             {
                 throw new InvalidDataException("Unit modifier lower cost is incomplete.");
             }
 
-            return modifier with
+            return effects with
             {
-                PurchaseDiscountPercent = modifier.PurchaseDiscountPercent + item.Percent.Value
+                PurchaseDiscountPercent = effects.PurchaseDiscountPercent + GetWholePercent(item)
             };
         }
     }
@@ -568,17 +1405,27 @@ public sealed class GameDefinitionProvider : IGameDefinitionProvider
         foreach (Db.Building building in globalDb.Buildings.Values)
         {
             WorldPlayerBuildingDefinitionId id = new(building.BuildingId);
+            Db.BuildingCategory category = globalDb.BuildingCategories[building.Category];
 
             yield return new WorldPlayerBuildingDefinition(
                 id,
                 new GlobalTextId(building.NameText),
                 new GlobalTextId(building.DescriptionText),
                 ConvertOptionalId(building.RequiredId, static id => new WorldPlayerBuildingDefinitionId(id)),
-                ConvertBuildingType(building.Category),
-                ConvertUnitBranch(building.Branch),
+                ConvertBuildingCategory(category.Type),
+                ConvertBuildingBranch(globalDb, building),
+                IsSideshowBuilding(globalDb, building),
                 building.Level,
                 ConvertResourceSet(building.Cost),
                 [.. units[id]]);
+        }
+    }
+
+    private static IEnumerable<ScenarioScriptModuleDefinition> LoadScenarioScriptModules(GlobalDatabase globalDb)
+    {
+        foreach (Db.ScriptModule module in globalDb.ScriptModules.Values)
+        {
+            yield return new ScenarioScriptModuleDefinition(module.Name, module.Code);
         }
     }
 
@@ -617,7 +1464,7 @@ public sealed class GameDefinitionProvider : IGameDefinitionProvider
                 ConvertResourceSet(spell.CastingCost),
                 ConvertResourceSet(spell.BuyCost),
                 ConvertSpellAreaToRadius(spell),
-                ConvertSpellEffect(spell),
+                ConvertSpellEffect(globalDb, spell),
                 ConvertAiSpellType(spell.AiCategory));
         }
     }
@@ -678,11 +1525,18 @@ public sealed class GameDefinitionProvider : IGameDefinitionProvider
         return new SpellItemEffect(new WorldSpellDefinitionId(RequiredField(item.SpellId).Value), castingCost);
     }
 
-    private static WorldAbstractSpellEffect ConvertSpellEffect(Db.Spell spell)
+    private static WorldAttackSpellEffect ConvertAttackSpellEffect(GlobalDatabase globalDb, Db.Spell spell)
+    {
+        Db.AttackSource source = globalDb.AttackSources[RequiredField(spell.DamageSource)];
+
+        return new WorldAttackSpellEffect(new UnitAttackSource(source.Id), RequiredField(spell.DamageQuantity));
+    }
+
+    private static WorldAbstractSpellEffect ConvertSpellEffect(GlobalDatabase globalDb, Db.Spell spell)
     {
         return spell.Category switch
         {
-            Db.SpellType.Attack => new WorldAttackSpellEffect(ConvertAttackSource(RequiredField(spell.DamageSource)), RequiredField(spell.DamageQuantity)),
+            Db.SpellType.Attack => ConvertAttackSpellEffect(globalDb, spell),
             Db.SpellType.Lower => new WorldWeakenSpellEffect(new UnitModifierDefinitionId(RequiredField(spell.ModifierId).Value)),
             Db.SpellType.Heal => new WorldHealSpellEffect(RequiredField(spell.HealQuantity)),
             Db.SpellType.Boost => new WorldBoostSpellEffect(new UnitModifierDefinitionId(RequiredField(spell.ModifierId).Value)),
@@ -692,20 +1546,20 @@ public sealed class GameDefinitionProvider : IGameDefinitionProvider
             Db.SpellType.RestoreMovement => new WorldRestoreMovementSpellEffect(RequiredField(spell.RestoreMovement)),
             Db.SpellType.Invisibility => new WorldInvisibilitySpellEffect(),
             Db.SpellType.RemoveRod => new WorldRemoveRodSpellEffect(),
-            Db.SpellType.ChangeTerrain => new WorldChangeTerrainSpellEffect(MapGroundFeature(RequiredField(spell.GroundCategory))),
+            Db.SpellType.ChangeTerrain => ConvertChangeTerrainEffect(RequiredField(spell.GroundCategory)),
             Db.SpellType.GiveWards => throw new NotSupportedException($"Spell '{spell.SpellId}' has an unsupported category.")
         };
+    }
 
-        WorldMapFeature MapGroundFeature(Db.GroundType ground)
+    private static WorldChangeTerrainSpellEffect ConvertChangeTerrainEffect(Db.GroundType ground)
+    {
+        return ground switch
         {
-            return ground switch
-            {
-                Db.GroundType.Plain => WorldMapFeature.None,
-                Db.GroundType.Forest => WorldMapFeature.Forest,
-                Db.GroundType.Mountain => WorldMapFeature.Mountain,
-                Db.GroundType.Water => throw new NotSupportedException($"Spell '{spell.SpellId}' has an unsupported ground type.")
-            };
-        }
+            Db.GroundType.Plain => new WorldChangeTerrainSpellEffect(Terrain: null, WorldMapFeature.None),
+            Db.GroundType.Forest => new WorldChangeTerrainSpellEffect(Terrain: null, WorldMapFeature.Forest),
+            Db.GroundType.Mountain => new WorldChangeTerrainSpellEffect(Terrain: null, WorldMapFeature.Mountain),
+            Db.GroundType.Water => new WorldChangeTerrainSpellEffect(WorldMapTerrain.Water, WorldMapFeature.None)
+        };
     }
 
     private static WorldAiSpellType ConvertAiSpellType(Db.AiSpellType type)
@@ -793,11 +1647,13 @@ public sealed class GameDefinitionProvider : IGameDefinitionProvider
 
     private static ILookup<WorldPlayerBuildingDefinitionId, UnitDefinitionId> LoadBuildingUnits(GlobalDatabase globalDb)
     {
+        HashSet<(UnitDefinitionId UnitId, UnitDefinitionId FormId)> forms = LoadSelfTransformForms(globalDb);
+
         List<(WorldPlayerBuildingDefinitionId BuildingId, UnitDefinitionId UnitId)> entries = [];
 
         foreach (Db.Unit unit in globalDb.Units.Values)
         {
-            if (unit.BaseUnit is null)
+            if (unit.UnitCategory == Db.UnitCategoryType.Soldier)
             {
                 UnitDefinitionId unitDefinitionId = new(unit.UnitId);
 
@@ -813,7 +1669,42 @@ public sealed class GameDefinitionProvider : IGameDefinitionProvider
             }
         }
 
-        return entries.ToLookup(unit => unit.BuildingId, unit => unit.UnitId);
+        List<(WorldPlayerBuildingDefinitionId BuildingId, UnitDefinitionId UnitId)> result = [];
+
+        foreach ((WorldPlayerBuildingDefinitionId BuildingId, UnitDefinitionId UnitId) entry in entries)
+        {
+            if (!result.Exists(other => other.BuildingId == entry.BuildingId && forms.Contains((other.UnitId, entry.UnitId))))
+            {
+                result.Add(entry);
+            }
+        }
+
+        return result.ToLookup(entry => entry.BuildingId, entry => entry.UnitId);
+    }
+
+    private static HashSet<(UnitDefinitionId UnitId, UnitDefinitionId FormId)> LoadSelfTransformForms(GlobalDatabase globalDb)
+    {
+        HashSet<(UnitDefinitionId UnitId, UnitDefinitionId FormId)> forms = [];
+
+        foreach (Db.Unit unit in globalDb.Units.Values)
+        {
+            Db.Attack attack = globalDb.Attacks[unit.AttackId];
+
+            if (attack.Type == Db.AttackType.TransformSelf)
+            {
+                UnitDefinitionId unitId = new(unit.UnitId);
+
+                foreach (Db.AttackSummonTransform transform in globalDb.AttackSummonTransformsByAttackId[attack.AttackId])
+                {
+                    UnitDefinitionId formId = new(transform.TransformId);
+
+                    forms.Add((unitId, formId));
+                    forms.Add((formId, unitId));
+                }
+            }
+        }
+
+        return forms;
     }
 
     private static FrozenDictionary<UnitDefinitionId, LeaderAbility> LoadLeaderAbilities(GlobalDatabase globalDb)
@@ -876,6 +1767,7 @@ public sealed class GameDefinitionProvider : IGameDefinitionProvider
                     lordId,
                     new UnitModifierDefinitionId(upgrade.ModifierId),
                     upgrade.MinLevel,
+                    ConvertLeaderType(upgrade.LeaderCategory),
                     upgrade.Priority,
                     new GlobalTextId(upgrade.NameText),
                     new GlobalTextId(upgrade.DescriptionText)));
@@ -937,6 +1829,44 @@ public sealed class GameDefinitionProvider : IGameDefinitionProvider
         return moveAbilities.ToFrozenDictionary();
     }
 
+    private static FrozenDictionary<UnitDefinitionId, ImmutableArray<UnitModifierDefinitionId>> LoadNativeModifiers(GlobalDatabase globalDb)
+    {
+        ILookup<Db.Id?, Db.UnitNativeModifier> rows = globalDb.UnitNativeModifiers.ToLookup(row => row.UnitId);
+        ImmutableArray<UnitModifierDefinitionId> everyUnitModifierIds = [.. rows[null].SelectMany(row => GetNativeModifierIds(globalDb, row))];
+        Dictionary<UnitDefinitionId, ImmutableArray<UnitModifierDefinitionId>> result = [];
+
+        foreach (Db.Unit unit in globalDb.Units.Values)
+        {
+            result[new UnitDefinitionId(unit.UnitId)] =
+            [
+                .. everyUnitModifierIds,
+                .. rows[unit.UnitId].SelectMany(row => GetNativeModifierIds(globalDb, row))
+            ];
+        }
+
+        return result.ToFrozenDictionary();
+    }
+
+    private static IEnumerable<UnitModifierDefinitionId> GetNativeModifierIds(GlobalDatabase globalDb, Db.UnitNativeModifier row)
+    {
+        ImmutableArray<Db.Id?> columns = [row.Modifier1Id, row.Modifier2Id, row.Modifier3Id, row.Modifier4Id, row.Modifier5Id, row.Modifier6Id];
+
+        foreach (Db.Id? column in columns)
+        {
+            if (column is null)
+            {
+                yield break;
+            }
+
+            if (!globalDb.UnitModifiers.ContainsKey(column.Value))
+            {
+                throw new InvalidDataException($"Native unit modifier '{column.Value}' was not found.");
+            }
+
+            yield return new UnitModifierDefinitionId(column.Value);
+        }
+    }
+
     private static UnitMoveAbility ConvertMoveAbility(Db.GroundType ground)
     {
         return ground switch
@@ -961,9 +1891,11 @@ public sealed class GameDefinitionProvider : IGameDefinitionProvider
 
         foreach (Db.UnitAttackSourceImmunity immunity in globalDb.UnitAttackSourceImmunities)
         {
+            Db.AttackSource source = globalDb.AttackSources[immunity.Immunity];
+
             AddWard(
                 new UnitDefinitionId(immunity.UnitId),
-                new UnitAttackSourceWard(ConvertAttackSource(immunity.Immunity), ConvertWardCategory(immunity.ImmunityType)));
+                new UnitAttackSourceWard(new UnitAttackSource(source.Id), ConvertWardCategory(immunity.ImmunityType)));
         }
 
         return wards.ToFrozenDictionary(entry => entry.Key, entry => entry.Value.ToImmutable());
@@ -1086,9 +2018,11 @@ public sealed class GameDefinitionProvider : IGameDefinitionProvider
     private static UnitAttackDefinition ConvertAttack(GlobalDatabase globalDb, Db.Attack attack)
     {
         UnitAttackType type = ConvertAttackType(attack.Type);
+        Db.AttackSource source = globalDb.AttackSources[attack.Source];
+        UnitAttackReach reach = ConvertAttackReach(globalDb, attack.Reach);
 
         ImmutableArray<UnitDefinitionId> summonUnitIds = [];
-        (UnitDefinitionId? Small, UnitDefinitionId? Large) transformUnitIds = (null, null);
+        ImmutableArray<UnitDefinitionId> transformUnitIds = [];
         ImmutableArray<UnitModifierDefinitionId> wardModifierIds = [];
 
         switch (type)
@@ -1097,8 +2031,11 @@ public sealed class GameDefinitionProvider : IGameDefinitionProvider
                 summonUnitIds = LoadSummonUnitIds(globalDb, attack);
                 break;
             case UnitAttackType.TransformSelf:
+                transformUnitIds = LoadTransformUnitIds(globalDb, attack);
+                reach = reach with { Area = UnitAttackArea.Target, MaxTargets = 1 };
+                break;
             case UnitAttackType.TransformEnemy:
-                transformUnitIds = LoadTransformUnitIds(globalDb, attack, type);
+                transformUnitIds = LoadTransformUnitIds(globalDb, attack);
                 break;
             case UnitAttackType.GiveProtection:
                 wardModifierIds = LoadWardModifierIds(attack);
@@ -1109,20 +2046,45 @@ public sealed class GameDefinitionProvider : IGameDefinitionProvider
             new UnitAttackDefinitionId(attack.AttackId.Value),
             new GlobalTextId(attack.NameText),
             type,
-            ConvertAttackSource(attack.Source),
+            new UnitAttackSource(source.Id),
             attack.Initiative,
             attack.Power,
-            ConvertAttackReach(attack.Reach),
+            reach,
             attack.QuantityDamage ?? 0,
             attack.QuantityHeal ?? 0,
             attack.Level ?? 0,
             attack.Infinite == true,
             summonUnitIds,
-            transformUnitIds.Small,
-            transformUnitIds.Large,
+            transformUnitIds,
             attack.CritHit == true,
+            ConvertOptionalPercent(attack.CritDamage),
+            ConvertOptionalPercent(attack.CritPower),
+            ConvertDamageRatio(attack),
             ConvertOptionalId(attack.AltAttackId, static id => new UnitAttackDefinitionId(id)),
             wardModifierIds);
+    }
+
+    private static UnitAttackDamageRatio ConvertDamageRatio(Db.Attack attack)
+    {
+        int percent = ConvertOptionalPercent(attack.DamageRatio) ?? PercentMax;
+
+        if (attack.DamageSplit == true)
+        {
+            return new UnitAttackDamageRatio.Split();
+        }
+        else if (attack.DamageRatioRepeat == true)
+        {
+            return new UnitAttackDamageRatio.Repeat(percent);
+        }
+        else
+        {
+            return new UnitAttackDamageRatio.Additional(percent);
+        }
+    }
+
+    private static int? ConvertOptionalPercent(int? percent)
+    {
+        return percent is > 0 ? percent : null;
     }
 
     private static ImmutableArray<UnitDefinitionId> LoadSummonUnitIds(GlobalDatabase globalDb, Db.Attack attack)
@@ -1146,7 +2108,19 @@ public sealed class GameDefinitionProvider : IGameDefinitionProvider
     {
         ImmutableArray<UnitModifierDefinitionId>.Builder wardModifierIds = ImmutableArray.CreateBuilder<UnitModifierDefinitionId>();
 
-        foreach (Db.Id? wardId in (ReadOnlySpan<Db.Id?>)[attack.Ward1, attack.Ward2, attack.Ward3, attack.Ward4])
+        ReadOnlySpan<Db.Id?> wardIds =
+        [
+            attack.Ward1,
+            attack.Ward2,
+            attack.Ward3,
+            attack.Ward4,
+            attack.Ward5,
+            attack.Ward6,
+            attack.Ward7,
+            attack.Ward8
+        ];
+
+        foreach (Db.Id? wardId in wardIds)
         {
             if (wardId is not null)
             {
@@ -1154,58 +2128,29 @@ public sealed class GameDefinitionProvider : IGameDefinitionProvider
             }
         }
 
-        if (wardModifierIds.Count <= 0)
-        {
-            throw new InvalidDataException($"Attack '{attack.AttackId}' does not define protection wards.");
-        }
-
         return wardModifierIds.ToImmutable();
     }
 
-    private static (UnitDefinitionId? Small, UnitDefinitionId? Large) LoadTransformUnitIds(GlobalDatabase globalDb, Db.Attack attack, UnitAttackType type)
+    private static ImmutableArray<UnitDefinitionId> LoadTransformUnitIds(GlobalDatabase globalDb, Db.Attack attack)
     {
-        UnitDefinitionId? smallId = null;
-        UnitDefinitionId? largeId = null;
+        ImmutableArray<UnitDefinitionId>.Builder transformUnitIds = ImmutableArray.CreateBuilder<UnitDefinitionId>();
 
         foreach (Db.AttackSummonTransform transform in globalDb.AttackSummonTransformsByAttackId[attack.AttackId])
         {
-            if (!globalDb.Units.TryGetValue(transform.TransformId, out Db.Unit? unit))
+            if (!globalDb.Units.ContainsKey(transform.TransformId))
             {
                 throw new InvalidDataException($"Attack '{attack.AttackId}' references missing transformed unit '{transform.TransformId}'.");
             }
 
-            UnitDefinitionId transformUnitId = new(transform.TransformId.Value);
-
-            if (unit.SizeSmall == true)
-            {
-                if (smallId is not null)
-                {
-                    throw new InvalidDataException($"Attack '{attack.AttackId}' defines multiple small transformed units.");
-                }
-
-                smallId = transformUnitId;
-            }
-            else
-            {
-                if (largeId is not null)
-                {
-                    throw new InvalidDataException($"Attack '{attack.AttackId}' defines multiple large transformed units.");
-                }
-
-                largeId = transformUnitId;
-            }
+            transformUnitIds.Add(new UnitDefinitionId(transform.TransformId.Value));
         }
 
-        return type switch
+        if (transformUnitIds.Count <= 0)
         {
-            UnitAttackType.TransformEnemy when smallId is null =>
-                throw new InvalidDataException($"Attack '{attack.AttackId}' does not define a small transformed unit."),
-            UnitAttackType.TransformEnemy when largeId is null =>
-                throw new InvalidDataException($"Attack '{attack.AttackId}' does not define a large transformed unit."),
-            UnitAttackType.TransformSelf when smallId is null && largeId is null =>
-                throw new InvalidDataException($"Attack '{attack.AttackId}' does not define a transformed unit."),
-            _ => (smallId, largeId)
-        };
+            throw new InvalidDataException($"Attack '{attack.AttackId}' does not define a transformed unit.");
+        }
+
+        return transformUnitIds.ToImmutable();
     }
 
     private static UnitAttackType ConvertAttackType(Db.AttackType type)
@@ -1260,21 +2205,6 @@ public sealed class GameDefinitionProvider : IGameDefinitionProvider
         };
     }
 
-    private static UnitAttackSource ConvertAttackSource(Db.AttackSourceType source)
-    {
-        return source switch
-        {
-            Db.AttackSourceType.Weapon => UnitAttackSource.Weapon,
-            Db.AttackSourceType.Mind => UnitAttackSource.Mind,
-            Db.AttackSourceType.Life => UnitAttackSource.Life,
-            Db.AttackSourceType.Death => UnitAttackSource.Death,
-            Db.AttackSourceType.Fire => UnitAttackSource.Fire,
-            Db.AttackSourceType.Water => UnitAttackSource.Water,
-            Db.AttackSourceType.Earth => UnitAttackSource.Earth,
-            Db.AttackSourceType.Air => UnitAttackSource.Air
-        };
-    }
-
     private static UnitWardCategory ConvertWardCategory(Db.ImmunityType type)
     {
         return type switch
@@ -1316,6 +2246,8 @@ public sealed class GameDefinitionProvider : IGameDefinitionProvider
         AddIfPresent(raceInfo.Soldier3Id);
         AddIfPresent(raceInfo.Soldier4Id);
         AddIfPresent(raceInfo.Soldier5Id);
+        AddIfPresent(raceInfo.Soldier6Id);
+        AddIfPresent(raceInfo.Soldier7Id);
 
         return units;
 
@@ -1363,14 +2295,110 @@ public sealed class GameDefinitionProvider : IGameDefinitionProvider
         };
     }
 
-    private static UnitAttackReach ConvertAttackReach(Db.AttackReachType reach)
+    private static UnitAttackReach ConvertAttackReach(GlobalDatabase globalDb, int reachId)
     {
-        return reach switch
+        Db.AttackReach reach = globalDb.AttackReaches[reachId];
+        Db.AttackReachType type = (Db.AttackReachType)reach.Id;
+
+        return type switch
         {
             Db.AttackReachType.All => UnitAttackReach.All,
             Db.AttackReachType.Any => UnitAttackReach.Any,
-            Db.AttackReachType.Adjacent => UnitAttackReach.Adjacent
+            Db.AttackReachType.Adjacent => UnitAttackReach.Adjacent,
+            _ => ConvertCustomAttackReach(globalDb, reach)
         };
+    }
+
+    private static UnitAttackReach ConvertCustomAttackReach(GlobalDatabase globalDb, Db.AttackReach reach)
+    {
+        bool isMelee = RequiredField(reach.Melee);
+        UnitAttackRange range = ConvertAttackRange(RequiredField(reach.Range));
+        UnitAttackArea area = ConvertAttackArea(globalDb, reach, RequiredField(reach.Area));
+        int maxTargets = RequiredField(reach.MaxTargets);
+        GlobalTextId? nameTextId = ConvertOptionalId(reach.ReachText, static id => new GlobalTextId(id));
+        GlobalTextId? targetsTextId = ConvertOptionalId(reach.TargetText, static id => new GlobalTextId(id));
+
+        return new UnitAttackReach(isMelee, range, area, maxTargets, nameTextId, targetsTextId);
+    }
+
+    private static UnitAttackRange ConvertAttackRange(Db.AttackRangeType range)
+    {
+        return range switch
+        {
+            Db.AttackRangeType.Any => UnitAttackRange.Any,
+            Db.AttackRangeType.Adjacent => UnitAttackRange.Adjacent,
+            Db.AttackRangeType.Uncovered => UnitAttackRange.Uncovered,
+            Db.AttackRangeType.AdjacentUncovered => UnitAttackRange.AdjacentUncovered,
+            Db.AttackRangeType.AdjacentFromAnyLine => UnitAttackRange.AdjacentFromAnyLine,
+            Db.AttackRangeType.NearFlank => UnitAttackRange.NearFlank,
+            Db.AttackRangeType.AnyFromFrontLine => UnitAttackRange.AnyFromFrontLine,
+            Db.AttackRangeType.NearestLineOrAny => UnitAttackRange.NearestLineOrAny,
+            Db.AttackRangeType.AdjacentAndUncovered => UnitAttackRange.AdjacentAndUncovered,
+            Db.AttackRangeType.AdjacentPastSlowerLine => UnitAttackRange.AdjacentPastSlowerLine,
+            Db.AttackRangeType.AdjacentAndBehind => UnitAttackRange.AdjacentAndBehind,
+            Db.AttackRangeType.None => UnitAttackRange.None
+        };
+    }
+
+    private static UnitAttackArea ConvertAttackArea(GlobalDatabase globalDb, Db.AttackReach reach, Db.AttackAreaType type)
+    {
+        return type switch
+        {
+            Db.AttackAreaType.All => new UnitAttackArea.All(),
+            Db.AttackAreaType.AllReachable => new UnitAttackArea.AllReachable(),
+            Db.AttackAreaType.NearestLineOrAll => new UnitAttackArea.NearestLineOrAll(),
+            Db.AttackAreaType.Pattern => new UnitAttackArea.Pattern(ConvertAttackAreaOffsets(globalDb, reach), reach.BothLines is true),
+            Db.AttackAreaType.Block => new UnitAttackArea.Block(RequiredField(reach.FollowsAttacker)),
+            Db.AttackAreaType.NearNeighbor => new UnitAttackArea.NearNeighbor(),
+            Db.AttackAreaType.NearLine => new UnitAttackArea.NearLine(),
+            Db.AttackAreaType.NearPierce => new UnitAttackArea.NearPierce(),
+            Db.AttackAreaType.Pierce => new UnitAttackArea.Pierce(RequiredField(reach.Pierce), ConvertInnerAttackArea(globalDb, reach)),
+            Db.AttackAreaType.RandomPick => new UnitAttackArea.RandomPick(
+                ConvertAttackPickType(RequiredField(reach.PickType)),
+                RequiredField(reach.PickCount),
+                reach.PickLevels,
+                RequiredField(reach.PickChain),
+                RequiredField(reach.PickWeight)),
+            Db.AttackAreaType.SlowerUnits => new UnitAttackArea.SlowerUnits(RequiredField(reach.LevelChance), RequiredField(reach.LevelChanceMax)),
+            Db.AttackAreaType.WhenWounded => new UnitAttackArea.WhenWounded(RequiredField(reach.WoundHitpoints), ConvertInnerAttackArea(globalDb, reach))
+        };
+    }
+
+    private static UnitAttackPickType ConvertAttackPickType(Db.AttackPickType type)
+    {
+        return type switch
+        {
+            Db.AttackPickType.LineNeighbor => UnitAttackPickType.LineNeighbor,
+            Db.AttackPickType.LineNeighborBothLines => UnitAttackPickType.LineNeighborBothLines,
+            Db.AttackPickType.Neighbor => UnitAttackPickType.Neighbor,
+            Db.AttackPickType.Any => UnitAttackPickType.Any,
+            Db.AttackPickType.AnyExceptAttacker => UnitAttackPickType.AnyExceptAttacker,
+            Db.AttackPickType.BackLineFirst => UnitAttackPickType.BackLineFirst
+        };
+    }
+
+    private static UnitAttackArea ConvertInnerAttackArea(GlobalDatabase globalDb, Db.AttackReach reach)
+    {
+        Db.AttackAreaType type = RequiredField(reach.InnerArea);
+
+        if (type is Db.AttackAreaType.Pierce or Db.AttackAreaType.WhenWounded)
+        {
+            throw new InvalidDataException($"Attack reach {reach.Id} is invalid.");
+        }
+
+        return ConvertAttackArea(globalDb, reach, type);
+    }
+
+    private static ImmutableArray<UnitAttackAreaOffset> ConvertAttackAreaOffsets(GlobalDatabase globalDb, Db.AttackReach reach)
+    {
+        ImmutableArray<UnitAttackAreaOffset>.Builder offsets = ImmutableArray.CreateBuilder<UnitAttackAreaOffset>();
+
+        foreach (Db.AttackReachOffset offset in globalDb.AttackReachOffsetsByReachId[reach.Id])
+        {
+            offsets.Add(new UnitAttackAreaOffset(offset.Line, offset.Flank));
+        }
+
+        return offsets.ToImmutable();
     }
 
     private static UnitCategory ConvertUnitCategory(Db.UnitCategoryType category)
@@ -1388,6 +2416,19 @@ public sealed class GameDefinitionProvider : IGameDefinitionProvider
         };
     }
 
+    private static WorldMapTerrain ConvertTerrain(Db.TerrainType terrain)
+    {
+        return terrain switch
+        {
+            Db.TerrainType.Human => WorldMapTerrain.Human,
+            Db.TerrainType.Dwarf => WorldMapTerrain.Dwarf,
+            Db.TerrainType.Heretic => WorldMapTerrain.Heretic,
+            Db.TerrainType.Undead => WorldMapTerrain.Undead,
+            Db.TerrainType.Neutral => WorldMapTerrain.Neutral,
+            Db.TerrainType.Elf => WorldMapTerrain.Elf
+        };
+    }
+
     private static LordCategory ConvertLordCategory(Db.LordType lordType)
     {
         return lordType switch
@@ -1398,7 +2439,22 @@ public sealed class GameDefinitionProvider : IGameDefinitionProvider
         };
     }
 
-    private static UnitLeaderCategory? ConvertLeaderCategory(Db.LeaderType? leaderType)
+    private static UnitLeaderCategory? ConvertLeaderCategory(Db.Unit unit)
+    {
+        return unit.UnitCategory switch
+        {
+            Db.UnitCategoryType.Soldier => null,
+            Db.UnitCategoryType.Noble => ConvertLeaderType(unit.LeaderCategory),
+            Db.UnitCategoryType.Leader => ConvertLeaderType(unit.LeaderCategory),
+            Db.UnitCategoryType.Summon => null,
+            Db.UnitCategoryType.Illusion => null,
+            Db.UnitCategoryType.NeutralLeader => null,
+            Db.UnitCategoryType.NeutralSoldier => null,
+            Db.UnitCategoryType.Guardian => null
+        };
+    }
+
+    private static UnitLeaderCategory? ConvertLeaderType(Db.LeaderType? leaderType)
     {
         return leaderType switch
         {
@@ -1409,6 +2465,21 @@ public sealed class GameDefinitionProvider : IGameDefinitionProvider
             Db.LeaderType.Noble => UnitLeaderCategory.Thief,
             Db.LeaderType.Courier => UnitLeaderCategory.Courier,
             null => null
+        };
+    }
+
+    private static int? ConvertLeaderStat(Db.Unit unit, int? value)
+    {
+        return unit.UnitCategory switch
+        {
+            Db.UnitCategoryType.Soldier => null,
+            Db.UnitCategoryType.Noble => value,
+            Db.UnitCategoryType.Leader => value,
+            Db.UnitCategoryType.Summon => value,
+            Db.UnitCategoryType.Illusion => value,
+            Db.UnitCategoryType.NeutralLeader => value,
+            Db.UnitCategoryType.NeutralSoldier => null,
+            Db.UnitCategoryType.Guardian => value
         };
     }
 
@@ -1466,7 +2537,9 @@ public sealed class GameDefinitionProvider : IGameDefinitionProvider
             Db.ActionType.StealMerchant => WorldThiefActionType.StealMerchant,
             Db.ActionType.StealMage => WorldThiefActionType.StealMage,
             Db.ActionType.SpyRuin => WorldThiefActionType.SpyRuin,
-            Db.ActionType.RiotCity => WorldThiefActionType.RiotCity
+            Db.ActionType.RiotCity => WorldThiefActionType.RiotCity,
+            Db.ActionType.StealMarket => WorldThiefActionType.StealMarket,
+            Db.ActionType.SabotageMarket => WorldThiefActionType.SabotageMarket
         };
     }
 
@@ -1481,35 +2554,89 @@ public sealed class GameDefinitionProvider : IGameDefinitionProvider
         };
     }
 
-    private static WorldPlayerBuildingCategory ConvertBuildingType(Db.BuildingType category)
+    private static WorldPlayerBuildingCategory ConvertBuildingCategory(Db.BuildingType type)
     {
-        return category switch
+        return type switch
         {
             Db.BuildingType.Guild => WorldPlayerBuildingCategory.Guild,
             Db.BuildingType.Heal => WorldPlayerBuildingCategory.Heal,
             Db.BuildingType.Magic => WorldPlayerBuildingCategory.Spell,
             Db.BuildingType.Unit => WorldPlayerBuildingCategory.Unit,
-            Db.BuildingType.Stable => WorldPlayerBuildingCategory.Stable
+            Db.BuildingType.Stable => WorldPlayerBuildingCategory.Stable,
+            Db.BuildingType.Fighter => WorldPlayerBuildingCategory.Unit,
+            Db.BuildingType.Mage => WorldPlayerBuildingCategory.Unit,
+            Db.BuildingType.Archer => WorldPlayerBuildingCategory.Unit,
+            Db.BuildingType.Special => WorldPlayerBuildingCategory.Unit,
+            Db.BuildingType.Custom => WorldPlayerBuildingCategory.Unit
         };
     }
 
-    private static UnitBranch? ConvertUnitBranch(Db.UnitBranchType? branch)
+    private static UnitBranch? ConvertBuildingBranch(GlobalDatabase globalDb, Db.Building building)
     {
-        if (branch is null)
-        {
-            return null;
-        }
+        Db.BuildingCategory category = globalDb.BuildingCategories[building.Category];
 
-        return branch.Value switch
+        return category.Type switch
+        {
+            Db.BuildingType.Guild => null,
+            Db.BuildingType.Heal => null,
+            Db.BuildingType.Magic => null,
+            Db.BuildingType.Unit => ConvertUnitBuildingBranch(globalDb, building),
+            // Gallean Upgrade: the Courier's stable stands alone like the guild (no unit branch).
+            Db.BuildingType.Stable => null,
+            Db.BuildingType.Fighter => UnitBranch.Fighter,
+            Db.BuildingType.Mage => UnitBranch.Mage,
+            Db.BuildingType.Archer => UnitBranch.Ranger,
+            Db.BuildingType.Special => UnitBranch.Special,
+            Db.BuildingType.Custom => null
+        };
+    }
+
+    private static UnitBranch? ConvertUnitBuildingBranch(GlobalDatabase globalDb, Db.Building building)
+    {
+        Db.UnitBranchType branch = RequiredField(building.Branch);
+
+        return branch switch
         {
             Db.UnitBranchType.Fighter => UnitBranch.Fighter,
             Db.UnitBranchType.Mage => UnitBranch.Mage,
             Db.UnitBranchType.Archer => UnitBranch.Ranger,
             Db.UnitBranchType.Special => UnitBranch.Special,
-            Db.UnitBranchType.Sideshow => UnitBranch.Sideshow,
-            Db.UnitBranchType.Hero => UnitBranch.Leader,
-            Db.UnitBranchType.Noble => UnitBranch.Leader,
-            Db.UnitBranchType.Summon => UnitBranch.Special
+            Db.UnitBranchType.Sideshow => ConvertSideshowBuildingBranch(globalDb, building),
+            Db.UnitBranchType.Hero or Db.UnitBranchType.Noble or Db.UnitBranchType.Summon =>
+                throw new InvalidDataException($"Building '{building.BuildingId}' has an unexpected branch value '{branch}'.")
+        };
+    }
+
+    private static UnitBranch? ConvertSideshowBuildingBranch(GlobalDatabase globalDb, Db.Building building)
+    {
+        if (building.RequiredId is null)
+        {
+            return null;
+        }
+        else
+        {
+            Db.Building required = globalDb.Buildings[building.RequiredId.Value];
+
+            return ConvertBuildingBranch(globalDb, required);
+        }
+    }
+
+    private static bool IsSideshowBuilding(GlobalDatabase globalDb, Db.Building building)
+    {
+        Db.BuildingCategory category = globalDb.BuildingCategories[building.Category];
+
+        return category.Type switch
+        {
+            Db.BuildingType.Guild => false,
+            Db.BuildingType.Heal => false,
+            Db.BuildingType.Magic => false,
+            Db.BuildingType.Unit => building.Branch == Db.UnitBranchType.Sideshow,
+            Db.BuildingType.Stable => false,
+            Db.BuildingType.Fighter => true,
+            Db.BuildingType.Mage => true,
+            Db.BuildingType.Archer => true,
+            Db.BuildingType.Special => true,
+            Db.BuildingType.Custom => true
         };
     }
 

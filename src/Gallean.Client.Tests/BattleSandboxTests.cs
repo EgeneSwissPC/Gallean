@@ -1,3 +1,4 @@
+using Gallean.Entities.GameData;
 using Gallean.Common;
 using Gallean.Engine;
 using Gallean.Tests.Common;
@@ -40,7 +41,7 @@ public sealed class BattleSandboxTests
     internal static async Task<(GameViewModel Game, BattleSandboxScreenViewModel Screen)> OpenAsync(Sandbox sb)
     {
         GameViewModel game = new TestGameViewModelBuilder()
-            .WithGameLoader(new GameLoader(new RandomProvider(0), sb.GetPath("maps")))
+            .WithGameLoader(new GameLoader(new RandomProvider(0), GameDataCommon.Path, mod: null, sb.GetPath("maps")))
             .Build();
         await game.ShowMainMenuCommand.ExecuteAsync(null);
         await game.ShowBattleSandboxCommand.ExecuteAsync(null);
@@ -273,7 +274,7 @@ public sealed class BattleSandboxTests
         await BuildArmiesAsync(game, screen);
 
         screen.SetPlaceCommand.Execute(screen.Places.Single(option => option.Value == BattleBenchPlace.City));
-        Assert.That(screen.PlaceImageKey, Is.EqualTo(new AssetSpriteKey.CityImage(1)));
+        Assert.That(screen.PlaceImageKey, Is.EqualTo(new AssetSpriteKey.CityImage(1) { ModId = null }));
         screen.CityLevelUpCommand.Execute(null);
         screen.CityLevelUpCommand.Execute(null);
         Assert.That(screen.Setup, Is.EqualTo(new BattleBenchSetup(BattleBenchPlace.City, 3) { Difficulty = WorldDifficulty.Average }));
@@ -288,7 +289,7 @@ public sealed class BattleSandboxTests
         screen.SetPlaceCommand.Execute(screen.Places.Single(option => option.Value == BattleBenchPlace.Capital));
         Assert.That(screen.Defender.Group.Kind, Is.EqualTo(MapEditorUnitGroupKind.CapitalGarrison));
         Assert.That(screen.Defender.Group.Slots.Count(unit => unit is { IsGuardian: true }), Is.EqualTo(1));
-        Assert.That(screen.PlaceImageKey, Is.EqualTo(new AssetSpriteKey.CapitalImage(WorldRace.Undead)));
+        Assert.That(screen.PlaceImageKey, Is.EqualTo(new AssetSpriteKey.CapitalImage(WorldRace.Undead) { ModId = null }));
         screen.AsGarrison = false;
         Assert.That(screen.Defender.Group.Slots.Count(unit => unit is { IsGuardian: true }), Is.Zero);
         Assert.That(screen.IsValid, Is.True, screen.Problem);
@@ -509,8 +510,8 @@ public sealed class BattleSandboxTests
 
         // The popup shows exactly what one engine run of the same battle gives (chunks change nothing).
         AiBattleBench bench = AiBattleBench.CreateWithGeneratedHost(
-            Gallean.Entities.GlobalDatabaseLoader.Load(Gallean.Entities.GameData.RiseOfTheElves.GlobalDatabasePath),
-            Gallean.Entities.CampaignDatabaseLoader.Load(Gallean.Entities.GameData.RiseOfTheElves.CampaignDatabasePath));
+            Gallean.Entities.GlobalDatabaseLoader.Load(Gallean.Entities.GameData.GameDataCommon.Path),
+            Gallean.Entities.CampaignDatabaseLoader.Load(Gallean.Entities.GameData.GameDataCommon.Path));
         BattleBenchResult direct = bench.Run(screen.ToSide(screen.Attacker), screen.ToSide(screen.Defender), screen.Setup, 250, 42, swapSides: true);
         Assert.That(run.Result.Runs.Select(item => (item.Winner, item.Rounds)), Is.EqualTo(direct.Runs.Select(item => (item.Winner, item.Rounds))));
 

@@ -21,7 +21,7 @@ internal sealed partial class WorldAiPathfinding(IEngineContext context)
             interceptingCells = null;
         }
 
-        return plan.GetPathMap(stack.Position, fogOfWar, profile, interceptingCells);
+        return plan.GetPathMap(stack.Position, fogOfWar, profile, interceptingCells, context.Globals);
     }
 
     // Gallean Upgrade (AI speed): a path map that is only complete for the given targets. The search stops once all of
@@ -58,7 +58,7 @@ internal sealed partial class WorldAiPathfinding(IEngineContext context)
         WorldMovementCalculator.MovementProfile profile = GetMovementProfile(stack);
         ImmutableBitmap? interceptingCells = avoidBattles ? plan.GetInterceptingCells(stack, profile, context.Definitions) : null;
 
-        return plan.GetPathMapToTargets(stack.Position, fogOfWar, profile, interceptingCells, positions);
+        return plan.GetPathMapToTargets(stack.Position, fogOfWar, profile, interceptingCells, context.Globals, positions);
     }
 
     // Gallean Upgrade (AI speed): a path map that is complete up to the cheapest of the targets (see
@@ -71,7 +71,7 @@ internal sealed partial class WorldAiPathfinding(IEngineContext context)
         WorldMovementCalculator.MovementProfile profile = GetMovementProfile(stack);
         ImmutableBitmap? interceptingCells = avoidBattles ? plan.GetInterceptingCells(stack, profile, context.Definitions) : null;
 
-        return plan.GetPathMapToNearestTarget(stack.Position, fogOfWar, profile, interceptingCells, targets);
+        return plan.GetPathMapToNearestTarget(stack.Position, fogOfWar, profile, interceptingCells, context.Globals, targets);
     }
 
     public static List<WorldPosition> GetPositions(WorldState state, IEnumerable<WorldAiTarget> targets)

@@ -82,7 +82,7 @@ internal sealed partial class MapEditorMenuScreenViewModel : AbstractScreenViewM
     [ObservableProperty]
     public partial MapEditorOption<WorldMapTerrain> SelectedBaseTerrain { get; set; }
 
-    private readonly MusicQueue musicQueue = MusicQueue.Create([new AssetSoundKey.MenuMusic()], isLooping: true);
+    private readonly MusicQueue musicQueue = MusicQueue.Create([new AssetSoundKey.MenuMusic() { ModId = null }], isLooping: true);
 
     public override bool PaintsOwnBackground => true;
     public override ScreenMusic Music => ScreenMusic.Tracks(musicQueue);

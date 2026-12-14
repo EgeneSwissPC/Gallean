@@ -9,7 +9,7 @@ using Gallean.Engine;
 
 namespace Gallean.Client;
 
-internal sealed partial class BattleScreenViewModel : AbstractGameScreenViewModel
+internal sealed partial class BattleScreenViewModel : AbstractGameScreenViewModel, IDragDropProvider, IDragDropHost
 {
     private sealed record TileAction(IBattleCommand<Empty> Command, BattleActionTarget Target);
 
@@ -65,8 +65,9 @@ internal sealed partial class BattleScreenViewModel : AbstractGameScreenViewMode
 
         LeftGrid = new BattleGridViewModel();
         RightGrid = new BattleGridViewModel();
+        DragDrop = new DragDropViewModel(gameModel, this);
 
-        backgroundKey = new AssetSpriteKey.BattleBackground(location, SelectBackgroundVariant(battle.Position));
+        backgroundKey = new AssetSpriteKey.BattleBackground(location, SelectBackgroundVariant(battle.Position)) { ModId = GameModel.ModId };
         environment = SelectEnvironment(random);
         assetLeases = new CleanupList();
 
@@ -97,6 +98,8 @@ internal sealed partial class BattleScreenViewModel : AbstractGameScreenViewMode
     public partial BattleGridViewModel RightGrid { get; private set; }
 
     public ObservableCollection<BattleItemViewModel> Items { get; } = [];
+
+    public DragDropViewModel DragDrop { get; }
 
     [ObservableProperty]
     public partial string StatusText { get; private set; } = string.Empty;
@@ -241,6 +244,45 @@ internal sealed partial class BattleScreenViewModel : AbstractGameScreenViewMode
         else
         {
             SetActiveItemSlot(itemSlot);
+        }
+    }
+
+    async Task IDragDropProvider.DropAsync(IDragSourceReference source, IDragTargetReference target)
+    {
+        if (source is BattleItemReference item && target is BattleGridTile tile)
+        {
+            await UseItemAsync(item.Slot, tile);
+        }
+    }
+
+    void IDragDropProvider.OnDragChanged()
+    {
+        if (DragDrop.Dragged is BattleItemReference item)
+        {
+            SetActiveItemSlot(item.Slot);
+        }
+        else
+        {
+            SetActiveItemSlot(null);
+        }
+    }
+
+    void IDragDropProvider.OnDragTargetChanged()
+    {
+        Hover(DragDrop.Target as BattleGridTile);
+    }
+
+    private async Task UseItemAsync(LeaderEquipmentSlot itemSlot, BattleGridTile tile)
+    {
+        if (!CanTakeTurn())
+        {
+            return;
+        }
+
+        if (itemActions.TryGetValue(itemSlot, out IReadOnlyDictionary<BattleGridTile, TileAction>? actions) &&
+            actions.TryGetValue(tile, out TileAction? action))
+        {
+            await TakeTurnAsync(action.Command, animate: true);
         }
     }
 
@@ -610,7 +652,7 @@ internal sealed partial class BattleScreenViewModel : AbstractGameScreenViewMode
         }
 
         Game.CloseScreen(loadingScreen);
-        Game.PlaySound(new AssetSoundKey.InterfaceOpen());
+        Game.PlaySound(new AssetSoundKey.InterfaceOpen { ModId = GameModel.ModId });
 
         SideSwitchState = new BattleSideSwitchState(RenderState, position);
         Positions = positions;
@@ -1008,7 +1050,7 @@ internal sealed partial class BattleScreenViewModel : AbstractGameScreenViewMode
                         FormatItemHotkey(item.Slot),
                         ItemFormatter.FormatName(GameModel.Definitions, GameModel.Texts, item.ItemId, item.Charges),
                         ItemIconResolver.Resolve(GameModel.Definitions, item.ItemId),
-                        activeItemSlot == item.Slot,
+                        activeItemSlot == item.Slot && DragDrop.Dragged is null,
                         canUse));
                 }
             }
@@ -1168,9 +1210,9 @@ internal sealed partial class BattleScreenViewModel : AbstractGameScreenViewMode
 
     private AssetAnimationKey.CursorType ResolveAttackCursor(BattleGridTile tile)
     {
-        UnitDefinition definition = GameModel.Definitions.GetUnit(State.CurrentUnit.DefinitionId);
+        UnitAttacks attacks = GameModel.Stats.GetBattleUnitAttacks(State, State.CurrentUnitId);
 
-        (AssetAnimationKey.CursorType valid, AssetAnimationKey.CursorType invalid) = GetCursor(definition.Attack.Type);
+        (AssetAnimationKey.CursorType valid, AssetAnimationKey.CursorType invalid) = GetCursor(attacks.Attack.Type);
 
         if (tileActions.ContainsKey(tile))
         {
@@ -1345,8 +1387,8 @@ internal sealed partial class BattleScreenViewModel : AbstractGameScreenViewMode
         return new BattleUnitCardViewModel(
             unit.Id,
             unit.Side,
-            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(unit.DefinitionId)),
-            new AssetSpriteKey.UnitPortrait(unit.DefinitionId),
+            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(unit.DefinitionId)) { ModId = GameModel.ModId },
+            new AssetSpriteKey.UnitPortrait(unit.DefinitionId) { ModId = GameModel.ModId },
             FormatUnitName(unit.Id),
             unit.Level,
             unit.Hitpoints,

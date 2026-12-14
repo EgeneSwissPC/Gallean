@@ -10,6 +10,7 @@ using Avalonia.Layout;
 using Avalonia.LogicalTree;
 using Avalonia.Platform;
 using Avalonia.VisualTree;
+using Gallean.Configuration;
 
 namespace Gallean.Client;
 
@@ -30,7 +31,10 @@ internal sealed partial class GameView : Window
         ScalingChanged += OnScalingChanged;
         PositionChanged += OnPositionChanged;
         Resized += OnResized;
+        Deactivated += OnDeactivated;
 
+        AddHandler(KeyDownEvent, OnHintsKeyDown, RoutingStrategies.Tunnel, true);
+        AddHandler(KeyUpEvent, OnHintsKeyUp, RoutingStrategies.Tunnel, true);
         AddHandler(PointerPressedEvent, OnDetailsPointerPressed, RoutingStrategies.Tunnel, true);
         AddHandler(PointerReleasedEvent, OnDetailsPointerReleased, RoutingStrategies.Tunnel, true);
         AddHandler(PointerCaptureLostEvent, OnDetailsPointerCaptureLost, RoutingStrategies.Tunnel, true);
@@ -93,6 +97,7 @@ internal sealed partial class GameView : Window
         ScalingChanged -= OnScalingChanged;
         PositionChanged -= OnPositionChanged;
         Resized -= OnResized;
+        Deactivated -= OnDeactivated;
 
         base.OnClosed(e);
     }
@@ -172,6 +177,10 @@ internal sealed partial class GameView : Window
         {
             UpdateBindingTargets();
             InvalidateLayout();
+        }
+        else if (e.Property == SettingsScope.SettingsProperty)
+        {
+            FitToScreen();
         }
         else if (e.Property == WindowStateProperty)
         {
@@ -341,11 +350,33 @@ internal sealed partial class GameView : Window
 
         if (assets is not null)
         {
-            int pixelScale = (int)Math.Ceiling(screen.Bounds.Height / SceneHeight);
+            GameSettings settings = SettingsScope.GetSettings(this);
+            int pixelScale = (int)Math.Ceiling(screen.Bounds.Height * settings.RenderResolutionRatio / SceneHeight);
             pixelScale = Math.Max(pixelScale, MinAssetPixelScale);
 
             assets.SetMaxPixelScale(pixelScale);
         }
+    }
+
+    private void OnHintsKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Key is Key.LeftAlt or Key.RightAlt)
+        {
+            ViewModel?.ShowHints = true;
+        }
+    }
+
+    private void OnHintsKeyUp(object? sender, KeyEventArgs e)
+    {
+        if (e.Key is Key.LeftAlt or Key.RightAlt)
+        {
+            ViewModel?.ShowHints = false;
+        }
+    }
+
+    private void OnDeactivated(object? sender, EventArgs e)
+    {
+        ViewModel?.ShowHints = false;
     }
 
     private void OnDetailsPointerPressed(object? sender, PointerPressedEventArgs e)

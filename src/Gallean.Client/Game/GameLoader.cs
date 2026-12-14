@@ -1,22 +1,25 @@
-using System.Collections.Immutable;
 using Gallean.Common;
 using Gallean.Configuration;
 using Gallean.Engine;
-using Gallean.Entities.GameData;
 
 namespace Gallean.Client;
 
-// Gallean Upgrade: customMapsDirectory holds the map editor's maps, a second source of the scenario library;
-// null disables custom maps (tests).
-internal sealed class GameLoader(IRandomProvider random, string? customMapsDirectory = null)
+// Gallean Upgrade: customMapsDirectory holds the map editor's maps, a second source of the scenario library, used by
+// the base game's loader only (mod null); null disables custom maps (tests).
+internal sealed class GameLoader(IRandomProvider random, string gameDataPath, ModInfo? mod, string? customMapsDirectory = null)
 {
     public const string TutorialScenarioId = "S253SC0000";
 
-    private readonly ScenarioLibrary library = new(random, CreateLibraryConfiguration(customMapsDirectory));
-
-    public (IReadOnlyList<GameCampaign> Campaigns, IGameTextProvider Texts, IGameDefinitionProvider Definitions) LoadCampaigns(Language language)
+    private readonly ScenarioLibrary library = new(random, gameDataPath, mod?.Id)
     {
-        (IReadOnlyList<ScenarioCampaign> campaigns, IGameTextProvider texts, IGameDefinitionProvider definitions) = library.LoadCampaigns(language);
+        CustomMapsDirectory = mod is null ? customMapsDirectory : null
+    };
+
+    public ModInfo? Mod => mod;
+
+    public (IReadOnlyList<GameCampaign> Campaigns, IGameTextProvider Texts, IGameDefinitionProvider Definitions, IUnitStatsProvider Stats) LoadCampaigns(Language language)
+    {
+        (IReadOnlyList<ScenarioCampaign> campaigns, IGameTextProvider texts, IGameDefinitionProvider definitions, IUnitStatsProvider stats) = library.LoadCampaigns(language);
 
         List<GameCampaign> result = [];
 
@@ -38,7 +41,7 @@ internal sealed class GameLoader(IRandomProvider random, string? customMapsDirec
                 scenarios));
         }
 
-        return (result, texts, definitions);
+        return (result, texts, definitions, stats);
     }
 
     public GameScenario LoadCustomScenario(CustomScenarioFile customScenario, Language language)
@@ -69,32 +72,14 @@ internal sealed class GameLoader(IRandomProvider random, string? customMapsDirec
         return new GameCampaign(customScenario.Id, campaign.Id.Value, file.Name, campaign.PlayRace, campaign.IsSkirmish, scenarios);
     }
 
-    private static ScenarioLibraryConfiguration CreateLibraryConfiguration(string? customMapsDirectory)
-    {
-        Dictionary<Language, ScenarioLibraryLanguageConfiguration> languages = [];
-
-        foreach (Language language in Enum.GetValues<Language>())
-        {
-            languages.Add(language, new ScenarioLibraryLanguageConfiguration(
-                RiseOfTheElves.GetLanguageGlobalDatabasePath(language.Code),
-                RiseOfTheElves.GetLanguageScenarioDatabasePath(language.Code)));
-        }
-
-        return new ScenarioLibraryConfiguration(
-            RiseOfTheElves.GlobalDatabasePath,
-            RiseOfTheElves.ScenarioDatabasePath,
-            RiseOfTheElves.CampaignDatabasePath,
-            languages.ToImmutableDictionary(),
-            customMapsDirectory);
-    }
-
-    private static GameScenario CreateScenario(
+    private GameScenario CreateScenario(
         CustomScenarioId? customScenarioId,
         ScenarioCampaign campaign,
         ScenarioMetadata scenario,
         IGameTextProvider texts)
     {
         return new GameScenario(
+            mod?.Id,
             customScenarioId,
             scenario.Id.Value,
             texts.GetScenarioText(scenario.InfoTexts.Name),
@@ -106,7 +91,8 @@ internal sealed class GameLoader(IRandomProvider random, string? customMapsDirec
             GetOptionalText(texts, scenario.InfoTexts.Creator),
             campaign.IsSkirmish,
             campaign.CanImportLeader,
-            scenario.PlayableRaces);
+            scenario.PlayableRaces,
+            scenario.EmptyCapitalRaces);
     }
 
     private static string? GetOptionalText(IGameTextProvider texts, ScenarioTextId? id)
@@ -124,7 +110,7 @@ internal sealed class GameLoader(IRandomProvider random, string? customMapsDirec
     // Gallean Upgrade (AI designer, Test panel): maps with at least two playable races, skirmishes and custom maps.
     public IReadOnlyList<(string Id, string Name, int Size)> ListAiTestMaps(Language language)
     {
-        (IReadOnlyList<GameCampaign> campaigns, _, _) = LoadCampaigns(language);
+        (IReadOnlyList<GameCampaign> campaigns, _, _, _) = LoadCampaigns(language);
 
         return [.. campaigns
             .Where(campaign => campaign.IsSkirmish)
@@ -145,6 +131,8 @@ internal sealed class GameLoader(IRandomProvider random, string? customMapsDirec
     {
         return library.CreateBattleBench();
     }
+
+    public GlobalVariables Globals => library.Globals;
 
     public CustomMapStore? CreateMapStore()
     {

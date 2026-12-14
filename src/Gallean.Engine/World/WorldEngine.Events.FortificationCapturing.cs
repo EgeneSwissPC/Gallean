@@ -57,10 +57,15 @@ internal partial class WorldEngine
             terrain,
             growth);
 
-        return state with
+        WorldState updatedState = state with
         {
             Fortifications = state.Fortifications.SetItem(city.Id, updatedCity),
             Map = updatedMap
         };
+
+        updatedState = UnitWorldModifierCalculator.UpdateUnitModifiers(updatedState, Context.Definitions);
+        updatedState = UnitGroupModifierCalculator.UpdateUnitModifiers(updatedState, Context.Definitions);
+
+        return updatedState;
     }
 }

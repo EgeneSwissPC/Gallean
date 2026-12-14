@@ -19,18 +19,28 @@ internal sealed record WorldStackInfoViewModel(
         IUnitStatsProvider stats)
     {
         (WorldUnit leader, GridPosition _, UnitDefinition _) = stack.GetLeader(definitions);
-        AssetSpriteKey.UnitEventPortrait portraitKey = new(ScenarioEventPortraitId.Unit(leader.DefinitionId));
+        AssetSpriteKey.UnitEventPortrait portraitKey = new(ScenarioEventPortraitId.Unit(leader.DefinitionId)) { ModId = definitions.ModId };
         string leaderName = UnitNameResolver.Resolve(leader, definitions, texts);
         WorldPlayer owner = world.Players[stack.OwnerId];
         string raceName = WorldPlayerFormatter.FormatRaceName(definitions, texts, owner);
 
         if (WorldVisibility.KnowsPlayerContents(world, viewPlayerId, stack.OwnerId))
         {
+            TextSpans line;
+            if (owner.Race == WorldRace.Neutral)
+            {
+                line = TrSpans("Experience for victory: {0:*}", GetExperienceKilled(stack, stats));
+            }
+            else
+            {
+                line = TrSpans("Battles won: {0:*}", stack.BattlesWon);
+            }
+
             return new WorldStackInfoViewModel(
                 portraitKey,
                 leaderName,
                 raceName,
-                [TrSpans("Battles won: {0:*}", stack.BattlesWon)],
+                [line],
                 Note: null,
                 WorldUnitGroupInfoGridViewModel.Create(stack.Units, isFacingLeft: false, definitions, texts, stats, owner));
         }
@@ -44,5 +54,22 @@ internal sealed record WorldStackInfoViewModel(
                 Tr("A thief must spy on this race to gain information about it."),
                 WorldUnitGroupInfoGridViewModel.Empty);
         }
+    }
+
+    private static int GetExperienceKilled(WorldStack stack, IUnitStatsProvider stats)
+    {
+        int experience = 0;
+
+        foreach ((WorldUnit unit, GridPosition _) in stack.Units.GetUnits())
+        {
+            if (unit.IsAlive)
+            {
+                UnitStats unitStats = stats.GetWorldUnitStats(unit);
+
+                experience += unitStats.ExperienceKilled;
+            }
+        }
+
+        return experience;
     }
 }

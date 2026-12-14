@@ -19,6 +19,10 @@ internal partial class WorldEngine
             builder.Place(unit, position, units.IsLargeAt(position));
         }
 
-        return WorldUnitGroupCalculator.WithUnits(state, ev.Group, builder.Build());
+        state = WorldUnitGroupCalculator.WithUnits(state, ev.Group, builder.Build());
+
+        state = UnitWorldModifierCalculator.UpdateUnitModifiers(state, Context.Definitions);
+
+        return UnitGroupModifierCalculator.UpdateUnitModifiers(state, Context.Definitions);
     }
 }

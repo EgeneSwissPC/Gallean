@@ -12,7 +12,7 @@ internal sealed class IncreaseDamageAttackResolver : BattleAbstractAttackResolve
         UnitAttackDefinition attack,
         UnitAttackStats attackStats)
     {
-        if (CanIncreaseDamage(context, target, attackStats.IncreaseDamagePercent))
+        if (CanIncreaseDamage(state, context, target, attackStats))
         {
             return null;
         }
@@ -30,29 +30,34 @@ internal sealed class IncreaseDamageAttackResolver : BattleAbstractAttackResolve
         UnitAttackDefinition attack,
         UnitAttackStats attackStats)
     {
-        BattleIncreaseDamageStatusEffect statusEffect = new(attackStats.IncreaseDamagePercent, attack.IsInfinite);
+        BattleIncreaseDamageStatusEffect statusEffect = new(attackStats.IncreaseDamagePercent, attackStats.IsInfinite);
 
         return [new BattleUnitEffectAppliedEvent(attackerId, targetId, statusEffect)];
     }
 
-    private static bool CanIncreaseDamage(IEngineContext context, BattleUnit target, int percent)
+    private static bool CanIncreaseDamage(BattleState state, IEngineContext context, BattleUnit target, UnitAttackStats attackStats)
     {
-        if (target.IsRetreating() || target.IsDisabled())
+        if (target.IsRetreating())
         {
             return false;
         }
 
-        if (IsDamageIncreased(target, percent))
+        if (target.IsDisabled() && !attackStats.IsInfinite)
         {
             return false;
         }
 
-        UnitDefinition targetDefinition = context.Definitions.GetUnit(target.DefinitionId);
-        UnitAttackDefinitionId? alternativeAttackId = targetDefinition.Attack.AlternativeAttackId;
+        if (IsDamageIncreased(target, attackStats.IncreaseDamagePercent))
+        {
+            return false;
+        }
+
+        UnitAttacks targetAttacks = context.UnitStats.GetBattleUnitAttacks(state, target.Id);
+        UnitAttackDefinitionId? alternativeAttackId = targetAttacks.Attack.AlternativeAttackId;
 
         if (alternativeAttackId is null)
         {
-            return targetDefinition.HasAnyAttackType(UnitAttackType.Damage, UnitAttackType.DrainLife, UnitAttackType.DrainLifeOverflow);
+            return targetAttacks.HasAnyAttackType(UnitAttackType.Damage, UnitAttackType.DrainLife, UnitAttackType.DrainLifeOverflow);
         }
         else
         {

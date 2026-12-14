@@ -7,7 +7,7 @@ public interface IWorldEventVisitor<in TContext, out TResult>
     TResult Visit(WorldAllianceStartedEvent ev, TContext context);
     TResult Visit(WorldAllianceEndedEvent ev, TContext context);
     TResult Visit(WorldBagPickedUpEvent ev, TContext context);
-    TResult Visit(WorldItemDroppedEvent ev, TContext context);
+    TResult Visit(WorldItemsDroppedEvent ev, TContext context);
     TResult Visit(WorldBuildingConstructedEvent ev, TContext context);
     TResult Visit(WorldCityBribedEvent ev, TContext context);
     TResult Visit(WorldCityRiotStartedEvent ev, TContext context);
@@ -40,13 +40,18 @@ public interface IWorldEventVisitor<in TContext, out TResult>
     TResult Visit(WorldLeaderUpgradeGrantedEvent ev, TContext context);
     TResult Visit(WorldLeaderUpgradeSelectedEvent ev, TContext context);
     TResult Visit(WorldLeaderUpgradePostponedEvent ev, TContext context);
-    TResult Visit(WorldMapFeatureChangedEvent ev, TContext context);
+    TResult Visit(WorldMapChangedEvent ev, TContext context);
     TResult Visit(WorldMercenaryPurchasedEvent ev, TContext context);
+    TResult Visit(WorldMarketResourcesStolenEvent ev, TContext context);
+    TResult Visit(WorldMarketSabotageStartedEvent ev, TContext context);
+    TResult Visit(WorldMarketSabotageTurnsDecreasedEvent ev, TContext context);
+    TResult Visit(WorldMarketSabotageEndedEvent ev, TContext context);
     TResult Visit(WorldMerchantItemStolenEvent ev, TContext context);
     TResult Visit(WorldMountainsRemovedEvent ev, TContext context);
     TResult Visit(WorldPlayerDefeatedEvent ev, TContext context);
     TResult Visit(WorldRelationChangedEvent ev, TContext context);
     TResult Visit(WorldResourcesCapturedEvent ev, TContext context);
+    TResult Visit(WorldResourcesExchangedEvent ev, TContext context);
     TResult Visit(WorldResourcesGivenEvent ev, TContext context);
     TResult Visit(WorldResourcesStolenEvent ev, TContext context);
     TResult Visit(WorldSummonUpkeepPaidEvent ev, TContext context);

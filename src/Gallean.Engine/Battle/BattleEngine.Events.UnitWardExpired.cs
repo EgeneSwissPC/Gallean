@@ -6,10 +6,20 @@ internal partial class BattleEngine
     {
         BattleUnit unit = state.GetUnit(ev.UnitId);
 
-        return state.WithUnit(unit with
+        BattleUnit unmodifiedUnit = unit with
         {
-            Wards = unit.Wards.Remove(ev.Modifier.Ward),
+            Modifiers = unit.Modifiers.Remove(UnitModifier.FromAttack(ev.Modifier.ModifierId)),
             WardModifiers = unit.WardModifiers.Remove(ev.Modifier)
+        };
+
+        BattleState unmodifiedState = state.WithUnit(unmodifiedUnit);
+        UnitStats stats = Context.UnitStats.GetBattleUnitStats(unmodifiedState, ev.UnitId);
+
+        state = unmodifiedState.WithUnit(unmodifiedUnit with
+        {
+            Hitpoints = Math.Min(unmodifiedUnit.Hitpoints, stats.MaxHitpoints)
         });
+
+        return UnitGroupModifierCalculator.UpdateUnitModifiers(state, Context.Definitions);
     }
 }

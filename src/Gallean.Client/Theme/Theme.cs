@@ -63,6 +63,17 @@ internal static class Theme
         public static Color ObjectColor { get; } = Color.FromRgb(150, 200, 196);
     }
 
+    public static class GameText
+    {
+        public static Color RedColor { get; } = Color.FromRgb(236, 110, 98);
+        public static Color OrangeColor { get; } = Color.FromRgb(236, 150, 84);
+        public static Color YellowColor { get; } = Color.FromRgb(244, 222, 96);
+        public static Color GreenColor { get; } = Color.FromRgb(140, 206, 120);
+        public static Color TealColor { get; } = Color.FromRgb(110, 208, 196);
+        public static Color BlueColor { get; } = Color.FromRgb(116, 168, 244);
+        public static Color PurpleColor { get; } = Color.FromRgb(196, 144, 236);
+    }
+
     public static class Tooltip
     {
         private static Color ShadowColor { get; } = Color.FromArgb(190, 8, 7, 10);
@@ -341,6 +352,8 @@ internal static class Theme
         public static Color HoverBackgroundColor { get; } = Color.FromRgb(58, 46, 32);
         public static Color ShadowColor { get; } = Color.FromArgb(200, 0, 0, 0);
         public static Color BackdropColor { get; } = Color.FromArgb(150, 8, 8, 10);
+        public static Color BackdropFadeColor { get; } = Color.FromArgb(0, 8, 8, 10);
+        public static Color BackdropDenseColor { get; } = Color.FromArgb(235, 8, 8, 10);
     }
 
     public static class Frame
@@ -759,6 +772,10 @@ internal static class Theme
             public static Color WardTextColor { get; } = Color.FromRgb(142, 190, 246);
             public static Color HealOverlayColor { get; } = Color.FromArgb(80, 86, 200, 96);
             public static Color HealTextColor { get; } = Color.FromRgb(140, 224, 150);
+            public static Color ExperienceOverlayColor { get; } = Color.FromArgb(80, 86, 200, 96);
+            public static Color ExperienceTextColor { get; } = Color.FromRgb(140, 224, 150);
+            public static Color ExtraAttackOverlayColor { get; } = Color.FromArgb(80, 86, 200, 96);
+            public static Color ExtraAttackTextColor { get; } = Color.FromRgb(140, 224, 150);
             public static Color EffectOverlayColor { get; } = Color.FromArgb(80, 160, 110, 220);
             public static Color EffectTextColor { get; } = Color.FromRgb(198, 150, 236);
             public static Color ActionOverlayColor { get; } = Color.FromArgb(72, 120, 132, 150);
@@ -847,6 +864,13 @@ internal static class Theme
             public static Color HostileColor { get; } = Color.FromRgb(232, 64, 52);
             public static Color RiotColor { get; } = Color.FromArgb(128, 255, 150, 40);
             public static Color ObjectColor { get; } = Color.FromRgb(243, 217, 147);
+            public static Color OwnedColor { get; } = Color.FromRgb(116, 176, 255);
+        }
+
+        public static class MapGrid
+        {
+            public static Color LightLineColor { get; } = Color.FromArgb(50, 255, 244, 224);
+            public static Color DarkLineColor { get; } = Color.FromArgb(90, 16, 12, 6);
         }
 
         public static class Reach

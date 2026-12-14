@@ -60,7 +60,7 @@ internal sealed partial class BattleSandboxUpgradesViewModel : AbstractScreenVie
         LeaderLevel = leaderLevel;
         MaxUpgrades = allowsAnything ? choices.Count : maxUpgrades;
         AllowsAnything = allowsAnything;
-        FaceKey = new AssetSpriteKey.UnitFace(leaderType);
+        FaceKey = new AssetSpriteKey.UnitFace(leaderType) { ModId = null };
         Title = Tr("{0}, level {1}", leaderName, leaderLevel);
         Options = [.. choices.Select(choice => new BattleSandboxUpgradeItemViewModel(
             this,

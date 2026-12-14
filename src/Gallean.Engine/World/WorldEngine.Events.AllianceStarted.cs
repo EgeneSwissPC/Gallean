@@ -12,6 +12,11 @@ internal partial class WorldEngine
             PermanentAlliance = ev.Permanent
         };
 
-        return state with { Relations = state.Relations.SetItem(relation.Id, updatedRelation) };
+        state = state with { Relations = state.Relations.SetItem(relation.Id, updatedRelation) };
+
+        state = UnitWorldModifierCalculator.UpdateUnitModifiers(state, Context.Definitions);
+        state = UnitGroupModifierCalculator.UpdateUnitModifiers(state, Context.Definitions);
+
+        return state;
     }
 }

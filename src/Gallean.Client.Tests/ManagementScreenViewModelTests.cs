@@ -357,6 +357,62 @@ public sealed class ManagementScreenViewModelTests
     }
 
     [Test]
+    public void MarketTabsTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(8, 8);
+
+        WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Human, map);
+
+        UnitDefinition leaderDefinition = TestHelpers.SimpleLeaderDefinition(
+            TestHelpers.SimpleUnitDefinition("leader", maxHitpoints: 100, initiative: 50, damage: 10),
+            movementPoints: 20, leadership: 3);
+
+        WorldUnit leader = new(new WorldUnitId("leader"), leaderDefinition.Id, 100, 0, leaderDefinition.Level, [], null, false);
+        IGameDefinitionProvider stackDefinitions = new TestGameDefinitionProviderBuilder()
+            .AddUnit(leaderDefinition)
+            .Build();
+
+        WorldMarketSite site = new(
+            Id: new WorldSiteId("market"),
+            Footprint: new WorldFootprint(new WorldPosition(2, 2), 3, 3),
+            Variant: new WorldObjectVariant(0),
+            TitleTextId: new ScenarioTextId("Title"),
+            GreetingTextId: new ScenarioTextId("Greeting"),
+            Resources: new WorldResourceSet(500, 0, 0, 100, 0, 0),
+            InfiniteResources: [],
+            VisitorIds: [],
+            AiPriority: 3);
+
+        WorldStack stack = TestHelpers.SimpleStack(
+            new WorldStackId("Virgile"),
+            player.Id,
+            site.Entrance,
+            TestHelpers.StackUnitGrid(stackDefinitions, [(leader, GridPosition.FrontBottom)]),
+            movementPoints: 20);
+
+        (GameSession session, _) = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(TestHelpers.SimpleLord(player.LordId, player.Race, LordCategory.Warrior))
+            .WithPlayer(player)
+            .WithDefinition(leaderDefinition)
+            .WithSite(site)
+            .WithStack(stack)
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .BuildSession();
+
+        session.World.DispatchCommand(new WorldStartGameCommand());
+
+        GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
+        GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
+        ManagementScreenViewModel screen = ManagementScreenViewModel.CreateForSite(gameModel, gameViewModel, stack.Id);
+
+        Assert.That(FormatTabs(screen.Tabs), Is.EqualTo([
+            "Resource market | selected",
+            "Party | not selected"
+        ]));
+    }
+
+    [Test]
     public void TrainerPartyTabsTest()
     {
         WorldMap map = TestHelpers.SimpleMap(8, 8);
@@ -430,6 +486,65 @@ public sealed class ManagementScreenViewModelTests
         ManagementScreenViewModel screen = ManagementScreenViewModel.CreateForSpellbook(gameModel, gameViewModel);
 
         Assert.That(FormatTabs(screen.Tabs), Is.EqualTo(["Spellbook | selected", "Spell groups | not selected"]));
+    }
+
+    [Test]
+    public void DiplomacyTabsTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(8, 8);
+
+        WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Human, map);
+
+        UnitDefinition leaderDefinition = TestHelpers.SimpleLeaderDefinition(
+            TestHelpers.SimpleUnitDefinition("leader", maxHitpoints: 100, initiative: 50, damage: 10),
+            movementPoints: 20, leadership: 3);
+
+        WorldRaceDefinition raceDefinition = new(
+            Race: WorldRace.Human,
+            NameTextId: new GlobalTextId("Human"),
+            Income: WorldResourceSet.Empty,
+            NativeTerrain: WorldMapTerrain.Human,
+            IsPlayable: true,
+            CapitalRegeneration: 35,
+            CapitalProtectionModifierId: null,
+            Cities: [],
+            Leaders: [leaderDefinition.Id],
+            Units: [],
+            MaleLeaderNameCount: 0,
+            FemaleLeaderNameCount: 0);
+
+        WorldCapital capital = TestHelpers.SimpleCapital(
+            new WorldFortificationId("cap"),
+            player.Id,
+            new WorldPosition(4, 4),
+            UnitGrid<WorldUnit>.Empty);
+
+        (GameSession session, _) = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithDefinition(TestHelpers.SimpleLord(player.LordId, player.Race, LordCategory.Warrior))
+            .WithPlayer(player)
+            .WithDefinition(leaderDefinition)
+            .WithRace(raceDefinition)
+            .WithCapital(capital)
+            .WithSubrace(TestHelpers.NeutralSubrace)
+            .BuildSession();
+
+        session.World.DispatchCommand(new WorldStartGameCommand());
+
+        GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
+        GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
+        ManagementScreenViewModel screen = ManagementScreenViewModel.CreateForDiplomacy(gameModel, gameViewModel, capital.Id);
+
+        Assert.That(FormatTabs(screen.Tabs), Is.EqualTo([
+            "City | not selected",
+            "Party | not selected",
+            "Buildings | not selected",
+            "Spellbook | not selected",
+            "Diplomacy | selected",
+            // Gallean Upgrade: the capital's Spell groups tab (last, so upstream's tab indexes stay).
+            "Spell groups | not selected"
+        ]));
+        Assert.That(screen.SelectedTab, Is.SameAs(screen.Tabs[4]));
     }
 
     [Test]

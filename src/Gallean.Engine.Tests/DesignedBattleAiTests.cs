@@ -72,9 +72,11 @@ public sealed class DesignedBattleAiTests
     [Test]
     public void HealersFirstTest()
     {
+        // A curer: since upstream 5f9133f0 Classic itself prefers units with a Heal or Revive attack, so the control
+        // (Classic picks the weak unit) needs a healer kind only our preference counts (Cure).
         UnitDefinition healer = Unit("healer", 150) with
         {
-            Attack = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("heal"), 30, 0, 100, UnitAttackReach.Any) with { Type = UnitAttackType.Heal, Heal = 30 }
+            Attack = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("cure"), 30, 0, 100, UnitAttackReach.Any) with { Type = UnitAttackType.Cure }
         };
         BattleEngine engine = Battle(Strong("a"), 200, new Defender(Unit("weak", 70), 70, GridPosition.FrontBottom), new Defender(healer, 150, GridPosition.BackCenter));
 
@@ -204,10 +206,10 @@ public sealed class DesignedBattleAiTests
     [Test]
     public void StagesFollowTheirConditionsTest()
     {
-        // Two stages: from round 3 the attack goes to the healer; before that Classic's choice.
+        // Two stages: from round 3 the attack goes to the healer (a curer, see HealersFirstTest); before that Classic's choice.
         UnitDefinition healer = Unit("healer", 150) with
         {
-            Attack = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("heal"), 30, 0, 100, UnitAttackReach.Any) with { Type = UnitAttackType.Heal, Heal = 30 }
+            Attack = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("cure"), 30, 0, 100, UnitAttackReach.Any) with { Type = UnitAttackType.Cure }
         };
         Defender[] defenders = [new Defender(Unit("weak", 70), 70, GridPosition.FrontBottom), new Defender(healer, 150, GridPosition.BackCenter)];
         DesignedBattleAi design = new("custom-battle:stages", "Stages",
@@ -278,8 +280,8 @@ public sealed class DesignedBattleAiTests
     [Test]
     public void BattleKnowsTheCargoTest()
     {
-        GlobalDatabase globalDb = GlobalDatabaseLoader.Load(RiseOfTheElves.GlobalDatabasePath);
-        CampaignDatabase campaignDb = CampaignDatabaseLoader.Load(RiseOfTheElves.CampaignDatabasePath);
+        GlobalDatabase globalDb = GlobalDatabaseLoader.Load(GameDataCommon.Path);
+        CampaignDatabase campaignDb = CampaignDatabaseLoader.Load(GameDataCommon.Path);
         AiBattleBench bench = AiBattleBench.CreateWithGeneratedHost(globalDb, campaignDb);
         BattleArmy army = new("Rich", [new BattleArmyUnit(new UnitDefinitionId("g000uu0019"), 1, GridPosition.FrontCenter)])
         {
@@ -299,8 +301,8 @@ public sealed class DesignedBattleAiTests
     [Test]
     public void ClassicCopyPlaysLikeClassicTest()
     {
-        GlobalDatabase globalDb = GlobalDatabaseLoader.Load(RiseOfTheElves.GlobalDatabasePath);
-        CampaignDatabase campaignDb = CampaignDatabaseLoader.Load(RiseOfTheElves.CampaignDatabasePath);
+        GlobalDatabase globalDb = GlobalDatabaseLoader.Load(GameDataCommon.Path);
+        CampaignDatabase campaignDb = CampaignDatabaseLoader.Load(GameDataCommon.Path);
         AiBattleBench bench = AiBattleBench.CreateWithGeneratedHost(globalDb, campaignDb);
         AiBrainRegistry.SetDesignedBattleAis([DesignedBattleAi.FromClassic("copy", "Copy")]);
         BattleArmy empire = new("Empire", [

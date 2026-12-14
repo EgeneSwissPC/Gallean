@@ -19,7 +19,7 @@ internal sealed class MapEditorUnitPickerItemViewModel : IDetailsSource
         UnitDetailsViewModel details)
     {
         Definition = definition;
-        PortraitKey = new AssetSpriteKey.UnitPortrait(definition.Id);
+        PortraitKey = new AssetSpriteKey.UnitPortrait(definition.Id) { ModId = null };
         Name = name;
         Description = description;
         Info = info;

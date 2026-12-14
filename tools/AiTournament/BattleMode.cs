@@ -188,25 +188,23 @@ internal static class BattleMode
     // hostMap null = the generated host map with every race.
     private static (AiBattleBench, IGameDefinitionProvider) CreateBench(string? hostMap, WorldDifficulty difficulty = WorldDifficulty.Average)
     {
-        ScenarioLibrary library = new(new RandomProvider(0), new ScenarioLibraryConfiguration(
-            RiseOfTheElves.GlobalDatabasePath,
-            RiseOfTheElves.ScenarioDatabasePath,
-            RiseOfTheElves.CampaignDatabasePath,
-            ImmutableDictionary<Language, ScenarioLibraryLanguageConfiguration>.Empty));
+        ScenarioLibrary library = new(new RandomProvider(0), GameDataCommon.Path, modId: null);
         AiBattleBench bench = library.CreateBattleBench(hostMap is null ? null : new ScenarioId(hostMap), difficulty);
 
         return (bench, library.CreateDefinitions());
     }
 
-    // English unit names (Globals/Tglobal.json) for the summary; the unit ID when a name is missing.
+    // English unit names (Globals/Tglobal.json in the game data archive) for the summary; the unit ID when a name is
+    // missing.
     private static Func<UnitDefinitionId, string> UnitNames(IGameDefinitionProvider definitions)
     {
         Dictionary<string, string> texts = new(StringComparer.OrdinalIgnoreCase);
-        string path = Path.Combine(RiseOfTheElves.GlobalDatabasePath, "Tglobal.json");
+        using System.IO.Compression.ZipArchive? archive = File.Exists(GameDataCommon.Path) ? System.IO.Compression.ZipFile.OpenRead(GameDataCommon.Path) : null;
 
-        if (File.Exists(path))
+        if (archive?.GetEntry("Globals/Tglobal.json") is { } entry)
         {
-            using System.Text.Json.JsonDocument document = System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(path));
+            using Stream stream = entry.Open();
+            using System.Text.Json.JsonDocument document = System.Text.Json.JsonDocument.Parse(stream);
 
             foreach (System.Text.Json.JsonElement row in document.RootElement.GetProperty("rows").EnumerateArray())
             {

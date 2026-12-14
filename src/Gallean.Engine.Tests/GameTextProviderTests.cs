@@ -8,25 +8,25 @@ public sealed class GameTextProviderTests
 
     private static GlobalDatabase LoadGlobalDatabase()
     {
-        return GlobalDatabaseLoader.Load(RiseOfTheElves.GlobalDatabasePath);
+        return GlobalDatabaseLoader.Load(GameDataCommon.Path);
     }
 
     private static ScenarioDatabase LoadScenarioDatabase()
     {
-        return ScenarioDatabaseLoader.Load(RiseOfTheElves.ScenarioDatabasePath, ScenarioId);
+        return ScenarioDatabaseLoader.Load(GameDataCommon.Path, ScenarioId);
     }
 
     [Test]
     public void GetGlobalTextTest()
     {
         ScenarioDatabase scenarioDb = LoadScenarioDatabase();
-        GameTextProvider provider = new(LoadGlobalDatabase(), scenarioDb, scenarioDb.TextScenarios, LanguageDatabase.Empty);
+        GameTextProvider provider = GameTextProvider.CreateScenario(LoadGlobalDatabase(), scenarioDb, LanguageDatabase.Empty);
 
         GlobalText actual = provider.GetGlobalText(new GlobalTextId("X000TG2001"));
 
         Assert.That(actual, Is.EqualTo(new GlobalText(
             new GlobalTextId("x000tg2001"),
-            "Squire",
+            [new GameTextRun("Squire", GameTextFont.Normal, new GameTextColor(0, 0, 0))],
             false,
             null)));
     }
@@ -35,19 +35,19 @@ public sealed class GameTextProviderTests
     public void CaseInsensitiveIdTest()
     {
         ScenarioDatabase scenarioDb = LoadScenarioDatabase();
-        GameTextProvider provider = new(LoadGlobalDatabase(), scenarioDb, scenarioDb.TextScenarios, LanguageDatabase.Empty);
+        GameTextProvider provider = GameTextProvider.CreateScenario(LoadGlobalDatabase(), scenarioDb, LanguageDatabase.Empty);
 
         GlobalText lower = provider.GetGlobalText(new GlobalTextId("x000tg2001"));
         GlobalText upper = provider.GetGlobalText(new GlobalTextId("X000TG2001"));
 
         Assert.That(lower, Is.EqualTo(new GlobalText(
             new GlobalTextId("x000tg2001"),
-            "Squire",
+            [new GameTextRun("Squire", GameTextFont.Normal, new GameTextColor(0, 0, 0))],
             false,
             null)));
         Assert.That(upper, Is.EqualTo(new GlobalText(
             new GlobalTextId("x000tg2001"),
-            "Squire",
+            [new GameTextRun("Squire", GameTextFont.Normal, new GameTextColor(0, 0, 0))],
             false,
             null)));
     }
@@ -56,7 +56,7 @@ public sealed class GameTextProviderTests
     public void UnknownTextTest()
     {
         ScenarioDatabase scenarioDb = LoadScenarioDatabase();
-        GameTextProvider provider = new(LoadGlobalDatabase(), scenarioDb, scenarioDb.TextScenarios, LanguageDatabase.Empty);
+        GameTextProvider provider = GameTextProvider.CreateScenario(LoadGlobalDatabase(), scenarioDb, LanguageDatabase.Empty);
 
         Assert.Throws<KeyNotFoundException>(() => provider.GetGlobalText(new GlobalTextId("invalid")));
     }
@@ -65,7 +65,7 @@ public sealed class GameTextProviderTests
     public void EmptyTextTest()
     {
         ScenarioDatabase scenarioDb = LoadScenarioDatabase();
-        GameTextProvider provider = new(LoadGlobalDatabase(), scenarioDb, scenarioDb.TextScenarios, LanguageDatabase.Empty);
+        GameTextProvider provider = GameTextProvider.CreateScenario(LoadGlobalDatabase(), scenarioDb, LanguageDatabase.Empty);
 
         Assert.Throws<InvalidDataException>(() => provider.GetGlobalText(new GlobalTextId("x000tg7000")));
     }
@@ -74,7 +74,7 @@ public sealed class GameTextProviderTests
     public void GetScenarioTextTest()
     {
         ScenarioDatabase scenarioDb = LoadScenarioDatabase();
-        GameTextProvider provider = new(LoadGlobalDatabase(), scenarioDb, scenarioDb.TextScenarios, LanguageDatabase.Empty);
+        GameTextProvider provider = GameTextProvider.CreateScenario(LoadGlobalDatabase(), scenarioDb, LanguageDatabase.Empty);
 
         string actual = provider.GetScenarioText(new ScenarioTextId("S095EV0003:POPUP_TXT:0"));
 
@@ -85,7 +85,7 @@ public sealed class GameTextProviderTests
     public void ScenarioTextCaseInsensitiveIdTest()
     {
         ScenarioDatabase scenarioDb = LoadScenarioDatabase();
-        GameTextProvider provider = new(LoadGlobalDatabase(), scenarioDb, scenarioDb.TextScenarios, LanguageDatabase.Empty);
+        GameTextProvider provider = GameTextProvider.CreateScenario(LoadGlobalDatabase(), scenarioDb, LanguageDatabase.Empty);
 
         string lower = provider.GetScenarioText(new ScenarioTextId("s095ev0003:popup_txt:0"));
         string upper = provider.GetScenarioText(new ScenarioTextId("S095EV0003:POPUP_TXT:0"));
@@ -98,7 +98,7 @@ public sealed class GameTextProviderTests
     public void UnknownScenarioTextTest()
     {
         ScenarioDatabase scenarioDb = LoadScenarioDatabase();
-        GameTextProvider provider = new(LoadGlobalDatabase(), scenarioDb, scenarioDb.TextScenarios, LanguageDatabase.Empty);
+        GameTextProvider provider = GameTextProvider.CreateScenario(LoadGlobalDatabase(), scenarioDb, LanguageDatabase.Empty);
 
         Assert.Throws<KeyNotFoundException>(() => provider.GetScenarioText(new ScenarioTextId("invalid")));
     }
@@ -107,7 +107,7 @@ public sealed class GameTextProviderTests
     public void ScenarioInfoNameTextTest()
     {
         ScenarioDatabase scenarioDb = LoadScenarioDatabase();
-        GameTextProvider provider = new(LoadGlobalDatabase(), scenarioDb, scenarioDb.TextScenarios, LanguageDatabase.Empty);
+        GameTextProvider provider = GameTextProvider.CreateScenario(LoadGlobalDatabase(), scenarioDb, LanguageDatabase.Empty);
 
         string actual = provider.GetScenarioText(new ScenarioTextId("S095IF0000:NAME:0"));
 
@@ -118,7 +118,7 @@ public sealed class GameTextProviderTests
     public void ScenarioInfoQuotedNameTextTest()
     {
         ScenarioDatabase scenarioDb = LoadScenarioDatabase();
-        GameTextProvider provider = new(LoadGlobalDatabase(), scenarioDb, scenarioDb.TextScenarios, LanguageDatabase.Empty);
+        GameTextProvider provider = GameTextProvider.CreateScenario(LoadGlobalDatabase(), scenarioDb, LanguageDatabase.Empty);
 
         string actual = provider.GetScenarioText(new ScenarioTextId("S256IF0000:NAME:0"));
 
@@ -129,7 +129,7 @@ public sealed class GameTextProviderTests
     public void ScenarioInfoJoinedPartsTextTest()
     {
         ScenarioDatabase scenarioDb = LoadScenarioDatabase();
-        GameTextProvider provider = new(LoadGlobalDatabase(), scenarioDb, scenarioDb.TextScenarios, LanguageDatabase.Empty);
+        GameTextProvider provider = GameTextProvider.CreateScenario(LoadGlobalDatabase(), scenarioDb, LanguageDatabase.Empty);
 
         string actual = provider.GetScenarioText(new ScenarioTextId("S095IF0000:DEBUNKW:0"));
 
@@ -140,7 +140,7 @@ public sealed class GameTextProviderTests
     public void ScenarioInfoBriefingTextTest()
     {
         ScenarioDatabase scenarioDb = LoadScenarioDatabase();
-        GameTextProvider provider = new(LoadGlobalDatabase(), scenarioDb, scenarioDb.TextScenarios, LanguageDatabase.Empty);
+        GameTextProvider provider = GameTextProvider.CreateScenario(LoadGlobalDatabase(), scenarioDb, LanguageDatabase.Empty);
 
         string actual = provider.GetScenarioText(new ScenarioTextId("S095IF0000:BRIEFLONG:0"));
 
@@ -151,7 +151,7 @@ public sealed class GameTextProviderTests
     public void ScenarioInfoParagraphMarkersTextTest()
     {
         ScenarioDatabase scenarioDb = LoadScenarioDatabase();
-        GameTextProvider provider = new(LoadGlobalDatabase(), scenarioDb, scenarioDb.TextScenarios, LanguageDatabase.Empty);
+        GameTextProvider provider = GameTextProvider.CreateScenario(LoadGlobalDatabase(), scenarioDb, LanguageDatabase.Empty);
 
         string actual = provider.GetScenarioText(new ScenarioTextId("S142IF0000:DEBUNKW:0"));
 
@@ -164,7 +164,7 @@ public sealed class GameTextProviderTests
     public void ScenarioInfoMissingBriefingTextTest()
     {
         ScenarioDatabase scenarioDb = LoadScenarioDatabase();
-        GameTextProvider provider = new(LoadGlobalDatabase(), scenarioDb, scenarioDb.TextScenarios, LanguageDatabase.Empty);
+        GameTextProvider provider = GameTextProvider.CreateScenario(LoadGlobalDatabase(), scenarioDb, LanguageDatabase.Empty);
 
         string actual = provider.GetScenarioText(new ScenarioTextId("S253IF0000:BRIEFLONG:0"));
 
@@ -174,10 +174,10 @@ public sealed class GameTextProviderTests
     [Test]
     public void DatabaseIndexTest()
     {
-        GameTextProvider provider = new(
-            GlobalDatabaseLoader.LoadIndex(RiseOfTheElves.GlobalDatabasePath),
-            ScenarioDatabaseLoader.LoadIndex(RiseOfTheElves.ScenarioDatabasePath),
-            [], LanguageDatabase.Empty);
+        GameTextProvider provider = GameTextProvider.CreateCatalog(
+            GlobalDatabaseLoader.LoadIndex(GameDataCommon.Path),
+            ScenarioDatabaseLoader.LoadIndex(GameDataCommon.Path),
+            LanguageDatabase.Empty);
 
         string actual = provider.GetScenarioText(new ScenarioTextId("S095IF0000:BRIEFING:0"));
 
@@ -187,22 +187,24 @@ public sealed class GameTextProviderTests
     [Test]
     public void ParagraphBreakTextTest()
     {
-        ScenarioDatabase scenarioDb = ScenarioDatabaseLoader.Load(RiseOfTheElves.ScenarioDatabasePath, "S101SC0000");
-        GameTextProvider provider = new(LoadGlobalDatabase(), scenarioDb, scenarioDb.TextScenarios, LanguageDatabase.Empty);
+        ScenarioDatabase scenarioDb = ScenarioDatabaseLoader.Load(GameDataCommon.Path, "S137SC0000");
+        GameTextProvider provider = GameTextProvider.CreateScenario(LoadGlobalDatabase(), scenarioDb, LanguageDatabase.Empty);
 
-        string actual = provider.GetScenarioText(new ScenarioTextId("S101EV000a:POPUP_TXT:0"));
+        string actual = provider.GetScenarioText(new ScenarioTextId("S137EV0004:OBJECT_TXT:0"));
 
-        Assert.That(actual, Is.EqualTo("A phantom appears before you...\n\nSpecter\n\"All who enter Mortisss' terrritory... ssshall feel her powersss.\""));
+        Assert.That(actual, Is.EqualTo("Objective: Destroy Tairenn Gull.\n\nObjective: Destroy all Empire Generals before reinforcements arrive."));
     }
 
     [Test]
     public void EscapedLineBreaksTextTest()
     {
         ScenarioDatabase scenarioDb = LoadScenarioDatabase();
-        GameTextProvider provider = new(
+        GameTextProvider provider = GameTextProvider.CreateScenario(
             LoadGlobalDatabase(),
-            scenarioDb,
-            [.. scenarioDb.TextScenarios, new Db.TextScenario(ScenarioId, new Db.Id("S095EV00ff"), "POPUP_TXT", @"Prima parte.\n\nSeconda parte.", 0)],
+            scenarioDb with
+            {
+                TextScenarios = [.. scenarioDb.TextScenarios, new Db.TextScenario(ScenarioId, new Db.Id("S095EV00ff"), "POPUP_TXT", @"Prima parte.\n\nSeconda parte.", 0)]
+            },
             LanguageDatabase.Empty);
 
         string actual = provider.GetScenarioText(new ScenarioTextId("S095EV00ff:POPUP_TXT:0"));
@@ -219,11 +221,86 @@ public sealed class GameTextProviderTests
             [],
             [],
             [new Db.TextScenario(ScenarioId, new Db.Id("S095IF0000"), "BRIEFLONG", "Prima parte.\\n\\nSeconda parte.", 0)]);
-        GameTextProvider provider = new(LoadGlobalDatabase(), scenarioDb, scenarioDb.TextScenarios, language);
+        GameTextProvider provider = GameTextProvider.CreateScenario(LoadGlobalDatabase(), scenarioDb, language);
 
         string actual = provider.GetScenarioText(new ScenarioTextId("S095IF0000:BRIEFLONG:0"));
 
         Assert.That(actual, Is.EqualTo("Prima parte.\n\nSeconda parte."));
+    }
+
+    [Test]
+    public void EscapedLineBreaksInGlobalTextTest()
+    {
+        GlobalDatabase commonDb = LoadGlobalDatabase();
+        ScenarioDatabase scenarioDb = LoadScenarioDatabase();
+
+        Db.Id textId = new("x000tg2001");
+
+        GlobalDatabase globalDb = commonDb with
+        {
+            TextGlobals = new Dictionary<Db.Id, Db.TextGlobal>(commonDb.TextGlobals)
+            {
+                [textId] = new(textId, "Squire\\nKnight in training", false, null)
+            }
+        };
+
+        GameTextProvider provider = GameTextProvider.CreateScenario(globalDb, scenarioDb, LanguageDatabase.Empty);
+
+        GlobalText actual = provider.GetGlobalText(new GlobalTextId("x000tg2001"));
+
+        Assert.That(actual, Is.EqualTo(new GlobalText(
+            new GlobalTextId("x000tg2001"),
+            [new GameTextRun("Squire\nKnight in training", GameTextFont.Normal, new GameTextColor(0, 0, 0))],
+            false,
+            null)));
+    }
+
+    [Test]
+    public void MarkupInGlobalTextTest()
+    {
+        GlobalDatabase commonDb = LoadGlobalDatabase();
+        ScenarioDatabase scenarioDb = LoadScenarioDatabase();
+
+        Db.Id textId = new("x000tg2001");
+
+        GlobalDatabase globalDb = commonDb with
+        {
+            TextGlobals = new Dictionary<Db.Id, Db.TextGlobal>(commonDb.TextGlobals)
+            {
+                [textId] = new(textId, @"Squire\fNormal; \c000;128;000;[Fine]\c000;000;000;", false, null)
+            }
+        };
+
+        GameTextProvider provider = GameTextProvider.CreateScenario(globalDb, scenarioDb, LanguageDatabase.Empty);
+
+        GlobalText actual = provider.GetGlobalText(new GlobalTextId("x000tg2001"));
+
+        Assert.That(actual, Is.EqualTo(new GlobalText(
+            new GlobalTextId("x000tg2001"),
+            [
+                new GameTextRun("Squire ", GameTextFont.Normal, new GameTextColor(0, 0, 0)),
+                new GameTextRun("[Fine]", GameTextFont.Normal, new GameTextColor(0, 128, 0))
+            ],
+            false,
+            null)));
+        Assert.That(actual.Text, Is.EqualTo("Squire [Fine]"));
+    }
+
+    [Test]
+    public void MarkupInScenarioTextTest()
+    {
+        ScenarioDatabase scenarioDb = LoadScenarioDatabase();
+        GameTextProvider provider = GameTextProvider.CreateScenario(
+            LoadGlobalDatabase(),
+            scenarioDb with
+            {
+                TextScenarios = [.. scenarioDb.TextScenarios, new Db.TextScenario(ScenarioId, new Db.Id("S095EV00ff"), "POPUP_TXT", @"\fNormal;\c106;035;000;--- Gunnar's house ---\n\c000;000;000;A sturdy house.", 0)]
+            },
+            LanguageDatabase.Empty);
+
+        string actual = provider.GetScenarioText(new ScenarioTextId("S095EV00ff:POPUP_TXT:0"));
+
+        Assert.That(actual, Is.EqualTo("--- Gunnar's house ---\nA sturdy house."));
     }
 
     [Test]
@@ -235,7 +312,7 @@ public sealed class GameTextProviderTests
             [],
             [],
             []);
-        GameTextProvider provider = new(LoadGlobalDatabase(), scenarioDb, scenarioDb.TextScenarios, language);
+        GameTextProvider provider = GameTextProvider.CreateScenario(LoadGlobalDatabase(), scenarioDb, language);
 
         GlobalText actual = provider.GetGlobalText(new GlobalTextId("x160tgc229"));
 
@@ -247,7 +324,7 @@ public sealed class GameTextProviderTests
     {
         GlobalDatabase globalDb = LoadGlobalDatabase();
         ScenarioDatabase scenarioDb = LoadScenarioDatabase();
-        GameTextProvider provider = new(globalDb, scenarioDb, scenarioDb.TextScenarios, LanguageDatabase.Empty);
+        GameTextProvider provider = GameTextProvider.CreateScenario(globalDb, scenarioDb, LanguageDatabase.Empty);
 
         List<string> textIds = [];
 
@@ -285,7 +362,7 @@ public sealed class GameTextProviderTests
     public void CityNameTest()
     {
         ScenarioDatabase scenarioDb = LoadScenarioDatabase();
-        GameTextProvider provider = new(LoadGlobalDatabase(), scenarioDb, scenarioDb.TextScenarios, LanguageDatabase.Empty);
+        GameTextProvider provider = GameTextProvider.CreateScenario(LoadGlobalDatabase(), scenarioDb, LanguageDatabase.Empty);
 
         string actual = provider.GetScenarioText(new ScenarioTextId("S095FT0002:NAME_TXT:0"));
 
@@ -296,7 +373,7 @@ public sealed class GameTextProviderTests
     public void RuinNameTest()
     {
         ScenarioDatabase scenarioDb = LoadScenarioDatabase();
-        GameTextProvider provider = new(LoadGlobalDatabase(), scenarioDb, scenarioDb.TextScenarios, LanguageDatabase.Empty);
+        GameTextProvider provider = GameTextProvider.CreateScenario(LoadGlobalDatabase(), scenarioDb, LanguageDatabase.Empty);
 
         string actual = provider.GetScenarioText(new ScenarioTextId("S095RU0000:TITLE:0"));
 
@@ -307,7 +384,7 @@ public sealed class GameTextProviderTests
     public void PlayerNameTest()
     {
         ScenarioDatabase scenarioDb = LoadScenarioDatabase();
-        GameTextProvider provider = new(LoadGlobalDatabase(), scenarioDb, scenarioDb.TextScenarios, LanguageDatabase.Empty);
+        GameTextProvider provider = GameTextProvider.CreateScenario(LoadGlobalDatabase(), scenarioDb, LanguageDatabase.Empty);
 
         string actual = provider.GetScenarioText(new ScenarioTextId("S095PL0009:NAME_TXT:0"));
 
@@ -323,13 +400,13 @@ public sealed class GameTextProviderTests
             [],
             [],
             []);
-        GameTextProvider provider = new(LoadGlobalDatabase(), scenarioDb, scenarioDb.TextScenarios, language);
+        GameTextProvider provider = GameTextProvider.CreateScenario(LoadGlobalDatabase(), scenarioDb, language);
 
         GlobalText actual = provider.GetGlobalText(new GlobalTextId("x000tg2001"));
 
         Assert.That(actual, Is.EqualTo(new GlobalText(
             new GlobalTextId("X000TG2001"),
-            "Сквайр",
+            [new GameTextRun("Сквайр", GameTextFont.Normal, new GameTextColor(0, 0, 0))],
             true,
             "Unit name")));
     }
@@ -343,13 +420,13 @@ public sealed class GameTextProviderTests
             [],
             [],
             []);
-        GameTextProvider provider = new(LoadGlobalDatabase(), scenarioDb, scenarioDb.TextScenarios, language);
+        GameTextProvider provider = GameTextProvider.CreateScenario(LoadGlobalDatabase(), scenarioDb, language);
 
         GlobalText actual = provider.GetGlobalText(new GlobalTextId("x000tg2001"));
 
         Assert.That(actual, Is.EqualTo(new GlobalText(
             new GlobalTextId("x000tg2001"),
-            "Squire",
+            [new GameTextRun("Squire", GameTextFont.Normal, new GameTextColor(0, 0, 0))],
             false,
             null)));
     }
@@ -363,13 +440,13 @@ public sealed class GameTextProviderTests
             [],
             [],
             []);
-        GameTextProvider provider = new(LoadGlobalDatabase(), scenarioDb, scenarioDb.TextScenarios, language);
+        GameTextProvider provider = GameTextProvider.CreateScenario(LoadGlobalDatabase(), scenarioDb, language);
 
         GlobalText actual = provider.GetGlobalText(new GlobalTextId("x000tg2002"));
 
         Assert.That(actual, Is.EqualTo(new GlobalText(
             new GlobalTextId("x000tg2002"),
-            "Knight",
+            [new GameTextRun("Knight", GameTextFont.Normal, new GameTextColor(0, 0, 0))],
             false,
             null)));
     }
@@ -383,7 +460,7 @@ public sealed class GameTextProviderTests
             [],
             [],
             [new Db.TextScenario("S095SC0000", new Db.Id("S095EV0003"), "POPUP_TXT", "Копейщик", 0)]);
-        GameTextProvider provider = new(LoadGlobalDatabase(), scenarioDb, scenarioDb.TextScenarios, language);
+        GameTextProvider provider = GameTextProvider.CreateScenario(LoadGlobalDatabase(), scenarioDb, language);
 
         Assert.That(provider.GetScenarioText(new ScenarioTextId("S095EV0003:POPUP_TXT:0")), Is.EqualTo("Копейщик"));
         Assert.That(provider.GetScenarioText(new ScenarioTextId("S095LO0000:NAME_TXT:0")), Is.EqualTo("Dragon Guard"));
@@ -398,7 +475,7 @@ public sealed class GameTextProviderTests
             [],
             [],
             [new Db.TextScenario("S095SC0000", new Db.Id("S095LO0000"), "NAME_TXT", null, 0)]);
-        GameTextProvider provider = new(LoadGlobalDatabase(), scenarioDb, scenarioDb.TextScenarios, language);
+        GameTextProvider provider = GameTextProvider.CreateScenario(LoadGlobalDatabase(), scenarioDb, language);
 
         Assert.That(provider.GetScenarioText(new ScenarioTextId("S095LO0000:NAME_TXT:0")), Is.EqualTo("Dragon Guard"));
     }
@@ -412,7 +489,7 @@ public sealed class GameTextProviderTests
             [],
             [scenarioDb.ScenarioInfos[0] with { Name = "'Антагонисты'", Description = null }],
             []);
-        GameTextProvider provider = new(LoadGlobalDatabase(), scenarioDb, scenarioDb.TextScenarios, language);
+        GameTextProvider provider = GameTextProvider.CreateScenario(LoadGlobalDatabase(), scenarioDb, language);
 
         Assert.That(provider.GetScenarioText(new ScenarioTextId("S095IF0000:NAME:0")), Is.EqualTo("Антагонисты"));
         Assert.That(
@@ -424,7 +501,7 @@ public sealed class GameTextProviderTests
     public void LeaderNameTest()
     {
         ScenarioDatabase scenarioDb = LoadScenarioDatabase();
-        GameTextProvider provider = new(LoadGlobalDatabase(), scenarioDb, scenarioDb.TextScenarios, LanguageDatabase.Empty);
+        GameTextProvider provider = GameTextProvider.CreateScenario(LoadGlobalDatabase(), scenarioDb, LanguageDatabase.Empty);
 
         Assert.That(provider.GetLeaderName(new LeaderNameId(WorldRace.Human, true, 0)), Is.EqualTo("Konrad"));
         Assert.That(provider.GetLeaderName(new LeaderNameId(WorldRace.Human, false, 0)), Is.EqualTo("Zolian"));
@@ -435,7 +512,7 @@ public sealed class GameTextProviderTests
     public void UnknownLeaderNameTest()
     {
         ScenarioDatabase scenarioDb = LoadScenarioDatabase();
-        GameTextProvider provider = new(LoadGlobalDatabase(), scenarioDb, scenarioDb.TextScenarios, LanguageDatabase.Empty);
+        GameTextProvider provider = GameTextProvider.CreateScenario(LoadGlobalDatabase(), scenarioDb, LanguageDatabase.Empty);
 
         Assert.Throws<KeyNotFoundException>(() => provider.GetLeaderName(new LeaderNameId(WorldRace.Human, true, 30)));
     }
@@ -453,7 +530,7 @@ public sealed class GameTextProviderTests
             ],
             [],
             []);
-        GameTextProvider provider = new(LoadGlobalDatabase(), scenarioDb, scenarioDb.TextScenarios, language);
+        GameTextProvider provider = GameTextProvider.CreateScenario(LoadGlobalDatabase(), scenarioDb, language);
 
         Assert.That(provider.GetLeaderName(new LeaderNameId(WorldRace.Human, true, 0)), Is.EqualTo("Конрад"));
         Assert.That(provider.GetLeaderName(new LeaderNameId(WorldRace.Human, true, 1)), Is.EqualTo("Ardobert"));
@@ -465,10 +542,34 @@ public sealed class GameTextProviderTests
     public void UnitNameTest()
     {
         ScenarioDatabase scenarioDb = LoadScenarioDatabase();
-        GameTextProvider provider = new(LoadGlobalDatabase(), scenarioDb, scenarioDb.TextScenarios, LanguageDatabase.Empty);
+        GameTextProvider provider = GameTextProvider.CreateScenario(LoadGlobalDatabase(), scenarioDb, LanguageDatabase.Empty);
 
         Assert.That(provider.GetUnitName(new LiteralUnitName("Uther")), Is.EqualTo("Uther"));
         Assert.That(provider.GetUnitName(new ScenarioUnitName(new ScenarioTextId("S095LO0000:NAME_TXT:0"))), Is.EqualTo("Dragon Guard"));
         Assert.That(provider.GetUnitName(new LeaderUnitName(new LeaderNameId(WorldRace.Human, true, 0))), Is.EqualTo("Konrad"));
+    }
+
+    [Test]
+    public void InterfaceTextTest()
+    {
+        ScenarioDatabase scenarioDb = LoadScenarioDatabase();
+        GameTextProvider provider = GameTextProvider.CreateScenario(LoadGlobalDatabase(), scenarioDb, LanguageDatabase.Empty);
+
+        GlobalText actual = provider.GetGlobalText(new GlobalTextId("X005TA0201"));
+
+        Assert.That(actual, Is.EqualTo(new GlobalText(
+            new GlobalTextId("x005ta0201"),
+            [new GameTextRun("Adjacent units", GameTextFont.Normal, new GameTextColor(0, 0, 0))],
+            false,
+            null)));
+    }
+
+    [Test]
+    public void EmptyInterfaceTextTest()
+    {
+        ScenarioDatabase scenarioDb = LoadScenarioDatabase();
+        GameTextProvider provider = GameTextProvider.CreateScenario(LoadGlobalDatabase(), scenarioDb, LanguageDatabase.Empty);
+
+        Assert.Throws<InvalidDataException>(() => provider.GetGlobalText(new GlobalTextId("X120TA0013")));
     }
 }

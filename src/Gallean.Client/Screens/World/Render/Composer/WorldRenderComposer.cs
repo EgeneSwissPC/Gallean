@@ -15,25 +15,26 @@ internal sealed partial class WorldRenderComposer(
     private const double CursorScaleSmall = 1.0;
     private const double CursorScaleLarge = 1.3;
 
-    private readonly Part<AmbientSounds.Input, IReadOnlyList<AmbientSound>> ambientSoundsPart = new(AmbientSounds.Build);
-    private readonly Part<Bags.Input, IReadOnlyList<MapObject>> bagsPart = new(Bags.Build);
-    private readonly Part<Clouds.Input, IReadOnlyList<Cloud>> cloudsPart = new(Clouds.Build);
+    private readonly Part<AmbientSounds.Input, IReadOnlyList<AmbientSound>> ambientSoundsPart = new(input => AmbientSounds.Build(input, definitions.ModId));
+    private readonly Part<Bags.Input, IReadOnlyList<MapObject>> bagsPart = new(input => Bags.Build(input, definitions.ModId));
+    private readonly Part<Clouds.Input, IReadOnlyList<Cloud>> cloudsPart = new(input => Clouds.Build(input, definitions.ModId));
     private readonly Part<Fog.Input, IReadOnlyList<FogTile>> fogPart = new(Fog.Build);
-    private readonly Part<Fortifications.Input, IReadOnlyList<MapObject>> fortificationsPart = new(input => Fortifications.Build(input, assets));
-    private readonly Part<Landmarks.Input, IReadOnlyList<MapObject>> landmarksPart = new(Landmarks.Build);
-    private readonly Part<MapFeatures.Input, IReadOnlyList<MapObject>> mapFeaturesPart = new(MapFeatures.Build);
+    private readonly Part<Fortifications.Input, IReadOnlyList<MapObject>> fortificationsPart = new(input => Fortifications.Build(input, assets, definitions.ModId));
+    private readonly Part<Landmarks.Input, IReadOnlyList<MapObject>> landmarksPart = new(input => Landmarks.Build(input, definitions.ModId));
+    private readonly Part<MapFeatures.Input, IReadOnlyList<MapObject>> mapFeaturesPart = new(input => MapFeatures.Build(input, definitions.ModId));
+    private readonly Part<MapGrid.Input, MapGridOverlay> mapGridPart = new(MapGrid.Build);
     private readonly Part<MapObjects.Input, IReadOnlyList<MapObject>> mapObjectsPart = new(MapObjects.Build);
     private readonly Part<Minimap.HiddenInput, IReadOnlyList<WorldPosition>> minimapHiddenPart = new(Minimap.BuildHidden);
     private readonly Part<Minimap.Input, MinimapState> minimapPart = new(Minimap.Build);
-    private readonly Part<Mountains.Input, IReadOnlyList<MapObject>> mountainsPart = new(Mountains.Build);
+    private readonly Part<Mountains.Input, IReadOnlyList<MapObject>> mountainsPart = new(input => Mountains.Build(input, definitions.ModId));
     private readonly Part<WorldVisibility, WorldObjectFog> objectFogPart = new(WorldObjectFog.Create);
     private readonly Part<Objectives.Input, IReadOnlyList<ObjectiveMarker>> objectivesPart = new(Objectives.Build);
-    private readonly Part<ResourceNodes.Input, IReadOnlyList<MapObject>> resourceNodesPart = new(input => ResourceNodes.Build(input, assets));
-    private readonly Part<Rods.Input, IReadOnlyList<MapObject>> rodsPart = new(Rods.Build);
-    private readonly Part<Sites.Input, IReadOnlyList<MapObject>> sitesPart = new(input => Sites.Build(input, assets));
+    private readonly Part<ResourceNodes.Input, IReadOnlyList<MapObject>> resourceNodesPart = new(input => ResourceNodes.Build(input, assets, definitions.ModId));
+    private readonly Part<Rods.Input, IReadOnlyList<MapObject>> rodsPart = new(input => Rods.Build(input, definitions.ModId));
+    private readonly Part<Sites.Input, IReadOnlyList<MapObject>> sitesPart = new(input => Sites.Build(input, assets, definitions.ModId));
     private readonly Part<Stacks.Input, IReadOnlyList<MapObject>> stacksPart = new(input => Stacks.Build(input, definitions, assets));
-    private readonly Part<Terrain.Input, MapTerrain> terrainPart = new(Terrain.Build);
-    private readonly Part<Tombs.Input, IReadOnlyList<MapObject>> tombsPart = new(Tombs.Build);
+    private readonly Part<Terrain.Input, MapTerrain> terrainPart = new(input => Terrain.Build(input, definitions.ModId));
+    private readonly Part<Tombs.Input, IReadOnlyList<MapObject>> tombsPart = new(input => Tombs.Build(input, definitions.ModId));
 
     private WorldAnimation? currentAnimation;
     private WorldAnimationState? currentAnimationState;
@@ -77,10 +78,18 @@ internal sealed partial class WorldRenderComposer(
         IReadOnlyList<WorldPosition> minimapHidden = minimapHiddenPart.Resolve(new Minimap.HiddenInput(visibility, request.FogEnabled));
         MinimapState minimap = minimapPart.Resolve(new Minimap.Input(state.Map, minimapHidden, state.Fortifications, state.Sites, state.ResourceNodes, state.Stacks, playerRaces, visibility, request.ViewPlayerId));
 
+        MapGridOverlay? mapGrid = null;
+
+        if (request.MapGridEnabled)
+        {
+            mapGrid = mapGridPart.Resolve(new MapGrid.Input(state.Map));
+        }
+
         ReachOverlay? reach = null;
         List<Highlight> highlights = [];
 
         highlights.AddRange(BuildRiotHighlights(state.Fortifications, fortifications, objectFog));
+        highlights.AddRange(BuildSabotageHighlights(state.Sites, sites, objectFog));
 
         if (animation is not (StackBattle or BattleTransition))
         {
@@ -106,6 +115,7 @@ internal sealed partial class WorldRenderComposer(
             objectiveMarkers,
             ambientSounds,
             cursors,
+            mapGrid,
             reach,
             highlightOverlay,
             selectedPathOverlay,
@@ -128,6 +138,7 @@ internal sealed partial class WorldRenderComposer(
         IReadOnlyList<ObjectiveMarker> objectiveMarkers,
         IReadOnlyList<AmbientSound> ambientSounds,
         IReadOnlyList<Cursor> cursors,
+        MapGridOverlay? mapGrid,
         ReachOverlay? reach,
         HighlightOverlay highlights,
         PathOverlay? selectedPath,
@@ -146,6 +157,7 @@ internal sealed partial class WorldRenderComposer(
             ReferenceEquals(previousState.AmbientSounds, ambientSounds) &&
             ReferenceEquals(previousState.Minimap, minimap) &&
             cursors.SequenceEqual(previousState.Cursors) &&
+            ReferenceEquals(previousState.MapGrid, mapGrid) &&
             previousState.Reach == reach &&
             previousState.Highlights == highlights &&
             previousState.SelectedPath == selectedPath)
@@ -165,6 +177,7 @@ internal sealed partial class WorldRenderComposer(
                 objectiveMarkers,
                 ambientSounds,
                 cursors,
+                mapGrid,
                 reach,
                 highlights,
                 selectedPath,
@@ -214,11 +227,11 @@ internal sealed partial class WorldRenderComposer(
                     .OfType<StackMove>()]),
                 WorldAnimationState.StackDestroy data => AnimationBuilder.BuildStackDestroy(definitions, assets, data.Position, data.LeaderDefinitionId),
                 WorldAnimationState.StackRemove data => AnimationBuilder.BuildStackRemove(definitions, assets, data.Position, data.LeaderDefinitionId),
-                WorldAnimationState.StackCreate data => AnimationBuilder.BuildStackCreate(assets, data.Position),
-                WorldAnimationState.StackOwnerChange data => AnimationBuilder.BuildStackOwnerChange(assets, data.Position),
-                WorldAnimationState.MountainRemove data => AnimationBuilder.BuildMountainRemove(assets, data.Center, data.Radius),
+                WorldAnimationState.StackCreate data => AnimationBuilder.BuildStackCreate(assets, data.Position, definitions.ModId),
+                WorldAnimationState.StackOwnerChange data => AnimationBuilder.BuildStackOwnerChange(assets, data.Position, definitions.ModId),
+                WorldAnimationState.MountainRemove data => AnimationBuilder.BuildMountainRemove(assets, data.Center, data.Radius, definitions.ModId),
                 WorldAnimationState.Pause data => new Pause(data.Duration),
-                WorldAnimationState.StackBattle data => AnimationBuilder.BuildStackBattle(assets, data.Position),
+                WorldAnimationState.StackBattle data => AnimationBuilder.BuildStackBattle(assets, data.Position, definitions.ModId),
                 WorldAnimationState.BattleStart data => new BattleTransition(data.Position, BattleTransitionType.In),
                 WorldAnimationState.BattleEnd data => new BattleTransition(data.Position, BattleTransitionType.Out),
                 WorldAnimationState.SpellCast data => AnimationBuilder.BuildSpellCast(
@@ -229,7 +242,8 @@ internal sealed partial class WorldRenderComposer(
                     assets,
                     data.SpellId,
                     data.Position,
-                    data.SummonedStackId)
+                    data.SummonedStackId,
+                    data.Rate)
             };
         }
 
@@ -242,7 +256,7 @@ internal sealed partial class WorldRenderComposer(
 
         if (previousState is not null && !ReferenceEquals(previousState.Terrain, terrain))
         {
-            TerrainExpansionBuilder builder = new(previousState.Terrain.Map, terrain.Map);
+            TerrainExpansionBuilder builder = new(previousState.Terrain.Map, terrain.Map, definitions.ModId);
 
             return builder.Build() ?? previous;
         }
@@ -412,6 +426,30 @@ internal sealed partial class WorldRenderComposer(
         return highlights;
     }
 
+    private static IReadOnlyList<Highlight> BuildSabotageHighlights(
+        ImmutableSortedDictionary<WorldSiteId, WorldSite> sites,
+        IReadOnlyList<MapObject> siteObjects,
+        WorldObjectFog objectFog)
+    {
+        List<Highlight> highlights = [];
+
+        foreach (WorldSite site in sites.Values)
+        {
+            if (site is WorldMarketSite { SabotageTurns: > 0 })
+            {
+                foreach (MapObject item in siteObjects)
+                {
+                    if (item is Site target && target.Footprint == site.Footprint && objectFog.IsVisible(target.Footprint))
+                    {
+                        highlights.Add(new Highlight(target, Theme.World.Highlight.RiotColor));
+                    }
+                }
+            }
+        }
+
+        return highlights;
+    }
+
     private static IReadOnlyList<Highlight> BuildCursorHighlights(
         WorldRenderRequest request,
         WorldPlan plan,
@@ -514,7 +552,7 @@ internal sealed partial class WorldRenderComposer(
                 // those here or Alt would outline objects under the fog.
                 if (HasObjectHighlight(item, plan) && objectFog.IsVisible(item) && !IsHighlighted(item))
                 {
-                    highlights.Add(new Highlight(item, Theme.World.Highlight.ObjectColor));
+                    highlights.Add(new Highlight(item, GetObjectHighlightColor(item, request.ViewPlayerId, plan)));
                 }
             }
         }
@@ -532,6 +570,29 @@ internal sealed partial class WorldRenderComposer(
             }
 
             return false;
+        }
+    }
+
+    private static Color GetObjectHighlightColor(MapObject item, WorldPlayerId viewPlayerId, WorldPlan plan)
+    {
+        WorldStack? stack = null;
+
+        if (item is Stack or CityShield)
+        {
+            stack = plan.GetStackAt(item.Position);
+        }
+
+        if (stack is null)
+        {
+            return Theme.World.Highlight.ObjectColor;
+        }
+        else if (stack.OwnerId == viewPlayerId)
+        {
+            return Theme.World.Highlight.OwnedColor;
+        }
+        else
+        {
+            return Theme.World.Highlight.HostileColor;
         }
     }
 

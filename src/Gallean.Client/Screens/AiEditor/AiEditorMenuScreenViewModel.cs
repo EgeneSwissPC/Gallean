@@ -14,7 +14,7 @@ internal sealed partial class AiEditorMenuScreenViewModel : AbstractScreenViewMo
 {
     public const int MaxNameLength = 40;
 
-    private readonly MusicQueue musicQueue = MusicQueue.Create([new AssetSoundKey.MenuMusic()], isLooping: true);
+    private readonly MusicQueue musicQueue = MusicQueue.Create([new AssetSoundKey.MenuMusic() { ModId = null }], isLooping: true);
 
     public AiEditorMenuScreenViewModel(GameViewModel game, string? selectId = null, bool battle = false)
     {

@@ -24,7 +24,9 @@ public static partial class Db
         [property: JsonPropertyName("PROTECTION")] Id? ProtectionId,
         [property: JsonPropertyName("NAME_TXT")] string NameText,
         [property: JsonPropertyName("RACE_TYPE")] RaceType RaceType,
-        [property: JsonPropertyName("PLAYABLE")] bool Playable
+        [property: JsonPropertyName("PLAYABLE")] bool Playable,
+        [property: JsonPropertyName("SOLDIER_6")] Id? Soldier6Id = null,
+        [property: JsonPropertyName("SOLDIER_7")] Id? Soldier7Id = null
     )
     {
         // Gallean Upgrade: optional 6th hireable leader (the Courier, docs/courier-leader.md); old data has none.

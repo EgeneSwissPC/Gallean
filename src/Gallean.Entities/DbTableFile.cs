@@ -11,7 +11,9 @@ public static class DbTableFile
 
     public static List<T> Read<T>(string path)
     {
-        return DbFileReader.Read(path, GetTypeInfo<T>());
+        using FileStream stream = File.OpenRead(path);
+
+        return DbFileReader.Read(stream, GetTypeInfo<T>());
     }
 
     public static void Write<T>(string path, List<T> rows)

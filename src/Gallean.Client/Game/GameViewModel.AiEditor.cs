@@ -15,11 +15,11 @@ internal sealed partial class GameViewModel
 
     public IReadOnlyList<(string Id, string Name, int Size)> ListAiTestMaps()
     {
-        return gameLoader.ListAiTestMaps(Settings.EffectiveInterfaceLanguage);
+        return BaseGameLoader.ListAiTestMaps(Settings.EffectiveInterfaceLanguage);
     }
 
     public AiTournamentRunner CreateAiTournament(string scenarioId, int maxTurns)
     {
-        return gameLoader.CreateAiTournament(scenarioId, maxTurns);
+        return BaseGameLoader.CreateAiTournament(scenarioId, maxTurns);
     }
 }

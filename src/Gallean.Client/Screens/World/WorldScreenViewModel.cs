@@ -34,7 +34,6 @@ internal sealed partial class WorldScreenViewModel :
     private MusicQueue battleMusicQueue;
     private WorldCursor cursor = WorldCursor.Empty;
     private bool useAlternatePathing;
-    private bool objectHighlightEnabled;
     private ImmutableDictionary<WorldStackId, WorldPathDestination> stackDestinations = ImmutableDictionary<WorldStackId, WorldPathDestination>.Empty;
     private WorldPosition? infoTile;
     private WorldPosition? infoObject;
@@ -57,8 +56,8 @@ internal sealed partial class WorldScreenViewModel :
         eventQueue = new WorldEventQueue(gameModel.Scenario, gameModel.World.Events);
         eventQueue.EnqueueEntry(new Entry.GameStart(WorldState));
         finishedStacks = new WorldFinishedStacks(gameModel.World.Events);
-        worldMusicQueue = BuildWorldMusicQueue(random);
-        battleMusicQueue = BuildBattleMusicQueue(random);
+        worldMusicQueue = BuildWorldMusicQueue(random, gameModel.ModId);
+        battleMusicQueue = BuildBattleMusicQueue(random, gameModel.ModId);
         objectiveTextId = WorldState.ScenarioState.ObjectiveTextId;
 
         UpdateWorld();
@@ -86,6 +85,7 @@ internal sealed partial class WorldScreenViewModel :
             OpenCapitalCommand,
             OpenSpellbookCommand,
             OpenQuestCommand,
+            OpenDiplomacyCommand,
             OpenStackCommand,
             // Gallean Upgrade: cities list.
             OpenCitiesCommand,
@@ -675,15 +675,6 @@ internal sealed partial class WorldScreenViewModel :
         }
     }
 
-    public void UpdateObjectHighlight(bool objectHighlightEnabled)
-    {
-        if (this.objectHighlightEnabled != objectHighlightEnabled)
-        {
-            this.objectHighlightEnabled = objectHighlightEnabled;
-            RefreshRenderRequest();
-        }
-    }
-
     public void ClearHover()
     {
         SetCursor(cursor with { HoverTile = null, HoverTarget = null, HoverObject = null, HoverArea = [] });
@@ -730,7 +721,7 @@ internal sealed partial class WorldScreenViewModel :
             WorldCursorAction.CastSpell => true,
             WorldCursorAction.CastSpellGroup => true,
             WorldCursorAction.UseItem => true,
-            WorldCursorAction.DropItem => false,
+            WorldCursorAction.DropItems => false,
             WorldCursorAction.CreateRod => false,
             WorldCursorAction.DestroyRod => false
         };
@@ -980,6 +971,17 @@ internal sealed partial class WorldScreenViewModel :
         Game.OpenScreen(ManagementScreenViewModel.CreateForQuest(GameModel, Game));
     }
 
+    [RelayCommand(CanExecute = nameof(CanOpenCapital))]
+    private void OpenDiplomacy()
+    {
+        WorldPlan plan = WorldPlan.For(WorldState);
+
+        if (plan.GetCapital(ViewPlayerId) is { } capital)
+        {
+            Game.OpenScreen(ManagementScreenViewModel.CreateForDiplomacy(GameModel, Game, capital.Id));
+        }
+    }
+
     [RelayCommand(CanExecute = nameof(CanOpenStack))]
     private void OpenStack()
     {
@@ -1107,10 +1109,15 @@ internal sealed partial class WorldScreenViewModel :
             UpdateReachablePositions();
             RefreshRenderRequest();
         }
+        else if (e.PropertyName is nameof(GameViewModel.ShowHints))
+        {
+            RefreshRenderRequest();
+        }
         else if (e.PropertyName is nameof(GameViewModel.TopScreen))
         {
             OnPropertyChanged(nameof(IsActive));
             FastForwardCommand.NotifyCanExecuteChanged();
+            RefreshRenderRequest();
 
             AbstractScreenViewModel? activeScreen = eventActionPlayer.ActiveScreen;
 
@@ -1175,7 +1182,7 @@ internal sealed partial class WorldScreenViewModel :
         (WorldUnit leader, GridPosition _, UnitDefinition _) = stack.GetLeader(GameModel.Definitions);
         int variant = random.Next(AssetSoundKey.StackUnitResponse.VariantCount);
 
-        Game.PlaySound(new AssetSoundKey.StackUnitResponse(leader.DefinitionId, variant));
+        Game.PlaySound(new AssetSoundKey.StackUnitResponse(leader.DefinitionId, variant) { ModId = GameModel.ModId });
     }
 
     private void SetSelectedPath(WorldStack stack, WorldPathSelection? path)
@@ -1364,7 +1371,7 @@ internal sealed partial class WorldScreenViewModel :
         {
             (WorldUnit leader, GridPosition _, UnitDefinition _) = stack.GetLeader(GameModel.Definitions);
             string name = UnitNameResolver.Resolve(leader, GameModel.Definitions, GameModel.Texts);
-            AssetSpriteKey.UnitEventPortrait portraitKey = new(ScenarioEventPortraitId.Unit(leader.DefinitionId));
+            AssetSpriteKey.UnitEventPortrait portraitKey = new(ScenarioEventPortraitId.Unit(leader.DefinitionId)) { ModId = GameModel.ModId };
 
             return new AttackPromptViewModel(portraitKey, name, true, attackAction);
         }
@@ -1536,6 +1543,7 @@ internal sealed partial class WorldScreenViewModel :
             WorldEventActionBuilder builder = new(
                 GameModel.Definitions,
                 GameModel.Texts,
+                GameModel.Scenario.Definition.Id,
                 random,
                 Snapshot,
                 GameModel.ActiveBattle,
@@ -1652,7 +1660,7 @@ internal sealed partial class WorldScreenViewModel :
     {
         if (random.NextDouble() < BattleMusicShuffleChance)
         {
-            battleMusicQueue = BuildBattleMusicQueue(random);
+            battleMusicQueue = BuildBattleMusicQueue(random, GameModel.ModId);
         }
 
         return await Game.ShowBattleAsync(this, battleMusicQueue);
@@ -1671,12 +1679,12 @@ internal sealed partial class WorldScreenViewModel :
         if (isVictory)
         {
             debriefingTextId = infoTexts.WinDebriefing;
-            music = new AssetSoundKey.VictoryMusic(new ScenarioId(GameModel.ScenarioId));
+            music = new AssetSoundKey.VictoryMusic(new ScenarioId(GameModel.ScenarioId)) { ModId = GameModel.ModId };
         }
         else
         {
             debriefingTextId = infoTexts.LoseDebriefing;
-            music = new AssetSoundKey.BriefingMusic();
+            music = new AssetSoundKey.BriefingMusic { ModId = GameModel.ModId };
         }
 
         GameEndedScreenViewModel gameEnded = new(
@@ -1684,12 +1692,12 @@ internal sealed partial class WorldScreenViewModel :
             GameModel.Texts.GetScenarioText(infoTexts.Name),
             GameModel.Texts.GetScenarioText(debriefingTextId),
             new ScenarioTextFormatter(GameModel.Texts.Names),
-            MenuBackgroundViewModel.TryCreateRaceSelection(race),
+            MenuBackgroundViewModel.TryCreateRaceSelection(race, GameModel.ModId),
             ScreenMusic.Tracks(MusicQueue.Create([music], isLooping: false)),
             Game,
             canContinueCampaign: isVictory && GameModel.Scenario.Definition.NextScenarioId is not null);
 
-        Game.OpenGameEndedScreen(gameEnded, new ScenarioId(GameModel.ScenarioId));
+        Game.OpenGameEndedScreen(gameEnded, new ScenarioId(GameModel.ScenarioId), GameModel.ModId);
     }
 
     private bool CanDispatchCommand()
@@ -1778,7 +1786,7 @@ internal sealed partial class WorldScreenViewModel :
         WorldUseItemCommand command = new(new WorldUnitGroup.Stack(stack.Id), item.Id, null);
         WorldCommandResult commandResult = GameModel.World.DryRunCommand(command);
 
-        return commandResult.Error is not (WorldCommandError.MissingLeaderAbility or WorldCommandError.UnitDead);
+        return commandResult.Error is not (WorldCommandError.MissingLeaderAbility or WorldCommandError.LeaderDead);
     }
 
     private void UpdateEndTurnHighlighted()
@@ -1857,6 +1865,24 @@ internal sealed partial class WorldScreenViewModel :
                 index++;
             }
         }
+
+        for (int position = 0; position < StackItems.Count; position++)
+        {
+            StackItems[position].Hotkey = FormatStackHotkey(position);
+        }
+    }
+
+    private static string FormatStackHotkey(int position)
+    {
+        return position switch
+        {
+            0 => "1",
+            1 => "2",
+            2 => "3",
+            3 => "4",
+            4 => "5",
+            _ => string.Empty
+        };
     }
 
     [RelayCommand(CanExecute = nameof(CanActivateStackAction))]
@@ -1908,7 +1934,7 @@ internal sealed partial class WorldScreenViewModel :
         {
             ItemDefinition definition = GameModel.Definitions.GetItem(item.DefinitionId);
 
-            Game.PlaySound(ItemSoundResolver.ResolveWorld(definition.Category));
+            Game.PlaySound(ItemSoundResolver.ResolveWorld(definition.Category, GameModel.ModId));
         }
     }
 
@@ -1993,7 +2019,7 @@ internal sealed partial class WorldScreenViewModel :
         {
             WorldCursorAction.CastSpell or WorldCursorAction.CastSpellGroup => (AssetAnimationKey.CursorType.CastSpell, AssetAnimationKey.CursorType.CastSpellInvalid),
             WorldCursorAction.UseItem => (AssetAnimationKey.CursorType.UseScroll, AssetAnimationKey.CursorType.UseScrollInvalid),
-            WorldCursorAction.DropItem => (AssetAnimationKey.CursorType.DropBag, AssetAnimationKey.CursorType.Default),
+            WorldCursorAction.DropItems => (AssetAnimationKey.CursorType.DropBag, AssetAnimationKey.CursorType.Default),
             WorldCursorAction.CreateRod => (AssetAnimationKey.CursorType.CreateRod, AssetAnimationKey.CursorType.CreateRodInvalid),
             WorldCursorAction.DestroyRod => (AssetAnimationKey.CursorType.DestroyRod, AssetAnimationKey.CursorType.Default)
         };
@@ -2093,13 +2119,16 @@ internal sealed partial class WorldScreenViewModel :
         {
             return AssetAnimationKey.CursorType.TakeBag;
         }
-        else if (site is WorldMerchantSite or WorldMageSite && IsThief(selectedStack))
-        {
-            return AssetAnimationKey.CursorType.Negotiate;
-        }
         else if (site is not null && IsThief(selectedStack))
         {
-            return AssetAnimationKey.CursorType.Default;
+            if (IsThiefTarget(site))
+            {
+                return AssetAnimationKey.CursorType.Negotiate;
+            }
+            else
+            {
+                return AssetAnimationKey.CursorType.Default;
+            }
         }
         else if (site is not null)
         {
@@ -2123,6 +2152,17 @@ internal sealed partial class WorldScreenViewModel :
             (WorldUnit _, GridPosition _, UnitDefinition leaderDefinition) = targetStack.GetLeader(GameModel.Definitions);
 
             return leaderDefinition.LeaderCategory == UnitLeaderCategory.Thief;
+        }
+
+        bool IsThiefTarget(WorldSite targetSite)
+        {
+            return targetSite switch
+            {
+                WorldMerchantSite or WorldMageSite => true,
+                WorldMarketSite => GameModel.Definitions.TryGetThiefAction(WorldThiefActionType.StealMarket) is not null ||
+                                   GameModel.Definitions.TryGetThiefAction(WorldThiefActionType.SabotageMarket) is not null,
+                WorldMercenarySite or WorldTrainerSite => false
+            };
         }
 
         bool IsRodPlanter(WorldStack targetStack)
@@ -2190,7 +2230,7 @@ internal sealed partial class WorldScreenViewModel :
             WorldCursorAction.CastSpell data => data.SpellId,
             WorldCursorAction.CastSpellGroup data => data.FirstTargeted,
             WorldCursorAction.UseItem data => ResolveItemSpell(data),
-            WorldCursorAction.CreateRod or WorldCursorAction.DestroyRod or WorldCursorAction.DropItem or null => null
+            WorldCursorAction.CreateRod or WorldCursorAction.DestroyRod or WorldCursorAction.DropItems or null => null
         };
     }
 
@@ -2414,18 +2454,18 @@ internal sealed partial class WorldScreenViewModel :
         }
     }
 
-    private static MusicQueue BuildWorldMusicQueue(IRandomProvider random)
+    private static MusicQueue BuildWorldMusicQueue(IRandomProvider random, ModId? modId)
     {
         List<AssetSoundKey> worldTracks = [];
         for (int variant = 0; variant < AssetSoundKey.WorldMusic.VariantCount; variant++)
         {
-            worldTracks.Add(new AssetSoundKey.WorldMusic(variant));
+            worldTracks.Add(new AssetSoundKey.WorldMusic(variant) { ModId = modId });
         }
 
         List<AssetSoundKey> ambientTracks = [];
         for (int variant = 0; variant < AssetSoundKey.AmbientMusic.VariantCount; variant++)
         {
-            ambientTracks.Add(new AssetSoundKey.AmbientMusic(variant));
+            ambientTracks.Add(new AssetSoundKey.AmbientMusic(variant) { ModId = modId });
         }
 
         return new MusicQueue.Builder(random)
@@ -2434,12 +2474,12 @@ internal sealed partial class WorldScreenViewModel :
             .Build();
     }
 
-    internal static MusicQueue BuildBattleMusicQueue(IRandomProvider random)
+    internal static MusicQueue BuildBattleMusicQueue(IRandomProvider random, ModId? modId)
     {
         List<AssetSoundKey> battleTracks = [];
         for (int variant = 0; variant < AssetSoundKey.BattleMusic.VariantCount; variant++)
         {
-            battleTracks.Add(new AssetSoundKey.BattleMusic(variant));
+            battleTracks.Add(new AssetSoundKey.BattleMusic(variant) { ModId = modId });
         }
 
         return new MusicQueue.Builder(random)
@@ -2503,7 +2543,8 @@ internal sealed partial class WorldScreenViewModel :
             eventActionPlayer.ActiveAnimation,
             eventQueue.PlayingEntry is not null,
             Game.Settings.ReachHighlight,
-            objectHighlightEnabled));
+            Game.Settings.MapGrid,
+            IsActive && Game.ShowHints));
     }
 
     private void SetRenderRequest(WorldRenderRequest request)
@@ -2528,7 +2569,7 @@ internal sealed partial class WorldScreenViewModel :
 
         if (currentPlayer.Id != ViewPlayerId)
         {
-            return new AssetSpriteKey.LordFace(currentPlayer.Race, currentPlayer.FaceVariant.Value, true);
+            return new AssetSpriteKey.LordFace(currentPlayer.Race, currentPlayer.FaceVariant.Value, true) { ModId = GameModel.ModId };
         }
         else
         {

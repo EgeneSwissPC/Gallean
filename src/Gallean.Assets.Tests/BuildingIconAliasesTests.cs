@@ -39,6 +39,6 @@ public sealed class BuildingIconAliasesTests
     [Test]
     public void KeyUsesTheBuildingIdTest()
     {
-        Assert.That(new AssetSpriteKey.BuildingIcon(new WorldPlayerBuildingDefinitionId("g000bb5991")).CanonicalId, Is.EqualTo("building-icon/g000bb5991"));
+        Assert.That(new AssetSpriteKey.BuildingIcon(new WorldPlayerBuildingDefinitionId("g000bb5991")) { ModId = null }.CanonicalId, Is.EqualTo("building-icon/g000bb5991"));
     }
 }

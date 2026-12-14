@@ -237,8 +237,8 @@ public sealed class WorldEngineShopRestockTests
     [Test]
     public void RarityTableCoversRealItemsTest()
     {
-        GlobalDatabase globalDb = GlobalDatabaseLoader.Load(RiseOfTheElves.GlobalDatabasePath);
-        IGameDefinitionProvider definitions = new GameDefinitionProvider(globalDb);
+        GlobalDatabase globalDb = GlobalDatabaseLoader.Load(GameDataCommon.Path);
+        IGameDefinitionProvider definitions = new GameDefinitionProvider(globalDb, modId: null);
         ItemDefinition[] all = [.. definitions.GetItems()];
         ItemDefinition[] eligible = [.. all.Where(ShopRestockCalculator.IsEligible)];
 
@@ -386,8 +386,8 @@ public sealed class WorldEngineShopRestockTests
     [Test]
     public void RealItemsTypeMixMatchesDefaultsTest()
     {
-        GlobalDatabase globalDb = GlobalDatabaseLoader.Load(RiseOfTheElves.GlobalDatabasePath);
-        IGameDefinitionProvider definitions = new GameDefinitionProvider(globalDb);
+        GlobalDatabase globalDb = GlobalDatabaseLoader.Load(GameDataCommon.Path);
+        IGameDefinitionProvider definitions = new GameDefinitionProvider(globalDb, modId: null);
         Dictionary<ItemDefinitionId, ItemCategory> categories = definitions.GetItems().ToDictionary(item => item.Id, item => item.Category);
         Pool pool = ShopRestockCalculator.GetPool(definitions, new GlobalVariables().TalismanCharges);
         RandomProvider random = new(12345);
@@ -414,7 +414,7 @@ public sealed class WorldEngineShopRestockTests
 
     private static IGameDefinitionProvider Provider(IEnumerable<ItemDefinition> items)
     {
-        return new TestGameDefinitionProvider([], [], [], [], [], [], [], items, [], [], [], [], [], [], [], []);
+        return new TestGameDefinitionProvider([], [], [], [], [], [], [], [], items, [], [], [], [], [], [], [], [], []);
     }
 
     // Returns the given values in order (0 when they run out) and records every range it was asked for.

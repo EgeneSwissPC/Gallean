@@ -288,8 +288,8 @@ internal sealed partial class BattleRenderer
         canvas.Translate((float)shake.X, (float)shake.Y);
 
         DrawBackground(canvas, content);
-        DrawUnitShadows(canvas, content, state.LightConfiguration, assets, frames, shadowLights);
-        DrawUnitShadowSprites(canvas, content, assets, frames);
+        DrawUnitShadows(canvas, content, state.LightConfiguration, assets, frames, shadowLights, state.ModId);
+        DrawUnitShadowSprites(canvas, content, assets, frames, state.ModId);
 
         if (state.RainConfiguration is not null)
         {
@@ -303,7 +303,7 @@ internal sealed partial class BattleRenderer
 
         for (int index = 0; index < state.FluidConfigurations.Count; index++)
         {
-            AssetAnimationKey.BattleBackgroundOverlay key = new(state.Background.Location, state.Background.Variant, index);
+            AssetAnimationKey.BattleBackgroundOverlay key = new(state.Background.Location, state.Background.Variant, index) { ModId = state.ModId };
 
             DrawFluid(canvas, content.FluidShaderPrograms[index], assets, key, state.FluidConfigurations[index], loopTime);
         }
@@ -325,7 +325,7 @@ internal sealed partial class BattleRenderer
 
         if (animation is not null)
         {
-            DrawClips(canvas, assets, animation.Sequence.Clips, sequenceTime);
+            DrawClips(canvas, content, assets, animation.Sequence.Clips, sequenceTime);
         }
 
         if (state.RainConfiguration is not null)
@@ -929,7 +929,8 @@ internal sealed partial class BattleRenderer
         BattleLightConfiguration lightConfiguration,
         IAssetProvider assets,
         IReadOnlyList<UnitFrame> frames,
-        IReadOnlyList<SceneLight> shadowLights)
+        IReadOnlyList<SceneLight> shadowLights,
+        ModId? modId)
     {
         foreach (UnitFrame frame in frames)
         {
@@ -941,7 +942,7 @@ internal sealed partial class BattleRenderer
 
                 if (light is not null)
                 {
-                    DrawUnitShadow(canvas, content, lightConfiguration, assets, frame, footPoint, light);
+                    DrawUnitShadow(canvas, content, lightConfiguration, assets, frame, footPoint, light, modId);
                 }
             }
         }
@@ -951,7 +952,8 @@ internal sealed partial class BattleRenderer
         SKCanvas canvas,
         BattleRenderContent content,
         IAssetProvider assets,
-        IReadOnlyList<UnitFrame> frames)
+        IReadOnlyList<UnitFrame> frames,
+        ModId? modId)
     {
         double shadowOpacity = Math.Min(content.ShadowStrength, 1);
 
@@ -962,11 +964,11 @@ internal sealed partial class BattleRenderer
             if (body.Presence == Presence.Alive)
             {
                 using AssetCache<Animation>.Lease shadow = assets.GetRequiredAnimation(
-                    new AssetAnimationKey.BattleUnitShadow(frame.DefinitionId, body.State, frame.Facing));
+                    new AssetAnimationKey.BattleUnitShadow(frame.DefinitionId, body.State, frame.Facing) { ModId = modId });
 
                 canvas.Save();
                 canvas.Translate((float)frame.Motion.X, (float)frame.Motion.Y);
-                DrawAnimationLayer(canvas, shadow, body with { Opacity = body.Opacity * shadowOpacity }, frame.IdleTime, frame.Unit);
+                DrawAnimationLayer(canvas, content, shadow, body with { Opacity = body.Opacity * shadowOpacity }, frame.IdleTime, frame.Unit);
                 canvas.Restore();
             }
         }
@@ -1037,10 +1039,11 @@ internal sealed partial class BattleRenderer
         IAssetProvider assets,
         UnitFrame frame,
         Point foot,
-        SceneLight light)
+        SceneLight light,
+        ModId? modId)
     {
         using AssetCache<Animation>.Lease body = assets.GetRequiredAnimation(
-            new AssetAnimationKey.BattleUnit(frame.DefinitionId, frame.Body.State, frame.Facing));
+            new AssetAnimationKey.BattleUnit(frame.DefinitionId, frame.Body.State, frame.Facing) { ModId = modId });
 
         Animation animation = body.Value;
         Sprite sprite = animation[ResolveFrameIndex(animation.Metadata, frame.Body, frame.IdleTime, frame.Unit)];
@@ -1176,7 +1179,7 @@ internal sealed partial class BattleRenderer
         BodyFrame body = frame.Body;
 
         using AssetCache<Animation>.Lease sprite = assets.GetRequiredAnimation(
-            new AssetAnimationKey.BattleUnit(frame.DefinitionId, body.State, frame.Facing));
+            new AssetAnimationKey.BattleUnit(frame.DefinitionId, body.State, frame.Facing) { ModId = state.ModId });
 
         Animation animation = sprite;
         int frameIndex = ResolveFrameIndex(animation.Metadata, body, frame.IdleTime, unit);
@@ -1200,7 +1203,7 @@ internal sealed partial class BattleRenderer
 
             canvas.Save();
             canvas.Translate((float)frame.Motion.X, (float)frame.Motion.Y);
-            DrawAnimationLayer(canvas, aura.Value, body, frame.IdleTime, unit);
+            DrawAnimationLayer(canvas, content, aura.Value, body, frame.IdleTime, unit);
             canvas.Restore();
         }
     }
@@ -1214,7 +1217,7 @@ internal sealed partial class BattleRenderer
         double opacity,
         TimeSpan loopTime)
     {
-        AssetSpriteKey.BattleCorpse corpseKey = new(unit.Footprint.IsLarge, unit.CorpseVariant);
+        AssetSpriteKey.BattleCorpse corpseKey = new(unit.Footprint.IsLarge, unit.CorpseVariant) { ModId = state.ModId };
         using AssetCache<Sprite>.Lease corpse = assets.GetRequiredSprite(corpseKey);
 
         Sprite sprite = corpse.Value;
@@ -1228,11 +1231,11 @@ internal sealed partial class BattleRenderer
 
             using SKShader cover = MakeFluidCover(content, state, assets, sprite.Image, bounds, foot, loopTime);
 
-            DrawUnitImage(canvas, content, default, sprite.Image, normal, bounds, opacity, highlight: null, TimeSpan.Zero, cover);
+            DrawUnitImage(canvas, content, default, sprite.Image, normal, sprite.ColorTable, bounds, opacity, highlight: null, TimeSpan.Zero, cover);
         }
         else
         {
-            DrawImage(canvas, sprite.Image, bounds, opacity);
+            DrawSprite(canvas, content, sprite, bounds, opacity);
         }
     }
 
@@ -1255,7 +1258,7 @@ internal sealed partial class BattleRenderer
             while (effectCursor < effects.Count &&
                    BattleRenderDepth.GetEffectDepth(effects[effectCursor].Footprint) < unitDepth)
             {
-                DrawEffect(canvas, assets, effects[effectCursor], sequenceTime);
+                DrawEffect(canvas, content, assets, effects[effectCursor], sequenceTime);
                 effectCursor++;
             }
 
@@ -1264,28 +1267,39 @@ internal sealed partial class BattleRenderer
 
         while (effectCursor < effects.Count)
         {
-            DrawEffect(canvas, assets, effects[effectCursor], sequenceTime);
+            DrawEffect(canvas, content, assets, effects[effectCursor], sequenceTime);
             effectCursor++;
         }
     }
 
-    private static void DrawEffect(SKCanvas canvas, IAssetProvider assets, BattleAnimationState.EffectEntry effect, TimeSpan sequenceTime)
+    private static void DrawEffect(
+        SKCanvas canvas,
+        BattleRenderContent content,
+        IAssetProvider assets,
+        BattleAnimationState.EffectEntry effect,
+        TimeSpan sequenceTime)
     {
         AnimationPlacement placement = BattleRenderLayout.GetUnitPlacement(effect.Footprint);
 
-        DrawFrame(canvas, assets, effect.Animation, placement, effect.At, effect.Duration, sequenceTime);
+        DrawFrame(canvas, content, assets, effect.Animation, placement, effect.At, effect.Duration, sequenceTime);
     }
 
-    private static void DrawClips(SKCanvas canvas, IAssetProvider assets, IReadOnlyList<AnimationClip> clips, TimeSpan sequenceTime)
+    private static void DrawClips(
+        SKCanvas canvas,
+        BattleRenderContent content,
+        IAssetProvider assets,
+        IReadOnlyList<AnimationClip> clips,
+        TimeSpan sequenceTime)
     {
         foreach (AnimationClip clip in clips)
         {
-            DrawFrame(canvas, assets, clip.Animation, clip.Placement, clip.Start, clip.Duration, sequenceTime);
+            DrawFrame(canvas, content, assets, clip.Animation, clip.Placement, clip.Start, clip.Duration, sequenceTime);
         }
     }
 
     private static void DrawFrame(
         SKCanvas canvas,
+        BattleRenderContent content,
         IAssetProvider assets,
         AssetAnimationKey key,
         AnimationPlacement placement,
@@ -1300,7 +1314,7 @@ internal sealed partial class BattleRenderer
             Sprite sprite = GetPlayingFrame(frameAnimation.Value, start, duration, sequenceTime);
             Rect bounds = BattleRenderLayout.GetFrameBounds(placement, GetContent(sprite.Metadata));
 
-            DrawImage(canvas, sprite.Image, bounds, opacity: 1);
+            DrawSprite(canvas, content, sprite, bounds, opacity: 1);
         }
     }
 
@@ -1323,13 +1337,19 @@ internal sealed partial class BattleRenderer
         return (int)(progress * metadata.FrameCount);
     }
 
-    private static void DrawAnimationLayer(SKCanvas canvas, Animation animation, BodyFrame frame, TimeSpan idleTime, Unit unit)
+    private static void DrawAnimationLayer(
+        SKCanvas canvas,
+        BattleRenderContent content,
+        Animation animation,
+        BodyFrame frame,
+        TimeSpan idleTime,
+        Unit unit)
     {
         int frameIndex = ResolveFrameIndex(animation.Metadata, frame, idleTime, unit);
         Sprite sprite = animation[frameIndex];
         Rect bounds = GetUnitFrameBounds(sprite, unit);
 
-        DrawImage(canvas, sprite.Image, bounds, frame.Opacity);
+        DrawSprite(canvas, content, sprite, bounds, frame.Opacity);
     }
 
     private static void DrawBodyLayer(
@@ -1346,11 +1366,11 @@ internal sealed partial class BattleRenderer
 
         if (normal is not null)
         {
-            DrawUnitImage(canvas, content, motion, sprite.Image, normal, bounds, frame.Opacity, frame.Highlight, idleTime, cover);
+            DrawUnitImage(canvas, content, motion, sprite.Image, normal, sprite.ColorTable, bounds, frame.Opacity, frame.Highlight, idleTime, cover);
         }
         else
         {
-            DrawImage(canvas, sprite.Image, bounds, frame.Opacity);
+            DrawSprite(canvas, content, sprite, bounds, frame.Opacity);
         }
     }
 
@@ -1392,6 +1412,20 @@ internal sealed partial class BattleRenderer
         return new Rect(metadata.OffsetX, metadata.OffsetY, metadata.Width, metadata.Height);
     }
 
+    private static void DrawSprite(SKCanvas canvas, BattleRenderContent content, Sprite sprite, Rect bounds, double opacity)
+    {
+        SKImage? colorTable = sprite.ColorTable;
+
+        if (colorTable is not null)
+        {
+            DrawColorTableImage(canvas, content, sprite.Image, colorTable, bounds, opacity);
+        }
+        else
+        {
+            DrawImage(canvas, sprite.Image, bounds, opacity);
+        }
+    }
+
     private static void DrawImage(SKCanvas canvas, SKImage image, Rect bounds, double opacity)
     {
         if (bounds is { Width: > 0, Height: > 0 })
@@ -1400,6 +1434,26 @@ internal sealed partial class BattleRenderer
             using SKPaint paint = SkiaHelpers.MakeImagePaint();
             paint.Color = WithOpacity(paint.Color, opacity);
             canvas.DrawImage(image, destination, RenderSamplingOptions.Linear, paint);
+        }
+    }
+
+    private static void DrawColorTableImage(
+        SKCanvas canvas,
+        BattleRenderContent content,
+        SKImage image,
+        SKImage colorTable,
+        Rect bounds,
+        double opacity)
+    {
+        if (bounds is { Width: > 0, Height: > 0 })
+        {
+            SKRect destination = bounds.ToSKRect();
+            using SKShader shader = MakeUnitBodyShader(content, image, colorTable, destination);
+            using SKPaint paint = SkiaHelpers.MakeImagePaint();
+
+            paint.Shader = shader;
+            paint.Color = WithOpacity(paint.Color, opacity);
+            canvas.DrawRect(destination, paint);
         }
     }
 
@@ -1440,7 +1494,7 @@ internal sealed partial class BattleRenderer
 
             if (configuration.Height > 0)
             {
-                AssetAnimationKey.BattleBackgroundOverlay key = new(state.Background.Location, state.Background.Variant, index);
+                AssetAnimationKey.BattleBackgroundOverlay key = new(state.Background.Location, state.Background.Variant, index) { ModId = state.ModId };
                 using AssetCache<Animation>.Lease? overlay = assets.GetOptionalAnimation(key);
 
                 if (overlay is not null)
@@ -1560,6 +1614,7 @@ internal sealed partial class BattleRenderer
         Vector motion,
         SKImage image,
         SKImage normal,
+        SKImage? colorTable,
         Rect bounds,
         double opacity,
         Color? highlight,
@@ -1569,7 +1624,7 @@ internal sealed partial class BattleRenderer
         if (bounds is { Width: > 0, Height: > 0 })
         {
             SKRect destination = bounds.ToSKRect();
-            using SKShader imageShader = MakeUnitImageShader(image, destination);
+            using SKShader imageShader = MakeUnitBodyShader(content, image, colorTable, destination);
             using SKShader normalShader = MakeUnitImageShader(normal, destination);
             using SKShader unit = BuildUnitShader(content, imageShader, normalShader, motion, highlight, highlightTime);
             using SKShader localCover = cover.WithLocalMatrix(SKMatrix.CreateTranslation(-(float)motion.X, -(float)motion.Y));
@@ -1609,6 +1664,26 @@ internal sealed partial class BattleRenderer
         editor.SetHighlightTime((float)highlightTime.TotalSeconds);
 
         return editor.Build();
+    }
+
+    private static SKShader MakeUnitBodyShader(BattleRenderContent content, SKImage image, SKImage? colorTable, SKRect destination)
+    {
+        if (colorTable is not null)
+        {
+            using SKShader source = MakeUnitImageShader(image, destination);
+            using SKShader table = colorTable.ToShader(SKShaderTileMode.Clamp, SKShaderTileMode.Clamp, RenderSamplingOptions.Linear);
+            using ColorTableShaderProgram.Editor editor = content.ColorTableShaderProgram.Edit();
+
+            editor.SetSource(source);
+            editor.SetTable(table);
+            editor.SetSize(colorTable.Height);
+
+            return editor.Build();
+        }
+        else
+        {
+            return MakeUnitImageShader(image, destination);
+        }
     }
 
     private static SKShader MakeUnitImageShader(SKImage image, SKRect destination)

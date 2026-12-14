@@ -348,10 +348,13 @@ internal sealed partial class MapEditorEventScreenViewModel : AbstractScreenView
         string text = language is null ? message.Text.Default : message.Text.Get(language);
         ScenarioPopupText popup = ScenarioPopupText.Parse(text.Length == 0 ? Tr("(empty message)") : text);
         ImmutableArray<ScenarioTextSpan> spans = new ScenarioTextFormatter(context.EditorGame.Texts.Names).Format(popup.Speech);
-        AssetSpriteKey? portraitKey = message.Portrait is { } portrait ? new AssetSpriteKey.UnitEventPortrait(new ScenarioEventPortraitId(portrait)) : null;
+        AssetSpriteKey? portraitKey = message.Portrait is { } portrait ? new AssetSpriteKey.UnitEventPortrait(new ScenarioEventPortraitId(portrait)) { ModId = null } : null;
         string speaker = popup.Speaker ?? (message.Portrait is { } id ? context.UnitName(id) : string.Empty);
 
-        Game.OpenScreen(new ScenarioEventPopupViewModel([new ScenarioEventPopupMessage(spans, speaker, portraitKey, message.PortraitLeft)]));
+        // Editor maps have no voiced texts: the voice key finds nothing in the pack, so nothing plays.
+        AssetSoundKey voice = new AssetSoundKey.ScenarioEventVoice(new ScenarioId(context.Map.Id), new ScenarioTextId("preview")) { ModId = null };
+
+        Game.OpenScreen(new ScenarioEventPopupViewModel([new ScenarioEventPopupMessage(spans, popup.Emote, speaker, portraitKey, message.PortraitLeft, voice)], modId: null));
     }
 
     private static int ParseNumber(string text, int fallback, int minimum, int maximum)

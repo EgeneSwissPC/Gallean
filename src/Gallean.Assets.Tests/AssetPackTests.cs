@@ -18,6 +18,11 @@ public sealed class AssetPackTests
         {
             return new AssetSpriteLayer(pixelWidth, pixelHeight, data);
         }
+
+        public AssetColorTable DecodeColorTable(int size, ReadOnlyMemory<byte> data)
+        {
+            return new AssetColorTable(size, data);
+        }
     }
 
     private sealed class CountingDecoder : IAssetDecoder<int>
@@ -32,6 +37,11 @@ public sealed class AssetPackTests
         public AssetSpriteLayer<int> DecodeLayer(AssetSpriteMetadata frame, int pixelWidth, int pixelHeight, ReadOnlyMemory<byte> data)
         {
             return new AssetSpriteLayer<int>(pixelWidth, pixelHeight, count++);
+        }
+
+        public AssetColorTable<int> DecodeColorTable(int size, ReadOnlyMemory<byte> data)
+        {
+            return new AssetColorTable<int>(size, count++);
         }
     }
 
@@ -126,6 +136,49 @@ public sealed class AssetPackTests
         return rows;
     }
 
+    private static string FormatColorTable(AssetColorTable colorTable)
+    {
+        string bytes = string.Join(",", [.. colorTable.Pixels.Span]);
+
+        return $"{colorTable.Size} [{bytes}]";
+    }
+
+    private static string FormatDerived(AssetPack pack, string id, string? baseId, AssetManifestColorTable? colorTable)
+    {
+        if (colorTable is not null)
+        {
+            string bytes = string.Join(",", [.. pack.ReadColorTable(colorTable).Span]);
+
+            return $"{id} base {baseId} color table {colorTable.Size} [{bytes}]";
+        }
+        else
+        {
+            return $"{id} base {baseId}";
+        }
+    }
+
+    private static List<string> FormatDerived(AssetPack pack)
+    {
+        List<string> rows = [];
+
+        foreach (AssetManifestSprite sprite in pack.Manifest.Sprites)
+        {
+            rows.Add($"sprite {FormatDerived(pack, sprite.Id, sprite.BaseId, sprite.ColorTable)}");
+        }
+
+        foreach (AssetManifestAnimation animation in pack.Manifest.Animations)
+        {
+            rows.Add($"animation {FormatDerived(pack, animation.Id, animation.BaseId, animation.ColorTable)}");
+        }
+
+        foreach (AssetManifestSound sound in pack.Manifest.Sounds)
+        {
+            rows.Add($"sound {FormatDerived(pack, sound.Id, sound.BaseId, colorTable: null)}");
+        }
+
+        return rows;
+    }
+
     private static byte[] ReadAll(AssetStream stream)
     {
         using Stream data = stream.Open();
@@ -138,6 +191,11 @@ public sealed class AssetPackTests
     private static AssetPack.Writer.EncodedImage MakeImage(int pixelWidth, int pixelHeight, byte[] data)
     {
         return new AssetPack.Writer.EncodedImage(pixelWidth, pixelHeight, data);
+    }
+
+    private static AssetPack.Writer.EncodedColorTable MakeColorTable(int size, byte[] data)
+    {
+        return new AssetPack.Writer.EncodedColorTable(size, data);
     }
 
     private static AssetPack.Writer.EncodedFrame MakeFrame(AssetSpriteMetadata metadata, AssetPack.Writer.EncodedImage image)
@@ -243,10 +301,10 @@ public sealed class AssetPackTests
     {
         using Sandbox sb = Sandbox.Create();
 
-        AssetSpriteKey spriteKey = new AssetSpriteKey.Ground(WorldMapTerrain.Human);
-        AssetSpriteKey plainSpriteKey = new AssetSpriteKey.Ground(WorldMapTerrain.Elf);
-        AssetAnimationKey animationKey = new AssetAnimationKey.Water();
-        AssetAnimationKey partialAnimationKey = new AssetAnimationKey.MountainRemoveEffect(1);
+        AssetSpriteKey spriteKey = new AssetSpriteKey.Ground(WorldMapTerrain.Human) { ModId = null };
+        AssetSpriteKey plainSpriteKey = new AssetSpriteKey.Ground(WorldMapTerrain.Elf) { ModId = null };
+        AssetAnimationKey animationKey = new AssetAnimationKey.Water { ModId = null };
+        AssetAnimationKey partialAnimationKey = new AssetAnimationKey.MountainRemoveEffect(1) { ModId = null };
         AssetSpriteMetadata metadata = new(4, 4, PixelWidth: 0, PixelHeight: 0, 1, 2, Additive: false);
 
         using (AssetPack.Writer writer = AssetPack.Writer.Create(sb.GetPath("test.galleanpack"), sparse: false, new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero), "0.1.0+2d40300"))
@@ -376,8 +434,8 @@ public sealed class AssetPackTests
     {
         using Sandbox sb = Sandbox.Create();
 
-        AssetAnimationKey key = new AssetAnimationKey.BriefingVideo(new ScenarioId("S108SC0000"));
-        AssetAnimationKey missingKey = new AssetAnimationKey.BriefingVideo(new ScenarioId("S109SC0000"));
+        AssetAnimationKey key = new AssetAnimationKey.BriefingVideo(new ScenarioId("S108SC0000")) { ModId = null };
+        AssetAnimationKey missingKey = new AssetAnimationKey.BriefingVideo(new ScenarioId("S109SC0000")) { ModId = null };
 
         using (AssetPack.Writer writer = AssetPack.Writer.Create(sb.GetPath("test.galleanpack"), sparse: false, new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero), "0.1.0+2d40300"))
         {
@@ -503,9 +561,9 @@ public sealed class AssetPackTests
 
         using AssetPack pack = AssetPack.Read(sb.GetPath("test.galleanpack"));
         AssetPackSource<ReadOnlyMemory<byte>> source = new([pack], NullDecoder.Instance);
-        AssetSpriteKey spriteKey = new AssetSpriteKey.Ground(WorldMapTerrain.Human);
-        AssetAnimationKey animationKey = new AssetAnimationKey.Water();
-        AssetSoundKey soundKey = new AssetSoundKey.BattleUnitAttack(new UnitDefinitionId("g000uu0001"), Variant: 0);
+        AssetSpriteKey spriteKey = new AssetSpriteKey.Ground(WorldMapTerrain.Human) { ModId = null };
+        AssetAnimationKey animationKey = new AssetAnimationKey.Water { ModId = null };
+        AssetSoundKey soundKey = new AssetSoundKey.BattleUnitAttack(new UnitDefinitionId("g000uu0001"), Variant: 0) { ModId = null };
 
         Assert.That(source.TryGetSprite(spriteKey), Is.Null);
         Assert.That(source.TryGetSpriteMetadata(spriteKey), Is.Null);
@@ -522,9 +580,9 @@ public sealed class AssetPackTests
     {
         using Sandbox sb = Sandbox.Create();
 
-        AssetSpriteKey spriteKey = new AssetSpriteKey.Ground(WorldMapTerrain.Human);
-        AssetAnimationKey animationKey = new AssetAnimationKey.Water();
-        AssetSoundKey soundKey = new AssetSoundKey.BattleUnitAttack(new UnitDefinitionId("g000uu0001"), Variant: 0);
+        AssetSpriteKey spriteKey = new AssetSpriteKey.Ground(WorldMapTerrain.Human) { ModId = null };
+        AssetAnimationKey animationKey = new AssetAnimationKey.Water { ModId = null };
+        AssetSoundKey soundKey = new AssetSoundKey.BattleUnitAttack(new UnitDefinitionId("g000uu0001"), Variant: 0) { ModId = null };
 
         using (AssetPack.Writer writer = AssetPack.Writer.Create(sb.GetPath("test.galleanpack"), sparse: false, new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero), "0.1.0+2d40300"))
         {
@@ -690,10 +748,10 @@ public sealed class AssetPackTests
     {
         using Sandbox sb = Sandbox.Create();
 
-        AssetSpriteKey replacedKey = new AssetSpriteKey.Ground(WorldMapTerrain.Human);
-        AssetSpriteKey keptKey = new AssetSpriteKey.Ground(WorldMapTerrain.Elf);
-        AssetAnimationKey addedKey = new AssetAnimationKey.Water();
-        AssetSoundKey soundKey = new AssetSoundKey.BattleUnitAttack(new UnitDefinitionId("g000uu0001"), Variant: 0);
+        AssetSpriteKey replacedKey = new AssetSpriteKey.Ground(WorldMapTerrain.Human) { ModId = null };
+        AssetSpriteKey keptKey = new AssetSpriteKey.Ground(WorldMapTerrain.Elf) { ModId = null };
+        AssetAnimationKey addedKey = new AssetAnimationKey.Water { ModId = null };
+        AssetSoundKey soundKey = new AssetSoundKey.BattleUnitAttack(new UnitDefinitionId("g000uu0001"), Variant: 0) { ModId = null };
         AssetSpriteMetadata metadata = new(10, 12, PixelWidth: 0, PixelHeight: 0, 0, 0, Additive: false);
 
         using (AssetPack.Writer writer = AssetPack.Writer.Create(sb.GetPath("base.galleanpack"), sparse: false, new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero), "0.1.0+2d40300"))
@@ -784,8 +842,8 @@ public sealed class AssetPackTests
         using AssetPack pack = AssetPack.Read(sb.GetPath("test.galleanpack"));
         AssetPackSource<ReadOnlyMemory<byte>> source = new([pack], NullDecoder.Instance);
 
-        AssetSoundKey voice = new AssetSoundKey.BriefingVoice(new ScenarioId("S108SC0000"));
-        AssetSoundKey music = new AssetSoundKey.MenuMusic();
+        AssetSoundKey voice = new AssetSoundKey.BriefingVoice(new ScenarioId("S108SC0000")) { ModId = null };
+        AssetSoundKey music = new AssetSoundKey.MenuMusic { ModId = null };
 
         Assert.That(ReadAll(Assert.NotNull(source.TryGetStream(voice))), Is.EqualTo(new byte[] { 1, 1 }));
         Assert.That(ReadAll(Assert.NotNull(source.TryGetStream(voice with { Language = Language.German }))), Is.EqualTo(new byte[] { 2, 2 }));
@@ -794,7 +852,7 @@ public sealed class AssetPackTests
         Assert.That(ReadAll(Assert.NotNull(source.TryGetSound(voice with { Language = Language.German })).Data), Is.EqualTo(new byte[] { 2, 2 }));
         Assert.That(ReadAll(Assert.NotNull(source.TryGetSound(voice with { Language = Language.Polish })).Data), Is.EqualTo(new byte[] { 1, 1 }));
         Assert.That(source.TryGetSoundMetadata(music with { Language = Language.German }), Is.EqualTo(new AssetSoundMetadata(null, null)));
-        Assert.That(source.TryGetSoundMetadata(new AssetSoundKey.BriefingMusic { Language = Language.German }), Is.Null);
+        Assert.That(source.TryGetSoundMetadata(new AssetSoundKey.BriefingMusic { ModId = null, Language = Language.German }), Is.Null);
     }
 
     [Test]
@@ -802,7 +860,7 @@ public sealed class AssetPackTests
     {
         using Sandbox sb = Sandbox.Create();
 
-        AssetAnimationKey key = new AssetAnimationKey.Water();
+        AssetAnimationKey key = new AssetAnimationKey.Water { ModId = null };
         AssetSpriteMetadata metadata = new(4, 4, PixelWidth: 0, PixelHeight: 0, 1, 2, Additive: false);
         AssetSpriteMetadata movedMetadata = new(4, 4, PixelWidth: 0, PixelHeight: 0, 3, 4, Additive: false);
 
@@ -862,5 +920,232 @@ public sealed class AssetPackTests
             "px 2x2 decode 3",
             "px 2x2 decode 5"
         ]));
+    }
+
+
+    [Test]
+    public void ModTest()
+    {
+        using Sandbox sb = Sandbox.Create();
+
+        AssetSpriteKey replacedKey = new AssetSpriteKey.Ground(WorldMapTerrain.Human) { ModId = null };
+        AssetSpriteKey keptKey = new AssetSpriteKey.Ground(WorldMapTerrain.Elf) { ModId = null };
+        AssetAnimationKey addedKey = new AssetAnimationKey.Water { ModId = null };
+        AssetSoundKey voice = new AssetSoundKey.BriefingVoice(new ScenarioId("S108SC0000")) { ModId = null };
+        AssetSpriteKey modReplacedKey = new AssetSpriteKey.Ground(WorldMapTerrain.Human) { ModId = new ModId("nevendaar") };
+        AssetSpriteKey modKeptKey = new AssetSpriteKey.Ground(WorldMapTerrain.Elf) { ModId = new ModId("nevendaar") };
+        AssetAnimationKey modAddedKey = new AssetAnimationKey.Water { ModId = new ModId("nevendaar") };
+        AssetSoundKey modVoice = new AssetSoundKey.BriefingVoice(new ScenarioId("S108SC0000")) { ModId = new ModId("nevendaar") };
+        AssetSpriteMetadata metadata = new(10, 12, PixelWidth: 0, PixelHeight: 0, 0, 0, Additive: false);
+
+        using (AssetPack.Writer writer = AssetPack.Writer.Create(sb.GetPath("test.galleanpack"), sparse: false, new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero), "0.1.0+2d40300"))
+        {
+            writer.AddSprite("ground/human#nevendaar", MakeFrame(metadata, MakeImage(20, 24, [4])), []);
+            writer.AddSprite("ground/human#alliance", MakeFrame(metadata, MakeImage(30, 36, [6])), []);
+            writer.AddSprite("ground/human", MakeFrame(metadata, MakeImage(10, 12, [1])), []);
+            writer.AddSprite("ground/elf", MakeFrame(metadata, MakeImage(10, 12, [3])), []);
+            writer.AddAnimation(
+                "water#nevendaar",
+                new AssetAnimationMetadata(1, 10, 12, 0, 0, null, null),
+                [MakeFrame(metadata, MakeImage(10, 12, [5]))],
+                []);
+            writer.AddSound("briefing-voice/s108sc0000#nevendaar", MakeSound([8, 8]));
+            writer.AddSound("briefing-voice/s108sc0000", MakeSound([1, 1]));
+            writer.AddSound("briefing-voice/s108sc0000@de", MakeSound([2, 2]));
+
+            writer.Complete();
+        }
+
+        using AssetPack pack = AssetPack.Read(sb.GetPath("test.galleanpack"));
+        AssetPackSource<ReadOnlyMemory<byte>> source = new([pack], NullDecoder.Instance);
+
+        AssetSprite replaced = Assert.NotNull(source.TryGetSprite(replacedKey));
+        AssetSprite kept = Assert.NotNull(source.TryGetSprite(keptKey));
+        AssetSprite modReplaced = Assert.NotNull(source.TryGetSprite(modReplacedKey));
+        AssetSprite modKept = Assert.NotNull(source.TryGetSprite(modKeptKey));
+
+        Assert.That(FormatSprite(replaced), Is.EqualTo("10x12 px 10x12 @0,0 - [1]"));
+        Assert.That(FormatSprite(kept), Is.EqualTo("10x12 px 10x12 @0,0 - [3]"));
+        Assert.That(source.TryGetAnimationMetadata(addedKey), Is.Null);
+        Assert.That(ReadAll(Assert.NotNull(source.TryGetStream(voice))), Is.EqualTo(new byte[] { 1, 1 }));
+        Assert.That(ReadAll(Assert.NotNull(source.TryGetStream(voice with { Language = Language.German }))), Is.EqualTo(new byte[] { 2, 2 }));
+        Assert.That(FormatSprite(modReplaced), Is.EqualTo("10x12 px 20x24 @0,0 - [4]"));
+        Assert.That(FormatSprite(modKept), Is.EqualTo("10x12 px 10x12 @0,0 - [3]"));
+        Assert.That(source.TryGetAnimationMetadata(modAddedKey), Is.EqualTo(new AssetAnimationMetadata(1, 10, 12, 0, 0, null, null)));
+        Assert.That(ReadAll(Assert.NotNull(source.TryGetStream(modVoice))), Is.EqualTo(new byte[] { 8, 8 }));
+        Assert.That(ReadAll(Assert.NotNull(source.TryGetStream(modVoice with { Language = Language.German }))), Is.EqualTo(new byte[] { 8, 8 }));
+    }
+
+    [Test]
+    public void DerivedRoundTripTest()
+    {
+        using Sandbox sb = Sandbox.Create();
+
+        AssetSpriteMetadata metadata = new(10, 12, PixelWidth: 0, PixelHeight: 0, 0, 0, Additive: false);
+
+        using (AssetPack.Writer writer = AssetPack.Writer.Create(sb.GetPath("test.galleanpack"), sparse: true, new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero), "0.1.0+2d40300"))
+        {
+            writer.AddSprite("unit-face/g000uu7561#mns", MakeFrame(metadata, MakeImage(10, 12, [1])), []);
+            writer.AddDerivedSprite("unit-face/g000uu7562#mns", "unit-face/g000uu0007", colorTable: null);
+            writer.AddDerivedSprite("unit-face/g000uu7563#mns", "unit-face/g000uu0007", MakeColorTable(2, [2, 3]));
+            writer.AddDerivedAnimation("battle-unit/g000uu7562/idle/attacker#mns", "battle-unit/g000uu0007/idle/attacker", colorTable: null);
+            writer.AddDerivedAnimation("battle-unit/g000uu7563/idle/attacker#mns", "battle-unit/g000uu0007/idle/attacker", MakeColorTable(3, [4, 5, 6]));
+            writer.AddSound("briefing-voice/s108sc0000#mns", MakeSound([7]));
+            writer.AddDerivedSound("briefing-voice/s109sc0000#mns", "briefing-voice/s108sc0000");
+
+            writer.Complete();
+        }
+
+        using AssetPack pack = AssetPack.Read(sb.GetPath("test.galleanpack"));
+
+        Assert.That(FormatDerived(pack), Is.EqualTo([
+            "sprite unit-face/g000uu7561#mns base ",
+            "sprite unit-face/g000uu7562#mns base unit-face/g000uu0007",
+            "sprite unit-face/g000uu7563#mns base unit-face/g000uu0007 color table 2 [2,3]",
+            "animation battle-unit/g000uu7562/idle/attacker#mns base battle-unit/g000uu0007/idle/attacker",
+            "animation battle-unit/g000uu7563/idle/attacker#mns base battle-unit/g000uu0007/idle/attacker color table 3 [4,5,6]",
+            "sound briefing-voice/s108sc0000#mns base ",
+            "sound briefing-voice/s109sc0000#mns base briefing-voice/s108sc0000"
+        ]));
+    }
+
+    [Test]
+    public void DerivedTest()
+    {
+        using Sandbox sb = Sandbox.Create();
+
+        AssetAnimationKey baseKey = new AssetAnimationKey.BattleUnit(new UnitDefinitionId("g000uu0007"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null };
+        AssetAnimationKey copyKey = new AssetAnimationKey.BattleUnit(new UnitDefinitionId("g000uu7561"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = new ModId("mns") };
+        AssetAnimationKey recolorKey = new AssetAnimationKey.BattleUnit(new UnitDefinitionId("g000uu7562"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = new ModId("mns") };
+        AssetAnimationKey sameIdKey = new AssetAnimationKey.BattleUnit(new UnitDefinitionId("g000uu0007"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = new ModId("mns") };
+        AssetAnimationKey danglingKey = new AssetAnimationKey.BattleUnit(new UnitDefinitionId("g000uu7563"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = new ModId("mns") };
+        AssetAnimationKey chainedKey = new AssetAnimationKey.BattleUnit(new UnitDefinitionId("g000uu7564"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = new ModId("mns") };
+        AssetSpriteKey faceKey = new AssetSpriteKey.UnitFace(new UnitDefinitionId("g000uu7562")) { ModId = new ModId("mns") };
+        AssetSpriteMetadata metadata = new(10, 12, PixelWidth: 0, PixelHeight: 0, 0, 0, Additive: false);
+
+        using (AssetPack.Writer writer = AssetPack.Writer.Create(sb.GetPath("base.galleanpack"), sparse: false, new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero), "0.1.0+2d40300"))
+        {
+            writer.AddAnimation(
+                "battle-unit/g000uu0007/idle/attacker",
+                new AssetAnimationMetadata(1, 10, 12, 3, 4, null, null),
+                [
+                    new AssetPack.Writer.EncodedFrame(metadata, MakeImage(10, 12, [1]), [
+                        new AssetPack.Writer.EncodedSpriteLayer(AssetSpriteLayerType.Normal, MakeImage(10, 12, [2]))
+                    ])
+                ],
+                []);
+
+            writer.AddSprite(
+                "unit-face/g000uu0007",
+                new AssetPack.Writer.EncodedFrame(metadata, MakeImage(10, 12, [3]), [
+                    new AssetPack.Writer.EncodedSpriteLayer(AssetSpriteLayerType.Normal, MakeImage(10, 12, [4]))
+                ]),
+                []);
+
+            writer.Complete();
+        }
+
+        using (AssetPack.Writer writer = AssetPack.Writer.Create(sb.GetPath("mod.galleanpack"), sparse: true, new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero), "0.1.0+2d40300"))
+        {
+            writer.AddDerivedAnimation("battle-unit/g000uu7561/idle/attacker#mns", "battle-unit/g000uu0007/idle/attacker", colorTable: null);
+            writer.AddDerivedAnimation("battle-unit/g000uu7562/idle/attacker#mns", "battle-unit/g000uu0007/idle/attacker", MakeColorTable(2, [5]));
+            writer.AddDerivedAnimation("battle-unit/g000uu0007/idle/attacker#mns", "battle-unit/g000uu0007/idle/attacker", MakeColorTable(2, [6]));
+            writer.AddDerivedAnimation("battle-unit/g000uu7563/idle/attacker#mns", "battle-unit/g000uu9999/idle/attacker", MakeColorTable(2, [7]));
+            writer.AddDerivedAnimation("battle-unit/g000uu7564/idle/attacker#mns", "battle-unit/g000uu7561/idle/attacker#mns", colorTable: null);
+            writer.AddDerivedSprite("unit-face/g000uu7562#mns", "unit-face/g000uu0007", MakeColorTable(3, [8]));
+
+            writer.Complete();
+        }
+
+        using AssetPackSource<ReadOnlyMemory<byte>> source = new(
+            [AssetPack.Read(sb.GetPath("base.galleanpack")), AssetPack.Read(sb.GetPath("mod.galleanpack"))],
+            NullDecoder.Instance);
+
+        AssetAnimation copy = Assert.NotNull(source.TryGetAnimation(copyKey));
+        AssetAnimation recolor = Assert.NotNull(source.TryGetAnimation(recolorKey));
+        AssetAnimation sameId = Assert.NotNull(source.TryGetAnimation(sameIdKey));
+        AssetSprite frame = Assert.NotNull(source.TryGetAnimationFrame(recolorKey, 0));
+        IReadOnlyList<AssetSpriteLayer> layers = Assert.NotNull(source.TryGetAnimationLayer(recolorKey, AssetSpriteLayerType.Normal));
+        AssetColorTable recolorTable = Assert.NotNull(source.TryGetAnimationColorTable(recolorKey));
+        AssetColorTable sameIdTable = Assert.NotNull(source.TryGetAnimationColorTable(sameIdKey));
+        AssetSprite face = Assert.NotNull(source.TryGetSprite(faceKey));
+        AssetSpriteLayer faceLayer = Assert.NotNull(source.TryGetSpriteLayer(faceKey, AssetSpriteLayerType.Normal));
+        AssetColorTable faceTable = Assert.NotNull(source.TryGetSpriteColorTable(faceKey));
+
+        Assert.That(FormatSprite(copy.Frames[0]), Is.EqualTo("10x12 px 10x12 @0,0 - [1]"));
+        Assert.That(source.TryGetAnimationColorTable(copyKey), Is.Null);
+        Assert.That(FormatSprite(recolor.Frames[0]), Is.EqualTo("10x12 px 10x12 @0,0 - [1]"));
+        Assert.That(FormatSprite(frame), Is.EqualTo("10x12 px 10x12 @0,0 - [1]"));
+        Assert.That(source.TryGetAnimationMetadata(recolorKey), Is.EqualTo(new AssetAnimationMetadata(1, 10, 12, 3, 4, null, null)));
+        Assert.That(FormatSpriteLayer(layers[0]), Is.EqualTo("px 10x12 [2]"));
+        Assert.That(FormatColorTable(recolorTable), Is.EqualTo("2 [5]"));
+        Assert.That(FormatSprite(sameId.Frames[0]), Is.EqualTo("10x12 px 10x12 @0,0 - [1]"));
+        Assert.That(FormatColorTable(sameIdTable), Is.EqualTo("2 [6]"));
+        Assert.That(source.TryGetAnimationColorTable(baseKey), Is.Null);
+        Assert.That(source.TryGetAnimation(danglingKey), Is.Null);
+        Assert.That(source.TryGetAnimationMetadata(danglingKey), Is.Null);
+        Assert.That(source.TryGetAnimation(chainedKey), Is.Null);
+        Assert.That(FormatSprite(face), Is.EqualTo("10x12 px 10x12 @0,0 - [3]"));
+        Assert.That(source.TryGetSpriteMetadata(faceKey), Is.EqualTo(new AssetSpriteMetadata(10, 12, 10, 12, 0, 0, Additive: false)));
+        Assert.That(FormatSpriteLayer(faceLayer), Is.EqualTo("px 10x12 [4]"));
+        Assert.That(FormatColorTable(faceTable), Is.EqualTo("3 [8]"));
+        Assert.That(ReadAll(Assert.NotNull(source.TryGetStream(faceKey))), Is.EqualTo(new byte[] { 3 }));
+    }
+
+    [Test]
+    public void DerivedSoundTest()
+    {
+        using Sandbox sb = Sandbox.Create();
+
+        AssetSoundKey copyVoice = new AssetSoundKey.BriefingVoice(new ScenarioId("S109SC0000")) { ModId = new ModId("mns") };
+        AssetSoundKey packedVoice = new AssetSoundKey.BriefingVoice(new ScenarioId("S110SC0000")) { ModId = new ModId("mns") };
+        AssetSoundKey danglingVoice = new AssetSoundKey.BriefingVoice(new ScenarioId("S111SC0000")) { ModId = new ModId("mns") };
+        AssetSoundKey chainedVoice = new AssetSoundKey.BriefingVoice(new ScenarioId("S112SC0000")) { ModId = new ModId("mns") };
+        AssetSoundKey music = new AssetSoundKey.BattleMusic(1) { ModId = new ModId("mns") };
+        AssetSoundKey attack = new AssetSoundKey.BattleUnitAttack(new UnitDefinitionId("g000uu7562"), 0) { ModId = new ModId("mns") };
+
+        using (AssetPack.Writer writer = AssetPack.Writer.Create(sb.GetPath("base.galleanpack"), sparse: false, new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero), "0.1.0+2d40300"))
+        {
+            writer.AddSound("briefing-voice/s108sc0000", MakeSound([1, 1]));
+            writer.AddSound("briefing-voice/s108sc0000@de", MakeSound([2, 2]));
+            writer.AddSound("menu-music", MakeSound([3, 3]));
+            writer.AddSound(
+                "battle-unit-attack/g000uu0007/0",
+                new AssetSound(new AssetSoundMetadata(AnimationFrame: 3, StartTime: TimeSpan.FromMilliseconds(20.0)), AssetStream.FromBytes(new byte[] { 4, 4 })));
+
+            writer.Complete();
+        }
+
+        using (AssetPack.Writer writer = AssetPack.Writer.Create(sb.GetPath("mod.galleanpack"), sparse: true, new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero), "0.1.0+2d40300"))
+        {
+            writer.AddDerivedSound("briefing-voice/s109sc0000#mns", "briefing-voice/s108sc0000");
+            writer.AddDerivedSound("briefing-voice/s110sc0000#mns", "briefing-voice/s108sc0000");
+            writer.AddSound("briefing-voice/s110sc0000#mns@de", MakeSound([5, 5]));
+            writer.AddDerivedSound("briefing-voice/s111sc0000#mns", "briefing-voice/s999sc0000");
+            writer.AddDerivedSound("briefing-voice/s112sc0000#mns", "briefing-voice/s109sc0000#mns");
+            writer.AddDerivedSound("battle-music/1#mns", "menu-music");
+            writer.AddDerivedSound("battle-unit-attack/g000uu7562/0#mns", "battle-unit-attack/g000uu0007/0");
+
+            writer.Complete();
+        }
+
+        using AssetPackSource<ReadOnlyMemory<byte>> source = new(
+            [AssetPack.Read(sb.GetPath("base.galleanpack")), AssetPack.Read(sb.GetPath("mod.galleanpack"))],
+            NullDecoder.Instance);
+
+        Assert.That(ReadAll(Assert.NotNull(source.TryGetStream(copyVoice))), Is.EqualTo(new byte[] { 1, 1 }));
+        Assert.That(ReadAll(Assert.NotNull(source.TryGetStream(copyVoice with { Language = Language.German }))), Is.EqualTo(new byte[] { 2, 2 }));
+        Assert.That(ReadAll(Assert.NotNull(source.TryGetStream(copyVoice with { Language = Language.Polish }))), Is.EqualTo(new byte[] { 1, 1 }));
+        Assert.That(ReadAll(Assert.NotNull(source.TryGetSound(copyVoice with { Language = Language.German })).Data), Is.EqualTo(new byte[] { 2, 2 }));
+        Assert.That(ReadAll(Assert.NotNull(source.TryGetStream(packedVoice))), Is.EqualTo(new byte[] { 1, 1 }));
+        Assert.That(ReadAll(Assert.NotNull(source.TryGetStream(packedVoice with { Language = Language.German }))), Is.EqualTo(new byte[] { 5, 5 }));
+        Assert.That(ReadAll(Assert.NotNull(source.TryGetStream(packedVoice with { Language = Language.Polish }))), Is.EqualTo(new byte[] { 1, 1 }));
+        Assert.That(source.TryGetSound(danglingVoice), Is.Null);
+        Assert.That(source.TryGetSoundMetadata(danglingVoice), Is.Null);
+        Assert.That(source.TryGetStream(danglingVoice), Is.Null);
+        Assert.That(source.TryGetSound(chainedVoice), Is.Null);
+        Assert.That(ReadAll(Assert.NotNull(source.TryGetSound(music with { Language = Language.German })).Data), Is.EqualTo(new byte[] { 3, 3 }));
+        Assert.That(ReadAll(Assert.NotNull(source.TryGetSound(attack)).Data), Is.EqualTo(new byte[] { 4, 4 }));
+        Assert.That(source.TryGetSoundMetadata(attack), Is.EqualTo(new AssetSoundMetadata(AnimationFrame: 3, StartTime: TimeSpan.FromMilliseconds(20.0))));
     }
 }

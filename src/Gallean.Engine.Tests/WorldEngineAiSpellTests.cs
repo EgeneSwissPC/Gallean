@@ -1269,7 +1269,10 @@ public sealed class WorldEngineAiSpellTests
             movementPoints: 6, leadership: 6);
         UnitModifierDefinition paralysis = TestHelpers.SimpleModifier("paralysis") with
         {
-            MaxMovement = new UnitStatModifier(0, -100)
+            Effects = TestHelpers.SimpleModifierEffects() with
+            {
+                MaxMovement = new UnitStatModifier(0, -100, 0)
+            }
         };
         WorldSpellDefinition weaken = Spell("weaken", level: 1, new WorldWeakenSpellEffect(paralysis.Id));
 
@@ -1477,7 +1480,7 @@ public sealed class WorldEngineAiSpellTests
         WorldPlayer neutral = TestHelpers.SimplePlayer(new WorldPlayerId(2), WorldRace.Neutral, map);
 
         WorldStack attacker = UnitStack(new WorldUnitId("attackerLeader"), "Attacker", player.Id, new WorldPosition(2, 2), leader, hitpoints: 100) with { MovementPoints = 6 };
-        WorldStack target = UnitStack(new WorldUnitId("targetLeader"), "Target", neutral.Id, new WorldPosition(6, 6), leader, hitpoints: 100);
+        WorldStack target = UnitStack(new WorldUnitId("targetLeader"), "Target", neutral.Id, new WorldPosition(6, 6), leader, hitpoints: 80);
 
         (GameSession session, IEngineContext engine) = new TestWorldEngineBuilder()
             .WithMap(map)
@@ -1500,8 +1503,8 @@ public sealed class WorldEngineAiSpellTests
         IReadOnlyList<TestWorldAiRunner.Trace> report = runner.PlayTurn();
 
         Assert.That(TestWorldAiTraceFormatter.Format(report), Is.EqualTo([
-            "[P2 16] Cast weaken -> (6, 6)",
-            "[P2 16] Move Attacker -> (6, 6) (Attacker wins)"
+            "[P2 34] Cast weaken -> (6, 6)",
+            "[P2 34] Move Attacker -> (6, 6) (Attacker wins)"
         ]));
         Assert.That(session.World.State.Players[player.Id], Is.EqualTo(player with
         {
@@ -1811,9 +1814,9 @@ public sealed class WorldEngineAiSpellTests
         IReadOnlyList<TestWorldAiRunner.Trace> report = runner.PlayTurn();
 
         Assert.That(TestWorldAiTraceFormatter.Format(report), Is.EqualTo([
-            "[P2 176] Cast weaken4 -> (6, 6)",
-            "[P2 176] Cast weaken3 -> (6, 6)",
-            "[P2 176] Move Attacker -> (6, 6) (Attacker wins)"
+            "[P2 148] Cast weaken4 -> (6, 6)",
+            "[P2 148] Cast weaken3 -> (6, 6)",
+            "[P2 148] Move Attacker -> (6, 6) (Attacker wins)"
         ]));
         Assert.That(session.World.State.Players[player.Id], Is.EqualTo(player with
         {
@@ -1883,10 +1886,10 @@ public sealed class WorldEngineAiSpellTests
         IReadOnlyList<TestWorldAiRunner.Trace> report = runner.PlayTurn();
 
         Assert.That(TestWorldAiTraceFormatter.Format(report), Is.EqualTo([
-            "[P2 176] Cast weaken4 -> (6, 6)",
-            "[P2 176] Cast weaken3 -> (6, 6)",
-            "[P2 176] Cast weaken2 -> (6, 6)",
-            "[P2 176] Move Attacker -> (6, 6) (Attacker wins)"
+            "[P2 148] Cast weaken4 -> (6, 6)",
+            "[P2 148] Cast weaken3 -> (6, 6)",
+            "[P2 148] Cast weaken2 -> (6, 6)",
+            "[P2 148] Move Attacker -> (6, 6) (Attacker wins)"
         ]));
         Assert.That(session.World.State.Players[player.Id], Is.EqualTo(player with
         {

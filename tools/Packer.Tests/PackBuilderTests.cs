@@ -22,6 +22,11 @@ public sealed class PackBuilderTests
         {
             return new AssetSpriteLayer(pixelWidth, pixelHeight, data);
         }
+
+        public AssetColorTable DecodeColorTable(int size, ReadOnlyMemory<byte> data)
+        {
+            return new AssetColorTable(size, data);
+        }
     }
 
     private sealed class MagickDecoder : IAssetDecoder<ReadOnlyMemory<byte>>, IStaticInstance<MagickDecoder>
@@ -34,6 +39,11 @@ public sealed class PackBuilderTests
         public AssetSpriteLayer DecodeLayer(AssetSpriteMetadata frame, int pixelWidth, int pixelHeight, ReadOnlyMemory<byte> data)
         {
             return new AssetSpriteLayer(pixelWidth, pixelHeight, DecodePixels(data));
+        }
+
+        public AssetColorTable DecodeColorTable(int size, ReadOnlyMemory<byte> data)
+        {
+            return new AssetColorTable(size, DecodePixels(data));
         }
     }
 
@@ -179,7 +189,7 @@ public sealed class PackBuilderTests
         AssetSoundMetadata metadata = new(AnimationFrame: 3, StartTime: TimeSpan.FromMilliseconds(20.0));
         AssetSound sound = new(metadata, AssetStream.FromBytes(wave.ToArray()));
         UnitDefinitionId unitDefinitionId = new("g000uu0001");
-        AssetSoundKey key = new AssetSoundKey.BattleUnitAttack(unitDefinitionId, Variant: 0);
+        AssetSoundKey key = new AssetSoundKey.BattleUnitAttack(unitDefinitionId, Variant: 0) { ModId = null };
         PackBuilderOptions options = new(sb.GetPath("test.galleanpack"), new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero), "0.1.0+2d40300");
         PackBuilder builder = new(
             SelectEntries(new GameAssetInputs([unitDefinitionId], [], [], [], [], [], []), [key]),
@@ -208,8 +218,8 @@ public sealed class PackBuilderTests
         using Sandbox sb = Sandbox.Create();
 
         UnitDefinitionId unitDefinitionId = new("g000uu0001");
-        AssetSpriteKey.UnitFace face = new(unitDefinitionId);
-        AssetSpriteKey.BattleCorpse corpse = new(IsLarge: false, Variant: 0);
+        AssetSpriteKey.UnitFace face = new(unitDefinitionId) { ModId = null };
+        AssetSpriteKey.BattleCorpse corpse = new(IsLarge: false, Variant: 0) { ModId = null };
         PackBuilderOptions options = new(sb.GetPath("test.galleanpack"), new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero), "0.1.0+2d40300");
         PackBuilder builder = new(
             SelectEntries(new GameAssetInputs([unitDefinitionId], [], [], [], [], [], []), [face, corpse]),
@@ -241,7 +251,7 @@ public sealed class PackBuilderTests
         PackBuilder builder = new(
             SelectEntries(
                 new GameAssetInputs([], [], [], [], [], [], []),
-                [new AssetAnimationKey.Ruin(IsLooted: false, Variant: 0)]),
+                [new AssetAnimationKey.Ruin(IsLooted: false, Variant: 0) { ModId = null }]),
             new TestReader(null, new AssetAnimation(box, [frame]), null),
             _ => { });
 
@@ -270,7 +280,7 @@ public sealed class PackBuilderTests
         AssetSprite sprite = new(new AssetSpriteMetadata(2, 2, 2, 2, 0, 0, Additive: false), pixels);
 
         UnitDefinitionId unitDefinitionId = new("g000uu0001");
-        AssetSpriteKey.UnitFace key = new(unitDefinitionId);
+        AssetSpriteKey.UnitFace key = new(unitDefinitionId) { ModId = null };
         PackBuilderOptions options = new(sb.GetPath("test.galleanpack"), new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero), "0.1.0+2d40300");
         PackBuilder builder = new(
             SelectEntries(new GameAssetInputs([unitDefinitionId], [], [], [], [], [], []), [key]),
@@ -304,7 +314,7 @@ public sealed class PackBuilderTests
                 .Where(entry => entry is GameAssetDescriptor.Sprite)
                 .Take(32)
                 .Select(descriptor => new PackBuilderEntry.GameAsset(descriptor)),
-            new PackBuilderEntry.Background(new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.City(), Variant: 0), BackgroundBuilder.BattleSceneWidth)
+            new PackBuilderEntry.Background(new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.City(), Variant: 0) { ModId = null }, BackgroundBuilder.BattleSceneWidth)
         ];
         PackBuilder builder = new(entries, new TestReader(sprite, null, null), _ => { });
         PackBuilderOptions first = new(sb.GetPath("first.galleanpack"), new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero), "0.1.0+2d40300");
@@ -333,8 +343,8 @@ public sealed class PackBuilderTests
 
         WorldLandmarkDefinitionId landmarkId = new("g000mg0004");
         PackBuilderOptions options = new(sb.GetPath("test.galleanpack"), new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero), "0.1.0+2d40300");
-        AssetAnimationKey plainKey = new AssetAnimationKey.Landmark(landmarkId);
-        AssetAnimationKey tintedKey = new AssetAnimationKey.WaterLandmark(landmarkId);
+        AssetAnimationKey plainKey = new AssetAnimationKey.Landmark(landmarkId) { ModId = null };
+        AssetAnimationKey tintedKey = new AssetAnimationKey.WaterLandmark(landmarkId) { ModId = null };
         PackBuilder builder = new(
             SelectEntries(new GameAssetInputs([], [], [], [], [landmarkId], [], []), [plainKey, tintedKey]),
             new TestReader(null, animation, null),
@@ -396,8 +406,8 @@ public sealed class PackBuilderTests
             SelectEntries(
                 new GameAssetInputs([unitDefinitionId], [], [], [], [], [], []),
                 [
-                    new AssetAnimationKey.StackUnit(unitDefinitionId, AssetAnimationKey.StackUnitPose.Stop, Direction: 0),
-                    new AssetAnimationKey.StackUnitShadow(unitDefinitionId, AssetAnimationKey.StackUnitPose.Stop, Direction: 0)
+                    new AssetAnimationKey.StackUnit(unitDefinitionId, AssetAnimationKey.StackUnitPose.Stop, Direction: 0) { ModId = null },
+                    new AssetAnimationKey.StackUnitShadow(unitDefinitionId, AssetAnimationKey.StackUnitPose.Stop, Direction: 0) { ModId = null }
                 ]),
             new TestReader(null, animation, null),
             _ => { });
@@ -428,7 +438,7 @@ public sealed class PackBuilderTests
         PackBuilder builder = new(
             SelectEntries(
                 new GameAssetInputs([unitDefinitionId], [], [], [], [], [], []),
-                [new AssetAnimationKey.BattleUnitAura(unitDefinitionId, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker)]),
+                [new AssetAnimationKey.BattleUnitAura(unitDefinitionId, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }]),
             new TestReader(null, animation, null),
             _ => { });
 
@@ -470,7 +480,7 @@ public sealed class PackBuilderTests
         PackBuilder builder = new(
             SelectEntries(
                 new GameAssetInputs([unitDefinitionId], [], [], [], [], [], []),
-                [new AssetAnimationKey.StackUnitAura(unitDefinitionId, AssetAnimationKey.StackUnitPose.Stop, Direction: 0)]),
+                [new AssetAnimationKey.StackUnitAura(unitDefinitionId, AssetAnimationKey.StackUnitPose.Stop, Direction: 0) { ModId = null }]),
             new TestReader(null, animation, null),
             _ => { });
 
@@ -487,7 +497,7 @@ public sealed class PackBuilderTests
     [Test]
     public void BackgroundOverlayTest()
     {
-        AssetSpriteKey.BattleBackground key = new(new AssetSpriteKey.BattleLocation.Ruin(), Variant: 1);
+        AssetSpriteKey.BattleBackground key = new(new AssetSpriteKey.BattleLocation.Ruin(), Variant: 1) { ModId = null };
         UmbraBackgroundImage image = Assert.NotNull(UmbraBackgroundLibrary.TryGet(key.CanonicalId));
         AssetSpriteMetadata metadata = new(24, 10, 24, 10, -5, 0, Additive: false);
 
@@ -502,7 +512,7 @@ public sealed class PackBuilderTests
     {
         using Sandbox sb = Sandbox.Create();
 
-        AssetSpriteKey.BattleBackground key = new(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), Variant: 2);
+        AssetSpriteKey.BattleBackground key = new(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), Variant: 2) { ModId = null };
         PackBuilderOptions options = new(sb.GetPath("test.galleanpack"), new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero), "0.1.0+2d40300");
         PackBuilder builder = new(
             SelectEntries(new GameAssetInputs([], [], [], [], [], [], []), [key]),
@@ -526,8 +536,8 @@ public sealed class PackBuilderTests
     {
         using Sandbox sb = Sandbox.Create();
 
-        AssetSpriteKey.BattleBackground key = new(new AssetSpriteKey.BattleLocation.City(), Variant: 0);
-        AssetAnimationKey.BattleBackgroundOverlay overlayKey = new(key.Location, key.Variant, 0);
+        AssetSpriteKey.BattleBackground key = new(new AssetSpriteKey.BattleLocation.City(), Variant: 0) { ModId = null };
+        AssetAnimationKey.BattleBackgroundOverlay overlayKey = new(key.Location, key.Variant, 0) { ModId = null };
         PackBuilderOptions options = new(sb.GetPath("test.galleanpack"), new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero), "0.1.0+2d40300");
         PackBuilder builder = new(
             SelectEntries(new GameAssetInputs([], [], [], [], [], [], []), [key, overlayKey]),
@@ -566,7 +576,7 @@ public sealed class PackBuilderTests
         Assert.That(rows, Is.EqualTo([
             "Background required 32",
             "BackgroundOverlay optional 36",
-            "GameAsset optional 477",
+            "GameAsset optional 492",
             "GameAsset required 863"
         ]));
     }
@@ -587,7 +597,7 @@ public sealed class PackBuilderTests
         AssetAnimation animation = new(new AssetAnimationMetadata(1, 2, 2, 0, 0, TriggerFrame: null, SecondTriggerFrame: null), [frame]);
 
         UnitDefinitionId unitDefinitionId = new("g000uu0001");
-        AssetAnimationKey key = new AssetAnimationKey.BattleUnit(unitDefinitionId, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker);
+        AssetAnimationKey key = new AssetAnimationKey.BattleUnit(unitDefinitionId, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null };
         PackBuilderOptions options = new(sb.GetPath("test.galleanpack"), new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero), "0.1.0+2d40300");
         PackBuilder builder = new(
             SelectEntries(new GameAssetInputs([unitDefinitionId], [], [], [], [], [], []), [key]),
@@ -641,7 +651,7 @@ public sealed class PackBuilderTests
     {
         using Sandbox sb = Sandbox.Create();
 
-        AssetSpriteKey.MainMenuBackgroundV2 key = new();
+        AssetSpriteKey.MainMenuBackgroundV2 key = new() { ModId = null };
         PackBuilderOptions options = new(sb.GetPath("test.galleanpack"), new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero), "0.1.0+2d40300");
         PackBuilder builder = new(
             SelectEntries(new GameAssetInputs([], [], [], [], [], [], []), [key]),

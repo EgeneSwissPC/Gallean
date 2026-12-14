@@ -16,7 +16,7 @@ internal static class BattleTransformationCalculator
     {
         state = Restore(state, context, targetId);
         BattleUnit target = state.GetUnit(targetId);
-        BattleTransformStatusEffect effect = new(type, target.DefinitionId, target.Level, target.Wards, remainingTurns);
+        BattleTransformStatusEffect effect = new(type, target.DefinitionId, target.Level, remainingTurns);
 
         return Apply(state, context, targetId, definitionId, level, hitpointsAfter, effect);
     }
@@ -49,12 +49,13 @@ internal static class BattleTransformationCalculator
             return state;
         }
 
+        UnitDefinition restoredDefinition = context.Definitions.GetUnit(effect.RestoreDefinitionId);
         BattleUnit restoredUnit = unit with
         {
             DefinitionId = effect.RestoreDefinitionId,
             Level = effect.RestoreLevel,
-            StatusEffects = unit.StatusEffects.Remove(effect),
-            Wards = effect.RestoreWards
+            Modifiers = UnitNativeModifierCalculator.GetModifiers(restoredDefinition, unit.Modifiers),
+            StatusEffects = unit.StatusEffects.Remove(effect)
         };
 
         restoredUnit = restoredUnit with { Hitpoints = GetScaledHitpoints(state, context, restoredUnit) };
@@ -77,6 +78,51 @@ internal static class BattleTransformationCalculator
         return events.ToImmutable();
     }
 
+    public static ImmutableArray<UnitDefinition> GetForms(IEngineContext context, BattleUnit unit, UnitAttackDefinition attack)
+    {
+        UnitDefinition unitDefinition = context.Definitions.GetUnit(unit.DefinitionId);
+        ImmutableArray<UnitDefinition>.Builder forms = ImmutableArray.CreateBuilder<UnitDefinition>();
+
+        foreach (UnitDefinitionId formId in attack.TransformUnitIds)
+        {
+            UnitDefinition form = context.Definitions.GetUnit(formId);
+
+            if (form.IsLarge == unitDefinition.IsLarge)
+            {
+                forms.Add(form);
+            }
+        }
+
+        return forms.ToImmutable();
+    }
+
+    public static UnitDefinition SelectForm(BattleState state, IEngineContext context, BattleUnit unit, ImmutableArray<UnitDefinition> forms)
+    {
+        int start = 0;
+
+        if (forms.Length > 1)
+        {
+            start = context.Random.Next(forms.Length);
+        }
+
+        GridPosition position = state.GetUnitPosition(unit.Id);
+
+        if (position.IsBackLine)
+        {
+            for (int offset = 0; offset < forms.Length; offset++)
+            {
+                UnitDefinition form = forms[(start + offset) % forms.Length];
+
+                if (!form.Attack.Reach.IsMelee)
+                {
+                    return form;
+                }
+            }
+        }
+
+        return forms[start];
+    }
+
     public static (int Hitpoints, int MaxHitpoints) GetTransformedHitpoints(
         BattleState state,
         IEngineContext context,
@@ -87,12 +133,14 @@ internal static class BattleTransformationCalculator
     {
         BattleState restoredState = Restore(state, context, targetId);
         BattleUnit target = restoredState.GetUnit(targetId);
-        BattleTransformStatusEffect effect = new(type, target.DefinitionId, target.Level, target.Wards, null);
+        BattleTransformStatusEffect effect = new(type, target.DefinitionId, target.Level, null);
 
+        UnitDefinition definition = context.Definitions.GetUnit(definitionId);
         BattleUnit transformed = target with
         {
             DefinitionId = definitionId,
             Level = level,
+            Modifiers = UnitNativeModifierCalculator.GetModifiers(definition, target.Modifiers),
             StatusEffects = target.StatusEffects.Add(effect)
         };
 
@@ -143,19 +191,15 @@ internal static class BattleTransformationCalculator
         BattleTransformStatusEffect effect)
     {
         BattleUnit target = state.GetUnit(targetId);
+        UnitDefinition definition = context.Definitions.GetUnit(definitionId);
 
-        BattleUnit transformedWithoutWards = target with
+        BattleUnit transformedUnit = target with
         {
             DefinitionId = definitionId,
             Level = level,
             Hitpoints = hitpointsAfter,
-            StatusEffects = target.StatusEffects.Add(effect),
-            Wards = []
-        };
-
-        BattleUnit transformedUnit = transformedWithoutWards with
-        {
-            Wards = BattleUnitWardCalculator.GetInitialWards(transformedWithoutWards, context.Definitions)
+            Modifiers = UnitNativeModifierCalculator.GetModifiers(definition, target.Modifiers),
+            StatusEffects = target.StatusEffects.Add(effect)
         };
 
         return state.WithUnit(transformedUnit);

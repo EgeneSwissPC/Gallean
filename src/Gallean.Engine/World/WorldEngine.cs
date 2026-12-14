@@ -39,6 +39,7 @@ internal sealed partial class WorldEngine(IEngineContext context, WorldState ini
             new RoundEndedStartRoundRule(context),
             new RoundStartedShopRestockRule(context),
             new RoundStartedTowerRestockRule(context),
+            new RoundStartedMarketSabotageRule(context),
             new TurnStartingUpdateSpiesRule(context),
             new TurnStartingUnitModifierDurationRule(context),
             new TurnStartingStackExpirationRule(context),

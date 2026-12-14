@@ -226,10 +226,11 @@ public sealed class PerformanceTests
         WorldPosition start = new(0, 0);
         WorldPosition end = new(79, 79);
         WorldMovementCalculator.MovementProfile profile = new(MoveAbility: UnitMoveAbility.None, IsWaterOnly: false, IsLeaderDead: false, IsThief: false, IsIllusion: false, IsRodPlanter: false);
+        GlobalVariables globals = new();
 
         RunBenchmark("Pathfinding", 10, () =>
         {
-            WorldPlan.For(state).GetPath(start, end, fogOfWar, profile, WorldMovementLimit.Unlimited, interceptingCells: null);
+            WorldPlan.For(state).GetPath(start, end, fogOfWar, profile, WorldMovementLimit.Unlimited, interceptingCells: null, globals);
         });
     }
 
@@ -250,7 +251,8 @@ public sealed class PerformanceTests
         ImmutableBitmap terminalCells = ImmutableBitmap.Create(map.Width, map.Height);
         WorldMovementCalculator.MovementProfile profile = new(MoveAbility: UnitMoveAbility.None, IsWaterOnly: false, IsLeaderDead: false, IsThief: false, IsIllusion: false, IsRodPlanter: false);
         WorldPosition start = new(0, 0);
-        Func<WorldPosition, WorldPosition, int> stepCost = (from, to) => WorldMovementCalculator.GetMovementCost(map, to, profile);
+        GlobalVariables globals = new();
+        Func<WorldPosition, WorldPosition, int> stepCost = (from, to) => WorldMovementCalculator.GetMovementCost(map, to, profile, globals);
 
         RunBenchmark("Path map", 200, () =>
         {
@@ -364,17 +366,17 @@ public sealed class PerformanceTests
     {
         RunBenchmark("Scenario database load (all scenarios)", 3, () =>
         {
-            _ = ScenarioDatabaseLoader.Load(RiseOfTheElves.ScenarioDatabasePath);
+            _ = ScenarioDatabaseLoader.Load(GameDataCommon.Path);
         });
 
         RunBenchmark("Scenario database load (single scenario)", 10, () =>
         {
-            _ = ScenarioDatabaseLoader.Load(RiseOfTheElves.ScenarioDatabasePath, new Db.ScenarioId("S095SC0000"));
+            _ = ScenarioDatabaseLoader.Load(GameDataCommon.Path, new Db.ScenarioId("S095SC0000"));
         });
 
         RunBenchmark("Scenario database index load", 10, () =>
         {
-            _ = ScenarioDatabaseLoader.LoadIndex(RiseOfTheElves.ScenarioDatabasePath);
+            _ = ScenarioDatabaseLoader.LoadIndex(GameDataCommon.Path);
         });
     }
 
@@ -383,22 +385,22 @@ public sealed class PerformanceTests
     {
         RunBenchmark("Global database load", 5, () =>
         {
-            _ = GlobalDatabaseLoader.Load(RiseOfTheElves.GlobalDatabasePath);
+            _ = GlobalDatabaseLoader.Load(GameDataCommon.Path);
         });
 
         RunBenchmark("Global database index load", 10, () =>
         {
-            _ = GlobalDatabaseLoader.LoadIndex(RiseOfTheElves.GlobalDatabasePath);
+            _ = GlobalDatabaseLoader.LoadIndex(GameDataCommon.Path);
         });
 
         RunBenchmark("Campaign database load", 10, () =>
         {
-            _ = CampaignDatabaseLoader.Load(RiseOfTheElves.CampaignDatabasePath);
+            _ = CampaignDatabaseLoader.Load(GameDataCommon.Path);
         });
 
-        GlobalDatabaseIndex globalIndex = GlobalDatabaseLoader.LoadIndex(RiseOfTheElves.GlobalDatabasePath);
-        CampaignDatabase campaignDb = CampaignDatabaseLoader.Load(RiseOfTheElves.CampaignDatabasePath);
-        ScenarioDatabaseIndex scenarioIndex = ScenarioDatabaseLoader.LoadIndex(RiseOfTheElves.ScenarioDatabasePath);
+        GlobalDatabaseIndex globalIndex = GlobalDatabaseLoader.LoadIndex(GameDataCommon.Path);
+        CampaignDatabase campaignDb = CampaignDatabaseLoader.Load(GameDataCommon.Path);
+        ScenarioDatabaseIndex scenarioIndex = ScenarioDatabaseLoader.LoadIndex(GameDataCommon.Path);
 
         RunBenchmark("Enumerate campaigns", 10, () =>
         {
@@ -407,9 +409,9 @@ public sealed class PerformanceTests
 
         RunBenchmark("Campaign select (cold)", 5, () =>
         {
-            GlobalDatabaseIndex globals = GlobalDatabaseLoader.LoadIndex(RiseOfTheElves.GlobalDatabasePath);
-            CampaignDatabase campaigns = CampaignDatabaseLoader.Load(RiseOfTheElves.CampaignDatabasePath);
-            ScenarioDatabaseIndex scenarios = ScenarioDatabaseLoader.LoadIndex(RiseOfTheElves.ScenarioDatabasePath);
+            GlobalDatabaseIndex globals = GlobalDatabaseLoader.LoadIndex(GameDataCommon.Path);
+            CampaignDatabase campaigns = CampaignDatabaseLoader.Load(GameDataCommon.Path);
+            ScenarioDatabaseIndex scenarios = ScenarioDatabaseLoader.LoadIndex(GameDataCommon.Path);
 
             _ = ScenarioLoader.EnumerateCampaigns(globals, scenarios, campaigns);
         });
@@ -420,10 +422,10 @@ public sealed class PerformanceTests
     [TestCase("S099SC0000", 8)]
     public void WorldAiTest(string scenarioId, int turns)
     {
-        GlobalDatabase globalDb = GlobalDatabaseLoader.Load(RiseOfTheElves.GlobalDatabasePath);
-        ScenarioDatabase scenarioDb = ScenarioDatabaseLoader.Load(RiseOfTheElves.ScenarioDatabasePath);
-        CampaignDatabase campaignDb = CampaignDatabaseLoader.Load(RiseOfTheElves.CampaignDatabasePath);
-        IGameDefinitionProvider definitions = new GameDefinitionProvider(globalDb);
+        GlobalDatabase globalDb = GlobalDatabaseLoader.Load(GameDataCommon.Path);
+        ScenarioDatabase scenarioDb = ScenarioDatabaseLoader.Load(GameDataCommon.Path);
+        CampaignDatabase campaignDb = CampaignDatabaseLoader.Load(GameDataCommon.Path);
+        IGameDefinitionProvider definitions = new GameDefinitionProvider(globalDb, modId: null);
         GlobalVariables globals = new();
         Scenario scenario = ScenarioLoader.Load(globalDb, scenarioDb, campaignDb, new ScenarioId(scenarioId), definitions, globals);
 

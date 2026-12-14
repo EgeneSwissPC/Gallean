@@ -26,8 +26,8 @@ internal sealed partial class SpellbookTabViewModel : ManagementTabViewModel
     public ManagementScreenViewModel Screen { get; }
 
     public override string TabHeader => Tr("Spellbook");
-    public override AssetSoundKey OpenSound => new AssetSoundKey.BookOpen();
-    public override AssetSoundKey CloseSound => new AssetSoundKey.BookClose();
+    public override AssetSoundKey OpenSound => new AssetSoundKey.BookOpen { ModId = GameModel.ModId };
+    public override AssetSoundKey CloseSound => new AssetSoundKey.BookClose { ModId = GameModel.ModId };
     public override ResourceSetProjection ResourceProjection => ResourceSetProjection.Mana;
     public bool IsInForeground => ReferenceEquals(Game.TopScreen, Screen) && Game.Alert.Current is null;
 
@@ -50,7 +50,7 @@ internal sealed partial class SpellbookTabViewModel : ManagementTabViewModel
     {
         if (await TryDispatchWorldActionAsync(new WorldConstructBuildingCommand(ViewPlayerId, building.BuildingId)))
         {
-            Game.PlaySound(new AssetSoundKey.BuildingConstruct());
+            Game.PlaySound(new AssetSoundKey.BuildingConstruct { ModId = GameModel.ModId });
             Game.ShowInfo(IconMoniker.Capital, Tr("Building constructed"), building.Name);
         }
 
@@ -199,7 +199,7 @@ internal sealed partial class SpellbookTabViewModel : ManagementTabViewModel
         {
             selectedSpellId = null;
 
-            Game.PlaySound(new AssetSoundKey.SpellResearch());
+            Game.PlaySound(new AssetSoundKey.SpellResearch { ModId = GameModel.ModId });
         }
 
         RefreshView();

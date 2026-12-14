@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Text.Json;
 using Gallean.Entities.GameData;
 
@@ -5,8 +6,8 @@ namespace Gallean.Client;
 
 internal sealed record MapEditorName(string Name, string Greeting);
 
-// The game's lists of names for new map objects (RiseOfTheElves/ScenData): cities, ruins, and the sites with the
-// greeting their owners say.
+// The game's lists of names for new map objects (ScenData in the game data archive): cities, ruins, and the sites with
+// the greeting their owners say.
 internal sealed record MapEditorNames(
     IReadOnlyList<MapEditorName> Villages,
     IReadOnlyList<MapEditorName> Ruins,
@@ -19,31 +20,46 @@ internal sealed record MapEditorNames(
 
     public static MapEditorNames Load()
     {
-        return Load(Path.Combine(RiseOfTheElves.RootPath, "ScenData"));
+        return LoadArchive(GameDataCommon.Path);
     }
 
-    public static MapEditorNames Load(string directory)
+    // The base game's lists (the editor makes base-game maps), read from the packed game data.
+    public static MapEditorNames LoadArchive(string archivePath)
     {
-        return new MapEditorNames(
-            LoadFile(Path.Combine(directory, "Cityname.json")),
-            LoadFile(Path.Combine(directory, "Ruinname.json")),
-            LoadFile(Path.Combine(directory, "Mercname.json")),
-            LoadFile(Path.Combine(directory, "Magename.json")),
-            LoadFile(Path.Combine(directory, "Campname.json")),
-            LoadFile(Path.Combine(directory, "Trainame.json")));
+        if (!File.Exists(archivePath))
+        {
+            return Empty;
+        }
+
+        try
+        {
+            using ZipArchive archive = ZipFile.OpenRead(archivePath);
+
+            return new MapEditorNames(
+                LoadFile(archive, "Cityname.json"),
+                LoadFile(archive, "Ruinname.json"),
+                LoadFile(archive, "Mercname.json"),
+                LoadFile(archive, "Magename.json"),
+                LoadFile(archive, "Campname.json"),
+                LoadFile(archive, "Trainame.json"));
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
+        {
+            return Empty;
+        }
     }
 
     // Reads NAME/DESC rows with JsonDocument (AOT-safe; these tables have no Db record).
-    private static IReadOnlyList<MapEditorName> LoadFile(string path)
+    private static IReadOnlyList<MapEditorName> LoadFile(ZipArchive archive, string fileName)
     {
-        if (!File.Exists(path))
+        if (archive.GetEntry($"ScenData/{fileName}") is not { } entry)
         {
             return [];
         }
 
         try
         {
-            using FileStream stream = File.OpenRead(path);
+            using Stream stream = entry.Open();
             using JsonDocument document = JsonDocument.Parse(stream);
             List<MapEditorName> names = [];
 

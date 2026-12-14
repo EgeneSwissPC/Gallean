@@ -24,7 +24,7 @@ internal sealed partial class BattleSandboxScreenViewModel : MapEditorUnitsScree
     // A neutral leader's face stands for the neutrals in the owner row (they have no lord).
     private static readonly UnitDefinitionId NeutralFaceUnit = new("g000uu5132");
 
-    private readonly MusicQueue musicQueue = MusicQueue.Create([new AssetSoundKey.MenuMusic()], isLooping: true);
+    private readonly MusicQueue musicQueue = MusicQueue.Create([new AssetSoundKey.MenuMusic() { ModId = null }], isLooping: true);
     private static readonly IReadOnlyList<LeaderEquipmentSlot> SlotLayout =
     [
         LeaderEquipmentSlot.Banner, LeaderEquipmentSlot.Tome, LeaderEquipmentSlot.Battle1, LeaderEquipmentSlot.Battle2,
@@ -181,8 +181,8 @@ internal sealed partial class BattleSandboxScreenViewModel : MapEditorUnitsScree
     // The game's own city and capital pictures (city screen); none for the open field.
     public AssetSpriteKey? PlaceImageKey => Place switch
     {
-        BattleBenchPlace.City => new AssetSpriteKey.CityImage(CityLevel),
-        BattleBenchPlace.Capital when Defender.Owner != WorldRace.Neutral => new AssetSpriteKey.CapitalImage(Defender.Owner),
+        BattleBenchPlace.City => new AssetSpriteKey.CityImage(CityLevel) { ModId = null },
+        BattleBenchPlace.Capital when Defender.Owner != WorldRace.Neutral => new AssetSpriteKey.CapitalImage(Defender.Owner) { ModId = null },
         _ => null
     };
 
@@ -198,8 +198,8 @@ internal sealed partial class BattleSandboxScreenViewModel : MapEditorUnitsScree
     public static AssetSpriteKey GetOwnerPortrait(WorldRace race)
     {
         return race == WorldRace.Neutral
-            ? new AssetSpriteKey.UnitFace(NeutralFaceUnit)
-            : new AssetSpriteKey.LordFace(race, 0, IsLarge: false);
+            ? new AssetSpriteKey.UnitFace(NeutralFaceUnit) { ModId = null }
+            : new AssetSpriteKey.LordFace(race, 0, IsLarge: false) { ModId = null };
     }
 
     // Gallean Upgrade (battle AI designer): opened from the designer's Test button, the sandbox closes back to it.

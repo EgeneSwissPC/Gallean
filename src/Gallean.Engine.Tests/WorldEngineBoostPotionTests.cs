@@ -4,7 +4,7 @@ public sealed class WorldEngineBoostPotionTests
 {
     private static UnitModifierDefinition DamageModifier(string id, int percent)
     {
-        return TestHelpers.SimpleModifier(id) with { Damage = new UnitStatModifier(0, percent) };
+        return TestHelpers.SimpleModifier(id) with { Effects = TestHelpers.SimpleModifierEffects() with { Damage = new UnitStatModifier(0, percent, 0) } };
     }
 
     private static ItemDefinition Potion(string id, ItemCategory category, UnitModifierDefinitionId modifier)
@@ -105,9 +105,14 @@ public sealed class WorldEngineBoostPotionTests
             Regeneration: 5,
             Initiative: 40,
             ExperienceKilled: 0,
-            ExperienceNextLevel: 1000)));
+            ExperienceNextLevel: 1000,
+            AttacksTwice: false)));
 
         Assert.That(context.UnitStats.GetWorldAttackStats(boosted, soldierDefinition.Attack), Is.EqualTo(new UnitAttackStats(
+            Source: UnitAttackSource.Weapon,
+            Reach: UnitAttackReach.Any,
+            IsInfinite: false,
+            InfiniteChancePercent: 0,
             Accuracy: 100,
             AccuracyReductionPerTarget: 0,
             Damage: 13,
@@ -115,7 +120,14 @@ public sealed class WorldEngineBoostPotionTests
             Heal: 0,
             DrainPercent: 0,
             IncreaseDamagePercent: 0,
-            CriticalHitDamagePercent: 0)));
+            ReduceDamagePercent: 0,
+            ReduceInitiativePercent: 0,
+            CriticalHitDamagePercent: 0,
+            CriticalHitAccuracy: 0,
+            CriticalHitDamage: 0,
+            DamageRatio: new UnitAttackDamageRatio.Additional(100),
+            DamageShare: 1.0,
+            WardModifierIds: [])));
     }
 
     [Test]
@@ -252,9 +264,14 @@ public sealed class WorldEngineBoostPotionTests
             Regeneration: 5,
             Initiative: 40,
             ExperienceKilled: 0,
-            ExperienceNextLevel: 1000)));
+            ExperienceNextLevel: 1000,
+            AttacksTwice: false)));
 
         Assert.That(context.UnitStats.GetWorldAttackStats(soldier, soldierDefinition.Attack), Is.EqualTo(new UnitAttackStats(
+            Source: UnitAttackSource.Weapon,
+            Reach: UnitAttackReach.Any,
+            IsInfinite: false,
+            InfiniteChancePercent: 0,
             Accuracy: 100,
             AccuracyReductionPerTarget: 0,
             Damage: 11,
@@ -262,7 +279,14 @@ public sealed class WorldEngineBoostPotionTests
             Heal: 0,
             DrainPercent: 0,
             IncreaseDamagePercent: 0,
-            CriticalHitDamagePercent: 0)));
+            ReduceDamagePercent: 0,
+            ReduceInitiativePercent: 0,
+            CriticalHitDamagePercent: 0,
+            CriticalHitAccuracy: 0,
+            CriticalHitDamage: 0,
+            DamageRatio: new UnitAttackDamageRatio.Additional(100),
+            DamageShare: 1.0,
+            WardModifierIds: [])));
     }
 
     [Test]
@@ -394,6 +418,14 @@ public sealed class WorldEngineBoostPotionTests
             .WithDefinition(leaderDefinition)
             .WithDefinition(soldierDefinition)
             .WithDefinition(modifier)
+            .WithDefinition(TestHelpers.SimpleModifier("carried1"))
+            .WithDefinition(TestHelpers.SimpleModifier("carried2"))
+            .WithDefinition(TestHelpers.SimpleModifier("carried3"))
+            .WithDefinition(TestHelpers.SimpleModifier("carried4"))
+            .WithDefinition(TestHelpers.SimpleModifier("carried5"))
+            .WithDefinition(TestHelpers.SimpleModifier("carried6"))
+            .WithDefinition(TestHelpers.SimpleModifier("carried7"))
+            .WithDefinition(TestHelpers.SimpleModifier("carried8"))
             .WithDefinition(potion)
             .WithDefinition(TestHelpers.SimpleLord(player.LordId, player.Race, LordCategory.Warrior))
             .WithPlayer(player)

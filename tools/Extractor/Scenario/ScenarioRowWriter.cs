@@ -53,6 +53,15 @@ internal static class ScenarioRowWriter
         writer.WriteEndObject();
     }
 
+    public static void Write(Utf8JsonWriter writer, Db.ScenarioBuilding row)
+    {
+        writer.WriteStartObject();
+        writer.WriteString("NO_SCEN", row.ScenarioId.Value);
+        writer.WriteString("BUILDS_ID", row.BuildsId.Value);
+        writer.WriteString("BUILD_ID", row.BuildingId.Value);
+        writer.WriteEndObject();
+    }
+
     public static void Write(Utf8JsonWriter writer, Db.ScenarioCrystal row)
     {
         writer.WriteStartObject();
@@ -117,6 +126,15 @@ internal static class ScenarioRowWriter
         WriteNumber(writer, "MISC_INT5", row.MiscInt5);
         WriteNumber(writer, "MISC_INT6", row.MiscInt6);
         WriteNumber(writer, "MISC_INT7", row.MiscInt7);
+        writer.WriteString("BANK", row.Bank?.Value);
+        WriteBoolean(writer, "GRE", row.GreaterOrEqual);
+        WriteNumber(writer, "MODE", row.Mode);
+        WriteBoolean(writer, "AI", row.Ai);
+        WriteNumber(writer, "VAR1", row.Variable1);
+        WriteNumber(writer, "VAR2", row.Variable2);
+        WriteNumber(writer, "CMP", row.Comparison);
+        writer.WriteString("CODE", row.Code);
+        writer.WriteString("DESCR", row.Description);
         writer.WriteEndObject();
     }
 
@@ -471,6 +489,8 @@ internal static class ScenarioRowWriter
         WriteBoolean(writer, "BUY_WAND", row.BuyWand);
         WriteBoolean(writer, "BUY_VALUE", row.BuyValue);
         WriteBoolean(writer, "MISSION", row.Mission);
+        writer.WriteString("BANK", row.Bank);
+        WriteNumber(writer, "INF", row.Infinite);
         writer.WriteNumber("AIPRIORITY", row.AiPriority);
         writer.WriteEndObject();
     }

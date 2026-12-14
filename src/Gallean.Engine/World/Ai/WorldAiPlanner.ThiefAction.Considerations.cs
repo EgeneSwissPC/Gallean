@@ -33,6 +33,13 @@ internal sealed partial class WorldAiPlanner
                 }
             }
 
+            public static UtilityScore.Consideration TradeValue(int chance, UtilityScore.Consideration value, int thiefValue)
+            {
+                UtilityScore.Consideration loss = UtilityScore.Ratio(thiefValue, GoldMaxValue);
+
+                return UtilityScore.InverseRatio((ChanceMax - chance) * loss.Score, chance * value.Score);
+            }
+
             public static UtilityScore.Consideration Difficulty(WorldThiefActionType type, WorldDifficulty difficulty, GlobalVariables globals)
             {
                 if (IsExtendedAction(type))
@@ -70,7 +77,9 @@ internal sealed partial class WorldAiPlanner
                     WorldThiefActionType.StealMerchant => false,
                     WorldThiefActionType.StealMage => false,
                     WorldThiefActionType.SpyRuin => false,
-                    WorldThiefActionType.RiotCity => true
+                    WorldThiefActionType.RiotCity => true,
+                    WorldThiefActionType.StealMarket => false,
+                    WorldThiefActionType.SabotageMarket => false
                 };
             }
 
@@ -129,7 +138,7 @@ internal sealed partial class WorldAiPlanner
                     {
                         UnitDefinition definition = context.Engine.Definitions.GetUnit(unit.DefinitionId);
 
-                        if (unit.IsAlive && definition.Attack.Reach is UnitAttackReach.Any or UnitAttackReach.All)
+                        if (unit.IsAlive && !definition.Attack.Reach.IsMelee)
                         {
                             return UtilityScore.Of(CounterfeitOrdersValue);
                         }

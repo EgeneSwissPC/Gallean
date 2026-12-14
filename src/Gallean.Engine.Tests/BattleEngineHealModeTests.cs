@@ -3,11 +3,11 @@ namespace Gallean.Engine.Tests;
 // Gallean Upgrade: the "heal and defend" battle mode.
 public sealed class BattleEngineHealModeTests
 {
-    private static UnitDefinition Cleric(UnitAttackReach reach = UnitAttackReach.Any)
+    private static UnitDefinition Cleric(UnitAttackReach? reach = null)
     {
         return TestHelpers.SimpleUnitDefinition("cleric", maxHitpoints: 100, initiative: 60, damage: 0) with
         {
-            Attack = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("cleric"), initiative: 60, damage: 0, accuracy: 100, reach: reach) with
+            Attack = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("cleric"), initiative: 60, damage: 0, accuracy: 100, reach: reach ?? UnitAttackReach.Any) with
             {
                 Type = UnitAttackType.Heal,
                 Heal = 30

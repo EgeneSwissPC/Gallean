@@ -609,6 +609,7 @@ public sealed class CityTabViewModelTests
             RequiredId: null,
             Category: WorldPlayerBuildingCategory.Unit,
             UnitBranch: UnitBranch.Fighter,
+            IsSideshow: false,
             Level: 1,
             Cost: new WorldResourceSet(100, 0, 0, 0, 0, 0),
             UnitIds: []);
@@ -753,7 +754,7 @@ public sealed class CityTabViewModelTests
                 new(IconMoniker.Armor, "Armor", new StatValueViewModel(TextSpans.FromText("0"), 0), null, null),
                 new(IconMoniker.Heal, "Regeneration", new StatValueViewModel(TextSpans.FromText("20%"), 0), null, null)
             }));
-            Assert.That(screen.CityImageKey, Is.EqualTo(new AssetSpriteKey.CityImage(3)));
+            Assert.That(screen.CityImageKey, Is.EqualTo(new AssetSpriteKey.CityImage(3) { ModId = null }));
             Assert.That(screen.CapitalScene, Is.Null);
         }
     }
@@ -872,7 +873,7 @@ public sealed class CityTabViewModelTests
             movementPoints: 20, leadership: 3);
         UnitDefinition soldierDefinition = TestHelpers.SimpleUnitDefinition("soldier", maxHitpoints: 35, initiative: 50, damage: 10);
 
-        UnitModifierDefinition protection = TestHelpers.SimpleModifier("protection") with { Armor = new UnitStatModifier(20, 0) };
+        UnitModifierDefinition protection = TestHelpers.SimpleModifier("protection") with { Effects = TestHelpers.SimpleModifierEffects() with { Armor = new UnitStatModifier(20, 0, 0) } };
         WorldUnit leader = new(new WorldUnitId("leader"), leaderDefinition.Id, 100, 0, leaderDefinition.Level, [UnitModifier.FromFortification(protection.Id)], null, false);
         WorldUnit soldier = new(new WorldUnitId("soldier"), soldierDefinition.Id, 35, 0, soldierDefinition.Level, [UnitModifier.FromFortification(protection.Id)], null, false);
         IGameDefinitionProvider stackDefinitions = new TestGameDefinitionProviderBuilder()
@@ -934,7 +935,7 @@ public sealed class CityTabViewModelTests
             Assert.That(screen.Leader, Is.EqualTo(new StackLeaderViewModel(
                 management,
                 stack.Id,
-                new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leaderDefinition.Id)),
+                new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leaderDefinition.Id)) { ModId = null },
                 "name",
                 [
                     new StatRowViewModel(IconMoniker.Hitpoint, "Hit points", new StatValueViewModel(TextSpans.FromText("100 / 100"), 0), null, null),
@@ -943,9 +944,9 @@ public sealed class CityTabViewModelTests
                     new StatRowViewModel(IconMoniker.Leadership, "Leadership", new StatValueViewModel(TextSpans.FromText("3"), 0), null, null)
                 ],
                 new UnitDetailsViewModel(
-                    new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leaderDefinition.Id)),
+                    new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leaderDefinition.Id)) { ModId = null },
                     "name",
-                    "description",
+                    TextSpans.FromText("description"),
                     1,
                     100,
                     100,
@@ -984,9 +985,9 @@ public sealed class CityTabViewModelTests
         UnitGridSlotViewModel soldierSlot = FindSlot(screen.StackGrid, GridPosition.FrontCenter);
 
         Assert.That(soldierSlot.Details, Is.EqualTo(new UnitDetailsViewModel(
-            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(soldierDefinition.Id)),
+            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(soldierDefinition.Id)) { ModId = null },
             "name",
-            "description",
+            TextSpans.FromText("description"),
             1,
             35,
             35,
@@ -1022,7 +1023,7 @@ public sealed class CityTabViewModelTests
         Assert.That(screen.Leader, Is.EqualTo(new StackLeaderViewModel(
             management,
             stack.Id,
-            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leaderDefinition.Id)),
+            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leaderDefinition.Id)) { ModId = null },
             "name",
             [
                 new StatRowViewModel(IconMoniker.Hitpoint, "Hit points", new StatValueViewModel(TextSpans.FromText("100 / 100"), 0), null, null),
@@ -1031,9 +1032,9 @@ public sealed class CityTabViewModelTests
                 new StatRowViewModel(IconMoniker.Leadership, "Leadership", new StatValueViewModel(TextSpans.FromText("3"), 0), null, null)
             ],
             new UnitDetailsViewModel(
-                new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leaderDefinition.Id)),
+                new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(leaderDefinition.Id)) { ModId = null },
                 "name",
-                "description",
+                TextSpans.FromText("description"),
                 1,
                 100,
                 100,
@@ -1150,6 +1151,7 @@ public sealed class CityTabViewModelTests
             RequiredId: null,
             Category: WorldPlayerBuildingCategory.Guild,
             UnitBranch: null,
+            IsSideshow: false,
             Level: 1,
             Cost: WorldResourceSet.Empty,
             UnitIds: []);
@@ -1160,6 +1162,7 @@ public sealed class CityTabViewModelTests
             RequiredId: null,
             Category: WorldPlayerBuildingCategory.Guild,
             UnitBranch: null,
+            IsSideshow: false,
             Level: 1,
             Cost: WorldResourceSet.Empty,
             UnitIds: [soldierDefinition.Id]);
@@ -1219,43 +1222,43 @@ public sealed class CityTabViewModelTests
         IReadOnlyList<CapitalSceneLayerViewModel> expectedLayers =
         [
             new(
-                new AssetSpriteKey.CapitalBackground(WorldRace.Human, 0),
+                new AssetSpriteKey.CapitalBackground(WorldRace.Human, 0) { ModId = null },
                 AnimationKey: null,
                 Building: null,
                 IsConstructed: false),
             new(
-                new AssetSpriteKey.CapitalBackground(WorldRace.Human, 1),
-                AnimationKey: null,
-                Building: null,
-                IsConstructed: false),
-            new(
-                SpriteKey: null,
-                AnimationKey: new AssetAnimationKey.CapitalBackgroundOverlay(WorldRace.Human, 0),
-                Building: null,
-                IsConstructed: false),
-            new(
-                SpriteKey: null,
-                AnimationKey: new AssetAnimationKey.CapitalBuilding(new WorldPlayerBuildingDefinitionId("G000BB0012")),
-                Building: new CapitalBuildingViewModel(new AssetSpriteKey.BuildingIcon(new WorldPlayerBuildingDefinitionId("G000BB0012")), "Tower", "Tower description", []),
-                IsConstructed: false),
-            new(
-                new AssetSpriteKey.CapitalBackground(WorldRace.Human, 2),
+                new AssetSpriteKey.CapitalBackground(WorldRace.Human, 1) { ModId = null },
                 AnimationKey: null,
                 Building: null,
                 IsConstructed: false),
             new(
                 SpriteKey: null,
-                AnimationKey: new AssetAnimationKey.CapitalBackgroundOverlay(WorldRace.Human, 1),
+                AnimationKey: new AssetAnimationKey.CapitalBackgroundOverlay(WorldRace.Human, 0) { ModId = null },
                 Building: null,
                 IsConstructed: false),
             new(
                 SpriteKey: null,
-                AnimationKey: new AssetAnimationKey.CapitalBuilding(new WorldPlayerBuildingDefinitionId("G000BB0023")),
+                AnimationKey: new AssetAnimationKey.CapitalBuilding(new WorldPlayerBuildingDefinitionId("G000BB0012")) { ModId = null },
+                Building: new CapitalBuildingViewModel(new AssetSpriteKey.BuildingIcon(new WorldPlayerBuildingDefinitionId("G000BB0012")) { ModId = null }, "Tower", TextSpans.FromText("Tower description"), []),
+                IsConstructed: false),
+            new(
+                new AssetSpriteKey.CapitalBackground(WorldRace.Human, 2) { ModId = null },
+                AnimationKey: null,
+                Building: null,
+                IsConstructed: false),
+            new(
+                SpriteKey: null,
+                AnimationKey: new AssetAnimationKey.CapitalBackgroundOverlay(WorldRace.Human, 1) { ModId = null },
+                Building: null,
+                IsConstructed: false),
+            new(
+                SpriteKey: null,
+                AnimationKey: new AssetAnimationKey.CapitalBuilding(new WorldPlayerBuildingDefinitionId("G000BB0023")) { ModId = null },
                 Building: new CapitalBuildingViewModel(
-                    new AssetSpriteKey.BuildingIcon(new WorldPlayerBuildingDefinitionId("G000BB0023")),
+                    new AssetSpriteKey.BuildingIcon(new WorldPlayerBuildingDefinitionId("G000BB0023")) { ModId = null },
                     "Hall",
-                    "Hall description",
-                    [new CapitalBuildingUnitViewModel(new AssetSpriteKey.UnitPortrait(new UnitDefinitionId("soldier")), "name")]),
+                    TextSpans.FromText("Hall description"),
+                    [new CapitalBuildingUnitViewModel(new AssetSpriteKey.UnitPortrait(new UnitDefinitionId("soldier")) { ModId = null }, "name")]),
                 IsConstructed: false)
         ];
 
@@ -1273,7 +1276,7 @@ public sealed class CityTabViewModelTests
                 new(IconMoniker.Heal, "Regeneration", new StatValueViewModel(TextSpans.FromText("35%"), 0), null, null)
             }));
             Assert.That(screen.InventoryTransfer.Inventory.Items, Is.Empty);
-            Assert.That(screen.CityImageKey, Is.EqualTo(new AssetSpriteKey.CapitalImage(WorldRace.Human)));
+            Assert.That(screen.CityImageKey, Is.EqualTo(new AssetSpriteKey.CapitalImage(WorldRace.Human) { ModId = null }));
             Assert.That(screen.CapitalScene.Layers, Is.EqualTo(expectedLayers));
         }
 
@@ -1495,6 +1498,7 @@ public sealed class CityTabViewModelTests
             RequiredId: null,
             Category: WorldPlayerBuildingCategory.Heal,
             UnitBranch: null,
+            IsSideshow: false,
             Level: 1,
             Cost: WorldResourceSet.Empty,
             UnitIds: []);
@@ -2569,6 +2573,7 @@ public sealed class CityTabViewModelTests
             RequiredId: null,
             Category: WorldPlayerBuildingCategory.Heal,
             UnitBranch: null,
+            IsSideshow: false,
             Level: 1,
             Cost: WorldResourceSet.Empty,
             UnitIds: []);

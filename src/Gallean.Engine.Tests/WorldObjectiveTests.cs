@@ -15,10 +15,10 @@ public sealed class WorldObjectiveTests
     [OneTimeSetUp]
     public void SetUp()
     {
-        globalDb = GlobalDatabaseLoader.Load(RiseOfTheElves.GlobalDatabasePath);
-        scenarioDb = ScenarioDatabaseLoader.Load(RiseOfTheElves.ScenarioDatabasePath);
-        campaignDb = CampaignDatabaseLoader.Load(RiseOfTheElves.CampaignDatabasePath);
-        definitions = new GameDefinitionProvider(globalDb);
+        globalDb = GlobalDatabaseLoader.Load(GameDataCommon.Path);
+        scenarioDb = ScenarioDatabaseLoader.Load(GameDataCommon.Path);
+        campaignDb = CampaignDatabaseLoader.Load(GameDataCommon.Path);
+        definitions = new GameDefinitionProvider(globalDb, modId: null);
     }
 
     private static string FormatTarget(WorldPlan plan, WorldObjective objective)

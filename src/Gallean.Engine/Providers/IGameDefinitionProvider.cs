@@ -4,9 +4,12 @@ namespace Gallean.Engine;
 
 public interface IGameDefinitionProvider
 {
+    ModId? ModId { get; }
+
     UnitDefinition GetUnit(UnitDefinitionId id);
     UnitDefinition? TryGetUnit(UnitDefinitionId id);
     UnitAttackDefinition GetAttack(UnitAttackDefinitionId id);
+    UnitAttackSourceDefinition GetAttackSource(UnitAttackSource source);
     ImmutableArray<UnitUpgradeDefinition> GetUnitUpgrades(UnitDefinitionId id);
     UnitDynamicUpgradeDefinition GetUnitDynamicUpgrade(UnitDefinitionId id);
     LordDefinition GetLord(LordDefinitionId id);
@@ -20,6 +23,8 @@ public interface IGameDefinitionProvider
     WorldRaceDefinition GetRace(WorldRace race);
     WorldSpellDefinition GetSpell(WorldSpellDefinitionId id);
     WorldThiefActionDefinition GetThiefAction(WorldThiefActionType type);
+    WorldThiefActionDefinition? TryGetThiefAction(WorldThiefActionType type);
+    ScenarioScriptModuleDefinition? TryGetScenarioScriptModule(string name);
     IReadOnlyDictionary<WorldSpellDefinitionId, WorldResourceSet> GetSpellResearchCosts(WorldRace race);
 
     // Gallean Upgrade (neutral economy): every unit of the neutral race, in data order. Providers without the data

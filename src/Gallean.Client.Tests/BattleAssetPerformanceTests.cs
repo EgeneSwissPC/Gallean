@@ -1,5 +1,6 @@
 using Gallean.Common;
 using Gallean.Engine;
+using Gallean.Entities.GameData;
 using Gallean.Tests.Common;
 
 namespace Gallean.Client.Tests;
@@ -13,7 +14,7 @@ public sealed class BattleAssetPerformanceTests
     [OneTimeSetUp]
     public void SetUp()
     {
-        GameLoader loader = new(new RandomProvider(0));
+        GameLoader loader = new(new RandomProvider(0), GameDataCommon.Path, mod: null);
         (GameSession session, IGameTextProvider texts) = loader.LoadScenario("S107SC0000", customScenario: null, worldState: null, Language.English);
         using GameModel gameModel = new(session, texts, NullLog.Instance, SynchronousTaskScheduler.Instance);
         IGameDefinitionProvider definitions = gameModel.Definitions;
@@ -102,9 +103,9 @@ public sealed class BattleAssetPerformanceTests
         {
             foreach (AssetAnimationKey.BattleUnitPose state in Enum.GetValues<AssetAnimationKey.BattleUnitPose>())
             {
-                keys.Add(new AssetAnimationKey.BattleUnitShadow(id, state, side));
-                keys.Add(new AssetAnimationKey.BattleUnit(id, state, side));
-                keys.Add(new AssetAnimationKey.BattleUnitAura(id, state, side));
+                keys.Add(new AssetAnimationKey.BattleUnitShadow(id, state, side) { ModId = null });
+                keys.Add(new AssetAnimationKey.BattleUnit(id, state, side) { ModId = null });
+                keys.Add(new AssetAnimationKey.BattleUnitAura(id, state, side) { ModId = null });
             }
 
             foreach (AssetAnimationKey.BattleEffect.AttackType effectType in Enum.GetValues<AssetAnimationKey.BattleEffect.AttackType>())
@@ -115,7 +116,7 @@ public sealed class BattleAssetPerformanceTests
                     {
                         for (int variant = 0; variant < AssetAnimationKey.BattleEffect.Attack.VariantCount; variant++)
                         {
-                            keys.Add(new AssetAnimationKey.BattleEffect.Attack(id, effectType, effectLayer, effectSide, variant));
+                            keys.Add(new AssetAnimationKey.BattleEffect.Attack(id, effectType, effectLayer, effectSide, variant) { ModId = null });
                         }
                     }
                 }
@@ -124,8 +125,8 @@ public sealed class BattleAssetPerformanceTests
 
         foreach (UnitDeathAnimation type in Enum.GetValues<UnitDeathAnimation>())
         {
-            keys.Add(new AssetAnimationKey.BattleEffect.Death(type, IsLarge: false));
-            keys.Add(new AssetAnimationKey.BattleEffect.Death(type, IsLarge: true));
+            keys.Add(new AssetAnimationKey.BattleEffect.Death(type, IsLarge: false) { ModId = null });
+            keys.Add(new AssetAnimationKey.BattleEffect.Death(type, IsLarge: true) { ModId = null });
         }
 
         return keys;
@@ -153,7 +154,7 @@ public sealed class BattleAssetPerformanceTests
             }
 
             HashSet<AssetAnimationKey> keys = BuildBattleKeys(roster);
-            AssetSpriteKey background = new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0);
+            AssetSpriteKey background = new AssetSpriteKey.BattleBackground(new AssetSpriteKey.BattleLocation.Terrain(WorldMapTerrain.Human), 0) { ModId = null };
 
             (PerformanceMeasurement cold, int resolvedCount, long frameCount, long decodedBytes) = MeasureCold(provider, keys, background);
 

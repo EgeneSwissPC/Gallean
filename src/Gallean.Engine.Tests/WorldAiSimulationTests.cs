@@ -511,15 +511,15 @@ public sealed class WorldAiSimulationTests
     [OneTimeSetUp]
     public void SetUp()
     {
-        globalDb = GlobalDatabaseLoader.Load(RiseOfTheElves.GlobalDatabasePath);
-        scenarioDb = ScenarioDatabaseLoader.Load(RiseOfTheElves.ScenarioDatabasePath);
-        campaignDb = CampaignDatabaseLoader.Load(RiseOfTheElves.CampaignDatabasePath);
-        definitions = new GameDefinitionProvider(globalDb);
+        globalDb = GlobalDatabaseLoader.Load(GameDataCommon.Path);
+        scenarioDb = ScenarioDatabaseLoader.Load(GameDataCommon.Path);
+        campaignDb = CampaignDatabaseLoader.Load(GameDataCommon.Path);
+        definitions = new GameDefinitionProvider(globalDb, modId: null);
     }
 
     private static IEnumerable<TestCaseData> GetSmokeCheckScenarioCases()
     {
-        ScenarioDatabaseIndex index = ScenarioDatabaseLoader.LoadIndex(RiseOfTheElves.ScenarioDatabasePath);
+        ScenarioDatabaseIndex index = ScenarioDatabaseLoader.LoadIndex(GameDataCommon.Path);
 
         foreach (Db.ScenarioInfo scenarioInfo in index.ScenarioInfos.OrderBy(info => info.ScenarioId.Value))
         {
@@ -620,14 +620,6 @@ public sealed class WorldAiSimulationTests
         return TestHelpers.SimpleUnitDefinition("leader", maxHitpoints: 100, initiative: 50, damage: 10) with
         {
             Category = UnitCategory.Leader
-        };
-    }
-
-    private static UnitDefinition SummonDefinition()
-    {
-        return TestHelpers.SimpleUnitDefinition("summon", maxHitpoints: 100, initiative: 50, damage: 10) with
-        {
-            Category = UnitCategory.Summon
         };
     }
 
@@ -804,9 +796,14 @@ public sealed class WorldAiSimulationTests
             new WorldAiMoveStackCommand(stackId, new WorldPosition(1, 0), AvoidBattles: false),
             new WorldAiMemory(new WorldAiTurnMemory(1, playerId)));
 
+        UnitDefinition summonDefinition = TestHelpers.SimpleUnitDefinition("summon", maxHitpoints: 100, initiative: 50, damage: 10) with
+        {
+            Category = UnitCategory.Summon
+        };
+
         IReadOnlyList<TestWorldAiRunner.Trace> traces =
         [
-            new(plan, new TestWorldAiRunner.BattleTrace(stackId, SummonDefinition(), new BattleOutcome(BattleSide.Defender)), null)
+            new(plan, new TestWorldAiRunner.BattleTrace(stackId, summonDefinition, new BattleOutcome(BattleSide.Defender)), null)
         ];
 
         IEnumerable<SimulationIssue> issues = analyzer.AnalyzeTurn("Synthetic", 1, state, new WorldTurnInfo(1, playerId), traces);

@@ -42,8 +42,10 @@ public sealed class AiTournamentRunner
     private readonly int maxTurns;
     private readonly Action<string>? log;
     private readonly IGameDefinitionProvider definitions;
+    private readonly GlobalVariables globals;
 
-    internal AiTournamentRunner(GlobalDatabase globalDb, CampaignDatabase campaignDb, ScenarioDatabase scenarioDb, string mapId, int maxTurns, Action<string>? log = null)
+    // globals and modId: the library's game rules and mod (defaults = the base game).
+    internal AiTournamentRunner(GlobalDatabase globalDb, CampaignDatabase campaignDb, ScenarioDatabase scenarioDb, string mapId, int maxTurns, Action<string>? log = null, GlobalVariables? globals = null, ModId? modId = null)
     {
         this.globalDb = globalDb;
         this.campaignDb = campaignDb;
@@ -51,12 +53,13 @@ public sealed class AiTournamentRunner
         this.mapId = mapId;
         this.maxTurns = maxTurns;
         this.log = log;
-        definitions = new GameDefinitionProvider(globalDb);
+        definitions = new GameDefinitionProvider(globalDb, modId);
+        this.globals = globals ?? new GlobalVariables();
     }
 
     public int CountPlayableSeats()
     {
-        return GetSeats(LoadScenario(new GlobalVariables()).State).Count;
+        return GetSeats(LoadScenario(globals).State).Count;
     }
 
     // Every rotation seats the contenders one place further, so each plays every seat (race, start).
@@ -80,7 +83,6 @@ public sealed class AiTournamentRunner
     public AiGameResult Play(IReadOnlyList<AiContender> seating, int seed, CancellationToken cancellationToken = default)
     {
         Stopwatch gameTime = Stopwatch.StartNew();
-        GlobalVariables globals = new();
         Scenario scenario = LoadScenario(globals);
         WorldState initial = scenario.State with
         {

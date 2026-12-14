@@ -8,6 +8,7 @@ public sealed record GlobalVariables
     internal int AccuracyBonusAiAverage { get; init; } = 0;
     internal int AccuracyBonusAiHard { get; init; } = 5;
     internal int AccuracyBonusAiVeryHard { get; init; } = 10;
+    internal AiAccuracyBonusType AiAccuracyBonusType { get; init; } = AiAccuracyBonusType.Absolute;
     internal int AccuracyReductionPerTarget { get; init; } = 10;
     internal int ActionMovementCostPercent { get; init; } = 50;
     internal int AiDefaultPriority { get; init; } = 3;
@@ -47,9 +48,32 @@ public sealed record GlobalVariables
     internal int AiWeakenCastLimitAverage { get; init; } = 1;
     internal int AiWeakenCastLimitHard { get; init; } = 2;
     internal int AiWeakenCastLimitVeryHard { get; init; } = 3;
+    internal bool AllowRetreatedUnitsToUpgrade { get; init; } = false;
+    internal bool AllowSingleUnitFastRetreat { get; init; } = true;
+    internal int AttackConversionAccuracy { get; init; } = 80;
+    internal int AttackConversionAccuracyMaxLevels { get; init; } = 10;
+    internal int AttackConversionAttacksTwicePercent { get; init; } = 50;
+    internal int AttackConversionCurseCureAccuracyPercent { get; init; } = 70;
+    internal int AttackConversionCurseGiveAdditionalAttackAccuracyPercent { get; init; } = 70;
+    internal int AttackConversionCurseGiveProtectionAccuracyPercent { get; init; } = 70;
+    internal int AttackConversionCurseHealAccuracyPercent { get; init; } = 55;
+    internal int AttackConversionCurseIncreaseDamageAccuracyPercentLevel1 { get; init; } = 35;
+    internal int AttackConversionCurseIncreaseDamageAccuracyPercentLevel2 { get; init; } = 65;
+    internal int AttackConversionCurseIncreaseDamageAccuracyPercentLevel3 { get; init; } = 65;
+    internal int AttackConversionCurseIncreaseDamageAccuracyPercentLevel4 { get; init; } = 85;
+    internal int AttackConversionCurseReviveAccuracyPercent { get; init; } = 40;
+    internal int AttackConversionCurseSingleAttackAccuracy { get; init; } = 10;
+    internal int AttackConversionDamage { get; init; } = 20;
+    internal int AttackConversionDamageExperiencePercent { get; init; } = 4;
+    internal int AttackConversionGiveProtectionPercent { get; init; } = 115;
+    internal int AttackConversionHeal { get; init; } = 15;
+    internal int AttackConversionHealExperiencePercent { get; init; } = 3;
+    internal int AttackConversionLevelPercent { get; init; } = 10;
+    internal int AttackConversionSecondaryAttackPercent { get; init; } = 20;
     internal int BagRange { get; init; } = 1;
     internal int BattleDamageVariance { get; init; } = 6;
     internal int BattleInitiativeVariance { get; init; } = 10;
+    internal ImmutableArray<BattleTransformType> BattleItemAllowedTransformTypes { get; init; } = [];
     internal int BribeCostMultiplier { get; init; } = 3;
     internal int CapitalCaptureSpellChance { get; init; } = 50;
     internal int CapitalCityLevel { get; init; } = 6;
@@ -63,6 +87,7 @@ public sealed record GlobalVariables
     internal int CityTerrainTilesPerTurnLevel5 { get; init; } = 25;
     internal int CriticalHitAccuracy { get; init; } = 100;
     internal int CriticalHitDamagePercent { get; init; } = 5;
+    internal bool CriticalHitIgnoresDamageModifiers { get; init; } = false;
     internal int DamageOverTimeMaxDurationTurns { get; init; } = 4;
     internal int DamageOverTimeMinDurationTurns { get; init; } = 2;
     internal int DefendArmorBonus { get; init; } = 50;
@@ -93,8 +118,13 @@ public sealed record GlobalVariables
         new("G000UU8106"),
         new("G000UU8150")
     ];
+    internal ImmutableArray<UnitCategory> DoppelgangerDefinitionLevelCategories { get; init; } = [];
+    internal BattleUnitLevelInheritance DoppelgangerLevelInheritance { get; init; } = new BattleUnitLevelInheritance.None();
     internal int DrainHealPercent { get; init; } = 50;
     internal int DrainOverflowHealPercent { get; init; } = 50;
+    internal bool EnableDrainCriticalHit { get; init; } = false;
+    internal bool EnableGiveAdditionalAttackToRetreating { get; init; } = false;
+    internal bool EnableScenarioBuildings { get; init; } = false;
     internal int ExperienceBonusAiEasy { get; init; } = 0;
     internal int ExperienceBonusAiAverage { get; init; } = 25;
     internal int ExperienceBonusAiHard { get; init; } = 50;
@@ -113,20 +143,30 @@ public sealed record GlobalVariables
     internal int IncreaseDamagePercentLevel2 { get; init; } = 50;
     internal int IncreaseDamagePercentLevel3 { get; init; } = 75;
     internal int IncreaseDamagePercentLevel4 { get; init; } = 100;
+    internal BattleUnitLevelInheritance ItemSummonLevelInheritance { get; init; } = new BattleUnitLevelInheritance.None();
+    internal bool KeepExperienceAfterUpgrade { get; init; } = false;
     internal int LeaderExportItemLimit { get; init; } = 5;
+    internal LeaderUpgradeLimit? LeaderUpgradeLimit { get; init; } = null;
+    internal WorldPlayerBuildingCategory? LordGuildmasterBuildingCategory { get; init; } = WorldPlayerBuildingCategory.Guild;
     internal int LordGuildmasterCityGrowthDiscountPercent { get; init; } = 50;
     internal int LordGuildmasterSpellCastsPerTurn { get; init; } = 1;
     internal int LordGuildmasterSpellResearchLevelLimit { get; init; } = 4;
+    internal WorldPlayerBuildingCategory? LordMageBuildingCategory { get; init; } = WorldPlayerBuildingCategory.Spell;
     internal int LordMageSpellCastsPerTurn { get; init; } = 2;
     internal int LordMageSpellResearchDiscountPercent { get; init; } = 50;
     internal int LordMageSpellResearchLevelLimit { get; init; } = 5;
+    internal WorldPlayerBuildingCategory? LordWarriorBuildingCategory { get; init; } = null;
     internal int LordWarriorRegeneration { get; init; } = 15;
     internal int LordWarriorSpellCastsPerTurn { get; init; } = 1;
     internal int LordWarriorSpellResearchLevelLimit { get; init; } = 4;
+    internal ImmutableArray<WorldResourceExchangeRate> MarketExchangeRates { get; init; } = [];
     internal int MaxArmor { get; init; } = 90;
     internal int MaxAttackAccuracy { get; init; } = 100;
     internal int MaxAttackDamage { get; init; } = 300;
+    internal int MaxAttackDamageRatioPercent { get; init; } = 255;
+    internal int? MaxAttackHealPercent { get; init; } = null;
     internal int MaxAttackInitiative { get; init; } = 150;
+    internal int MaxCriticalHitDamagePercent { get; init; } = 255;
     internal int MaxCustomAttackDamage { get; init; } = 400;
     internal ImmutableArray<UnitDefinitionId> MaxCustomAttackDamageUnits { get; init; } =
     [
@@ -151,10 +191,39 @@ public sealed record GlobalVariables
     internal int MinArmor { get; init; } = 0;
     internal int MinAttackAccuracy { get; init; } = 0;
     internal int MinAttackDamage { get; init; } = 1;
+    internal int MinAttackHeal { get; init; } = 0;
     internal int MinAttackInitiative { get; init; } = 1;
+    internal int MinCriticalHitDamagePercent { get; init; } = 0;
+    internal int MinExperienceKilled { get; init; } = 0;
+    internal int MinExperienceNextLevel { get; init; } = 0;
     internal int MinHitpoints { get; init; } = 1;
     internal int MinStackMovement { get; init; } = 0;
     internal int MinStackVisionRadius { get; init; } = 1;
+    internal UnitModifierStacking ModifierStacking { get; init; } = new(
+        MaxMovement: UnitModifierStackingType.Chain,
+        VisionRadius: UnitModifierStackingType.Chain,
+        Hitpoints: UnitModifierStackingType.Chain,
+        RegenerationPercent: UnitModifierStackingType.Max,
+        Armor: UnitModifierStackingType.Chain,
+        Initiative: UnitModifierStackingType.Chain,
+        ExperienceKilled: UnitModifierStackingType.Chain,
+        ExperienceNextLevel: UnitModifierStackingType.Chain,
+        Damage: UnitModifierStackingType.Chain,
+        Accuracy: UnitModifierStackingType.Chain,
+        Heal: UnitModifierStackingType.Chain,
+        DrainPercent: UnitModifierStackingType.Sum,
+        PurchaseDiscountPercent: UnitModifierStackingType.Sum);
+    internal WorldMovementCosts MovementCosts { get; init; } = new(
+        Plain: 2,
+        PlainLeaderDead: 4,
+        Road: 1,
+        Forest: 4,
+        ForestLeaderDead: 8,
+        ForestWithAbility: 2,
+        Water: 6,
+        WaterLeaderDead: 12,
+        WaterWithAbility: 2,
+        WaterOnly: 2);
     internal int NativeTerrainRegeneration { get; init; } = 10;
     internal int PoisonCityDamagePercent { get; init; } = 25;
     internal int PoisonStackDamagePercent { get; init; } = 20;
@@ -162,7 +231,10 @@ public sealed record GlobalVariables
     internal int ReduceDamagePercentLevel1 { get; init; } = 50;
     internal int ReduceDamagePercentLevel2 { get; init; } = 33;
     internal int ReduceInitiativePercent { get; init; } = 50;
+    internal int ReduceLevelAttackerExperiencePercent { get; init; } = 0;
     internal int ReduceLevelEffectDurationTurns { get; init; } = 1;
+    internal ImmutableArray<UnitDefinitionId> ReduceLevelKeepTypeUnits { get; init; } = [];
+    internal int ReduceLevelPerHitLimit { get; init; } = 1;
     internal int ResourceNodeIncome { get; init; } = 50;
     internal int ResurrectionHitpoints { get; init; } = 1;
     internal int RetreatDurationTurns { get; init; } = 1;
@@ -177,6 +249,8 @@ public sealed record GlobalVariables
     internal int RodRemoveRange { get; init; } = 1;
     internal int RodSpacingRange { get; init; } = 2;
     internal int RodTerrainTilesPerTurn { get; init; } = 2;
+    internal int SabotageMarketMaxTurns { get; init; } = 0;
+    internal int SabotageMarketMinTurns { get; init; } = 0;
     internal ImmutableArray<ScenarioStackReference> ScenarioKeyStacks { get; init; } =
     [
         new ScenarioStackReference.Stack(new WorldStackId("S095KC0027")),
@@ -225,20 +299,26 @@ public sealed record GlobalVariables
         new ScenarioStackReference.Template(new ScenarioStackTemplateId("S142TM0000"))
     ];
     internal int SellItemPercent { get; init; } = 20;
-    internal int ShatterArmorPerHitCap { get; init; } = 100;
-    internal int ShatterArmorTotalCap { get; init; } = 100;
+    internal int ShatterArmorPerHitLimit { get; init; } = 100;
+    internal int ShatterArmorTotalLimit { get; init; } = 100;
+    internal bool ShatterAttackCanMiss { get; init; } = false;
+    internal int ShatterDamageUpgradePercent { get; init; } = 100;
     internal int SpellModifierDurationTurns { get; init; } = 1;
     internal int SpellPowerRing0 { get; init; } = 100;
     internal int SpellPowerRing1 { get; init; } = 80;
     internal int SpellPowerRing2 { get; init; } = 60;
     internal int SpellPowerRing3 { get; init; } = 40;
     internal int SpellPowerRing4 { get; init; } = 30;
+    internal int SplitDamageMultiplier { get; init; } = 1;
     internal int SpyDiscoverChance { get; init; } = 10;
     internal int StartingResourcesPercentEasy { get; init; } = 300;
     internal int StartingResourcesPercentAverage { get; init; } = 100;
     internal int StartingResourcesPercentHard { get; init; } = 50;
     internal int StartingResourcesPercentVeryHard { get; init; } = 25;
     internal int StealGoldPlayerPercent { get; init; } = 25;
+    internal int StealMarketResourceLimit { get; init; } = 0;
+    internal int SummonExperienceKilledPercent { get; init; } = 100;
+    internal BattleUnitLevelInheritance SummonLevelInheritance { get; init; } = new BattleUnitLevelInheritance.None();
     internal int TalismanCharges { get; init; } = 5;
     internal int ThiefProtectionCityLevel1 { get; init; } = 10;
     internal int ThiefProtectionCityLevel2 { get; init; } = 20;
@@ -248,6 +328,7 @@ public sealed record GlobalVariables
     internal int ThiefProtectionCityLevel6 { get; init; } = 60;
     internal int TransformEffectMaxDurationTurns { get; init; } = 4;
     internal int TransformEffectMinDurationTurns { get; init; } = 2;
+    internal BattleUnitLevelInheritance TransformSelfLevelInheritance { get; init; } = new BattleUnitLevelInheritance.None();
 
     // Gallean Upgrade: an upgrade ceremony (large maps) costs this many times the summon spell's casting cost.
     internal int UpgradeCeremonyCostMultiplier { get; init; } = 4;

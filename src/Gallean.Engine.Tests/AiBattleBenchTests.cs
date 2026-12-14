@@ -31,9 +31,9 @@ public sealed class AiBattleBenchTests
     [OneTimeSetUp]
     public void OneTimeSetUp()
     {
-        GlobalDatabase globalDb = GlobalDatabaseLoader.Load(RiseOfTheElves.GlobalDatabasePath);
-        CampaignDatabase campaignDb = CampaignDatabaseLoader.Load(RiseOfTheElves.CampaignDatabasePath);
-        ScenarioDatabase scenarioDb = ScenarioDatabaseLoader.Load(RiseOfTheElves.ScenarioDatabasePath, HostMap);
+        GlobalDatabase globalDb = GlobalDatabaseLoader.Load(GameDataCommon.Path);
+        CampaignDatabase campaignDb = CampaignDatabaseLoader.Load(GameDataCommon.Path);
+        ScenarioDatabase scenarioDb = ScenarioDatabaseLoader.Load(GameDataCommon.Path, HostMap);
         bench = new AiBattleBench(globalDb, campaignDb, scenarioDb, HostMap);
         generated = AiBattleBench.CreateWithGeneratedHost(globalDb, campaignDb);
     }
@@ -457,8 +457,8 @@ public sealed class AiBattleBenchTests
     [Test]
     public void DifficultyIsFixedNotTakenFromTheHostTest()
     {
-        GlobalDatabase globalDb = GlobalDatabaseLoader.Load(RiseOfTheElves.GlobalDatabasePath);
-        CampaignDatabase campaignDb = CampaignDatabaseLoader.Load(RiseOfTheElves.CampaignDatabasePath);
+        GlobalDatabase globalDb = GlobalDatabaseLoader.Load(GameDataCommon.Path);
+        CampaignDatabase campaignDb = CampaignDatabaseLoader.Load(GameDataCommon.Path);
         AiBattleBench easy = AiBattleBench.CreateWithGeneratedHost(globalDb, campaignDb, WorldDifficulty.Easy);
 
         Assert.That(bench.Difficulty, Is.EqualTo(WorldDifficulty.Average));

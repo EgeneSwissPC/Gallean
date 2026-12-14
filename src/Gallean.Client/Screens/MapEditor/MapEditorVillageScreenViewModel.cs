@@ -45,7 +45,7 @@ internal sealed partial class MapEditorVillageScreenViewModel : MapEditorGarriso
     public IReadOnlyList<MapEditorOption<WorldRace>> Owners { get; }
     public IReadOnlyList<MapEditorOption<int>> Levels { get; }
     public int NameLength => MaxNameLength;
-    public AssetSpriteKey ImageKey => new AssetSpriteKey.CityImage(SelectedLevel.Value);
+    public AssetSpriteKey ImageKey => new AssetSpriteKey.CityImage(SelectedLevel.Value) { ModId = null };
     public MapEditorUnitGroup Army { get; }
 
     protected override int GarrisonCapacity => SelectedLevel.Value;

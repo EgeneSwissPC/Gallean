@@ -242,12 +242,12 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("ally"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("leader"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleEffect.Item(AssetAnimationKey.BattleEffect.ItemType.Potion), new AssetAnimationMetadata(FrameCount: 31, Width: 111, Height: 348, OffsetX: 366, OffsetY: 246, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("ally"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("leader"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleEffect.Item(AssetAnimationKey.BattleEffect.ItemType.Potion) { ModId = null }, new AssetAnimationMetadata(FrameCount: 31, Width: 111, Height: 348, OffsetX: 366, OffsetY: 246, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         await viewModel.CompleteTransitionAsync();
 
         Assert.That(gameModel.Snapshot.BattleState, Is.Not.Null);
@@ -262,7 +262,7 @@ public sealed class BattleScreenViewModelTests
             new BattleGridUnitViewModel(
                 leaderId,
                 new BattleGridTile(BattleSide.Attacker, GridPosition.FrontBottom),
-                new AssetSpriteKey.UnitFace(new UnitDefinitionId("leader")),
+                new AssetSpriteKey.UnitFace(new UnitDefinitionId("leader")) { ModId = null },
                 facing: BattleSide.Attacker,
                 row: 2,
                 column: 1,
@@ -280,7 +280,7 @@ public sealed class BattleScreenViewModelTests
             new BattleGridUnitViewModel(
                 allyId,
                 new BattleGridTile(BattleSide.Attacker, GridPosition.FrontCenter),
-                new AssetSpriteKey.UnitFace(new UnitDefinitionId("ally")),
+                new AssetSpriteKey.UnitFace(new UnitDefinitionId("ally")) { ModId = null },
                 facing: BattleSide.Attacker,
                 row: 1,
                 column: 1,
@@ -300,7 +300,7 @@ public sealed class BattleScreenViewModelTests
             new BattleGridUnitViewModel(
                 enemyId,
                 new BattleGridTile(BattleSide.Defender, GridPosition.FrontBottom),
-                new AssetSpriteKey.UnitFace(new UnitDefinitionId("enemy")),
+                new AssetSpriteKey.UnitFace(new UnitDefinitionId("enemy")) { ModId = null },
                 facing: BattleSide.Defender,
                 row: 2,
                 column: 0,
@@ -412,11 +412,11 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("leader"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("soldier"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("leader"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("soldier"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
 
         Assert.That(gameModel.Snapshot.BattleState, Is.Not.Null);
         Assert.That(gameModel.Snapshot.BattleState.CurrentUnitId, Is.EqualTo(new BattleUnitId(1)));
@@ -484,17 +484,17 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         await viewModel.CompleteTransitionAsync();
 
         Assert.That(viewModel.RightGrid.Units, Is.EqualTo([
             new BattleGridUnitViewModel(
                 enemyId,
                 new BattleGridTile(BattleSide.Defender, GridPosition.FrontBottom),
-                new AssetSpriteKey.UnitFace(enemyDefinition.Id),
+                new AssetSpriteKey.UnitFace(enemyDefinition.Id) { ModId = null },
                 facing: BattleSide.Defender,
                 row: 2,
                 column: 0,
@@ -530,7 +530,7 @@ public sealed class BattleScreenViewModelTests
             new BattleGridUnitViewModel(
                 enemyId,
                 new BattleGridTile(BattleSide.Defender, GridPosition.FrontBottom),
-                new AssetSpriteKey.UnitFace(enemyDefinition.Id),
+                new AssetSpriteKey.UnitFace(enemyDefinition.Id) { ModId = null },
                 facing: BattleSide.Defender,
                 row: 2,
                 column: 0,
@@ -551,9 +551,9 @@ public sealed class BattleScreenViewModelTests
 
         Assert.That(target.UnitId, Is.EqualTo(enemyId));
         Assert.That(target.Side, Is.EqualTo(BattleSide.Defender));
-        Assert.That(target.IconKey, Is.EqualTo(new AssetSpriteKey.UnitPortrait(enemyDefinition.Id)));
+        Assert.That(target.IconKey, Is.EqualTo(new AssetSpriteKey.UnitPortrait(enemyDefinition.Id) { ModId = null }));
         Assert.That(target.Level, Is.EqualTo(1));
-        Assert.That(target.PortraitKey, Is.EqualTo(new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(enemyDefinition.Id))));
+        Assert.That(target.PortraitKey, Is.EqualTo(new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(enemyDefinition.Id)) { ModId = null }));
         Assert.That(target.Name, Is.EqualTo("name"));
         Assert.That(target.Hitpoints, Is.EqualTo(30));
         Assert.That(target.MaxHitpoints, Is.EqualTo(30));
@@ -567,7 +567,7 @@ public sealed class BattleScreenViewModelTests
             new BattleGridUnitViewModel(
                 enemyId,
                 new BattleGridTile(BattleSide.Defender, GridPosition.FrontBottom),
-                new AssetSpriteKey.UnitFace(enemyDefinition.Id),
+                new AssetSpriteKey.UnitFace(enemyDefinition.Id) { ModId = null },
                 facing: BattleSide.Defender,
                 row: 2,
                 column: 0,
@@ -648,19 +648,19 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
 
         Assert.That(viewModel.InspectedUnit, Is.Null);
 
         viewModel.ShowUnitDetails(enemyId);
 
         Assert.That(viewModel.InspectedUnit, Is.EqualTo(new UnitDetailsViewModel(
-            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(enemyDefinition.Id)),
+            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(enemyDefinition.Id)) { ModId = null },
             "name",
-            "description",
+            TextSpans.FromText("description"),
             1,
             24,
             30,
@@ -759,17 +759,17 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
 
         viewModel.ShowUnitDetails(attackerId);
 
         Assert.That(viewModel.InspectedUnit, Is.EqualTo(new UnitDetailsViewModel(
-            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(attackerDefinition.Id)),
+            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(attackerDefinition.Id)) { ModId = null },
             "name",
-            "description",
+            TextSpans.FromText("description"),
             1,
             100,
             100,
@@ -868,14 +868,14 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 1, SecondTriggerFrame: 0))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Hit, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleEffect.Death(UnitDeathAnimation.Human, IsLarge: false), new AssetAnimationMetadata(FrameCount: 26, Width: 4, Height: 4, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithSprite(new AssetSpriteKey.BattleCorpse(IsLarge: false, Variant: 0), new AssetSpriteMetadata(Width: 44, Height: 28, PixelWidth: 44, PixelHeight: 28, OffsetX: -22, OffsetY: -20, Additive: false))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 1, SecondTriggerFrame: 0))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Hit, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleEffect.Death(UnitDeathAnimation.Human, IsLarge: false) { ModId = null }, new AssetAnimationMetadata(FrameCount: 26, Width: 4, Height: 4, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithSprite(new AssetSpriteKey.BattleCorpse(IsLarge: false, Variant: 0) { ModId = null }, new AssetSpriteMetadata(Width: 44, Height: 28, PixelWidth: 44, PixelHeight: 28, OffsetX: -22, OffsetY: -20, Additive: false))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         gameViewModel.OpenScreen(viewModel);
         await viewModel.CompleteTransitionAsync();
 
@@ -888,9 +888,9 @@ public sealed class BattleScreenViewModelTests
         viewModel.ShowUnitDetails(attackerId);
 
         Assert.That(viewModel.InspectedUnit, Is.EqualTo(new UnitDetailsViewModel(
-            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(attackerDefinition.Id)),
+            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(attackerDefinition.Id)) { ModId = null },
             "name",
-            "description",
+            TextSpans.FromText("description"),
             1,
             100,
             100,
@@ -983,14 +983,14 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 1, SecondTriggerFrame: 0))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Hit, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleEffect.Death(UnitDeathAnimation.Human, IsLarge: false), new AssetAnimationMetadata(FrameCount: 26, Width: 4, Height: 4, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithSprite(new AssetSpriteKey.BattleCorpse(IsLarge: false, Variant: 0), new AssetSpriteMetadata(Width: 44, Height: 28, PixelWidth: 44, PixelHeight: 28, OffsetX: -22, OffsetY: -20, Additive: false))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 1, SecondTriggerFrame: 0))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Hit, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleEffect.Death(UnitDeathAnimation.Human, IsLarge: false) { ModId = null }, new AssetAnimationMetadata(FrameCount: 26, Width: 4, Height: 4, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithSprite(new AssetSpriteKey.BattleCorpse(IsLarge: false, Variant: 0) { ModId = null }, new AssetSpriteMetadata(Width: 44, Height: 28, PixelWidth: 44, PixelHeight: 28, OffsetX: -22, OffsetY: -20, Additive: false))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         gameViewModel.OpenScreen(viewModel);
         await viewModel.CompleteTransitionAsync();
 
@@ -1075,14 +1075,14 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 1, SecondTriggerFrame: 0))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Hit, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleEffect.Death(UnitDeathAnimation.Human, IsLarge: false), new AssetAnimationMetadata(FrameCount: 26, Width: 4, Height: 4, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithSprite(new AssetSpriteKey.BattleCorpse(IsLarge: false, Variant: 0), new AssetSpriteMetadata(Width: 44, Height: 28, PixelWidth: 44, PixelHeight: 28, OffsetX: -22, OffsetY: -20, Additive: false))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 1, SecondTriggerFrame: 0))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Hit, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleEffect.Death(UnitDeathAnimation.Human, IsLarge: false) { ModId = null }, new AssetAnimationMetadata(FrameCount: 26, Width: 4, Height: 4, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithSprite(new AssetSpriteKey.BattleCorpse(IsLarge: false, Variant: 0) { ModId = null }, new AssetSpriteMetadata(Width: 44, Height: 28, PixelWidth: 44, PixelHeight: 28, OffsetX: -22, OffsetY: -20, Additive: false))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         gameViewModel.OpenScreen(viewModel);
         await viewModel.CompleteTransitionAsync();
 
@@ -1104,7 +1104,7 @@ public sealed class BattleScreenViewModelTests
         Assert.That(viewModel.RenderState, Is.EqualTo(renderState));
         Assert.That(FormatGrid(viewModel.LeftGrid, 1.0), Is.EqualTo([
             "unit 1 unit-face/attacker at 2,1 span 1 hitpoints 100/100 Alive current False ",
-            "unit 1 feedback Heal +1 XP"
+            "unit 1 feedback Experience +1 XP"
         ]));
         Assert.That(FormatGrid(viewModel.RightGrid, 1.0), Is.EqualTo([
             "unit 2 unit-face/enemy at 2,0 span 1 hitpoints 0/30 Dead current False "
@@ -1138,8 +1138,8 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
 
         WorldPosition[] positions = [new(0, 0), new(1, 0), new(2, 0), new(0, 1)];
@@ -1183,7 +1183,7 @@ public sealed class BattleScreenViewModelTests
             });
             Assert.That(gameModel.ActiveBattle, Is.Not.Null);
 
-            BattleScreenViewModel viewModel = new(gameModel, gameModel.ActiveBattle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+            BattleScreenViewModel viewModel = new(gameModel, gameModel.ActiveBattle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
             backgrounds.Add(viewModel.RenderState.Background.CanonicalId);
         }
 
@@ -1234,8 +1234,8 @@ public sealed class BattleScreenViewModelTests
         foreach (UnitDefinition definition in definitions)
         {
             metadataBuilder
-                .WithAnimation(new AssetAnimationKey.BattleUnit(definition.Id, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-                .WithAnimation(new AssetAnimationKey.BattleUnit(definition.Id, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null));
+                .WithAnimation(new AssetAnimationKey.BattleUnit(definition.Id, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+                .WithAnimation(new AssetAnimationKey.BattleUnit(definition.Id, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null));
         }
 
         IAssetMetadataProvider assetMetadata = metadataBuilder.Build();
@@ -1288,7 +1288,7 @@ public sealed class BattleScreenViewModelTests
             });
             Assert.That(gameModel.ActiveBattle, Is.Not.Null);
 
-            BattleScreenViewModel viewModel = new(gameModel, gameModel.ActiveBattle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+            BattleScreenViewModel viewModel = new(gameModel, gameModel.ActiveBattle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
             backgrounds.Add(viewModel.RenderState.Background.CanonicalId);
         }
 
@@ -1359,17 +1359,17 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder()
             .WithAssets(assets)
-            .WithSettings(GameSettings.Create(100, 100, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true))
+            .WithSettings(GameSettings.Create(100, 100, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true, false))
             .Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 1, SecondTriggerFrame: 0))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Hit, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleEffect.Death(UnitDeathAnimation.Human, IsLarge: false), new AssetAnimationMetadata(FrameCount: 26, Width: 4, Height: 4, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithSprite(new AssetSpriteKey.BattleCorpse(IsLarge: false, Variant: 0), new AssetSpriteMetadata(Width: 44, Height: 28, PixelWidth: 44, PixelHeight: 28, OffsetX: -22, OffsetY: -20, Additive: false))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 1, SecondTriggerFrame: 0))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Hit, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleEffect.Death(UnitDeathAnimation.Human, IsLarge: false) { ModId = null }, new AssetAnimationMetadata(FrameCount: 26, Width: 4, Height: 4, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithSprite(new AssetSpriteKey.BattleCorpse(IsLarge: false, Variant: 0) { ModId = null }, new AssetSpriteMetadata(Width: 44, Height: 28, PixelWidth: 44, PixelHeight: 28, OffsetX: -22, OffsetY: -20, Additive: false))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         gameViewModel.OpenScreen(viewModel);
 
         Assert.That(battle.IsAiTurn, Is.True);
@@ -1443,12 +1443,12 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 16, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 7, SecondTriggerFrame: 0))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Hit, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 9, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 16, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 7, SecondTriggerFrame: 0))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Hit, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 9, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         gameViewModel.OpenScreen(viewModel);
         await viewModel.CompleteTransitionAsync();
 
@@ -1529,12 +1529,12 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 16, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 7, SecondTriggerFrame: 0))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Hit, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 9, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 16, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 7, SecondTriggerFrame: 0))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Hit, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 9, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         gameViewModel.OpenScreen(viewModel);
         await viewModel.CompleteTransitionAsync();
 
@@ -1565,7 +1565,7 @@ public sealed class BattleScreenViewModelTests
         BattleUnitCardViewModel animatedTarget = Assert.NotNull(viewModel.TargetUnit);
 
         Assert.That(animatedTarget.UnitId, Is.EqualTo(enemyId));
-        Assert.That(animatedTarget.PortraitKey, Is.EqualTo(new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(enemyDefinition.Id))));
+        Assert.That(animatedTarget.PortraitKey, Is.EqualTo(new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(enemyDefinition.Id)) { ModId = null }));
         Assert.That(animatedTarget.Hitpoints, Is.EqualTo(30));
         Assert.That(animatedTarget.MaxHitpoints, Is.EqualTo(30));
         Assert.That(FormatRange(animatedTarget.HitpointsAnimation, framesPerSecond), Is.EqualTo([
@@ -1660,11 +1660,11 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("leader"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleEffect.Item(AssetAnimationKey.BattleEffect.ItemType.Potion), new AssetAnimationMetadata(FrameCount: 31, Width: 111, Height: 348, OffsetX: 366, OffsetY: 246, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("leader"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleEffect.Item(AssetAnimationKey.BattleEffect.ItemType.Potion) { ModId = null }, new AssetAnimationMetadata(FrameCount: 31, Width: 111, Height: 348, OffsetX: 366, OffsetY: 246, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         gameViewModel.OpenScreen(viewModel);
         await viewModel.CompleteTransitionAsync();
 
@@ -1708,7 +1708,7 @@ public sealed class BattleScreenViewModelTests
         BattleUnitCardViewModel settledCard = Assert.NotNull(viewModel.CurrentUnit);
 
         Assert.That(settledCard.UnitId, Is.EqualTo(enemyId));
-        Assert.That(settledCard.PortraitKey, Is.EqualTo(new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(enemyDefinition.Id))));
+        Assert.That(settledCard.PortraitKey, Is.EqualTo(new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(enemyDefinition.Id)) { ModId = null }));
         Assert.That(settledCard.Hitpoints, Is.EqualTo(30));
         Assert.That(settledCard.MaxHitpoints, Is.EqualTo(30));
         Assert.That(settledCard.HitpointsAnimation, Is.EqualTo(AnimationRange.None));
@@ -1788,12 +1788,12 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("summoner"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("summoner"), AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 8, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 3, SecondTriggerFrame: 0))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("imp"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("summoner"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("summoner"), AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 8, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 3, SecondTriggerFrame: 0))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("imp"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         await viewModel.CompleteTransitionAsync();
 
         BattleGridTile backCenter = new(BattleSide.Attacker, GridPosition.BackCenter);
@@ -1811,7 +1811,7 @@ public sealed class BattleScreenViewModelTests
             new BattleGridUnitViewModel(
                 enemyId,
                 new BattleGridTile(BattleSide.Defender, GridPosition.FrontBottom),
-                new AssetSpriteKey.UnitFace(new UnitDefinitionId("enemy")),
+                new AssetSpriteKey.UnitFace(new UnitDefinitionId("enemy")) { ModId = null },
                 facing: BattleSide.Defender,
                 row: 2,
                 column: 0,
@@ -1921,12 +1921,12 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("summoner"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("summoner"), AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 8, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 3, SecondTriggerFrame: 0))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("imp"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("summoner"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("summoner"), AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 8, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 3, SecondTriggerFrame: 0))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("imp"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         await viewModel.CompleteTransitionAsync();
 
         BattleGridTile backCenter = new(BattleSide.Attacker, GridPosition.BackCenter);
@@ -2039,13 +2039,13 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("summoner"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("summoner"), AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 8, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 3, SecondTriggerFrame: 0))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("imp"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithSprite(new AssetSpriteKey.BattleCorpse(IsLarge: false, Variant: 0), new AssetSpriteMetadata(Width: 44, Height: 28, PixelWidth: 44, PixelHeight: 28, OffsetX: -22, OffsetY: -20, Additive: false))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("summoner"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("summoner"), AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 8, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 3, SecondTriggerFrame: 0))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("imp"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithSprite(new AssetSpriteKey.BattleCorpse(IsLarge: false, Variant: 0) { ModId = null }, new AssetSpriteMetadata(Width: 44, Height: 28, PixelWidth: 44, PixelHeight: 28, OffsetX: -22, OffsetY: -20, Additive: false))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         await viewModel.CompleteTransitionAsync();
 
         BattleGridTile corpseTile = new(BattleSide.Attacker, GridPosition.FrontCenter);
@@ -2056,7 +2056,7 @@ public sealed class BattleScreenViewModelTests
             new BattleGridUnitViewModel(
                 summonerId,
                 new BattleGridTile(BattleSide.Attacker, GridPosition.FrontBottom),
-                new AssetSpriteKey.UnitFace(new UnitDefinitionId("summoner")),
+                new AssetSpriteKey.UnitFace(new UnitDefinitionId("summoner")) { ModId = null },
                 facing: BattleSide.Attacker,
                 row: 2,
                 column: 1,
@@ -2074,7 +2074,7 @@ public sealed class BattleScreenViewModelTests
             new BattleGridUnitViewModel(
                 allyId,
                 new BattleGridTile(BattleSide.Attacker, GridPosition.FrontCenter),
-                new AssetSpriteKey.UnitFace(new UnitDefinitionId("ally")),
+                new AssetSpriteKey.UnitFace(new UnitDefinitionId("ally")) { ModId = null },
                 facing: BattleSide.Attacker,
                 row: 1,
                 column: 1,
@@ -2223,12 +2223,12 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("leader"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("imp"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleEffect.Item(AssetAnimationKey.BattleEffect.ItemType.Talisman), new AssetAnimationMetadata(FrameCount: 31, Width: 85, Height: 84, OffsetX: 368, OffsetY: 383, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("leader"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("imp"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleEffect.Item(AssetAnimationKey.BattleEffect.ItemType.Talisman) { ModId = null }, new AssetAnimationMetadata(FrameCount: 31, Width: 85, Height: 84, OffsetX: 368, OffsetY: 383, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         await viewModel.CompleteTransitionAsync();
 
         BattleGridTile frontCenter = new(BattleSide.Attacker, GridPosition.FrontCenter);
@@ -2319,11 +2319,11 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithSprite(new AssetSpriteKey.BattleCorpse(IsLarge: false, Variant: 0), new AssetSpriteMetadata(Width: 44, Height: 28, PixelWidth: 44, PixelHeight: 28, OffsetX: -22, OffsetY: -20, Additive: false))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithSprite(new AssetSpriteKey.BattleCorpse(IsLarge: false, Variant: 0) { ModId = null }, new AssetSpriteMetadata(Width: 44, Height: 28, PixelWidth: 44, PixelHeight: 28, OffsetX: -22, OffsetY: -20, Additive: false))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         gameViewModel.OpenScreen(viewModel);
         await viewModel.CompleteTransitionAsync();
 
@@ -2433,11 +2433,11 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(attackerDefinition.Id, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(allyDefinition.Id, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(enemyDefinition.Id, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(attackerDefinition.Id, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(allyDefinition.Id, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(enemyDefinition.Id, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         await viewModel.CompleteTransitionAsync();
 
         Assert.That(viewModel.CursorType, Is.EqualTo(AssetAnimationKey.CursorType.BattleDefault));
@@ -2528,11 +2528,11 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(attackerDefinition.Id, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(allyDefinition.Id, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(enemyDefinition.Id, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(attackerDefinition.Id, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(allyDefinition.Id, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(enemyDefinition.Id, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         await viewModel.CompleteTransitionAsync();
 
         Assert.That(viewModel.CursorType, Is.EqualTo(AssetAnimationKey.CursorType.BattleDefault));
@@ -2616,10 +2616,10 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
 
         Assert.That(viewModel.IsPlayerTurn, Is.False);
         Assert.That(viewModel.LeftUnit, Is.Null);
@@ -2691,14 +2691,14 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 16, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 7, SecondTriggerFrame: 0))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnitAura(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 16, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Hit, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 9, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 16, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 7, SecondTriggerFrame: 0))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnitAura(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 16, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Hit, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 9, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
         TestAssetPreloader preloader = new();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, preloader, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, preloader, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         gameViewModel.OpenScreen(viewModel);
         await viewModel.CompleteTransitionAsync();
 
@@ -2794,13 +2794,13 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("first"), AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 16, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 7, SecondTriggerFrame: 0))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("first"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("second"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Hit, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 9, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("first"), AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 16, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 7, SecondTriggerFrame: 0))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("first"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("second"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Hit, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 9, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         gameViewModel.OpenScreen(viewModel);
         await viewModel.CompleteTransitionAsync();
 
@@ -2817,7 +2817,7 @@ public sealed class BattleScreenViewModelTests
             new BattleGridUnitViewModel(
                 enemyId,
                 new BattleGridTile(BattleSide.Defender, GridPosition.FrontBottom),
-                new AssetSpriteKey.UnitFace(enemyDefinition.Id),
+                new AssetSpriteKey.UnitFace(enemyDefinition.Id) { ModId = null },
                 facing: BattleSide.Defender,
                 row: 2,
                 column: 0,
@@ -2926,11 +2926,11 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("leader"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("second"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("leader"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("second"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         await viewModel.CompleteTransitionAsync();
 
         viewModel.SelectItem(LeaderEquipmentSlot.Battle1);
@@ -2940,7 +2940,7 @@ public sealed class BattleScreenViewModelTests
             new BattleGridUnitViewModel(
                 enemyId,
                 new BattleGridTile(BattleSide.Defender, GridPosition.FrontBottom),
-                new AssetSpriteKey.UnitFace(enemyDefinition.Id),
+                new AssetSpriteKey.UnitFace(enemyDefinition.Id) { ModId = null },
                 facing: BattleSide.Defender,
                 row: 2,
                 column: 0,
@@ -2958,7 +2958,7 @@ public sealed class BattleScreenViewModelTests
             new BattleGridUnitViewModel(
                 secondId,
                 new BattleGridTile(BattleSide.Defender, GridPosition.FrontTop),
-                new AssetSpriteKey.UnitFace(secondDefinition.Id),
+                new AssetSpriteKey.UnitFace(secondDefinition.Id) { ModId = null },
                 facing: BattleSide.Defender,
                 row: 0,
                 column: 0,
@@ -3056,10 +3056,10 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("giant"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("giant"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         await viewModel.CompleteTransitionAsync();
 
         viewModel.Hover(new BattleGridTile(BattleSide.Defender, GridPosition.BackTop));
@@ -3068,7 +3068,7 @@ public sealed class BattleScreenViewModelTests
             new BattleGridUnitViewModel(
                 giantId,
                 new BattleGridTile(BattleSide.Defender, GridPosition.FrontTop),
-                new AssetSpriteKey.UnitFace(giantDefinition.Id),
+                new AssetSpriteKey.UnitFace(giantDefinition.Id) { ModId = null },
                 facing: BattleSide.Defender,
                 row: 0,
                 column: 0,
@@ -3154,11 +3154,11 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(soldierDefinition.Id, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(guardDefinition.Id, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(enemyDefinition.Id, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(soldierDefinition.Id, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(guardDefinition.Id, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(enemyDefinition.Id, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         gameViewModel.OpenScreen(viewModel);
         await viewModel.CompleteTransitionAsync();
 
@@ -3278,11 +3278,11 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(leaderDefinition.Id, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(guardDefinition.Id, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(enemyDefinition.Id, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(leaderDefinition.Id, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(guardDefinition.Id, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(enemyDefinition.Id, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         await viewModel.CompleteTransitionAsync();
 
         Assert.That(gameModel.Snapshot.BattleState, Is.Not.Null);
@@ -3355,10 +3355,10 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         gameViewModel.OpenScreen(viewModel);
         await viewModel.CompleteTransitionAsync();
 
@@ -3429,10 +3429,10 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         gameViewModel.OpenScreen(viewModel);
         await viewModel.CompleteTransitionAsync();
 
@@ -3523,11 +3523,11 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(leaderDefinition.Id, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(guardDefinition.Id, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(enemyDefinition.Id, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(leaderDefinition.Id, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(guardDefinition.Id, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(enemyDefinition.Id, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         await viewModel.CompleteTransitionAsync();
 
         viewModel.SelectItem(LeaderEquipmentSlot.Battle1);
@@ -3614,12 +3614,12 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("summoner"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("summoner"), AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 8, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 3, SecondTriggerFrame: 0))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("imp"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("summoner"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("summoner"), AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 8, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 3, SecondTriggerFrame: 0))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("imp"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         await viewModel.CompleteTransitionAsync();
 
         viewModel.Hover(new BattleGridTile(BattleSide.Attacker, GridPosition.BackCenter));
@@ -3696,11 +3696,11 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
         TestAssetPreloader preloader = new();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, preloader, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, preloader, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
 
         Task loadTask = viewModel.LoadAsync();
 
@@ -3861,10 +3861,10 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         gameViewModel.OpenScreen(viewModel);
 
         Assert.That(viewModel.TransitionState, Is.EqualTo(new BattleWorldTransitionState(BattleTransitionType.In)));
@@ -3887,11 +3887,11 @@ public sealed class BattleScreenViewModelTests
     {
         UnitDefinition attackerDefinition = TestHelpers.SimpleUnitDefinition("attacker", maxHitpoints: 100, initiative: 50, damage: 50);
         UnitDefinition enemyDefinition = TestHelpers.SimpleUnitDefinition("enemy", maxHitpoints: 30, initiative: 30, damage: 5);
-        UnitModifierDefinition banner = TestHelpers.SimpleModifier("banner") with { Armor = new UnitStatModifier(10, 0) };
-        UnitModifierDefinition potion = TestHelpers.SimpleModifier("potion") with { Damage = new UnitStatModifier(0, 30) };
-        UnitModifierDefinition elixir = TestHelpers.SimpleModifier("elixir") with { Hitpoints = new UnitStatModifier(10, 0) };
-        UnitModifierDefinition curse = TestHelpers.SimpleModifier("curse") with { Initiative = new UnitStatModifier(0, -20) };
-        UnitModifierDefinition protection = TestHelpers.SimpleModifier("protection") with { Wards = [new UnitAttackSourceWard(UnitAttackSource.Fire, UnitWardCategory.Once)] };
+        UnitModifierDefinition banner = TestHelpers.SimpleModifier("banner") with { Effects = TestHelpers.SimpleModifierEffects() with { Armor = new UnitStatModifier(10, 0, 0) } };
+        UnitModifierDefinition potion = TestHelpers.SimpleModifier("potion") with { Effects = TestHelpers.SimpleModifierEffects() with { Damage = new UnitStatModifier(0, 30, 0) } };
+        UnitModifierDefinition elixir = TestHelpers.SimpleModifier("elixir") with { Effects = TestHelpers.SimpleModifierEffects() with { Hitpoints = new UnitStatModifier(10, 0, 0) } };
+        UnitModifierDefinition curse = TestHelpers.SimpleModifier("curse") with { Effects = TestHelpers.SimpleModifierEffects() with { Initiative = new UnitStatModifier(0, -20, 0) } };
+        UnitModifierDefinition protection = TestHelpers.SimpleModifier("protection") with { Effects = TestHelpers.SimpleModifierEffects() with { Wards = [new UnitAttackSourceWard(UnitAttackSource.Fire, UnitWardCategory.Once)] } };
 
         GlobalVariables globals = new() { BattleInitiativeVariance = 0, BattleDamageVariance = 0 };
         WorldMap map = TestHelpers.SimpleMap(1, 1);
@@ -3929,7 +3929,8 @@ public sealed class BattleScreenViewModelTests
                 UnitModifier.FromEquipment(banner.Id),
                 UnitModifier.FromPotion(potion.Id, 3),
                 UnitModifier.FromPotion(elixir.Id, 1),
-                new UnitModifier(curse.Id, RemainingTurns: 2)
+                new UnitModifier(curse.Id, RemainingTurns: 2),
+                UnitModifier.FromAttack(protection.Id)
             ],
             [],
             null,
@@ -3975,16 +3976,16 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
 
         Assert.That(viewModel.LeftGrid.Units, Is.EqualTo([
             new BattleGridUnitViewModel(
                 attackerId,
                 new BattleGridTile(BattleSide.Attacker, GridPosition.FrontBottom),
-                new AssetSpriteKey.UnitFace(new UnitDefinitionId("attacker")),
+                new AssetSpriteKey.UnitFace(new UnitDefinitionId("attacker")) { ModId = null },
                 facing: BattleSide.Attacker,
                 row: 2,
                 column: 1,
@@ -4013,9 +4014,9 @@ public sealed class BattleScreenViewModelTests
         viewModel.ShowUnitDetails(attackerId);
 
         Assert.That(viewModel.InspectedUnit, Is.EqualTo(new UnitDetailsViewModel(
-            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(attackerDefinition.Id)),
+            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(attackerDefinition.Id)) { ModId = null },
             "name",
-            "description",
+            TextSpans.FromText("description"),
             1,
             100,
             110,
@@ -4038,7 +4039,19 @@ public sealed class BattleScreenViewModelTests
                 new StatRowViewModel(IconMoniker.Initiative, "Initiative", new StatValueViewModel(TextSpans.FromText("50"), -10), null, null)
             ],
             null,
-            null,
+            new UnitWardGridViewModel(
+            [
+                new UnitWardItemViewModel(IconMoniker.AttackSourceWeapon, "Weapon", Theme.AttackSource.WeaponColor, false),
+                new UnitWardItemViewModel(IconMoniker.AttackSourceMind, "Mind", Theme.AttackSource.MindColor, false),
+                new UnitWardItemViewModel(IconMoniker.AttackSourceLife, "Life", Theme.AttackSource.LifeColor, false),
+                new UnitWardItemViewModel(IconMoniker.AttackSourceDeath, "Death", Theme.AttackSource.DeathColor, false),
+                new UnitWardItemViewModel(IconMoniker.AttackSourceFire, "Fire", Theme.AttackSource.FireColor, true),
+                new UnitWardItemViewModel(IconMoniker.AttackSourceWater, "Water", Theme.AttackSource.WaterColor, false),
+                new UnitWardItemViewModel(IconMoniker.AttackSourceEarth, "Earth", Theme.AttackSource.EarthColor, false),
+                new UnitWardItemViewModel(IconMoniker.AttackSourceAir, "Air", Theme.AttackSource.AirColor, false),
+                new UnitWardItemViewModel(IconMoniker.Poison, "Poison", Theme.Battle.StatusEffect.PoisonColor, false),
+                new UnitWardItemViewModel(IconMoniker.ShatterArmor, "Shatter", Theme.Battle.StatusEffect.ShatterArmorColor, false)
+            ]),
             null,
             [
                 new UnitModifierStatusViewModel(UnitModifierCategory.Magic, UnitModifierType.Weaken, [new UnitModifierViewModel("-20% initiative", null, UnitModifierCategory.Magic, UnitModifierType.Weaken)]),
@@ -4106,14 +4119,14 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 1, SecondTriggerFrame: 0))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Hit, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleEffect.Death(UnitDeathAnimation.Human, IsLarge: false), new AssetAnimationMetadata(FrameCount: 26, Width: 4, Height: 4, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithSprite(new AssetSpriteKey.BattleCorpse(IsLarge: false, Variant: 0), new AssetSpriteMetadata(Width: 44, Height: 28, PixelWidth: 44, PixelHeight: 28, OffsetX: -22, OffsetY: -20, Additive: false))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 1, SecondTriggerFrame: 0))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Hit, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleEffect.Death(UnitDeathAnimation.Human, IsLarge: false) { ModId = null }, new AssetAnimationMetadata(FrameCount: 26, Width: 4, Height: 4, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithSprite(new AssetSpriteKey.BattleCorpse(IsLarge: false, Variant: 0) { ModId = null }, new AssetSpriteMetadata(Width: 44, Height: 28, PixelWidth: 44, PixelHeight: 28, OffsetX: -22, OffsetY: -20, Additive: false))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         gameViewModel.OpenScreen(viewModel);
         await viewModel.CompleteTransitionAsync();
 
@@ -4125,7 +4138,7 @@ public sealed class BattleScreenViewModelTests
 
         Assert.That(FormatGrid(viewModel.LeftGrid, framesPerSecond), Is.EqualTo([
             "unit 1 unit-face/attacker at 2,1 span 1 hitpoints 100/100 Alive current True ",
-            "unit 1 feedback Heal +40 XP",
+            "unit 1 feedback Experience +40 XP",
             "unit 1 feedback 0 -> 1 at 27 for 3 frames Smooth"
         ]));
 
@@ -4134,7 +4147,7 @@ public sealed class BattleScreenViewModelTests
 
         Assert.That(FormatGrid(viewModel.LeftGrid, framesPerSecond), Is.EqualTo([
             "unit 1 unit-face/attacker at 2,1 span 1 hitpoints 100/100 Alive current False ",
-            "unit 1 feedback Heal +40 XP"
+            "unit 1 feedback Experience +40 XP"
         ]));
         Assert.That(viewModel.IsBattleOver, Is.True);
     }
@@ -4199,10 +4212,10 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         gameViewModel.OpenScreen(viewModel);
         await viewModel.CompleteTransitionAsync();
 
@@ -4279,14 +4292,14 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 1, SecondTriggerFrame: 0))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Hit, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleEffect.Death(UnitDeathAnimation.Human, IsLarge: false), new AssetAnimationMetadata(FrameCount: 26, Width: 4, Height: 4, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithSprite(new AssetSpriteKey.BattleCorpse(IsLarge: false, Variant: 0), new AssetSpriteMetadata(Width: 44, Height: 28, PixelWidth: 44, PixelHeight: 28, OffsetX: -22, OffsetY: -20, Additive: false))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 1, SecondTriggerFrame: 0))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Hit, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleEffect.Death(UnitDeathAnimation.Human, IsLarge: false) { ModId = null }, new AssetAnimationMetadata(FrameCount: 26, Width: 4, Height: 4, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithSprite(new AssetSpriteKey.BattleCorpse(IsLarge: false, Variant: 0) { ModId = null }, new AssetSpriteMetadata(Width: 44, Height: 28, PixelWidth: 44, PixelHeight: 28, OffsetX: -22, OffsetY: -20, Additive: false))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         gameViewModel.OpenScreen(viewModel);
         await viewModel.CompleteTransitionAsync();
 
@@ -4366,14 +4379,14 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 1, SecondTriggerFrame: 0))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Hit, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleEffect.Death(UnitDeathAnimation.Human, IsLarge: false), new AssetAnimationMetadata(FrameCount: 26, Width: 4, Height: 4, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithSprite(new AssetSpriteKey.BattleCorpse(IsLarge: false, Variant: 1), new AssetSpriteMetadata(Width: 44, Height: 28, PixelWidth: 44, PixelHeight: 28, OffsetX: -22, OffsetY: -20, Additive: false))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 1, SecondTriggerFrame: 0))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Hit, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleEffect.Death(UnitDeathAnimation.Human, IsLarge: false) { ModId = null }, new AssetAnimationMetadata(FrameCount: 26, Width: 4, Height: 4, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithSprite(new AssetSpriteKey.BattleCorpse(IsLarge: false, Variant: 1) { ModId = null }, new AssetSpriteMetadata(Width: 44, Height: 28, PixelWidth: 44, PixelHeight: 28, OffsetX: -22, OffsetY: -20, Additive: false))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         gameViewModel.OpenScreen(viewModel);
         await viewModel.CompleteTransitionAsync();
 
@@ -4452,14 +4465,14 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 1, SecondTriggerFrame: 0))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Hit, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleEffect.Death(UnitDeathAnimation.Human, IsLarge: false), new AssetAnimationMetadata(FrameCount: 26, Width: 4, Height: 4, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithSprite(new AssetSpriteKey.BattleCorpse(IsLarge: false, Variant: 0), new AssetSpriteMetadata(Width: 44, Height: 28, PixelWidth: 44, PixelHeight: 28, OffsetX: -22, OffsetY: -20, Additive: false))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 1, SecondTriggerFrame: 0))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Hit, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleEffect.Death(UnitDeathAnimation.Human, IsLarge: false) { ModId = null }, new AssetAnimationMetadata(FrameCount: 26, Width: 4, Height: 4, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithSprite(new AssetSpriteKey.BattleCorpse(IsLarge: false, Variant: 0) { ModId = null }, new AssetSpriteMetadata(Width: 44, Height: 28, PixelWidth: 44, PixelHeight: 28, OffsetX: -22, OffsetY: -20, Additive: false))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         gameViewModel.OpenScreen(viewModel);
         await viewModel.CompleteTransitionAsync();
 
@@ -4533,17 +4546,17 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder()
             .WithAssets(assets)
-            .WithSettings(GameSettings.Create(100, 100, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true))
+            .WithSettings(GameSettings.Create(100, 100, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true, false))
             .Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 1, SecondTriggerFrame: 0))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Hit, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleEffect.Death(UnitDeathAnimation.Human, IsLarge: false), new AssetAnimationMetadata(FrameCount: 26, Width: 4, Height: 4, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithSprite(new AssetSpriteKey.BattleCorpse(IsLarge: false, Variant: 0), new AssetSpriteMetadata(Width: 44, Height: 28, PixelWidth: 44, PixelHeight: 28, OffsetX: -22, OffsetY: -20, Additive: false))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 1, SecondTriggerFrame: 0))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Hit, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleEffect.Death(UnitDeathAnimation.Human, IsLarge: false) { ModId = null }, new AssetAnimationMetadata(FrameCount: 26, Width: 4, Height: 4, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithSprite(new AssetSpriteKey.BattleCorpse(IsLarge: false, Variant: 0) { ModId = null }, new AssetSpriteMetadata(Width: 44, Height: 28, PixelWidth: 44, PixelHeight: 28, OffsetX: -22, OffsetY: -20, Additive: false))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         gameViewModel.OpenScreen(viewModel);
 
         Task transition = viewModel.CompleteTransitionAsync();
@@ -4575,7 +4588,7 @@ public sealed class BattleScreenViewModelTests
         UnitDefinition attackerDefinition = TestHelpers.SimpleUnitDefinition("attacker", maxHitpoints: 100, initiative: 50, damage: 50);
         UnitDefinition baseEnemyDefinition = TestHelpers.SimpleUnitDefinition("enemy", maxHitpoints: 30, initiative: 30, damage: 5);
         UnitDefinition enemyDefinition = baseEnemyDefinition with { Attack = baseEnemyDefinition.Attack with { Accuracy = 80 } };
-        UnitModifierDefinition curse = TestHelpers.SimpleModifier("curse") with { Accuracy = new UnitStatModifier(0, -10) };
+        UnitModifierDefinition curse = TestHelpers.SimpleModifier("curse") with { Effects = TestHelpers.SimpleModifierEffects() with { Accuracy = new UnitStatModifier(0, -10, 0) } };
 
         GlobalVariables globals = new() { BattleInitiativeVariance = 0, BattleDamageVariance = 0 };
         WorldMap map = TestHelpers.SimpleMap(1, 1);
@@ -4635,17 +4648,17 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
 
         viewModel.ShowUnitDetails(enemyId);
 
         Assert.That(viewModel.InspectedUnit, Is.EqualTo(new UnitDetailsViewModel(
-            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(enemyDefinition.Id)),
+            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(enemyDefinition.Id)) { ModId = null },
             "name",
-            "description",
+            TextSpans.FromText("description"),
             1,
             30,
             30,
@@ -4736,11 +4749,11 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithSprite(new AssetSpriteKey.BattleCorpse(IsLarge: false, Variant: 0), new AssetSpriteMetadata(Width: 44, Height: 28, PixelWidth: 44, PixelHeight: 28, OffsetX: -22, OffsetY: -20, Additive: false))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithSprite(new AssetSpriteKey.BattleCorpse(IsLarge: false, Variant: 0) { ModId = null }, new AssetSpriteMetadata(Width: 44, Height: 28, PixelWidth: 44, PixelHeight: 28, OffsetX: -22, OffsetY: -20, Additive: false))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         gameViewModel.OpenScreen(viewModel);
         await viewModel.CompleteTransitionAsync();
 
@@ -4859,13 +4872,13 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("summoner"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("summoner"), AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 8, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 3, SecondTriggerFrame: 0))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("imp"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithSprite(new AssetSpriteKey.BattleCorpse(IsLarge: true, Variant: 0), new AssetSpriteMetadata(Width: 88, Height: 40, PixelWidth: 88, PixelHeight: 40, OffsetX: -44, OffsetY: -26, Additive: false))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("summoner"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("summoner"), AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 8, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 3, SecondTriggerFrame: 0))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("imp"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithSprite(new AssetSpriteKey.BattleCorpse(IsLarge: true, Variant: 0) { ModId = null }, new AssetSpriteMetadata(Width: 88, Height: 40, PixelWidth: 88, PixelHeight: 40, OffsetX: -44, OffsetY: -26, Additive: false))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         await viewModel.CompleteTransitionAsync();
 
         BattleGridTile backCenter = new(BattleSide.Attacker, GridPosition.BackCenter);
@@ -4876,7 +4889,7 @@ public sealed class BattleScreenViewModelTests
             new BattleGridUnitViewModel(
                 summonerId,
                 new BattleGridTile(BattleSide.Attacker, GridPosition.FrontBottom),
-                new AssetSpriteKey.UnitFace(new UnitDefinitionId("summoner")),
+                new AssetSpriteKey.UnitFace(new UnitDefinitionId("summoner")) { ModId = null },
                 facing: BattleSide.Attacker,
                 row: 2,
                 column: 1,
@@ -4894,7 +4907,7 @@ public sealed class BattleScreenViewModelTests
             new BattleGridUnitViewModel(
                 giantId,
                 new BattleGridTile(BattleSide.Attacker, GridPosition.FrontCenter),
-                new AssetSpriteKey.UnitFace(new UnitDefinitionId("giant")),
+                new AssetSpriteKey.UnitFace(new UnitDefinitionId("giant")) { ModId = null },
                 facing: BattleSide.Attacker,
                 row: 1,
                 column: 0,
@@ -5019,14 +5032,14 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(attackerDefinition.Id, AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 1, SecondTriggerFrame: 0))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(attackerDefinition.Id, AssetAnimationKey.BattleUnitPose.Hit, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(attackerDefinition.Id, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(enemyDefinition.Id, AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 1, SecondTriggerFrame: 0))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(enemyDefinition.Id, AssetAnimationKey.BattleUnitPose.Hit, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(enemyDefinition.Id, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(attackerDefinition.Id, AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 1, SecondTriggerFrame: 0))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(attackerDefinition.Id, AssetAnimationKey.BattleUnitPose.Hit, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(attackerDefinition.Id, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(enemyDefinition.Id, AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 1, SecondTriggerFrame: 0))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(enemyDefinition.Id, AssetAnimationKey.BattleUnitPose.Hit, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(enemyDefinition.Id, AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         gameViewModel.OpenScreen(viewModel);
         await viewModel.CompleteTransitionAsync();
 
@@ -5124,12 +5137,12 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 16, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 7, SecondTriggerFrame: 0))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Hit, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 9, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Attack, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 16, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: 7, SecondTriggerFrame: 0))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Hit, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 9, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         gameViewModel.OpenScreen(viewModel);
         await viewModel.CompleteTransitionAsync();
 
@@ -5221,11 +5234,11 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithSprite(new AssetSpriteKey.BattleCorpse(IsLarge: false, Variant: 0), new AssetSpriteMetadata(Width: 44, Height: 28, PixelWidth: 44, PixelHeight: 28, OffsetX: -22, OffsetY: -20, Additive: false))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithSprite(new AssetSpriteKey.BattleCorpse(IsLarge: false, Variant: 0) { ModId = null }, new AssetSpriteMetadata(Width: 44, Height: 28, PixelWidth: 44, PixelHeight: 28, OffsetX: -22, OffsetY: -20, Additive: false))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         gameViewModel.OpenScreen(viewModel);
         await viewModel.CompleteTransitionAsync();
 
@@ -5241,7 +5254,7 @@ public sealed class BattleScreenViewModelTests
         Assert.That(battle.State.Outcome, Is.EqualTo(new BattleOutcome(BattleSide.Attacker)));
         Assert.That(FormatGrid(viewModel.LeftGrid, 15.0), Is.EqualTo([
             "unit 1 unit-face/attacker at 2,1 span 1 hitpoints 100/100 Alive current False ",
-            "unit 1 feedback Heal +1 XP"
+            "unit 1 feedback Experience +1 XP"
         ]));
         Assert.That(FormatGrid(viewModel.RightGrid, 15.0), Is.EqualTo([
             "unit 2 unit-face/enemy at 2,0 span 1 hitpoints 0/30 Dead current False "
@@ -5317,20 +5330,20 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder()
             .WithAssets(assets)
-            .WithSettings(GameSettings.Create(100, 100, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Right, true, true))
+            .WithSettings(GameSettings.Create(100, 100, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Right, true, true, false))
             .Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         await viewModel.CompleteTransitionAsync();
 
         Assert.That(viewModel.LeftGrid.Units, Is.EqualTo([
             new BattleGridUnitViewModel(
                 enemyId,
                 new BattleGridTile(BattleSide.Defender, GridPosition.FrontBottom),
-                new AssetSpriteKey.UnitFace(enemyDefinition.Id),
+                new AssetSpriteKey.UnitFace(enemyDefinition.Id) { ModId = null },
                 facing: BattleSide.Attacker,
                 row: 2,
                 column: 1,
@@ -5350,7 +5363,7 @@ public sealed class BattleScreenViewModelTests
             new BattleGridUnitViewModel(
                 attackerId,
                 new BattleGridTile(BattleSide.Attacker, GridPosition.FrontBottom),
-                new AssetSpriteKey.UnitFace(attackerDefinition.Id),
+                new AssetSpriteKey.UnitFace(attackerDefinition.Id) { ModId = null },
                 facing: BattleSide.Defender,
                 row: 2,
                 column: 0,
@@ -5433,25 +5446,25 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder()
             .WithAssets(assets)
-            .WithSettings(GameSettings.Create(100, 100, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true))
+            .WithSettings(GameSettings.Create(100, 100, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true, false))
             .Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         await viewModel.CompleteTransitionAsync();
         viewModel.SwitchSidesCommand.Execute(null);
 
-        Assert.That(gameViewModel.Settings, Is.EqualTo(GameSettings.Create(100, 100, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Right, true, true)));
+        Assert.That(gameViewModel.Settings, Is.EqualTo(GameSettings.Create(100, 100, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Right, true, true, false)));
 
         Assert.That(viewModel.LeftGrid.Units, Is.EqualTo([
             new BattleGridUnitViewModel(
                 enemyId,
                 new BattleGridTile(BattleSide.Defender, GridPosition.FrontBottom),
-                new AssetSpriteKey.UnitFace(enemyDefinition.Id),
+                new AssetSpriteKey.UnitFace(enemyDefinition.Id) { ModId = null },
                 facing: BattleSide.Attacker,
                 row: 2,
                 column: 1,
@@ -5471,7 +5484,7 @@ public sealed class BattleScreenViewModelTests
             new BattleGridUnitViewModel(
                 attackerId,
                 new BattleGridTile(BattleSide.Attacker, GridPosition.FrontBottom),
-                new AssetSpriteKey.UnitFace(attackerDefinition.Id),
+                new AssetSpriteKey.UnitFace(attackerDefinition.Id) { ModId = null },
                 facing: BattleSide.Defender,
                 row: 2,
                 column: 0,
@@ -5562,20 +5575,20 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder()
             .WithAssets(assets)
-            .WithSettings(GameSettings.Create(100, 100, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true))
+            .WithSettings(GameSettings.Create(100, 100, false, 100, 5, 10, BattleSpeed.Normal, UiSize.Normal, true, MovementSpeed.Normal, null, null, BattlePosition.Left, true, true, false))
             .Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         await viewModel.CompleteTransitionAsync();
 
         Assert.That(viewModel.LeftGrid.Units, Is.EqualTo([
             new BattleGridUnitViewModel(
                 attackerId,
                 new BattleGridTile(BattleSide.Attacker, GridPosition.FrontBottom),
-                new AssetSpriteKey.UnitFace(attackerDefinition.Id),
+                new AssetSpriteKey.UnitFace(attackerDefinition.Id) { ModId = null },
                 facing: BattleSide.Attacker,
                 row: 2,
                 column: 1,
@@ -5595,7 +5608,7 @@ public sealed class BattleScreenViewModelTests
             new BattleGridUnitViewModel(
                 enemyId,
                 new BattleGridTile(BattleSide.Defender, GridPosition.FrontBottom),
-                new AssetSpriteKey.UnitFace(enemyDefinition.Id),
+                new AssetSpriteKey.UnitFace(enemyDefinition.Id) { ModId = null },
                 facing: BattleSide.Defender,
                 row: 2,
                 column: 0,
@@ -5709,17 +5722,17 @@ public sealed class BattleScreenViewModelTests
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
         IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
-            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender), new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("attacker"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
             .Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
 
         viewModel.ShowUnitDetails(enemyId);
 
         Assert.That(viewModel.InspectedUnit, Is.EqualTo(new UnitDetailsViewModel(
-            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(enemyDefinition.Id)),
+            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(enemyDefinition.Id)) { ModId = null },
             "name",
-            "description",
+            TextSpans.FromText("description"),
             1,
             30,
             30,
@@ -5750,7 +5763,262 @@ public sealed class BattleScreenViewModelTests
             GrantedWards: null,
             BattleItems:
             [
-                new UnitBattleItemViewModel(new AssetSpriteKey.ItemIcon(new AssetSpriteKey.ItemIconSource.Item(elixir.Id)), "Healing Elixir", "Healing potion")
+                new UnitBattleItemViewModel(new AssetSpriteKey.ItemIcon(new AssetSpriteKey.ItemIconSource.Item(elixir.Id)) { ModId = null }, "Healing Elixir", "Healing potion")
             ])));
+    }
+    [Test]
+    public async Task DragItemTest()
+    {
+        UnitDefinition leaderDefinition = TestHelpers.SimpleUnitDefinition("leader", maxHitpoints: 100, initiative: 50, damage: 10) with
+        {
+            Category = UnitCategory.Leader,
+            LeaderCategory = UnitLeaderCategory.Fighter,
+            Leadership = 1
+        };
+        UnitDefinition allyDefinition = TestHelpers.SimpleUnitDefinition("ally", maxHitpoints: 50, initiative: 40, damage: 5);
+        UnitDefinition enemyDefinition = TestHelpers.SimpleUnitDefinition("enemy", maxHitpoints: 30, initiative: 30, damage: 5);
+        ItemDefinition potion = new(
+            new ItemDefinitionId("potion"),
+            new GlobalTextId("Healing Potion"),
+            new GlobalTextId("Heals 30 hit points"),
+            ItemCategory.PotionHeal,
+            WorldResourceSet.Empty,
+            EquipmentModifierId: null,
+            EquipmentAttackId: null,
+            Effect: new HealItemEffect(30),
+            AnimationUnitId: null);
+
+        GlobalVariables globals = new() { BattleInitiativeVariance = 0, BattleDamageVariance = 0 };
+        WorldMap map = TestHelpers.SimpleMap(1, 1);
+        WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Human, map);
+
+        (GameSession session, IEngineContext engine) = new TestWorldEngineBuilder()
+            .WithMap(map)
+            .WithGlobals(globals)
+            .WithDefinition(leaderDefinition)
+            .WithDefinition(allyDefinition)
+            .WithDefinition(enemyDefinition)
+            .WithDefinition(potion)
+            .WithDefinition(TestHelpers.SimpleLord(player.LordId, player.Race, LordCategory.Warrior))
+            .WithPlayer(player)
+            .BuildSession();
+
+        GameModel gameModel = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
+
+        BattleUnitId leaderId = new(1);
+        BattleUnitId allyId = new(2);
+        BattleUnitId enemyId = new(3);
+
+        BattleUnit leader = TestHelpers.SimpleBattleUnit(leaderId, null, leaderDefinition.Id, BattleSide.Attacker, hitpoints: 100);
+        BattleUnit ally = TestHelpers.SimpleBattleUnit(allyId, null, allyDefinition.Id, BattleSide.Attacker, hitpoints: 20);
+        BattleUnit enemy = TestHelpers.SimpleBattleUnit(enemyId, null, enemyDefinition.Id, BattleSide.Defender, hitpoints: 30);
+
+        BattleState battleState = new BattleStateBuilder(engine.Definitions)
+            .Add(leader)
+            .Add(ally)
+            .Add(enemy)
+            .AddItem(new BattleItem(BattleSide.Attacker, LeaderEquipmentSlot.Battle1, potion.Id, Charges: null, Used: false))
+            .Build(BattleModifiers.None, TestHelpers.SimpleBattleInfo());
+
+        EngineContext battleEngine = new(new RandomProvider(0), engine.Definitions, engine.UnitStats, GameScenarioProvider.Empty, globals);
+        await gameModel.RunAsync(() =>
+        {
+            gameModel.Session.StartBattle(new BattleSession(
+                battleEngine,
+                battleState,
+                NullBattleUnitUpgradeResolver.Instance,
+                _ =>
+                {
+                },
+                isAttackerAi: false,
+                isDefenderAi: false,
+                canAutoResolve: true,
+                new WorldPosition(0,
+                    0)));
+        });
+        BattleModel battle = Assert.NotNull(gameModel.ActiveBattle);
+
+        TestAssetProviderBuilder assetBuilder = new();
+        Sprite sprite = assetBuilder.CreateSprite(SKColors.Transparent, 80, 120);
+        Animation animation = assetBuilder.CreateAnimation(new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null), [sprite]);
+        using TestAssetProvider assets = assetBuilder
+            .ResolveSprite(_ => sprite, long.MaxValue)
+            .ResolveAnimation(_ => animation, long.MaxValue)
+            .ResolveSound(_ => null, long.MaxValue)
+            .Build();
+
+        GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
+        IAssetMetadataProvider assetMetadata = new TestMetadataProviderBuilder()
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("ally"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("enemy"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Defender) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleUnit(new UnitDefinitionId("leader"), AssetAnimationKey.BattleUnitPose.Idle, BattleSide.Attacker) { ModId = null }, new AssetAnimationMetadata(FrameCount: 1, Width: 80, Height: 120, OffsetX: 375, OffsetY: 420, TriggerFrame: null, SecondTriggerFrame: null))
+            .WithAnimation(new AssetAnimationKey.BattleEffect.Item(AssetAnimationKey.BattleEffect.ItemType.Potion) { ModId = null }, new AssetAnimationMetadata(FrameCount: 31, Width: 111, Height: 348, OffsetX: 366, OffsetY: 246, TriggerFrame: null, SecondTriggerFrame: null))
+            .Build();
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, assetMetadata, NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
+        await viewModel.CompleteTransitionAsync();
+
+        BattleGridTile allyTile = new(BattleSide.Attacker, GridPosition.FrontCenter);
+        BattleGridTile enemyTile = new(BattleSide.Defender, GridPosition.FrontBottom);
+
+        viewModel.DragDrop.BeginDrag(new BattleItemReference(LeaderEquipmentSlot.Battle1));
+
+        Assert.That(viewModel.Items.Select(item => item.IsActive), Is.EqualTo([false]));
+        Assert.That(viewModel.ItemPromptText, Is.EqualTo("Select a target for the item."));
+        Assert.That(viewModel.LeftGrid.Units, Is.EqualTo([
+            new BattleGridUnitViewModel(
+                leaderId,
+                new BattleGridTile(BattleSide.Attacker, GridPosition.FrontBottom),
+                new AssetSpriteKey.UnitFace(new UnitDefinitionId("leader")) { ModId = null },
+                facing: BattleSide.Attacker,
+                row: 2,
+                column: 1,
+                columnSpan: 1,
+                hitpoints: 100,
+                maxHitpoints: 100,
+                BattleUnitState.Presence.Alive,
+                isPendingUpgrade: false,
+                highLevelRank: 0,
+                isCurrent: true,
+                null,
+                feedback: [],
+                statuses: [],
+                hitpointsAnimation: AnimationRange.None),
+            new BattleGridUnitViewModel(
+                allyId,
+                new BattleGridTile(BattleSide.Attacker, GridPosition.FrontCenter),
+                new AssetSpriteKey.UnitFace(new UnitDefinitionId("ally")) { ModId = null },
+                facing: BattleSide.Attacker,
+                row: 1,
+                column: 1,
+                columnSpan: 1,
+                hitpoints: 20,
+                maxHitpoints: 50,
+                BattleUnitState.Presence.Alive,
+                isPendingUpgrade: false,
+                highLevelRank: 0,
+                isCurrent: false,
+                Theme.Battle.GridMarker.AllyReachableColor,
+                feedback: [],
+                statuses: [],
+                hitpointsAnimation: AnimationRange.None)
+        ]));
+        Assert.That(viewModel.TargetUnit, Is.Null);
+
+        viewModel.DragDrop.Hover(allyTile);
+
+        Assert.That(viewModel.LeftGrid.Units, Is.EqualTo([
+            new BattleGridUnitViewModel(
+                leaderId,
+                new BattleGridTile(BattleSide.Attacker, GridPosition.FrontBottom),
+                new AssetSpriteKey.UnitFace(new UnitDefinitionId("leader")) { ModId = null },
+                facing: BattleSide.Attacker,
+                row: 2,
+                column: 1,
+                columnSpan: 1,
+                hitpoints: 100,
+                maxHitpoints: 100,
+                BattleUnitState.Presence.Alive,
+                isPendingUpgrade: false,
+                highLevelRank: 0,
+                isCurrent: true,
+                null,
+                feedback: [],
+                statuses: [],
+                hitpointsAnimation: AnimationRange.None),
+            new BattleGridUnitViewModel(
+                allyId,
+                new BattleGridTile(BattleSide.Attacker, GridPosition.FrontCenter),
+                new AssetSpriteKey.UnitFace(new UnitDefinitionId("ally")) { ModId = null },
+                facing: BattleSide.Attacker,
+                row: 1,
+                column: 1,
+                columnSpan: 1,
+                hitpoints: 20,
+                maxHitpoints: 50,
+                BattleUnitState.Presence.Alive,
+                isPendingUpgrade: false,
+                highLevelRank: 0,
+                isCurrent: false,
+                Theme.Battle.GridMarker.AllyTargetColor,
+                feedback: [],
+                statuses: [],
+                hitpointsAnimation: AnimationRange.None)
+        ]));
+
+        BattleUnitCardViewModel target = Assert.NotNull(viewModel.TargetUnit);
+
+        Assert.That(target.UnitId, Is.EqualTo(allyId));
+
+        viewModel.DragDrop.Hover(enemyTile);
+
+        Assert.That(viewModel.LeftGrid.Units, Is.EqualTo([
+            new BattleGridUnitViewModel(
+                leaderId,
+                new BattleGridTile(BattleSide.Attacker, GridPosition.FrontBottom),
+                new AssetSpriteKey.UnitFace(new UnitDefinitionId("leader")) { ModId = null },
+                facing: BattleSide.Attacker,
+                row: 2,
+                column: 1,
+                columnSpan: 1,
+                hitpoints: 100,
+                maxHitpoints: 100,
+                BattleUnitState.Presence.Alive,
+                isPendingUpgrade: false,
+                highLevelRank: 0,
+                isCurrent: true,
+                null,
+                feedback: [],
+                statuses: [],
+                hitpointsAnimation: AnimationRange.None),
+            new BattleGridUnitViewModel(
+                allyId,
+                new BattleGridTile(BattleSide.Attacker, GridPosition.FrontCenter),
+                new AssetSpriteKey.UnitFace(new UnitDefinitionId("ally")) { ModId = null },
+                facing: BattleSide.Attacker,
+                row: 1,
+                column: 1,
+                columnSpan: 1,
+                hitpoints: 20,
+                maxHitpoints: 50,
+                BattleUnitState.Presence.Alive,
+                isPendingUpgrade: false,
+                highLevelRank: 0,
+                isCurrent: false,
+                Theme.Battle.GridMarker.AllyReachableColor,
+                feedback: [],
+                statuses: [],
+                hitpointsAnimation: AnimationRange.None)
+        ]));
+        Assert.That(viewModel.TargetUnit, Is.Null);
+
+        viewModel.DragDrop.EndDrag();
+
+        Assert.That(viewModel.Items.Select(item => item.IsActive), Is.EqualTo([false]));
+        Assert.That(viewModel.ItemPromptText, Is.Null);
+
+        viewModel.DragDrop.BeginDrag(new BattleItemReference(LeaderEquipmentSlot.Battle1));
+
+        await viewModel.DragDrop.DropAsync(enemyTile);
+
+        Assert.That(gameModel.Snapshot.BattleState, Is.Not.Null);
+        Assert.That(gameModel.Snapshot.BattleState.CurrentUnitId, Is.EqualTo(leaderId));
+        Assert.That(viewModel.Items.Select(item => item.IsActive), Is.EqualTo([false]));
+
+        viewModel.DragDrop.BeginDrag(new BattleItemReference(LeaderEquipmentSlot.Battle1));
+
+        Task turnTask = viewModel.DragDrop.DropAsync(allyTile);
+
+        Assert.That(gameModel.Snapshot.BattleState, Is.Not.Null);
+
+        BattleUnit healedAlly = gameModel.Snapshot.BattleState.GetUnit(allyId);
+
+        Assert.That(healedAlly.Hitpoints, Is.EqualTo(50));
+        Assert.That(gameModel.Snapshot.BattleState.CurrentUnitId, Is.EqualTo(allyId));
+        Assert.That(gameModel.Snapshot.BattleState.Items, Is.EqualTo([new BattleItem(BattleSide.Attacker, LeaderEquipmentSlot.Battle1, potion.Id, Charges: null, Used: true)]));
+
+        viewModel.CompleteAnimation(TimeSpan.Zero);
+        await turnTask;
+
+        Assert.That(viewModel.Items, Is.Empty);
     }
 }

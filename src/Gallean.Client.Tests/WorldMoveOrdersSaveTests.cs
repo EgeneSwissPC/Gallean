@@ -1,3 +1,4 @@
+using Gallean.Entities.GameData;
 using Gallean.Common;
 using Gallean.Configuration;
 using Gallean.Engine;
@@ -270,7 +271,7 @@ public sealed class WorldMoveOrdersSaveTests
     {
         using Sandbox sb = Sandbox.Create();
 
-        GameLoader gameLoader = new(new RandomProvider(0));
+        GameLoader gameLoader = new(new RandomProvider(0), GameDataCommon.Path, mod: null);
         (GameSession session, _) = gameLoader.LoadScenario(ScenarioId, customScenario: null, worldState: null, Language.English);
         using GameModel probe = new(session, TestGameTextProvider.Instance, NullLog.Instance, SynchronousTaskScheduler.Instance);
 
@@ -314,7 +315,7 @@ public sealed class WorldMoveOrdersSaveTests
     {
         using Sandbox sb = Sandbox.Create();
 
-        GameLoader gameLoader = new(new RandomProvider(0));
+        GameLoader gameLoader = new(new RandomProvider(0), GameDataCommon.Path, mod: null);
         (GameSession initial, _) = gameLoader.LoadScenario(ScenarioId, customScenario: null, worldState: null, Language.English);
         WorldState savedState = initial.World.State;
         GameSaveMetadata metadata = new("Saved game", GameSaveType.Manual, ScenarioId, "Tutorial", savedState.TurnInfo.TurnNumber, new DateTimeOffset(2026, 1, 2, 3, 4, 5, TimeSpan.Zero), "0.1.0+2d40300");

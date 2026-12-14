@@ -156,7 +156,7 @@ internal sealed partial class WorldEventQueue
         return Empty.Value;
     }
 
-    Empty IWorldEventVisitor<EngineStep<WorldState, WorldEvent>, Empty>.Visit(WorldItemDroppedEvent ev, EngineStep<WorldState, WorldEvent> step)
+    Empty IWorldEventVisitor<EngineStep<WorldState, WorldEvent>, Empty>.Visit(WorldItemsDroppedEvent ev, EngineStep<WorldState, WorldEvent> step)
     {
         if (step.NewState.Stacks.TryGetValue(ev.StackId, out WorldStack? stack))
         {
@@ -482,6 +482,26 @@ internal sealed partial class WorldEventQueue
         return Empty.Value;
     }
 
+    Empty IWorldEventVisitor<EngineStep<WorldState, WorldEvent>, Empty>.Visit(WorldMarketResourcesStolenEvent ev, EngineStep<WorldState, WorldEvent> step)
+    {
+        return Empty.Value;
+    }
+
+    Empty IWorldEventVisitor<EngineStep<WorldState, WorldEvent>, Empty>.Visit(WorldMarketSabotageStartedEvent ev, EngineStep<WorldState, WorldEvent> step)
+    {
+        return Empty.Value;
+    }
+
+    Empty IWorldEventVisitor<EngineStep<WorldState, WorldEvent>, Empty>.Visit(WorldMarketSabotageTurnsDecreasedEvent ev, EngineStep<WorldState, WorldEvent> step)
+    {
+        return Empty.Value;
+    }
+
+    Empty IWorldEventVisitor<EngineStep<WorldState, WorldEvent>, Empty>.Visit(WorldMarketSabotageEndedEvent ev, EngineStep<WorldState, WorldEvent> step)
+    {
+        return Empty.Value;
+    }
+
     Empty IWorldEventVisitor<EngineStep<WorldState, WorldEvent>, Empty>.Visit(WorldItemSoldEvent ev, EngineStep<WorldState, WorldEvent> step)
     {
         return Empty.Value;
@@ -714,6 +734,11 @@ internal sealed partial class WorldEventQueue
         return Empty.Value;
     }
 
+    Empty IWorldEventVisitor<EngineStep<WorldState, WorldEvent>, Empty>.Visit(WorldResourcesExchangedEvent ev, EngineStep<WorldState, WorldEvent> step)
+    {
+        return Empty.Value;
+    }
+
     Empty IWorldEventVisitor<EngineStep<WorldState, WorldEvent>, Empty>.Visit(WorldDiplomacyProposalSentEvent ev, EngineStep<WorldState, WorldEvent> step)
     {
         return Empty.Value;
@@ -807,7 +832,7 @@ internal sealed partial class WorldEventQueue
         return Empty.Value;
     }
 
-    Empty IWorldEventVisitor<EngineStep<WorldState, WorldEvent>, Empty>.Visit(WorldMapFeatureChangedEvent ev, EngineStep<WorldState, WorldEvent> step)
+    Empty IWorldEventVisitor<EngineStep<WorldState, WorldEvent>, Empty>.Visit(WorldMapChangedEvent ev, EngineStep<WorldState, WorldEvent> step)
     {
         return Empty.Value;
     }

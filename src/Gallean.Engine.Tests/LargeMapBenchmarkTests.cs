@@ -24,14 +24,14 @@ public sealed class LargeMapBenchmarkTests
     {
         int turnCount = int.TryParse(Environment.GetEnvironmentVariable("GALLEAN_BENCH_TURNS"), out int turns) ? turns : 5;
 
-        GlobalDatabase globalDb = GlobalDatabaseLoader.Load(RiseOfTheElves.GlobalDatabasePath);
-        CampaignDatabase campaignDb = CampaignDatabaseLoader.Load(RiseOfTheElves.CampaignDatabasePath);
-        IGameDefinitionProvider definitions = new GameDefinitionProvider(globalDb);
+        GlobalDatabase globalDb = GlobalDatabaseLoader.Load(GameDataCommon.Path);
+        CampaignDatabase campaignDb = CampaignDatabaseLoader.Load(GameDataCommon.Path);
+        IGameDefinitionProvider definitions = new GameDefinitionProvider(globalDb, modId: null);
         GlobalVariables globals = new();
 
         long memoryBefore = GetManagedMemory();
         Stopwatch load = Stopwatch.StartNew();
-        ScenarioDatabase scenarioDb = ScenarioDatabaseLoader.Load(RiseOfTheElves.ScenarioDatabasePath, new Db.ScenarioId(scenarioId));
+        ScenarioDatabase scenarioDb = ScenarioDatabaseLoader.Load(GameDataCommon.Path, new Db.ScenarioId(scenarioId));
         Scenario scenario = ScenarioLoader.Load(globalDb, scenarioDb, campaignDb, new ScenarioId(scenarioId), definitions, globals);
         load.Stop();
 

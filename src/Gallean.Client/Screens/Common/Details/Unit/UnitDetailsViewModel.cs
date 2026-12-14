@@ -7,7 +7,7 @@ namespace Gallean.Client;
 internal sealed record UnitDetailsViewModel(
     AssetSpriteKey.UnitEventPortrait PortraitKey,
     string Name,
-    string Description,
+    TextSpans Description,
     int Level,
     int Hitpoints,
     int MaxHitpoints,
@@ -117,10 +117,11 @@ internal sealed record UnitDetailsViewModel(
             unit.IsTypeLocked);
 
         UnitStats baseStats = stats.GetWorldUnitStats(baseUnit);
+        UnitAttacks attacks = stats.GetBattleUnitAttacks(state, unitId);
         AttackDetails attackDetails = new(
-            definition.Attack,
-            stats.GetWorldAttackStats(baseUnit, definition.Attack),
-            stats.GetBattleAttackStats(state, unitId, definition.Attack));
+            attacks.Attack,
+            stats.GetWorldAttackStats(baseUnit, attacks.Attack),
+            stats.GetBattleAttackStats(state, unitId, attacks.Attack));
         UnitExperience experience = stats.GetBattleUnitExperience(state, unitId);
 
         if (state.Outcome is not null)
@@ -142,12 +143,12 @@ internal sealed record UnitDetailsViewModel(
         bool isUpgradeBlocked = CheckUpgradeBlocked(unit.DefinitionId, unit.IsTypeLocked, experience, owner, stats);
 
         AttackDetails? secondaryAttackDetails;
-        if (definition.SecondaryAttack is not null)
+        if (attacks.SecondaryAttack is not null)
         {
             secondaryAttackDetails = new AttackDetails(
-                definition.SecondaryAttack,
-                stats.GetWorldAttackStats(baseUnit, definition.SecondaryAttack),
-                stats.GetBattleAttackStats(state, unitId, definition.SecondaryAttack));
+                attacks.SecondaryAttack,
+                stats.GetWorldAttackStats(baseUnit, attacks.SecondaryAttack),
+                stats.GetBattleAttackStats(state, unitId, attacks.SecondaryAttack));
         }
         else
         {
@@ -155,7 +156,7 @@ internal sealed record UnitDetailsViewModel(
         }
 
         AttackDetails? alternativeAttackDetails;
-        if (definition.Attack.AlternativeAttackId is { } alternativeAttackId)
+        if (attacks.Attack.AlternativeAttackId is { } alternativeAttackId)
         {
             UnitAttackDefinition alternativeAttack = definitions.GetAttack(alternativeAttackId);
 
@@ -185,7 +186,7 @@ internal sealed record UnitDetailsViewModel(
             unit.IsTypeLocked,
             definitions,
             texts,
-            unit.Wards,
+            stats.GetBattleUnitWards(state, unitId),
             stats.GetBattleUnitLeadership(state, unitId),
             statuses,
             permanentModifiers,
@@ -204,10 +205,11 @@ internal sealed record UnitDetailsViewModel(
         UnitStats unitStats = stats.GetWorldUnitStats(unit);
         WorldUnit baseUnit = unit with { Modifiers = GetScenarioModifiers(unit.Modifiers) };
         UnitStats baseStats = stats.GetWorldUnitStats(baseUnit);
+        UnitAttacks attacks = stats.GetWorldUnitAttacks(unit);
         AttackDetails attackDetails = new(
-            definition.Attack,
-            stats.GetWorldAttackStats(baseUnit, definition.Attack),
-            stats.GetWorldAttackStats(unit, definition.Attack));
+            attacks.Attack,
+            stats.GetWorldAttackStats(baseUnit, attacks.Attack),
+            stats.GetWorldAttackStats(unit, attacks.Attack));
         IReadOnlyList<UnitModifierViewModel> modifiers = UnitModifierViewModel.CreateAll(unit, definitions, texts);
         UnitExperience experience = stats.GetWorldUnitExperience(unit);
         bool isUpgradeBlocked = CheckUpgradeBlocked(unit.DefinitionId, unit.IsTypeLocked, experience, owner, stats);
@@ -221,12 +223,12 @@ internal sealed record UnitDetailsViewModel(
             texts);
 
         AttackDetails? secondaryAttackDetails;
-        if (definition.SecondaryAttack is not null)
+        if (attacks.SecondaryAttack is not null)
         {
             secondaryAttackDetails = new AttackDetails(
-                definition.SecondaryAttack,
-                stats.GetWorldAttackStats(baseUnit, definition.SecondaryAttack),
-                stats.GetWorldAttackStats(unit, definition.SecondaryAttack));
+                attacks.SecondaryAttack,
+                stats.GetWorldAttackStats(baseUnit, attacks.SecondaryAttack),
+                stats.GetWorldAttackStats(unit, attacks.SecondaryAttack));
         }
         else
         {
@@ -234,7 +236,7 @@ internal sealed record UnitDetailsViewModel(
         }
 
         AttackDetails? alternativeAttackDetails;
-        if (definition.Attack.AlternativeAttackId is { } alternativeAttackId)
+        if (attacks.Attack.AlternativeAttackId is { } alternativeAttackId)
         {
             UnitAttackDefinition alternativeAttack = definitions.GetAttack(alternativeAttackId);
 
@@ -327,6 +329,16 @@ internal sealed record UnitDetailsViewModel(
             damage = new StatValueViewModel(TextSpans.FromText($"+{attackDetails.BaseStats.IncreaseDamagePercent}%"), attackDetails.Stats.IncreaseDamagePercent - attackDetails.BaseStats.IncreaseDamagePercent);
             isMaxDamage = false;
         }
+        else if (attackDetails.BaseStats.ReduceDamagePercent > 0)
+        {
+            damage = new StatValueViewModel(TextSpans.FromText($"-{attackDetails.BaseStats.ReduceDamagePercent}%"), 0);
+            isMaxDamage = false;
+        }
+        else if (attackDetails.BaseStats.ReduceInitiativePercent > 0)
+        {
+            damage = new StatValueViewModel(TextSpans.FromText($"-{attackDetails.BaseStats.ReduceInitiativePercent}%"), 0);
+            isMaxDamage = false;
+        }
         else if (alternativeAttackDetails is not null && alternativeAttackDetails.BaseStats.Damage > 0 && alternativeAttackDetails.Stats.Damage > 0)
         {
             damage = new StatValueViewModel(TextSpans.FromText(alternativeAttackDetails.BaseStats.Damage.ToString()), alternativeAttackDetails.Stats.Damage - alternativeAttackDetails.BaseStats.Damage);
@@ -348,7 +360,12 @@ internal sealed record UnitDetailsViewModel(
         UnitDamageOverTimeViewModel? damageOverTime;
         if (secondaryAttackDetails is not null)
         {
-            secondaryAttack = UnitAttackViewModel.Create(secondaryAttackDetails.Attack, attacksTwice: false, CreateDrain(secondaryAttackDetails));
+            secondaryAttack = new UnitAttackViewModel(
+                FormatSecondaryAttack(secondaryAttackDetails),
+                UnitAttackSourceViewModel.Create(secondaryAttackDetails.Stats.Source, definitions, texts),
+                false,
+                CreateDrain(secondaryAttackDetails),
+                null);
             secondaryAccuracy = CreateAccuracy(secondaryAttackDetails);
             damageOverTime = UnitDamageOverTimeViewModel.Create(secondaryAttackDetails.Attack, secondaryAttackDetails.Stats.Damage);
         }
@@ -362,24 +379,27 @@ internal sealed record UnitDetailsViewModel(
         UnitAttackViewModel? alternativeAttack;
         StatValueViewModel? alternativeTargets;
         StatValueViewModel? alternativeAccuracy;
+        string? targetsNote;
         if (alternativeAttackDetails is not null)
         {
             GlobalText alternativeAttackName = texts.GetGlobalText(alternativeAttackDetails.Attack.NameTextId);
 
             alternativeAttack = new UnitAttackViewModel(
                 Tr("or {0}", alternativeAttackName.Text),
-                UnitAttackSourceViewModel.Create(alternativeAttackDetails.Attack.Source),
+                UnitAttackSourceViewModel.Create(alternativeAttackDetails.Stats.Source, definitions, texts),
                 false,
                 CreateDrain(alternativeAttackDetails),
                 CreateCriticalHit(alternativeAttackDetails));
-            alternativeTargets = CreateTargets(alternativeAttackDetails.Attack.Reach);
+            alternativeTargets = new StatValueViewModel(UnitAttackFormatter.FormatTargets(alternativeAttackDetails.Stats.Reach, texts), 0);
             alternativeAccuracy = CreateAccuracy(alternativeAttackDetails);
+            targetsNote = FormatReachNames(attackDetails.Stats.Reach, alternativeAttackDetails.Stats.Reach, texts);
         }
         else
         {
             alternativeAttack = null;
             alternativeTargets = null;
             alternativeAccuracy = null;
+            targetsNote = UnitAttackFormatter.FormatReachName(attackDetails.Stats.Reach, texts);
         }
 
         int currentExperience;
@@ -402,9 +422,11 @@ internal sealed record UnitDetailsViewModel(
             accuracyNote = null;
         }
 
+        StatValueViewModel targets = new(UnitAttackFormatter.FormatTargets(attackDetails.Stats.Reach, texts), 0);
+
         List<StatRowViewModel> rows =
         [
-            new(IconMoniker.Target, Tr("Targets"), CreateTargets(attackDetails.Attack.Reach), alternativeTargets, null),
+            new(IconMoniker.Target, Tr("Targets"), targets, alternativeTargets, targetsNote),
             new(IconMoniker.Armor, Tr("Armor"), new StatValueViewModel(TextSpans.FromText(baseStats.Armor.ToString()), unitStats.Armor - baseStats.Armor), null, null),
             new(IconMoniker.Accuracy, Tr("Accuracy"), CreateAccuracy(attackDetails), secondaryAccuracy ?? alternativeAccuracy, accuracyNote),
             new(IconMoniker.Initiative, Tr("Initiative"), new StatValueViewModel(TextSpans.FromText(baseStats.Initiative.ToString()), unitStats.Initiative - baseStats.Initiative), null, null)
@@ -422,13 +444,13 @@ internal sealed record UnitDetailsViewModel(
 
         GlobalText description = texts.GetGlobalText(definition.DescriptionTextId);
         GlobalText attackName = texts.GetGlobalText(attackDetails.Attack.NameTextId);
-        UnitAttackSourceViewModel attackSourceViewModel = UnitAttackSourceViewModel.Create(attackDetails.Attack.Source);
-        UnitAttackViewModel attackViewModel = new(attackName.Text, attackSourceViewModel, definition.AttacksTwice, CreateDrain(attackDetails), CreateCriticalHit(attackDetails));
+        UnitAttackSourceViewModel attackSourceViewModel = UnitAttackSourceViewModel.Create(attackDetails.Stats.Source, definitions, texts);
+        UnitAttackViewModel attackViewModel = new(attackName.Text, attackSourceViewModel, unitStats.AttacksTwice, CreateDrain(attackDetails), CreateCriticalHit(attackDetails));
 
         return new UnitDetailsViewModel(
-            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(definitionId)),
+            new AssetSpriteKey.UnitEventPortrait(ScenarioEventPortraitId.Unit(definitionId)) { ModId = definitions.ModId },
             name,
-            description.Text,
+            GlobalTextFormatter.Format(description),
             level,
             hitpoints,
             unitStats.MaxHitpoints,
@@ -445,13 +467,13 @@ internal sealed record UnitDetailsViewModel(
             secondaryAttack,
             alternativeAttack,
             rows,
-            CreateWardGrid(wards, UnitWardCategory.Always),
-            CreateWardGrid(wards, UnitWardCategory.Once),
+            CreateWardGrid(wards, UnitWardCategory.Always, definitions, texts),
+            CreateWardGrid(wards, UnitWardCategory.Once, definitions, texts),
             leadershipRow,
             statuses,
             permanentModifiers,
             UnitSummonsViewModel.Create(attackDetails.Attack, definitions, texts),
-            CreateWardGrid(GetGrantedWards(attackDetails.Attack, definitions), UnitWardCategory.Once),
+            CreateWardGrid(GetGrantedWards(attackDetails.Stats, definitions), UnitWardCategory.Once, definitions, texts),
             battleItems);
     }
 
@@ -483,21 +505,25 @@ internal sealed record UnitDetailsViewModel(
         return items;
     }
 
-    private static ImmutableArray<UnitWard> GetGrantedWards(UnitAttackDefinition attack, IGameDefinitionProvider definitions)
+    private static ImmutableArray<UnitWard> GetGrantedWards(UnitAttackStats attackStats, IGameDefinitionProvider definitions)
     {
         ImmutableArray<UnitWard>.Builder wards = ImmutableArray.CreateBuilder<UnitWard>();
 
-        foreach (UnitModifierDefinitionId modifierId in attack.WardModifierIds)
+        foreach (UnitModifierDefinitionId modifierId in attackStats.WardModifierIds)
         {
             UnitModifierDefinition modifier = definitions.GetUnitModifier(modifierId);
 
-            wards.AddRange(modifier.Wards);
+            wards.AddRange(modifier.Effects.Wards);
         }
 
         return wards.ToImmutable();
     }
 
-    private static UnitWardGridViewModel? CreateWardGrid(ImmutableArray<UnitWard> wards, UnitWardCategory category)
+    private static UnitWardGridViewModel? CreateWardGrid(
+        ImmutableArray<UnitWard> wards,
+        UnitWardCategory category,
+        IGameDefinitionProvider definitions,
+        IGameTextProvider texts)
     {
         List<UnitWardItemViewModel> items = [];
         bool hasActive = false;
@@ -507,7 +533,7 @@ internal sealed record UnitDetailsViewModel(
             UnitWard ward = type(category);
             bool isActive = wards.Contains(ward);
 
-            items.Add(UnitWardItemBuilder.Build(ward, isActive));
+            items.Add(UnitWardItemBuilder.Build(ward, isActive, definitions, texts));
 
             if (isActive)
             {
@@ -562,8 +588,8 @@ internal sealed record UnitDetailsViewModel(
     {
         if (attackDetails.Stats.CriticalHitDamagePercent > 0)
         {
-            int damage = attackDetails.Stats.Damage * attackDetails.Stats.CriticalHitDamagePercent / 100;
-            int baseDamage = attackDetails.BaseStats.Damage * attackDetails.BaseStats.CriticalHitDamagePercent / 100;
+            int damage = attackDetails.Stats.CriticalHitDamage;
+            int baseDamage = attackDetails.BaseStats.CriticalHitDamage;
 
             return new StatValueViewModel(TextSpans.FromText(Tr("+{0} Critical damage", damage)), damage - baseDamage);
         }
@@ -587,14 +613,45 @@ internal sealed record UnitDetailsViewModel(
         }
     }
 
-    private static StatValueViewModel CreateTargets(UnitAttackReach reach)
+    private static string FormatSecondaryAttack(AttackDetails attackDetails)
     {
-        return reach switch
+        if (attackDetails.Stats.ReduceDamagePercent > 0)
         {
-            UnitAttackReach.All => new StatValueViewModel(TrSpans("{0:b} {1:i}", GridPosition.Count, Tr("(All)")), 0),
-            UnitAttackReach.Any => new StatValueViewModel(TrSpans("{0:b} {1:i}", 1, Tr("(Ranged)")), 0),
-            UnitAttackReach.Adjacent => new StatValueViewModel(TrSpans("{0:b} {1:i}", 1, Tr("(Melee)")), 0)
-        };
+            return Tr("Reduce damage by {0}%", attackDetails.Stats.ReduceDamagePercent);
+        }
+        else if (attackDetails.Stats.ReduceInitiativePercent > 0)
+        {
+            return Tr("Reduce initiative by {0}%", attackDetails.Stats.ReduceInitiativePercent);
+        }
+        else
+        {
+            return UnitAttackFormatter.FormatType(attackDetails.Attack.Type);
+        }
+    }
+
+    private static string? FormatReachNames(UnitAttackReach reach, UnitAttackReach alternativeReach, IGameTextProvider texts)
+    {
+        string? name = UnitAttackFormatter.FormatReachName(reach, texts);
+        string? alternativeName = UnitAttackFormatter.FormatReachName(alternativeReach, texts);
+
+        if (name == alternativeName)
+        {
+            return name;
+        }
+        else
+        {
+            if (name is null)
+            {
+                name = "—";
+            }
+
+            if (alternativeName is null)
+            {
+                alternativeName = "—";
+            }
+
+            return $"{name} / {alternativeName}";
+        }
     }
 
     public override int GetHashCode()

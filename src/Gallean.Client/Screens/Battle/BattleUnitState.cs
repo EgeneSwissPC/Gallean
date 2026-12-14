@@ -9,12 +9,12 @@ internal static class BattleUnitState
     {
         public static Auras None { get; } = new(null, null, null);
 
-        public static Auras Resolve(IAssetMetadataProvider assets, UnitDefinitionId definitionId, BattleSide facing)
+        public static Auras Resolve(IAssetMetadataProvider assets, UnitDefinitionId definitionId, BattleSide facing, ModId? modId)
         {
             return new Auras(
-                ResolvePose(assets, definitionId, AssetAnimationKey.BattleUnitPose.Idle, facing),
-                ResolvePose(assets, definitionId, AssetAnimationKey.BattleUnitPose.Attack, facing),
-                ResolvePose(assets, definitionId, AssetAnimationKey.BattleUnitPose.Hit, facing));
+                ResolvePose(assets, definitionId, AssetAnimationKey.BattleUnitPose.Idle, facing, modId),
+                ResolvePose(assets, definitionId, AssetAnimationKey.BattleUnitPose.Attack, facing, modId),
+                ResolvePose(assets, definitionId, AssetAnimationKey.BattleUnitPose.Hit, facing, modId));
         }
 
         public AssetAnimationKey.BattleUnitAura? Get(AssetAnimationKey.BattleUnitPose pose)
@@ -31,9 +31,10 @@ internal static class BattleUnitState
             IAssetMetadataProvider assets,
             UnitDefinitionId definitionId,
             AssetAnimationKey.BattleUnitPose pose,
-            BattleSide facing)
+            BattleSide facing,
+            ModId? modId)
         {
-            AssetAnimationKey.BattleUnitAura key = new(definitionId, pose, facing);
+            AssetAnimationKey.BattleUnitAura key = new(definitionId, pose, facing) { ModId = modId };
 
             if (assets.GetOptionalAnimationMetadata(key) is not null)
             {
@@ -118,7 +119,7 @@ internal static class BattleUnitState
     {
         public static Feedback Experience(int experience)
         {
-            return new Feedback(FeedbackType.Heal, Tr("+{0} XP", experience));
+            return new Feedback(FeedbackType.Experience, Tr("+{0} XP", experience));
         }
     }
 
@@ -128,6 +129,8 @@ internal static class BattleUnitState
         Miss,
         Ward,
         Heal,
+        Experience,
+        ExtraAttack,
         Effect,
         Action
     }

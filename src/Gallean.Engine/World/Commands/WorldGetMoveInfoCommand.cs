@@ -56,10 +56,11 @@ public sealed record WorldGetMoveInfoCommand(WorldStackId StackId, bool AvoidBat
 
         // A step can begin while the cost so far is below the movement points, so nothing reachable this turn costs
         // more than movement points + one step. Bounding the search keeps it local on large maps.
-        int maxCost = stack.MovementPoints > int.MaxValue - WorldMovementCalculator.MaxMovementCost
+        int maxStepCost = WorldMovementCalculator.GetMaxMovementCost(context.Globals);
+        int maxCost = stack.MovementPoints > int.MaxValue - maxStepCost
             ? int.MaxValue
-            : stack.MovementPoints + WorldMovementCalculator.MaxMovementCost;
-        WorldPathMap? pathMap = plan.GetPathMap(stack.Position, player.FogOfWar, profile, interceptingCells, maxCost);
+            : stack.MovementPoints + maxStepCost;
+        WorldPathMap? pathMap = plan.GetPathMap(stack.Position, player.FogOfWar, profile, interceptingCells, context.Globals, maxCost);
         ImmutableArray<WorldPosition>.Builder positions = ImmutableArray.CreateBuilder<WorldPosition>();
 
         if (pathMap is not null)

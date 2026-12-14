@@ -100,7 +100,7 @@ internal static class AutoRodCalculator
         ImmutableBitmap seen = player.FogOfWar;
         WorldPlan plan = WorldPlan.For(state);
         WorldMovementCalculator.MovementProfile profile = WorldMovementCalculator.GetMovementProfile(stack, context.Definitions);
-        WorldPathMap? pathMap = plan.GetPathMap(stack.Position, seen, profile, interceptingCells: null);
+        WorldPathMap? pathMap = plan.GetPathMap(stack.Position, seen, profile, interceptingCells: null, context.Globals);
 
         if (pathMap is null)
         {

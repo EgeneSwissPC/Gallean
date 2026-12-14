@@ -45,7 +45,7 @@ internal sealed partial class MapEditorBagScreenViewModel : AbstractScreenViewMo
     public string Title { get; }
     public IReadOnlyList<MapEditorOption<int>> Looks { get; }
     public ObservableCollection<MapEditorStockRowViewModel> Items { get; } = [];
-    public AssetSpriteKey PreviewKey => new AssetSpriteKey.Bag(isWater, SelectedLook.Value);
+    public AssetSpriteKey PreviewKey => new AssetSpriteKey.Bag(isWater, SelectedLook.Value) { ModId = null };
 
     public override bool BlurBackdrop => true;
 

@@ -231,7 +231,7 @@ internal sealed partial class ArmiesTabViewModel : ManagementTabViewModel
 
         return new ArmyUnitViewModel(
             unit.Id,
-            new AssetSpriteKey.UnitFace(unit.DefinitionId),
+            new AssetSpriteKey.UnitFace(unit.DefinitionId) { ModId = GameModel.ModId },
             UnitNameResolver.Resolve(unit, GameModel.Definitions, GameModel.Texts),
             unit.Level,
             unit.Hitpoints,

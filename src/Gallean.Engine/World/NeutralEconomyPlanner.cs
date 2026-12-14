@@ -357,7 +357,7 @@ internal static class NeutralEconomyPlanner
 
         private WorldUnit MakeUnit(UnitDefinition definition, WorldUnitId id)
         {
-            UnitStats stats = UnitStatsCalculator.GetStats(definition, definition.Level, [], context.Definitions, context.Globals);
+            UnitStats stats = UnitStatsCalculator.GetStats(definition, definition.Level, definition.MaxHitpoints, [], context.Definitions, context.Globals);
 
             return new WorldUnit(id, definition.Id, stats.MaxHitpoints, 0, definition.Level, [], null, IsTypeLocked: false);
         }

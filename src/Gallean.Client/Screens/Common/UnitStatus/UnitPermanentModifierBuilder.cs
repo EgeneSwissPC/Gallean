@@ -11,14 +11,18 @@ internal static class UnitPermanentModifierBuilder
     {
         public static ImmutableArray<Stat> All { get; } =
         [
-            new(modifier => modifier.Hitpoints, (modifier, value) => modifier with { Hitpoints = value }),
-            new(modifier => modifier.Armor, (modifier, value) => modifier with { Armor = value }),
-            new(modifier => modifier.Damage, (modifier, value) => modifier with { Damage = value }),
-            new(modifier => modifier.Accuracy, (modifier, value) => modifier with { Accuracy = value }),
-            new(modifier => modifier.Initiative, (modifier, value) => modifier with { Initiative = value }),
-            new(modifier => modifier.Leadership, (modifier, value) => modifier with { Leadership = value }),
-            new(modifier => modifier.MaxMovement, (modifier, value) => modifier with { MaxMovement = value }),
-            new(modifier => modifier.VisionRadius, (modifier, value) => modifier with { VisionRadius = value })
+            new(modifier => modifier.Effects.Hitpoints, (modifier, value) => modifier with { Effects = modifier.Effects with { Hitpoints = value } }),
+            new(modifier => modifier.Effects.Armor, (modifier, value) => modifier with { Effects = modifier.Effects with { Armor = value } }),
+            new(modifier => modifier.Effects.Damage, (modifier, value) => modifier with { Effects = modifier.Effects with { Damage = value } }),
+            new(modifier => modifier.Effects.Accuracy, (modifier, value) => modifier with { Effects = modifier.Effects with { Accuracy = value } }),
+            new(modifier => modifier.Effects.Heal, (modifier, value) => modifier with { Effects = modifier.Effects with { Heal = value } }),
+            new(modifier => modifier.Effects.Initiative, (modifier, value) => modifier with { Effects = modifier.Effects with { Initiative = value } }),
+            new(modifier => modifier.Effects.ExperienceKilled, (modifier, value) => modifier with { Effects = modifier.Effects with { ExperienceKilled = value } }),
+            new(modifier => modifier.Effects.ExperienceNextLevel, (modifier, value) => modifier with { Effects = modifier.Effects with { ExperienceNextLevel = value } }),
+            new(modifier => modifier.Effects.Leadership, (modifier, value) => modifier with { Effects = modifier.Effects with { Leadership = value } }),
+            new(modifier => modifier.Effects.MaxMovement, (modifier, value) => modifier with { Effects = modifier.Effects with { MaxMovement = value } }),
+            new(modifier => modifier.Effects.VisionRadius, (modifier, value) => modifier with { Effects = modifier.Effects with { VisionRadius = value } }),
+            new(modifier => modifier.Effects.Negotiate, (modifier, value) => modifier with { Effects = modifier.Effects with { Negotiate = value } })
         ];
     }
 
@@ -35,7 +39,7 @@ internal static class UnitPermanentModifierBuilder
 
         foreach (UnitModifier modifier in modifiers)
         {
-            if (modifier.RemainingTurns is null && modifier.Source is not UnitModifierSource.Scenario)
+            if (modifier.RemainingTurns is null && modifier.Source is not (UnitModifierSource.Scenario or UnitModifierSource.Attack))
             {
                 LeaderUpgradeDefinition? upgrade = FindLeaderUpgrade(modifier, leaderUpgrades);
 
@@ -117,7 +121,7 @@ internal static class UnitPermanentModifierBuilder
                     UnitModifierIconResolver.Resolve(definition),
                     group.Key.Name,
                     group.Key.Description,
-                    FormatEffects(definition, texts),
+                    FormatEffects(definition, definitions, texts),
                     group.Count(),
                     []);
             }
@@ -130,7 +134,7 @@ internal static class UnitPermanentModifierBuilder
         IGameTextProvider texts)
     {
         ILookup<(string Effects, UnitModifierSource Source), UnitModifierDefinition> groups = modifiers.ToLookup(
-            modifier => (FormatEffects(WithoutStats(definitions.GetUnitModifier(modifier.DefinitionId)), texts), modifier.Source),
+            modifier => (FormatEffects(WithoutStats(definitions.GetUnitModifier(modifier.DefinitionId)), definitions, texts), modifier.Source),
             modifier => WithoutStats(definitions.GetUnitModifier(modifier.DefinitionId)));
 
         foreach (IGrouping<(string Effects, UnitModifierSource Source), UnitModifierDefinition> group in groups)
@@ -142,7 +146,7 @@ internal static class UnitPermanentModifierBuilder
                 yield return new UnitPermanentModifierViewModel(
                     ResolveType(definition),
                     UnitModifierIconResolver.Resolve(definition),
-                    FormatEffects(definition, texts),
+                    FormatEffects(definition, definitions, texts),
                     FormatSource(group.Key.Source),
                     null,
                     group.Count(),
@@ -169,7 +173,7 @@ internal static class UnitPermanentModifierBuilder
 
             if (builder.TryBuild(out UnitModifierDefinition? total) && stat.Get(total) != default)
             {
-                yield return BuildStat(total, BuildSources(stat, modifiers, definitions), texts);
+                yield return BuildStat(total, BuildSources(stat, modifiers, definitions), definitions, texts);
             }
         }
     }
@@ -177,11 +181,12 @@ internal static class UnitPermanentModifierBuilder
     private static UnitPermanentModifierViewModel BuildStat(
         UnitModifierDefinition definition,
         IReadOnlyList<UnitPermanentModifierSourceViewModel> sources,
+        IGameDefinitionProvider definitions,
         IGameTextProvider texts)
     {
         UnitPermanentModifierType type = ResolveType(definition);
         IconMoniker icon = UnitModifierIconResolver.Resolve(definition);
-        string name = FormatEffects(definition, texts);
+        string name = FormatEffects(definition, definitions, texts);
 
         if (sources.Count > 1)
         {
@@ -233,15 +238,55 @@ internal static class UnitPermanentModifierBuilder
 
     private static UnitModifierDefinition WithOnlyStat(UnitModifierDefinition modifier, Stat stat)
     {
-        UnitModifierDefinition empty = WithoutStats(modifier) with
+        UnitModifierDefinition withoutStats = WithoutStats(modifier);
+        UnitModifierDefinition empty = withoutStats with
         {
-            MoveAbility = UnitMoveAbility.None,
-            RegenerationPercent = 0,
-            DrainPercent = 0,
-            FastRetreat = false,
-            PurchaseDiscountPercent = 0,
-            LeaderAbilities = LeaderAbility.None,
-            Wards = []
+            Effects = withoutStats.Effects with
+            {
+                MoveAbility = UnitMoveAbility.None,
+                RegenerationPercent = 0,
+                DrainPercent = 0,
+                CriticalHit = null,
+                CriticalHitDamagePercent = 0,
+                CriticalHitAccuracy = 0,
+                MaxCriticalHitDamagePercent = 0,
+                ReduceLevelExperience = 0,
+                ReduceLevelCount = 0,
+                ReduceLevelResistancePercent = 0,
+                AttackId = null,
+                RemoveSecondaryAttack = false,
+                AttackType = null,
+                AttackConversion = null,
+                AttackSource = null,
+                AttackReach = null,
+                AttackDamageRatioPercent = null,
+                AttackDamageRatioBonus = 0,
+                RepeatAttackDamageRatio = false,
+                AttackIsInfinite = null,
+                AttackInfiniteChancePercent = 0,
+                AttackLevelBonus = 0,
+                AttacksTwice = null,
+                AttackProtectionPercent = 0,
+                IgnoreAttackProtection = false,
+                CanBeIntimidated = false,
+                AttackStatusUnits = [],
+                AttackWardModifierIds = [],
+                ModifierChances = [],
+                PickModifierIds = [],
+                AttackChancePickPercent = 0,
+                AttackWoundChancePickPercent = 0,
+                SummonLevelBonus = 0,
+                DoppelgangerLevelBonus = 0,
+                TransformSelfLevelBonus = 0,
+                SummonExperiencePercent = 0,
+                DoppelgangerExperiencePercent = 0,
+                TransformSelfExperiencePercent = 0,
+                WeakenSpellResistancePercent = 0,
+                FastRetreat = false,
+                PurchaseDiscountPercent = 0,
+                LeaderAbilities = LeaderAbility.None,
+                Wards = []
+            }
         };
 
         return stat.Set(empty, stat.Get(modifier));
@@ -261,15 +306,15 @@ internal static class UnitPermanentModifierBuilder
 
     private static UnitPermanentModifierType ResolveType(UnitModifierDefinition modifier)
     {
-        if (modifier.LeaderAbilities != LeaderAbility.None)
+        if (modifier.Effects.LeaderAbilities != LeaderAbility.None)
         {
             return UnitPermanentModifierType.Skill;
         }
-        else if (modifier.Wards.Length > 0)
+        else if (modifier.Effects.Wards.Length > 0)
         {
             return UnitPermanentModifierType.Protection;
         }
-        else if (modifier.Leadership.Flat > 0 || modifier.Leadership.Percent > 0)
+        else if (modifier.Effects.Leadership.Flat > 0 || modifier.Effects.Leadership.Percent > 0)
         {
             return UnitPermanentModifierType.Leadership;
         }
@@ -287,9 +332,9 @@ internal static class UnitPermanentModifierBuilder
         return (name.Text, description.Text);
     }
 
-    private static string FormatEffects(UnitModifierDefinition modifier, IGameTextProvider texts)
+    private static string FormatEffects(UnitModifierDefinition modifier, IGameDefinitionProvider definitions, IGameTextProvider texts)
     {
-        return string.Join(", ", UnitModifierFormatter.FormatEffects(modifier, texts));
+        return string.Join(", ", UnitModifierFormatter.FormatEffects(modifier, definitions, texts));
     }
 
     private static string FormatSource(UnitModifierSource source)
@@ -301,7 +346,14 @@ internal static class UnitPermanentModifierBuilder
             UnitModifierSource.Scenario => Tr("Permanent"),
             UnitModifierSource.Fortification => Tr("From city"),
             UnitModifierSource.Potion => Tr("Potion"),
-            UnitModifierSource.Spell => Tr("Spell")
+            UnitModifierSource.Spell => Tr("Spell"),
+            UnitModifierSource.Native => Tr("Innate"),
+            UnitModifierSource.Attack => Tr("Until the caster's next turn"),
+            UnitModifierSource.Group => Tr("From the party"),
+            UnitModifierSource.World => Tr("Conditional"),
+            UnitModifierSource.WeakenSpell => Tr("Spell"),
+            UnitModifierSource.Chance => Tr("Until the end of its turn in battle"),
+            UnitModifierSource.Pick => Tr("Until the end of the round in battle")
         };
     }
 }

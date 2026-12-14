@@ -13,15 +13,15 @@ public sealed class WorldStateJsonSerializerTests
     [Test]
     public async Task ScenarioRoundTripTest()
     {
-        GlobalDatabase globalDb = GlobalDatabaseLoader.Load(RiseOfTheElves.GlobalDatabasePath);
-        ScenarioDatabase scenarioDb = ScenarioDatabaseLoader.Load(RiseOfTheElves.ScenarioDatabasePath);
-        CampaignDatabase campaignDb = CampaignDatabaseLoader.Load(RiseOfTheElves.CampaignDatabasePath);
+        GlobalDatabase globalDb = GlobalDatabaseLoader.Load(GameDataCommon.Path);
+        ScenarioDatabase scenarioDb = ScenarioDatabaseLoader.Load(GameDataCommon.Path);
+        CampaignDatabase campaignDb = CampaignDatabaseLoader.Load(GameDataCommon.Path);
         Scenario scenario = ScenarioLoader.Load(
             globalDb,
             scenarioDb,
             campaignDb,
             new ScenarioId("S137SC0000"),
-            new GameDefinitionProvider(globalDb),
+            new GameDefinitionProvider(globalDb, modId: null),
             new GlobalVariables());
         using MemoryStream stream = new();
 
@@ -134,6 +134,17 @@ public sealed class WorldStateJsonSerializerTests
                     [new WorldSpellDefinitionId("spell")],
                     VisitorIds: [],
                     AiPriority: 1))
+                .Add(new WorldSiteId("market"), new WorldMarketSite(
+                    new WorldSiteId("market"),
+                    new WorldFootprint(new WorldPosition(0, 2), 1, 1),
+                    new WorldObjectVariant(5),
+                    new ScenarioTextId("market-title"),
+                    new ScenarioTextId("market-greeting"),
+                    new WorldResourceSet(500, 0, 0, 100, 0, 0),
+                    InfiniteResources: [WorldResourceType.Gold, WorldResourceType.GroveMana],
+                    VisitorIds: [],
+                    AiPriority: 5,
+                    SabotageTurns: 6))
                 .Add(new WorldSiteId("mercenary"), new WorldMercenarySite(
                     new WorldSiteId("mercenary"),
                     new WorldFootprint(new WorldPosition(1, 1), 1, 1),
@@ -170,6 +181,7 @@ public sealed class WorldStateJsonSerializerTests
 
         Assert.That(actual, Is.EqualTo(state));
         Assert.That(json, Does.Contain("\"visitorIds\":[1]"));
+        Assert.That(json, Does.Contain("\"sabotageTurns\":6"));
     }
 
     [Test]
@@ -771,5 +783,42 @@ public sealed class WorldStateJsonSerializerTests
             "{\"id\":\"Tomb0001\",\"position\":{\"x\":1,\"y\":1},\"ownerId\":2,\"leaderDefinitionId\":\"hero\",\"leaderName\":\"Aldric\",\"destroyerPlayerId\":1,\"destroyerLeaderDefinitionId\":\"orc\",\"destroyerLeaderName\":\"Morwen\",\"turn\":3}"));
         Assert.That(unnamedNode.ToJsonString(), Is.EqualTo(
             "{\"id\":\"Tomb0002\",\"position\":{\"x\":1,\"y\":1},\"ownerId\":1,\"leaderDefinitionId\":\"hero\",\"leaderName\":null,\"destroyerPlayerId\":null,\"destroyerLeaderDefinitionId\":null,\"destroyerLeaderName\":null,\"turn\":5}"));
+    }
+
+    [Test]
+    public async Task MarketWithoutSabotageTest()
+    {
+        WorldMap map = TestHelpers.SimpleMap(4, 4);
+        WorldPlayer player = TestHelpers.SimplePlayer(new WorldPlayerId(1), WorldRace.Elf, map);
+        (GameSession session, _) = new TestWorldEngineBuilder().WithMap(map).WithDefinition(TestHelpers.SimpleLord(player.LordId, player.Race, LordCategory.Warrior)).WithPlayer(player).BuildSession();
+        WorldState state = session.World.State with
+        {
+            Sites = ImmutableSortedDictionary<WorldSiteId, WorldSite>.Empty
+                .Add(new WorldSiteId("market"), new WorldMarketSite(
+                    new WorldSiteId("market"),
+                    new WorldFootprint(new WorldPosition(0, 2), 1, 1),
+                    new WorldObjectVariant(5),
+                    new ScenarioTextId("market-title"),
+                    new ScenarioTextId("market-greeting"),
+                    new WorldResourceSet(500, 0, 0, 100, 0, 0),
+                    InfiniteResources: [],
+                    VisitorIds: [],
+                    AiPriority: 5))
+        };
+        using MemoryStream stream = new();
+
+        await WorldStateJsonSerializer.SerializeAsync(stream, state);
+
+        string json = Encoding.UTF8.GetString(stream.ToArray());
+        JsonNode root = Assert.NotNull(JsonNode.Parse(json));
+        JsonNode sitesNode = Assert.NotNull(root["sites"]);
+        JsonObject marketNode = Assert.IsOfType<JsonObject>(sitesNode["market"]);
+
+        Assert.That(marketNode.Remove("sabotageTurns"), Is.True);
+
+        using MemoryStream legacyStream = new(Encoding.UTF8.GetBytes(root.ToJsonString()));
+        WorldState actual = await WorldStateJsonSerializer.DeserializeAsync(legacyStream);
+
+        Assert.That(actual, Is.EqualTo(state));
     }
 }

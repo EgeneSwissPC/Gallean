@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 namespace Gallean.Engine;
 
 internal static partial class ThiefCalculator
@@ -77,6 +79,36 @@ internal static partial class ThiefCalculator
             return new ThiefMageSiteTarget(mageSite);
         }
 
+        if (site is WorldMarketSite marketSite)
+        {
+            ImmutableArray<WorldThiefActionType> actionTypes = GetMarketActionTypes(context.Definitions);
+
+            if (!actionTypes.IsEmpty)
+            {
+                return new ThiefMarketSiteTarget(marketSite, actionTypes);
+            }
+            else
+            {
+                return null;
+            }
+        }
+
         return null;
+    }
+
+    private static ImmutableArray<WorldThiefActionType> GetMarketActionTypes(IGameDefinitionProvider definitions)
+    {
+        ImmutableArray<WorldThiefActionType> marketTypes = [WorldThiefActionType.StealMarket, WorldThiefActionType.SabotageMarket];
+        ImmutableArray<WorldThiefActionType>.Builder types = ImmutableArray.CreateBuilder<WorldThiefActionType>();
+
+        foreach (WorldThiefActionType type in marketTypes)
+        {
+            if (definitions.TryGetThiefAction(type) is not null)
+            {
+                types.Add(type);
+            }
+        }
+
+        return types.ToImmutable();
     }
 }

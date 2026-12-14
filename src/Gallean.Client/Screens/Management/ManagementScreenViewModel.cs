@@ -130,7 +130,8 @@ internal sealed partial class ManagementScreenViewModel : AbstractGameScreenView
                     WorldMerchantSite => new MerchantTabViewModel(gameModel, gameViewModel, screen, site.Id, stackId),
                     WorldMageSite => new MageTabViewModel(gameModel, gameViewModel, screen, site.Id, stackId),
                     WorldMercenarySite => new MercenaryTabViewModel(gameModel, gameViewModel, screen, site.Id, stackId),
-                    WorldTrainerSite => new TrainerTabViewModel(gameModel, gameViewModel, screen, stackId)
+                    WorldTrainerSite => new TrainerTabViewModel(gameModel, gameViewModel, screen, stackId),
+                    WorldMarketSite => new MarketTabViewModel(gameModel, gameViewModel, screen, site.Id, stackId)
                 });
             }
 
@@ -154,7 +155,7 @@ internal sealed partial class ManagementScreenViewModel : AbstractGameScreenView
             gameModel,
             gameViewModel,
             ScreenMusic.Keep,
-            new AssetSoundKey.BookOpen(),
+            new AssetSoundKey.BookOpen { ModId = gameModel.ModId },
             screen => [new SpellbookTabViewModel(gameModel, gameViewModel, screen), new SpellGroupsTabViewModel(gameModel, gameViewModel, screen)]);
     }
 
@@ -164,8 +165,18 @@ internal sealed partial class ManagementScreenViewModel : AbstractGameScreenView
             gameModel,
             gameViewModel,
             ScreenMusic.Keep,
-            new AssetSoundKey.BookOpen(),
+            new AssetSoundKey.BookOpen { ModId = gameModel.ModId },
             screen => [new QuestTabViewModel(gameModel, gameViewModel, screen)]);
+    }
+
+    public static ManagementScreenViewModel CreateForDiplomacy(GameModel gameModel, GameViewModel gameViewModel, WorldFortificationId capitalId)
+    {
+        ManagementScreenViewModel screen = CreateForFortification(gameModel, gameViewModel, capitalId);
+        DiplomacyTabViewModel diplomacy = screen.Tabs.OfType<DiplomacyTabViewModel>().First();
+
+        screen.ChangeSelectedTab(diplomacy);
+
+        return screen;
     }
 
     // Gallean Upgrade (docs/cities-overview.md): the list of the player's cities.
@@ -175,7 +186,7 @@ internal sealed partial class ManagementScreenViewModel : AbstractGameScreenView
             gameModel,
             gameViewModel,
             ScreenMusic.Keep,
-            new AssetSoundKey.InterfaceOpen(),
+            new AssetSoundKey.InterfaceOpen { ModId = gameModel.ModId },
             screen => [new CitiesTabViewModel(gameModel, gameViewModel, screen)]);
     }
 
@@ -186,7 +197,7 @@ internal sealed partial class ManagementScreenViewModel : AbstractGameScreenView
             gameModel,
             gameViewModel,
             ScreenMusic.Keep,
-            new AssetSoundKey.InterfaceOpen(),
+            new AssetSoundKey.InterfaceOpen { ModId = gameModel.ModId },
             screen => [new FinancesTabViewModel(gameModel, gameViewModel, screen)]);
     }
 
@@ -198,7 +209,7 @@ internal sealed partial class ManagementScreenViewModel : AbstractGameScreenView
             gameModel,
             gameViewModel,
             ScreenMusic.Keep,
-            new AssetSoundKey.InterfaceOpen(),
+            new AssetSoundKey.InterfaceOpen { ModId = gameModel.ModId },
             screen => [new ArmiesTabViewModel(gameModel, gameViewModel, screen), new GarrisonsTabViewModel(gameModel, gameViewModel, screen)]);
     }
 
@@ -213,7 +224,7 @@ internal sealed partial class ManagementScreenViewModel : AbstractGameScreenView
 
             for (int variant = 0; variant < AssetSoundKey.CapitalMusic.VariantCount; variant++)
             {
-                tracks.Add(new AssetSoundKey.CapitalMusic(race, variant));
+                tracks.Add(new AssetSoundKey.CapitalMusic(race, variant) { ModId = gameModel.ModId });
             }
 
             return ScreenMusic.Tracks(MusicQueue.Create(tracks, isLooping: true));
@@ -230,7 +241,7 @@ internal sealed partial class ManagementScreenViewModel : AbstractGameScreenView
 
         if (fortification is WorldCapital)
         {
-            return new AssetSoundKey.InterfaceOpen();
+            return new AssetSoundKey.InterfaceOpen { ModId = gameModel.ModId };
         }
         else
         {

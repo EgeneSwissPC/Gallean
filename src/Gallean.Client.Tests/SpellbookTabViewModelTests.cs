@@ -15,7 +15,7 @@ public sealed class SpellbookTabViewModelTests
         {
             foreach (SpellbookItemViewModel item in level.Spells)
             {
-                rows.Add($"{level.Title} | {item.SpellId.Value} | {item.Details.Name} | {item.Details.Description} | {item.Type} — {FormatPrice(Assert.NotNull(item.Status.Price))} | {FormatAvailability(item.Status.UnavailableReason)}");
+                rows.Add($"{level.Title} | {item.SpellId.Value} | {item.Details.Name.Text} | {item.Details.Description.Text} | {item.Type} — {FormatPrice(Assert.NotNull(item.Status.Price))} | {FormatAvailability(item.Status.UnavailableReason)}");
             }
         }
 
@@ -80,6 +80,7 @@ public sealed class SpellbookTabViewModelTests
             RequiredId: null,
             Category: WorldPlayerBuildingCategory.Spell,
             UnitBranch: null,
+            IsSideshow: false,
             Level: 2,
             Cost: WorldResourceSet.Empty,
             UnitIds: []);
@@ -235,6 +236,7 @@ public sealed class SpellbookTabViewModelTests
             RequiredId: null,
             Category: WorldPlayerBuildingCategory.Spell,
             UnitBranch: null,
+            IsSideshow: false,
             Level: 1,
             Cost: new WorldResourceSet(200, 0, 0, 0, 0, 0),
             UnitIds: []);
@@ -877,6 +879,7 @@ public sealed class SpellbookTabViewModelTests
             RequiredId: null,
             Category: WorldPlayerBuildingCategory.Spell,
             UnitBranch: null,
+            IsSideshow: false,
             Level: 2,
             Cost: WorldResourceSet.Empty,
             UnitIds: []);
@@ -947,6 +950,7 @@ public sealed class SpellbookTabViewModelTests
             RequiredId: null,
             Category: WorldPlayerBuildingCategory.Spell,
             UnitBranch: null,
+            IsSideshow: false,
             Level: 2,
             Cost: WorldResourceSet.Empty,
             UnitIds: []);
@@ -1068,6 +1072,7 @@ public sealed class SpellbookTabViewModelTests
             RequiredId: null,
             Category: WorldPlayerBuildingCategory.Spell,
             UnitBranch: null,
+            IsSideshow: false,
             Level: 1,
             Cost: new WorldResourceSet(200, 0, 0, 0, 0, 0),
             UnitIds: []);
@@ -1079,6 +1084,7 @@ public sealed class SpellbookTabViewModelTests
             RequiredId: null,
             Category: WorldPlayerBuildingCategory.Heal,
             UnitBranch: null,
+            IsSideshow: false,
             Level: 1,
             Cost: new WorldResourceSet(100, 0, 0, 0, 0, 0),
             UnitIds: []);
@@ -1127,6 +1133,7 @@ public sealed class SpellbookTabViewModelTests
             RequiredId: null,
             Category: WorldPlayerBuildingCategory.Spell,
             UnitBranch: null,
+            IsSideshow: false,
             Level: 1,
             Cost: WorldResourceSet.Empty,
             UnitIds: []);

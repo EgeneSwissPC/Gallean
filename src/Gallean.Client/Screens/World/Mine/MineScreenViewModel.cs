@@ -78,7 +78,7 @@ internal sealed partial class MineScreenViewModel : AbstractGameScreenViewModel
 
         if (await TryDispatchWorldActionAsync(new WorldUpgradeResourceNodeCommand(node.Id)))
         {
-            Game.PlaySound(new AssetSoundKey.CityGrow());
+            Game.PlaySound(new AssetSoundKey.CityGrow() { ModId = GameModel.ModId });
         }
 
         RefreshView();

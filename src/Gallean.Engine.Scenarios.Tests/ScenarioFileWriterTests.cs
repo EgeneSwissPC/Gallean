@@ -44,6 +44,7 @@ public sealed class ScenarioFileWriterTests
         Assert.That(actual.ScenarioFogs, Is.EquivalentTo(expected.ScenarioFogs));
         Assert.That(actual.ScenarioSpells, Is.EquivalentTo(expected.ScenarioSpells));
         Assert.That(actual.ScenarioSites, Is.EquivalentTo(expected.ScenarioSites));
+        Assert.That(actual.ScenarioBuildings, Is.EquivalentTo(expected.ScenarioBuildings));
         Assert.That(actual.ScenarioMages, Is.EquivalentTo(expected.ScenarioMages));
         Assert.That(actual.ScenarioMercenaries, Is.EquivalentTo(expected.ScenarioMercenaries));
         Assert.That(actual.ScenarioMerchants, Is.EquivalentTo(expected.ScenarioMerchants));
@@ -55,6 +56,43 @@ public sealed class ScenarioFileWriterTests
         Assert.That(actual.ScenarioVariables, Is.EquivalentTo(expected.ScenarioVariables));
         Assert.That(actual.ScenarioTalismanCharges, Is.EquivalentTo(expected.ScenarioTalismanCharges));
         Assert.That(actual.TextScenarios, Is.EquivalentTo(expected.TextScenarios));
+    }
+
+    // Gallean Upgrade: the event condition kinds upstream's reader added in 0.21 (0ef9e18b, 4b1ec927) round-trip too.
+    [Test]
+    public void NewConditionKindsRoundTripTest()
+    {
+        ScenarioFile original = ScenarioFileLoader.Load(TestScenarios.GreywaterCrossingPath, TestScenarios.Encoding);
+        Db.ScenarioEvent scenarioEvent = original.Tables.ScenarioEvents.First();
+        Db.ScenarioEventCondition[] added =
+        [
+            Condition(scenarioEvent, Db.ScenarioEventConditionType.OwningResource) with { Bank = new Db.ResourceSet(500, 0, 100, 0, 0, 0), GreaterOrEqual = true },
+            Condition(scenarioEvent, Db.ScenarioEventConditionType.GameMode) with { Mode = 2 },
+            Condition(scenarioEvent, Db.ScenarioEventConditionType.PlayerType) with { Ai = true },
+            Condition(scenarioEvent, Db.ScenarioEventConditionType.VariableComparison) with { Variable1 = 3, Variable2 = 4, Comparison = 1 },
+            Condition(scenarioEvent, Db.ScenarioEventConditionType.Script) with { Code = "return true", Description = "Always" }
+        ];
+        ScenarioFileTables tables = original.Tables with { ScenarioEventConditions = [.. original.Tables.ScenarioEventConditions, .. added] };
+        using MemoryStream stream = new();
+
+        ScenarioFileWriter.Write(tables, stream);
+        stream.Position = 0;
+
+        ScenarioFile written = ScenarioFileLoader.Load(stream, ScenarioFileLoader.DetectEncoding(stream));
+
+        Assert.That(written.Tables.ScenarioEventConditions.Where(condition => condition.Id.Value == scenarioEvent.Id), Is.EquivalentTo(tables.ScenarioEventConditions.Where(condition => condition.Id.Value == scenarioEvent.Id)));
+    }
+
+    private static Db.ScenarioEventCondition Condition(Db.ScenarioEvent scenarioEvent, Db.ScenarioEventConditionType category)
+    {
+        return new Db.ScenarioEventCondition(
+            scenarioEvent.ScenarioId,
+            new Db.Id(scenarioEvent.Id),
+            null,
+            category,
+            null, null, null, null, null, null, null, null,
+            null, null, null, null,
+            null, null, null, null, null, null, null);
     }
 
     [Test]

@@ -43,6 +43,11 @@ internal static partial class BattleItemCalculator
             return UserInfo.Fail(BattleCommandError.ItemUserNotLeader);
         }
 
+        if (IsBlockedByTransform(unit, context.Globals))
+        {
+            return UserInfo.Fail(BattleCommandError.ItemUserTransformed);
+        }
+
         List<SlotInfo> slots = [];
 
         foreach (BattleItem item in state.Items)
@@ -75,6 +80,11 @@ internal static partial class BattleItemCalculator
         if (!IsStackLeader(unit, context.Definitions))
         {
             return ItemInfo.Fail(BattleCommandError.ItemUserNotLeader);
+        }
+
+        if (IsBlockedByTransform(unit, context.Globals))
+        {
+            return ItemInfo.Fail(BattleCommandError.ItemUserTransformed);
         }
 
         return GetUserItemInfo(state, context, unit, slot, target);
@@ -129,19 +139,45 @@ internal static partial class BattleItemCalculator
 
         BattleItemUsedEvent usedEvent = new(unit.Side, slot, item.ItemId, unit.Id, target);
 
-        return new ItemInfo(effectInfo.Targets, [usedEvent, .. effectInfo.Events], null);
+        if (EndsTurn(itemDefinition.Effect, context.Definitions))
+        {
+            return new ItemInfo(effectInfo.Targets, [usedEvent, .. effectInfo.Events, new BattleUnitTurnEndingEvent(unit.Id)], null);
+        }
+        else
+        {
+            return new ItemInfo(effectInfo.Targets, [usedEvent, .. effectInfo.Events], null);
+        }
     }
 
     private static bool IsStackLeader(BattleUnit unit, IGameDefinitionProvider definitions)
     {
-        if (unit.SummonerId is not null || unit.HasStatusEffect<BattleTransformStatusEffect>())
+        if (unit.SummonerId is not null)
         {
             return false;
         }
 
-        UnitDefinition definition = definitions.GetUnit(unit.DefinitionId);
+        BattleTransformStatusEffect? transform = BattleTransformationCalculator.GetTransformEffect(unit);
+        UnitDefinitionId definitionId;
+
+        if (transform is null)
+        {
+            definitionId = unit.DefinitionId;
+        }
+        else
+        {
+            definitionId = transform.RestoreDefinitionId;
+        }
+
+        UnitDefinition definition = definitions.GetUnit(definitionId);
 
         return definition.Leadership is > 0;
+    }
+
+    private static bool IsBlockedByTransform(BattleUnit unit, GlobalVariables globals)
+    {
+        BattleTransformStatusEffect? transform = BattleTransformationCalculator.GetTransformEffect(unit);
+
+        return transform is not null && !globals.BattleItemAllowedTransformTypes.Contains(transform.Type);
     }
 
     private static bool TryGetItem(BattleState state, BattleSide side, LeaderEquipmentSlot slot, [NotNullWhen(true)] out BattleItem? result)
@@ -165,7 +201,8 @@ internal static partial class BattleItemCalculator
 
         if (requiredAbility is not null)
         {
-            LeaderAbility abilities = context.UnitStats.GetBattleUnitAbilities(state, unitId);
+            BattleState restoredState = BattleTransformationCalculator.Restore(state, context, unitId);
+            LeaderAbility abilities = context.UnitStats.GetBattleUnitAbilities(restoredState, unitId);
             return abilities.HasFlag(requiredAbility.Value);
         }
         else
@@ -194,6 +231,27 @@ internal static partial class BattleItemCalculator
             BattleRoundType.Normal => true,
             BattleRoundType.Recovery => effect.Accept(RecoveryEffectVisitor.Instance, definitions)
         };
+    }
+
+    private static bool EndsTurn(ItemEffect effect, IGameDefinitionProvider definitions)
+    {
+        return effect switch
+        {
+            HealItemEffect => true,
+            AttackItemEffect attackEffect => AttackEndsTurn(attackEffect, definitions),
+            ReviveItemEffect => true,
+            TemporaryBoostItemEffect => true,
+            PermanentBoostItemEffect => true,
+            SpellItemEffect => true
+        };
+    }
+
+    private static bool AttackEndsTurn(AttackItemEffect effect, IGameDefinitionProvider definitions)
+    {
+        UnitAttackDefinition attack = definitions.GetAttack(effect.AttackId);
+        IBattleAttackResolver resolver = BattleAttackResolverFactory.Create(attack.Type);
+
+        return resolver.EndsTurn;
     }
 
     private static IEnumerable<BattleAttackTarget> EnumerateAttackTargets(BattleState state)

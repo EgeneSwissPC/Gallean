@@ -25,7 +25,7 @@ import os
 import re
 import sys
 
-DATA = "src/Gallean.Entities.GameData/RiseOfTheElves"
+DATA = "src/Gallean.Entities.GameData/Common"
 STAT_FIELDS = ["HIT_POINT", "ENROLL_C", "REVIVE_C", "HEAL_C", "TRAINING_C", "XP_KILLED", "XP_NEXT", "ARMOR",
                "REGEN", "DYN_UPG1", "DYN_UPG2", "DYN_UPG_LV"]
 

@@ -50,9 +50,14 @@ internal partial class WorldEngine
         WorldPlayer owner = state.Players[ev.OwnerId];
         ImmutableBitmap updatedFog = FogOfWarCalculator.UpdateStack(owner.FogOfWar, updatedStack, Context);
 
-        return state with
+        state = state with
         {
             Players = state.Players.SetItem(owner.Id, owner with { FogOfWar = updatedFog })
         };
+
+        state = UnitWorldModifierCalculator.UpdateUnitModifiers(state, Context.Definitions);
+        state = UnitGroupModifierCalculator.UpdateUnitModifiers(state, Context.Definitions);
+
+        return state;
     }
 }

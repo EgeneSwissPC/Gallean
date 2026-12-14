@@ -1,6 +1,7 @@
 using Gallean.Common;
 using Gallean.Configuration;
 using Gallean.Engine;
+using Gallean.Entities.GameData;
 using Gallean.Tests.Common;
 
 namespace Gallean.Client.Tests;
@@ -36,6 +37,7 @@ public sealed class CampaignSelectScreenViewModelTests
     public async Task SelectionTest()
     {
         GameScenario firstScenario = new(
+            ModId: null,
             CustomScenarioId: null,
             "scenario-1",
             "First scenario",
@@ -47,8 +49,10 @@ public sealed class CampaignSelectScreenViewModelTests
             "Strategy First",
             IsSkirmish: false,
             CanImportLeader: false,
+            [],
             []);
         GameScenario secondScenario = new(
+            ModId: null,
             CustomScenarioId: null,
             "scenario-2",
             "Second scenario",
@@ -60,8 +64,10 @@ public sealed class CampaignSelectScreenViewModelTests
             null,
             IsSkirmish: false,
             CanImportLeader: false,
+            [],
             []);
         GameScenario elvenScenario = new(
+            ModId: null,
             CustomScenarioId: null,
             "elven-scenario",
             "Elven scenario",
@@ -73,6 +79,7 @@ public sealed class CampaignSelectScreenViewModelTests
             "Erin Martel",
             IsSkirmish: false,
             CanImportLeader: false,
+            [],
             []);
         GameCampaign campaign = new(
             CustomScenarioId: null,
@@ -102,52 +109,52 @@ public sealed class CampaignSelectScreenViewModelTests
             new ScenarioRace(WorldRace.Neutral, new GlobalTextId("X000TG0004")),
             IsSkirmish: true,
             [firstScenario]);
-        (_, IGameTextProvider texts, IGameDefinitionProvider definitions) = new GameLoader(new RandomProvider(0)).LoadCampaigns(Language.English);
+        (_, IGameTextProvider texts, IGameDefinitionProvider definitions, IUnitStatsProvider stats) = new GameLoader(new RandomProvider(0), GameDataCommon.Path, mod: null).LoadCampaigns(Language.English);
         GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
-        CampaignSelectScreenViewModel viewModel = new(gameViewModel, NullAssetPreloader.Instance, texts, definitions, [expansionCampaign, elvenCampaign, skirmish, campaign], customCampaigns: []);
+        CampaignSelectScreenViewModel viewModel = new(gameViewModel, NullAssetPreloader.Instance, texts, definitions, stats, [expansionCampaign, elvenCampaign, skirmish, campaign], customCampaigns: []);
 
         Assert.That(viewModel.MainCampaigns, Is.EqualTo([
-            new CampaignSelectItemViewModel(campaign, new AssetSpriteKey.UnitPortrait(new UnitDefinitionId("G000UU0019")), "Empire", "Campaign"),
-            new CampaignSelectItemViewModel(elvenCampaign, new AssetSpriteKey.UnitPortrait(new UnitDefinitionId("G000UU8009")), "Elven Alliance", "Elven campaign")
+            new CampaignSelectItemViewModel(campaign, new AssetSpriteKey.UnitPortrait(new UnitDefinitionId("G000UU0019")) { ModId = null }, "Empire", "Campaign"),
+            new CampaignSelectItemViewModel(elvenCampaign, new AssetSpriteKey.UnitPortrait(new UnitDefinitionId("G000UU8009")) { ModId = null }, "Elven Alliance", "Elven campaign")
         ]));
         Assert.That(viewModel.ExpansionCampaigns, Is.EqualTo([
-            new CampaignSelectItemViewModel(expansionCampaign, new AssetSpriteKey.UnitPortrait(new UnitDefinitionId("G000UU0021")), "Empire", "Expansion campaign (Level 2+)")
+            new CampaignSelectItemViewModel(expansionCampaign, new AssetSpriteKey.UnitPortrait(new UnitDefinitionId("G000UU0021")) { ModId = null }, "Empire", "Expansion campaign (Level 2+)")
         ]));
         Assert.That(viewModel.CustomCampaigns, Is.Empty);
-        Assert.That(viewModel.SelectedCampaign, Is.EqualTo(new CampaignSelectItemViewModel(campaign, new AssetSpriteKey.UnitPortrait(new UnitDefinitionId("G000UU0019")), "Empire", "Campaign")));
+        Assert.That(viewModel.SelectedCampaign, Is.EqualTo(new CampaignSelectItemViewModel(campaign, new AssetSpriteKey.UnitPortrait(new UnitDefinitionId("G000UU0019")) { ModId = null }, "Empire", "Campaign")));
         Assert.That(viewModel.FirstScenario, Is.EqualTo(firstScenario));
-        Assert.That(viewModel.MainMenuBackground, Is.EqualTo(new MainMenuBackgroundViewModel(new AssetSpriteKey.MainMenuBackgroundV2(), new AssetAnimationKey.MainMenuBackgroundOverlay(1))));
+        Assert.That(viewModel.MainMenuBackground, Is.EqualTo(new MainMenuBackgroundViewModel(new AssetSpriteKey.MainMenuBackgroundV2() { ModId = null }, new AssetAnimationKey.MainMenuBackgroundOverlay(1) { ModId = null })));
         Assert.That(viewModel.Background, Is.Null);
 
         await viewModel.RevealBackgroundCommand.ExecuteAsync(null);
 
         MenuBackgroundViewModel background = Assert.NotNull(viewModel.Background);
-        Assert.That(background.SpriteKey, Is.EqualTo(new AssetSpriteKey.RaceSelectionBackground(WorldRace.Human)));
+        Assert.That(background.SpriteKey, Is.EqualTo(new AssetSpriteKey.RaceSelectionBackground(WorldRace.Human) { ModId = null }));
         Assert.That(background.OverlayKeys, Is.EqualTo([
-            new AssetAnimationKey.RaceSelectionBackgroundOverlay(WorldRace.Human, 0),
-            new AssetAnimationKey.RaceSelectionBackgroundOverlay(WorldRace.Human, 1)
+            new AssetAnimationKey.RaceSelectionBackgroundOverlay(WorldRace.Human, 0) { ModId = null },
+            new AssetAnimationKey.RaceSelectionBackgroundOverlay(WorldRace.Human, 1) { ModId = null }
         ]));
 
         viewModel.SelectedCampaign = viewModel.MainCampaigns[1];
 
-        Assert.That(viewModel.SelectedCampaign, Is.EqualTo(new CampaignSelectItemViewModel(elvenCampaign, new AssetSpriteKey.UnitPortrait(new UnitDefinitionId("G000UU8009")), "Elven Alliance", "Elven campaign")));
+        Assert.That(viewModel.SelectedCampaign, Is.EqualTo(new CampaignSelectItemViewModel(elvenCampaign, new AssetSpriteKey.UnitPortrait(new UnitDefinitionId("G000UU8009")) { ModId = null }, "Elven Alliance", "Elven campaign")));
         Assert.That(viewModel.FirstScenario, Is.EqualTo(elvenScenario));
         MenuBackgroundViewModel elvenBackground = Assert.NotNull(viewModel.Background);
-        Assert.That(elvenBackground.SpriteKey, Is.EqualTo(new AssetSpriteKey.RaceSelectionBackground(WorldRace.Elf)));
-        Assert.That(viewModel.SelectedMainCampaign, Is.EqualTo(new CampaignSelectItemViewModel(elvenCampaign, new AssetSpriteKey.UnitPortrait(new UnitDefinitionId("G000UU8009")), "Elven Alliance", "Elven campaign")));
+        Assert.That(elvenBackground.SpriteKey, Is.EqualTo(new AssetSpriteKey.RaceSelectionBackground(WorldRace.Elf) { ModId = null }));
+        Assert.That(viewModel.SelectedMainCampaign, Is.EqualTo(new CampaignSelectItemViewModel(elvenCampaign, new AssetSpriteKey.UnitPortrait(new UnitDefinitionId("G000UU8009")) { ModId = null }, "Elven Alliance", "Elven campaign")));
         Assert.That(viewModel.SelectedExpansionCampaign, Is.Null);
         Assert.That(viewModel.SelectedCustomCampaign, Is.Null);
 
         viewModel.SelectedExpansionCampaign = viewModel.ExpansionCampaigns[0];
 
-        Assert.That(viewModel.SelectedCampaign, Is.EqualTo(new CampaignSelectItemViewModel(expansionCampaign, new AssetSpriteKey.UnitPortrait(new UnitDefinitionId("G000UU0021")), "Empire", "Expansion campaign (Level 2+)")));
+        Assert.That(viewModel.SelectedCampaign, Is.EqualTo(new CampaignSelectItemViewModel(expansionCampaign, new AssetSpriteKey.UnitPortrait(new UnitDefinitionId("G000UU0021")) { ModId = null }, "Empire", "Expansion campaign (Level 2+)")));
         Assert.That(viewModel.SelectedMainCampaign, Is.Null);
-        Assert.That(viewModel.SelectedExpansionCampaign, Is.EqualTo(new CampaignSelectItemViewModel(expansionCampaign, new AssetSpriteKey.UnitPortrait(new UnitDefinitionId("G000UU0021")), "Empire", "Expansion campaign (Level 2+)")));
+        Assert.That(viewModel.SelectedExpansionCampaign, Is.EqualTo(new CampaignSelectItemViewModel(expansionCampaign, new AssetSpriteKey.UnitPortrait(new UnitDefinitionId("G000UU0021")) { ModId = null }, "Empire", "Expansion campaign (Level 2+)")));
         Assert.That(viewModel.SelectedCustomCampaign, Is.Null);
 
         viewModel.SelectedMainCampaign = null;
 
-        Assert.That(viewModel.SelectedCampaign, Is.EqualTo(new CampaignSelectItemViewModel(expansionCampaign, new AssetSpriteKey.UnitPortrait(new UnitDefinitionId("G000UU0021")), "Empire", "Expansion campaign (Level 2+)")));
+        Assert.That(viewModel.SelectedCampaign, Is.EqualTo(new CampaignSelectItemViewModel(expansionCampaign, new AssetSpriteKey.UnitPortrait(new UnitDefinitionId("G000UU0021")) { ModId = null }, "Empire", "Expansion campaign (Level 2+)")));
     }
 
     [Test]
@@ -185,21 +192,21 @@ public sealed class CampaignSelectScreenViewModelTests
         await gameViewModel.ShowCampaignSelectCommand.ExecuteAsync(null);
 
         Assert.That(preloader.Items, Is.EqualTo<IReadOnlyList<AssetPreloadItem>>([
-            new AssetPreloadItem.Sprite(new AssetSpriteKey.RaceSelectionBackground(WorldRace.Undead)),
-            new AssetPreloadItem.Animation(new AssetAnimationKey.RaceSelectionBackgroundOverlay(WorldRace.Undead, 0)),
-            new AssetPreloadItem.Animation(new AssetAnimationKey.RaceSelectionBackgroundOverlay(WorldRace.Undead, 1)),
-            new AssetPreloadItem.Sprite(new AssetSpriteKey.RaceSelectionBackground(WorldRace.Human)),
-            new AssetPreloadItem.Animation(new AssetAnimationKey.RaceSelectionBackgroundOverlay(WorldRace.Human, 0)),
-            new AssetPreloadItem.Animation(new AssetAnimationKey.RaceSelectionBackgroundOverlay(WorldRace.Human, 1)),
-            new AssetPreloadItem.Sprite(new AssetSpriteKey.RaceSelectionBackground(WorldRace.Heretic)),
-            new AssetPreloadItem.Animation(new AssetAnimationKey.RaceSelectionBackgroundOverlay(WorldRace.Heretic, 0)),
-            new AssetPreloadItem.Animation(new AssetAnimationKey.RaceSelectionBackgroundOverlay(WorldRace.Heretic, 1)),
-            new AssetPreloadItem.Sprite(new AssetSpriteKey.RaceSelectionBackground(WorldRace.Dwarf)),
-            new AssetPreloadItem.Animation(new AssetAnimationKey.RaceSelectionBackgroundOverlay(WorldRace.Dwarf, 0)),
-            new AssetPreloadItem.Animation(new AssetAnimationKey.RaceSelectionBackgroundOverlay(WorldRace.Dwarf, 1)),
-            new AssetPreloadItem.Sprite(new AssetSpriteKey.RaceSelectionBackground(WorldRace.Elf)),
-            new AssetPreloadItem.Animation(new AssetAnimationKey.RaceSelectionBackgroundOverlay(WorldRace.Elf, 0)),
-            new AssetPreloadItem.Animation(new AssetAnimationKey.RaceSelectionBackgroundOverlay(WorldRace.Elf, 1))
+            new AssetPreloadItem.Sprite(new AssetSpriteKey.RaceSelectionBackground(WorldRace.Undead) { ModId = null }),
+            new AssetPreloadItem.Animation(new AssetAnimationKey.RaceSelectionBackgroundOverlay(WorldRace.Undead, 0) { ModId = null }),
+            new AssetPreloadItem.Animation(new AssetAnimationKey.RaceSelectionBackgroundOverlay(WorldRace.Undead, 1) { ModId = null }),
+            new AssetPreloadItem.Sprite(new AssetSpriteKey.RaceSelectionBackground(WorldRace.Human) { ModId = null }),
+            new AssetPreloadItem.Animation(new AssetAnimationKey.RaceSelectionBackgroundOverlay(WorldRace.Human, 0) { ModId = null }),
+            new AssetPreloadItem.Animation(new AssetAnimationKey.RaceSelectionBackgroundOverlay(WorldRace.Human, 1) { ModId = null }),
+            new AssetPreloadItem.Sprite(new AssetSpriteKey.RaceSelectionBackground(WorldRace.Heretic) { ModId = null }),
+            new AssetPreloadItem.Animation(new AssetAnimationKey.RaceSelectionBackgroundOverlay(WorldRace.Heretic, 0) { ModId = null }),
+            new AssetPreloadItem.Animation(new AssetAnimationKey.RaceSelectionBackgroundOverlay(WorldRace.Heretic, 1) { ModId = null }),
+            new AssetPreloadItem.Sprite(new AssetSpriteKey.RaceSelectionBackground(WorldRace.Dwarf) { ModId = null }),
+            new AssetPreloadItem.Animation(new AssetAnimationKey.RaceSelectionBackgroundOverlay(WorldRace.Dwarf, 0) { ModId = null }),
+            new AssetPreloadItem.Animation(new AssetAnimationKey.RaceSelectionBackgroundOverlay(WorldRace.Dwarf, 1) { ModId = null }),
+            new AssetPreloadItem.Sprite(new AssetSpriteKey.RaceSelectionBackground(WorldRace.Elf) { ModId = null }),
+            new AssetPreloadItem.Animation(new AssetAnimationKey.RaceSelectionBackgroundOverlay(WorldRace.Elf, 0) { ModId = null }),
+            new AssetPreloadItem.Animation(new AssetAnimationKey.RaceSelectionBackgroundOverlay(WorldRace.Elf, 1) { ModId = null })
         ]));
         Assert.That(preloader.IsReleased, Is.False);
 
@@ -216,11 +223,11 @@ public sealed class CampaignSelectScreenViewModelTests
         CustomScenarioStore customScenarioStore = new(sb.GetPath("scenarios"));
 
         await customScenarioStore.SaveAsync(CustomScenarioFile.Create(
-            CustomScenarioType.Campaign,
+            modId: null, CustomScenarioType.Campaign,
             File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestScenarios", "GreywaterChronicle.csg"))));
-        await customScenarioStore.SaveAsync(CustomScenarioFile.Create(CustomScenarioType.Campaign, "NOTACAMPAIGNFILE"u8.ToArray()));
+        await customScenarioStore.SaveAsync(CustomScenarioFile.Create(modId: null, CustomScenarioType.Campaign, "NOTACAMPAIGNFILE"u8.ToArray()));
         await customScenarioStore.SaveAsync(CustomScenarioFile.Create(
-            CustomScenarioType.Scenario,
+            modId: null, CustomScenarioType.Scenario,
             File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestScenarios", "GreywaterCrossing.sg"))));
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithCustomScenarioStore(customScenarioStore).Build();
@@ -230,7 +237,7 @@ public sealed class CampaignSelectScreenViewModelTests
         CampaignSelectScreenViewModel viewModel = Assert.IsOfType<CampaignSelectScreenViewModel>(gameViewModel.RootScreen);
 
         Assert.That(FormatItems(viewModel.CustomCampaigns), Is.EqualTo([
-            "C000CC0900 Undead Hordes | The Greywater Chronicle | c0d20b970c9606c338078e40bc9403902b08394516ce4f4c76284f93c9df3ad2"
+            "C000CC0900 Undead Hordes | The Greywater Chronicle | e5bc0f28c999c93934e5db08a2da2e401763a1cc5f11f365f2a159fe94dd3726"
         ]));
         Assert.That(viewModel.IsCustomCampaignSelected, Is.False);
     }
@@ -255,20 +262,20 @@ public sealed class CampaignSelectScreenViewModelTests
         GameScenario firstScenario = Assert.NotNull(viewModel.FirstScenario);
 
         Assert.That(FormatItems(viewModel.CustomCampaigns), Is.EqualTo([
-            "C000CC0900 Undead Hordes | The Greywater Chronicle | c0d20b970c9606c338078e40bc9403902b08394516ce4f4c76284f93c9df3ad2"
+            "C000CC0900 Undead Hordes | The Greywater Chronicle | e5bc0f28c999c93934e5db08a2da2e401763a1cc5f11f365f2a159fe94dd3726"
         ]));
         Assert.That(FormatItems([selected]), Is.EqualTo([
-            "C000CC0900 Undead Hordes | The Greywater Chronicle | c0d20b970c9606c338078e40bc9403902b08394516ce4f4c76284f93c9df3ad2"
+            "C000CC0900 Undead Hordes | The Greywater Chronicle | e5bc0f28c999c93934e5db08a2da2e401763a1cc5f11f365f2a159fe94dd3726"
         ]));
-        Assert.That(selected.PortraitKey, Is.EqualTo(new AssetSpriteKey.UnitPortrait(new UnitDefinitionId("G000UU0097"))));
+        Assert.That(selected.PortraitKey, Is.EqualTo(new AssetSpriteKey.UnitPortrait(new UnitDefinitionId("G000UU0097")) { ModId = null }));
         Assert.That(
             $"{firstScenario.CustomScenarioId} | {firstScenario.Id} | {firstScenario.Name}",
-            Is.EqualTo("c0d20b970c9606c338078e40bc9403902b08394516ce4f4c76284f93c9df3ad2 | S900SC0000 | Greywater Crossing"));
+            Is.EqualTo("e5bc0f28c999c93934e5db08a2da2e401763a1cc5f11f365f2a159fe94dd3726 | S900SC0000 | Greywater Crossing"));
         Assert.That(viewModel.IsCustomCampaignSelected, Is.True);
         Assert.That(gameViewModel.Screens, Is.EqualTo([viewModel]));
         Assert.That(sb.GetTree(), Is.EquivalentTo([
             "scenarios/",
-            "scenarios/c0d20b970c9606c338078e40bc9403902b08394516ce4f4c76284f93c9df3ad2.csg"
+            "scenarios/e5bc0f28c999c93934e5db08a2da2e401763a1cc5f11f365f2a159fe94dd3726.csg"
         ]));
     }
 
@@ -327,7 +334,7 @@ public sealed class CampaignSelectScreenViewModelTests
         CustomScenarioStore customScenarioStore = new(sb.GetPath("scenarios"));
 
         await customScenarioStore.SaveAsync(CustomScenarioFile.Create(
-            CustomScenarioType.Campaign,
+            modId: null, CustomScenarioType.Campaign,
             File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "TestScenarios", "GreywaterChronicle.csg"))));
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithCustomScenarioStore(customScenarioStore).Build();

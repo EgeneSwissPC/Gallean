@@ -1,6 +1,7 @@
 using Gallean.Common;
 using Gallean.Configuration;
 using Gallean.Engine;
+using Gallean.Entities.GameData;
 using Gallean.Tests.Common;
 
 namespace Gallean.Client.Tests;
@@ -80,7 +81,7 @@ public sealed class GameMenuViewModelTests
     {
         using Sandbox sb = Sandbox.Create();
 
-        GameModel gameModel = LoadSeasonedHero(new GameLoader(new RandomProvider(0)));
+        GameModel gameModel = LoadSeasonedHero(new GameLoader(new RandomProvider(0), GameDataCommon.Path, mod: null));
         LeaderStore store = new(sb.GetPath("leaders"));
         using GameViewModel gameViewModel = new TestGameViewModelBuilder().WithLeaderStore(store).Build();
 
@@ -97,7 +98,7 @@ public sealed class GameMenuViewModelTests
         Assert.IsOfType<WorldScreenViewModel>(gameViewModel.TopScreen);
         Assert.That(picker.IsOpen, Is.False);
         Assert.That(gameViewModel.Alert.Current, Is.EqualTo(new Alert(AlertType.Info, IconMoniker.Leader, "Leader exported", "Edwin")));
-        Assert.That(await store.EnumerateAsync(), Is.EqualTo([
+        Assert.That(await store.EnumerateAsync(modId: null), Is.EqualTo([
             new LeaderEntry(
                 new LeaderId(1),
                 new ScenarioLeader(
@@ -120,7 +121,7 @@ public sealed class GameMenuViewModelTests
     [Test]
     public void NoLeadersTest()
     {
-        GameModel gameModel = LoadWithoutLeaders(new GameLoader(new RandomProvider(0)));
+        GameModel gameModel = LoadWithoutLeaders(new GameLoader(new RandomProvider(0), GameDataCommon.Path, mod: null));
         using GameViewModel gameViewModel = new TestGameViewModelBuilder().Build();
 
         LeaderExportSelectScreenViewModel picker = OpenExport(gameModel, gameViewModel);
@@ -136,7 +137,7 @@ public sealed class GameMenuViewModelTests
     {
         using Sandbox sb = Sandbox.Create();
 
-        GameModel gameModel = LoadSeasonedHero(new GameLoader(new RandomProvider(0)));
+        GameModel gameModel = LoadSeasonedHero(new GameLoader(new RandomProvider(0), GameDataCommon.Path, mod: null));
         LeaderStore store = new(sb.WriteTextFile("blocked", "a file where the directory belongs"));
         using GameViewModel gameViewModel = new TestGameViewModelBuilder().WithLeaderStore(store).Build();
 
@@ -153,7 +154,7 @@ public sealed class GameMenuViewModelTests
     {
         using Sandbox sb = Sandbox.Create();
 
-        GameLoader gameLoader = new(new RandomProvider(0));
+        GameLoader gameLoader = new(new RandomProvider(0), GameDataCommon.Path, mod: null);
         GameModel gameModel = LoadSeasonedHero(gameLoader);
         LeaderStore store = new(sb.GetPath("leaders"));
         using GameViewModel gameViewModel = new TestGameViewModelBuilder().WithLeaderStore(store).Build();
@@ -162,10 +163,10 @@ public sealed class GameMenuViewModelTests
 
         await exportPicker.ExportCommand.ExecuteAsync(null);
 
-        (IReadOnlyList<GameCampaign> campaigns, IGameTextProvider menuTexts, IGameDefinitionProvider definitions) = gameLoader.LoadCampaigns(Language.English);
+        (IReadOnlyList<GameCampaign> campaigns, IGameTextProvider menuTexts, IGameDefinitionProvider definitions, IUnitStatsProvider stats) = gameLoader.LoadCampaigns(Language.English);
         GameScenario quest = campaigns[0].Scenarios[2];
         ScenarioRace human = quest.PlayableRaces[0];
-        ScenarioConfigurationScreenViewModel lordScreen = new(gameViewModel, menuTexts, definitions, quest, [human]);
+        ScenarioConfigurationScreenViewModel lordScreen = new(gameViewModel, menuTexts, definitions, stats, quest, [human]);
         gameViewModel.ShowScreen(lordScreen);
 
         Assert.That(quest.IsSkirmish, Is.True);

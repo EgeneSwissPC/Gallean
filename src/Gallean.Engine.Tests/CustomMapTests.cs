@@ -13,9 +13,9 @@ public sealed class CustomMapTests
     [OneTimeSetUp]
     public void OneTimeSetUp()
     {
-        globalDb = GlobalDatabaseLoader.Load(RiseOfTheElves.GlobalDatabasePath);
-        campaignDb = CampaignDatabaseLoader.Load(RiseOfTheElves.CampaignDatabasePath);
-        definitions = new GameDefinitionProvider(globalDb);
+        globalDb = GlobalDatabaseLoader.Load(GameDataCommon.Path);
+        campaignDb = CampaignDatabaseLoader.Load(GameDataCommon.Path);
+        definitions = new GameDefinitionProvider(globalDb, modId: null);
     }
 
     [SetUp]
@@ -227,20 +227,20 @@ public sealed class CustomMapTests
     public void QuestListTest()
     {
         CustomMapStore store = new(mapsDirectory, globalDb, campaignDb);
-        ScenarioDatabaseIndex bundled = ScenarioDatabaseLoader.LoadIndex(RiseOfTheElves.ScenarioDatabasePath);
+        ScenarioDatabaseIndex bundled = ScenarioDatabaseLoader.LoadIndex(GameDataCommon.Path);
 
         Assert.That(store.MergeInto(bundled), Is.SameAs(bundled));
 
         store.Save(CreateMap());
         ScenarioDatabaseIndex merged = store.MergeInto(bundled);
-        IReadOnlyList<ScenarioCampaign> campaigns = ScenarioLoader.EnumerateCampaigns(GlobalDatabaseLoader.LoadIndex(RiseOfTheElves.GlobalDatabasePath), merged, campaignDb);
+        IReadOnlyList<ScenarioCampaign> campaigns = ScenarioLoader.EnumerateCampaigns(GlobalDatabaseLoader.LoadIndex(GameDataCommon.Path), merged, campaignDb);
         ScenarioCampaign skirmish = campaigns.Single(campaign => campaign.IsSkirmish);
         ScenarioMetadata custom = skirmish.Scenarios.Last();
 
         Assert.That(custom.Id, Is.EqualTo(new ScenarioId("S600SC0000")));
         Assert.That(custom.MapSize, Is.EqualTo(48));
         Assert.That(custom.PlayableRaces.Select(race => race.Race), Is.EquivalentTo(new[] { WorldRace.Human, WorldRace.Elf }));
-        Assert.That(skirmish.Scenarios.Count, Is.EqualTo(ScenarioLoader.EnumerateCampaigns(GlobalDatabaseLoader.LoadIndex(RiseOfTheElves.GlobalDatabasePath), bundled, campaignDb).Single(campaign => campaign.IsSkirmish).Scenarios.Count + 1));
+        Assert.That(skirmish.Scenarios.Count, Is.EqualTo(ScenarioLoader.EnumerateCampaigns(GlobalDatabaseLoader.LoadIndex(GameDataCommon.Path), bundled, campaignDb).Single(campaign => campaign.IsSkirmish).Scenarios.Count + 1));
     }
 
     private IReadOnlyList<UnitDefinition> Units => new CustomMapStore(mapsDirectory, globalDb, campaignDb).ListUnits(definitions);
@@ -355,19 +355,7 @@ public sealed class CustomMapTests
 
         byte[] data = CustomMapSgExporter.Export(mapsDirectory, map.Id);
 
-        Dictionary<Language, ScenarioLibraryLanguageConfiguration> languages = [];
-        foreach (Language language in Enum.GetValues<Language>())
-        {
-            languages.Add(language, new ScenarioLibraryLanguageConfiguration(
-                RiseOfTheElves.GetLanguageGlobalDatabasePath(language.Code),
-                RiseOfTheElves.GetLanguageScenarioDatabasePath(language.Code)));
-        }
-
-        ScenarioLibrary library = new(new FixedRandomProvider(), new ScenarioLibraryConfiguration(
-            RiseOfTheElves.GlobalDatabasePath,
-            RiseOfTheElves.ScenarioDatabasePath,
-            RiseOfTheElves.CampaignDatabasePath,
-            languages.ToImmutableDictionary()));
+        ScenarioLibrary library = new(new FixedRandomProvider(), GameDataCommon.Path, modId: null);
         using MemoryStream stream = new(data, writable: false);
         ScenarioLibraryFile file = library.OpenScenarioFile(stream);
         (ScenarioCampaign campaign, IGameTextProvider texts) = library.LoadCampaign(file, Language.English);
@@ -828,7 +816,7 @@ public sealed class CustomMapTests
         // A levelled unit has the full hit points of that level; levels stay between its own level and 99.
         CustomMapUnit veteran = CustomMapUnit.From(soldier, soldier.Level + 4, definitions);
         Assert.That(veteran.Level, Is.EqualTo(soldier.Level + 4));
-        Assert.That(veteran.Hitpoints, Is.EqualTo(UnitStatsCalculator.GetStats(soldier, veteran.Level, [], definitions, new GlobalVariables()).MaxHitpoints));
+        Assert.That(veteran.Hitpoints, Is.EqualTo(UnitStatsCalculator.GetStats(soldier, veteran.Level, soldier.MaxHitpoints, [], definitions, new GlobalVariables()).MaxHitpoints));
         Assert.That(veteran.Hitpoints, Is.GreaterThan(soldier.MaxHitpoints));
         Assert.That(CustomMapUnit.From(soldier, 0, definitions), Is.EqualTo(CustomMapUnit.From(soldier)));
         Assert.That(CustomMapUnit.From(soldier, 500, definitions).Level, Is.EqualTo(CustomMapUnit.MaxLevel));
@@ -856,7 +844,7 @@ public sealed class CustomMapTests
 
         foreach (WorldUnit unit in stackUnits.Append(cityUnit).Append(ruinUnit))
         {
-            Assert.That(unit.Hitpoints, Is.EqualTo(UnitStatsCalculator.GetStats(definitions.GetUnit(unit.DefinitionId), unit.Level, [], definitions, new GlobalVariables()).MaxHitpoints));
+            Assert.That(unit.Hitpoints, Is.EqualTo(UnitStatsCalculator.GetStats(definitions.GetUnit(unit.DefinitionId), unit.Level, unit.Hitpoints, [], definitions, new GlobalVariables()).MaxHitpoints));
         }
 
         CustomMap reopened = store.Open(map.Id, definitions);
@@ -1114,11 +1102,13 @@ public sealed class CustomMapTests
             (CustomMapWriter.GetLandmarkId(map.Id, rocky), mountain.Id, new WorldFootprint(new WorldPosition(20, 40), 3, 3))
         }));
 
-        // In the game landmarks block armies; the mountain type also turns its tiles into mountains.
+        // In the game landmarks block armies. Since upstream 141b43cd the mountain type no longer turns its tiles into
+        // mountain tiles (so removing it by an event frees them); it blocks them as a landmark like the others.
         WorldPlan plan = WorldPlan.For(state);
         Assert.That(plan.IsObstacleAt(new WorldPosition(15, 15)), Is.True);
         Assert.That(plan.GetLandmarkAt(new WorldPosition(23, 23))!.DefinitionId, Is.EqualTo(small.Id));
-        Assert.That(state.Map.GetCellAt(new WorldPosition(21, 41)).Feature, Is.EqualTo(WorldMapFeature.Mountain));
+        Assert.That(plan.IsObstacleAt(new WorldPosition(21, 41)), Is.True);
+        Assert.That(state.Map.GetCellAt(new WorldPosition(21, 41)).Feature, Is.EqualTo(WorldMapFeature.None));
         Assert.That(state.Map.GetCellAt(new WorldPosition(15, 15)).Feature, Is.EqualTo(WorldMapFeature.None));
 
         // Reopened, the map is the same, with the mountain-type landmark's tiles free again.
@@ -2540,7 +2530,7 @@ public sealed class CustomMapTests
         Scenario plain = ScenarioLoader.Load(globalDb, store.LoadDatabase(map.Id), campaignDb, new ScenarioId(map.Id), definitions, globals);
         EngineContext plainContext = new(new FixedRandomProvider(), definitions, new UnitStatsProvider(definitions, globals, plain.Provider.Definition), plain.Provider, globals);
         Assert.That(MageSiteCalculator.GetPurchaseInfo(site, army, human, foreign.Id, plainContext).Cost, Is.EqualTo(foreign.PurchaseCost));
-        Assert.That(ScenarioLoader.Load(globalDb, ScenarioDatabaseLoader.Load(RiseOfTheElves.ScenarioDatabasePath, new Db.ScenarioId("S135SC0000")), campaignDb, new ScenarioId("S135SC0000"), definitions, globals).Provider.Definition.ForeignSpellMarkup, Is.Zero);
+        Assert.That(ScenarioLoader.Load(globalDb, ScenarioDatabaseLoader.Load(GameDataCommon.Path, new Db.ScenarioId("S135SC0000")), campaignDb, new ScenarioId("S135SC0000"), definitions, globals).Provider.Definition.ForeignSpellMarkup, Is.Zero);
     }
 
     // Map rule "town income" (docs/town-income.md): towns pay their owner gold by level from the map's table, an
@@ -2651,7 +2641,7 @@ public sealed class CustomMapTests
         Assert.That(PlayerIncomeCalculator.GetIncomeInfo(human, state, plainContext).Total.Gold, Is.EqualTo(100));
         Assert.That(PlayerIncomeCalculator.GetIncomeInfo(neutral, state, plainContext).Total, Is.EqualTo(WorldResourceSet.Empty), "Rule off: neutrals earn nothing.");
         Assert.That(new WorldGetCityInfoCommand(hill.Id).Execute(humanTurn, plainContext).Data!.TownIncome, Is.Null, "Rule off: no line on the city screen.");
-        Assert.That(ScenarioLoader.Load(globalDb, ScenarioDatabaseLoader.Load(RiseOfTheElves.ScenarioDatabasePath, new Db.ScenarioId("S135SC0000")), campaignDb, new ScenarioId("S135SC0000"), definitions, globals).Provider.Definition.TownIncome, Is.Empty);
+        Assert.That(ScenarioLoader.Load(globalDb, ScenarioDatabaseLoader.Load(GameDataCommon.Path, new Db.ScenarioId("S135SC0000")), campaignDb, new ScenarioId("S135SC0000"), definitions, globals).Provider.Definition.TownIncome, Is.Empty);
     }
 
     // Town income phase 3: every neutral side starts with the map's neutral gold and earns from its own towns at its

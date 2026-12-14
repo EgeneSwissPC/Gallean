@@ -23,11 +23,11 @@ public sealed class ResourceNodeArtTests
 
         for (int level = 1; level <= 5; level++)
         {
-            builder.WithAnimation(new AssetAnimationKey.Crystal(WorldResourceType.Gold, level), Metadata);
+            builder.WithAnimation(new AssetAnimationKey.Crystal(WorldResourceType.Gold, level) { ModId = null }, Metadata);
 
             if (level < 5)
             {
-                builder.WithAnimation(new AssetAnimationKey.Crystal(WorldResourceType.Gold, level, IsUpgrading: true), Metadata);
+                builder.WithAnimation(new AssetAnimationKey.Crystal(WorldResourceType.Gold, level, IsUpgrading: true) { ModId = null }, Metadata);
             }
         }
 
@@ -43,7 +43,7 @@ public sealed class ResourceNodeArtTests
         {
             for (int level = 1; level <= 5; level++)
             {
-                Assert.That(ResourceNodeArt.GetAssetKey(Node(WorldResourceType.Gold, level), assets).CanonicalId, Is.EqualTo($"crystal/gold/{level}"));
+                Assert.That(ResourceNodeArt.GetAssetKey(Node(WorldResourceType.Gold, level), assets, modId: null).CanonicalId, Is.EqualTo($"crystal/gold/{level}"));
             }
         }
     }
@@ -57,9 +57,9 @@ public sealed class ResourceNodeArtTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(ResourceNodeArt.GetAssetKey(Node(WorldResourceType.Gold, 2, running), assets).CanonicalId, Is.EqualTo("crystal/gold/2/upgrading"));
-            Assert.That(ResourceNodeArt.GetAssetKey(Node(WorldResourceType.Gold, 2, paused), assets).CanonicalId, Is.EqualTo("crystal/gold/2/upgrading"));
-            Assert.That(ResourceNodeArt.GetAssetKey(Node(WorldResourceType.Gold, 4, running with { TargetLevel = 5 }), assets).CanonicalId, Is.EqualTo("crystal/gold/4/upgrading"));
+            Assert.That(ResourceNodeArt.GetAssetKey(Node(WorldResourceType.Gold, 2, running), assets, modId: null).CanonicalId, Is.EqualTo("crystal/gold/2/upgrading"));
+            Assert.That(ResourceNodeArt.GetAssetKey(Node(WorldResourceType.Gold, 2, paused), assets, modId: null).CanonicalId, Is.EqualTo("crystal/gold/2/upgrading"));
+            Assert.That(ResourceNodeArt.GetAssetKey(Node(WorldResourceType.Gold, 4, running with { TargetLevel = 5 }), assets, modId: null).CanonicalId, Is.EqualTo("crystal/gold/4/upgrading"));
         }
     }
 
@@ -68,16 +68,16 @@ public sealed class ResourceNodeArtTests
     {
         IAssetMetadataProvider empty = new TestMetadataProviderBuilder().Build();
         IAssetMetadataProvider levelsOnly = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.Crystal(WorldResourceType.Gold, 2), Metadata)
+            .WithAnimation(new AssetAnimationKey.Crystal(WorldResourceType.Gold, 2) { ModId = null }, Metadata)
             .Build();
         WorldResourceNodeUpgrade running = new(new WorldPlayerId(1), TargetLevel: 3, TurnsDone: 0, TotalTurns: 4, Paused: false);
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(ResourceNodeArt.GetAssetKey(Node(WorldResourceType.Gold, 3), empty), Is.EqualTo(new AssetAnimationKey.Crystal(WorldResourceType.Gold)));
-            Assert.That(ResourceNodeArt.GetAssetKey(Node(WorldResourceType.Gold, 2, running), empty), Is.EqualTo(new AssetAnimationKey.Crystal(WorldResourceType.Gold)));
-            Assert.That(ResourceNodeArt.GetAssetKey(Node(WorldResourceType.Gold, 2, running), levelsOnly).CanonicalId, Is.EqualTo("crystal/gold/2"));
-            Assert.That(ResourceNodeArt.GetAssetKey(Node(WorldResourceType.Gold, 5), levelsOnly).CanonicalId, Is.EqualTo("crystal/gold"));
+            Assert.That(ResourceNodeArt.GetAssetKey(Node(WorldResourceType.Gold, 3), empty, modId: null), Is.EqualTo(new AssetAnimationKey.Crystal(WorldResourceType.Gold) { ModId = null }));
+            Assert.That(ResourceNodeArt.GetAssetKey(Node(WorldResourceType.Gold, 2, running), empty, modId: null), Is.EqualTo(new AssetAnimationKey.Crystal(WorldResourceType.Gold) { ModId = null }));
+            Assert.That(ResourceNodeArt.GetAssetKey(Node(WorldResourceType.Gold, 2, running), levelsOnly, modId: null).CanonicalId, Is.EqualTo("crystal/gold/2"));
+            Assert.That(ResourceNodeArt.GetAssetKey(Node(WorldResourceType.Gold, 5), levelsOnly, modId: null).CanonicalId, Is.EqualTo("crystal/gold"));
         }
     }
 
@@ -98,7 +98,7 @@ public sealed class ResourceNodeArtTests
         {
             for (int level = 1; level <= 5; level++)
             {
-                builder.WithAnimation(new AssetAnimationKey.Crystal(type, level), Metadata);
+                builder.WithAnimation(new AssetAnimationKey.Crystal(type, level) { ModId = null }, Metadata);
             }
         }
 
@@ -113,13 +113,13 @@ public sealed class ResourceNodeArtTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(ResourceNodeArt.GetAssetKey(Node(WorldResourceType.RuneMana, 1), assets).CanonicalId, Is.EqualTo("crystal/rune-mana/1"));
-            Assert.That(ResourceNodeArt.GetAssetKey(Node(WorldResourceType.GroveMana, 3), assets).CanonicalId, Is.EqualTo("crystal/grove-mana/3"));
-            Assert.That(ResourceNodeArt.GetAssetKey(Node(WorldResourceType.DeathMana, 5), assets).CanonicalId, Is.EqualTo("crystal/death-mana/5"));
+            Assert.That(ResourceNodeArt.GetAssetKey(Node(WorldResourceType.RuneMana, 1), assets, modId: null).CanonicalId, Is.EqualTo("crystal/rune-mana/1"));
+            Assert.That(ResourceNodeArt.GetAssetKey(Node(WorldResourceType.GroveMana, 3), assets, modId: null).CanonicalId, Is.EqualTo("crystal/grove-mana/3"));
+            Assert.That(ResourceNodeArt.GetAssetKey(Node(WorldResourceType.DeathMana, 5), assets, modId: null).CanonicalId, Is.EqualTo("crystal/death-mana/5"));
 
             // No upgrading sprite for mana sources: an upgrade keeps the current level's sprite.
-            Assert.That(ResourceNodeArt.GetAssetKey(Node(WorldResourceType.LifeMana, 3, running), assets).CanonicalId, Is.EqualTo("crystal/life-mana/3"));
-            Assert.That(ResourceNodeArt.GetAssetKey(Node(WorldResourceType.InfernalMana, 3, running with { Paused = true }), assets).CanonicalId, Is.EqualTo("crystal/infernal-mana/3"));
+            Assert.That(ResourceNodeArt.GetAssetKey(Node(WorldResourceType.LifeMana, 3, running), assets, modId: null).CanonicalId, Is.EqualTo("crystal/life-mana/3"));
+            Assert.That(ResourceNodeArt.GetAssetKey(Node(WorldResourceType.InfernalMana, 3, running with { Paused = true }), assets, modId: null).CanonicalId, Is.EqualTo("crystal/infernal-mana/3"));
         }
     }
 
@@ -128,20 +128,20 @@ public sealed class ResourceNodeArtTests
     {
         IAssetMetadataProvider empty = new TestMetadataProviderBuilder().Build();
         IAssetMetadataProvider someLevels = new TestMetadataProviderBuilder()
-            .WithAnimation(new AssetAnimationKey.Crystal(WorldResourceType.RuneMana, 2), Metadata)
-            .WithAnimation(new AssetAnimationKey.Crystal(WorldResourceType.Gold, 2), Metadata)
+            .WithAnimation(new AssetAnimationKey.Crystal(WorldResourceType.RuneMana, 2) { ModId = null }, Metadata)
+            .WithAnimation(new AssetAnimationKey.Crystal(WorldResourceType.Gold, 2) { ModId = null }, Metadata)
             .Build();
 
         using (Assert.EnterMultipleScope())
         {
             foreach (WorldResourceType type in ManaTypes)
             {
-                Assert.That(ResourceNodeArt.GetAssetKey(Node(type, 4), empty), Is.EqualTo(new AssetAnimationKey.Crystal(type)));
+                Assert.That(ResourceNodeArt.GetAssetKey(Node(type, 4), empty, modId: null), Is.EqualTo(new AssetAnimationKey.Crystal(type) { ModId = null }));
             }
 
-            Assert.That(ResourceNodeArt.GetAssetKey(Node(WorldResourceType.RuneMana, 2), someLevels).CanonicalId, Is.EqualTo("crystal/rune-mana/2"));
-            Assert.That(ResourceNodeArt.GetAssetKey(Node(WorldResourceType.RuneMana, 3), someLevels).CanonicalId, Is.EqualTo("crystal/rune-mana"));
-            Assert.That(ResourceNodeArt.GetAssetKey(Node(WorldResourceType.DeathMana, 2), someLevels).CanonicalId, Is.EqualTo("crystal/death-mana"));
+            Assert.That(ResourceNodeArt.GetAssetKey(Node(WorldResourceType.RuneMana, 2), someLevels, modId: null).CanonicalId, Is.EqualTo("crystal/rune-mana/2"));
+            Assert.That(ResourceNodeArt.GetAssetKey(Node(WorldResourceType.RuneMana, 3), someLevels, modId: null).CanonicalId, Is.EqualTo("crystal/rune-mana"));
+            Assert.That(ResourceNodeArt.GetAssetKey(Node(WorldResourceType.DeathMana, 2), someLevels, modId: null).CanonicalId, Is.EqualTo("crystal/death-mana"));
         }
     }
 
@@ -151,8 +151,8 @@ public sealed class ResourceNodeArtTests
         IAssetMetadataProvider assets = ManaPack();
         WorldResourceNodeUpgrade running = new(new WorldPlayerId(1), TargetLevel: 3, TurnsDone: 1, TotalTurns: 4, Paused: false);
 
-        ResourceNodeArt.Growth? growth = ResourceNodeArt.GetGrowth(Node(WorldResourceType.RuneMana, 2, running), assets);
-        ResourceNodeArt.Growth? paused = ResourceNodeArt.GetGrowth(Node(WorldResourceType.RuneMana, 2, running with { TurnsDone = 3, Paused = true }), assets);
+        ResourceNodeArt.Growth? growth = ResourceNodeArt.GetGrowth(Node(WorldResourceType.RuneMana, 2, running), assets, modId: null);
+        ResourceNodeArt.Growth? paused = ResourceNodeArt.GetGrowth(Node(WorldResourceType.RuneMana, 2, running with { TurnsDone = 3, Paused = true }), assets, modId: null);
 
         using (Assert.EnterMultipleScope())
         {
@@ -165,9 +165,9 @@ public sealed class ResourceNodeArtTests
             Assert.That(paused, Is.Not.Null);
             Assert.That(paused!.Progress, Is.EqualTo(0.75));
 
-            Assert.That(ResourceNodeArt.GetGrowth(Node(WorldResourceType.DeathMana, 1, running with { TurnsDone = 0 }), assets)!.Progress, Is.Zero);
-            Assert.That(ResourceNodeArt.GetGrowth(Node(WorldResourceType.DeathMana, 1, running with { TurnsDone = 9 }), assets)!.Progress, Is.EqualTo(1));
-            Assert.That(ResourceNodeArt.GetGrowth(Node(WorldResourceType.DeathMana, 1, running with { TotalTurns = 0 }), assets)!.Progress, Is.Zero);
+            Assert.That(ResourceNodeArt.GetGrowth(Node(WorldResourceType.DeathMana, 1, running with { TurnsDone = 0 }), assets, modId: null)!.Progress, Is.Zero);
+            Assert.That(ResourceNodeArt.GetGrowth(Node(WorldResourceType.DeathMana, 1, running with { TurnsDone = 9 }), assets, modId: null)!.Progress, Is.EqualTo(1));
+            Assert.That(ResourceNodeArt.GetGrowth(Node(WorldResourceType.DeathMana, 1, running with { TotalTurns = 0 }), assets, modId: null)!.Progress, Is.Zero);
         }
     }
 
@@ -189,7 +189,7 @@ public sealed class ResourceNodeArtTests
     {
         // Base pack only: the ring and sparkles still show the upgrade, there is just no ghost to draw.
         WorldResourceNodeUpgrade running = new(new WorldPlayerId(1), TargetLevel: 2, TurnsDone: 1, TotalTurns: 2, Paused: false);
-        ResourceNodeArt.Growth? growth = ResourceNodeArt.GetGrowth(Node(WorldResourceType.LifeMana, 1, running), new TestMetadataProviderBuilder().Build());
+        ResourceNodeArt.Growth? growth = ResourceNodeArt.GetGrowth(Node(WorldResourceType.LifeMana, 1, running), new TestMetadataProviderBuilder().Build(), modId: null);
 
         Assert.That(growth, Is.Not.Null);
         Assert.That(growth!.NextKey, Is.Null);
@@ -204,9 +204,9 @@ public sealed class ResourceNodeArtTests
 
         using (Assert.EnterMultipleScope())
         {
-            Assert.That(ResourceNodeArt.GetGrowth(Node(WorldResourceType.GroveMana, 2), assets), Is.Null);
+            Assert.That(ResourceNodeArt.GetGrowth(Node(WorldResourceType.GroveMana, 2), assets, modId: null), Is.Null);
             // Gold mines show their upgrading sprite instead.
-            Assert.That(ResourceNodeArt.GetGrowth(Node(WorldResourceType.Gold, 2, running), assets), Is.Null);
+            Assert.That(ResourceNodeArt.GetGrowth(Node(WorldResourceType.Gold, 2, running), assets, modId: null), Is.Null);
         }
     }
 

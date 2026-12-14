@@ -24,6 +24,7 @@ internal sealed class SettingsScreenViewModel : AbstractScreenViewModel
     private Language? audioLanguage;
     private bool reachHighlight;
     private bool allowPathBattles;
+    private bool mapGrid;
 
     public SettingsScreenViewModel(GameViewModel gameViewModel)
     {
@@ -46,6 +47,7 @@ internal sealed class SettingsScreenViewModel : AbstractScreenViewModel
         audioLanguage = gameViewModel.Settings.AudioLanguage;
         reachHighlight = gameViewModel.Settings.ReachHighlight;
         allowPathBattles = gameViewModel.Settings.AllowPathBattles;
+        mapGrid = gameViewModel.Settings.MapGrid;
 
         gameViewModel.PropertyChanged += OnGamePropertyChanged;
     }
@@ -276,6 +278,18 @@ internal sealed class SettingsScreenViewModel : AbstractScreenViewModel
         }
     }
 
+    public bool MapGrid
+    {
+        get => mapGrid;
+        set
+        {
+            if (SetProperty(ref mapGrid, value))
+            {
+                Apply();
+            }
+        }
+    }
+
     public bool Windowed
     {
         get => gameViewModel.IsWindowed;
@@ -298,7 +312,7 @@ internal sealed class SettingsScreenViewModel : AbstractScreenViewModel
 
     private void Apply()
     {
-        gameViewModel.UpdateSettings(GameSettings.Create(soundVolume, musicVolume, gameViewModel.IsWindowed, renderResolution, autoSaveInterval, autoSaveLimit, battleSpeed, uiSize, lockCursor, movementSpeed, interfaceLanguage, audioLanguage, gameViewModel.Settings.BattlePosition, reachHighlight, allowPathBattles) with
+        gameViewModel.UpdateSettings(GameSettings.Create(soundVolume, musicVolume, gameViewModel.IsWindowed, renderResolution, autoSaveInterval, autoSaveLimit, battleSpeed, uiSize, lockCursor, movementSpeed, interfaceLanguage, audioLanguage, gameViewModel.Settings.BattlePosition, reachHighlight, allowPathBattles, mapGrid) with
         {
             ShowPathOnHover = showPathOnHover,
             TabSkipsOrders = tabSkipsOrders,

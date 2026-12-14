@@ -5,7 +5,7 @@ namespace Gallean.Client;
 // One landmark in the editor's palette: its picture (the game's land sprite), name and size.
 internal sealed record MapEditorLandmarkOption(WorldLandmarkDefinition Definition, string Name)
 {
-    public AssetAnimationKey PreviewKey => new AssetAnimationKey.Landmark(Definition.Id);
+    public AssetAnimationKey PreviewKey => new AssetAnimationKey.Landmark(Definition.Id) { ModId = null };
 
     public string SizeText => $"{Definition.Width}x{Definition.Height}";
 

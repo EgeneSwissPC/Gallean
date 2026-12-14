@@ -44,12 +44,12 @@ internal sealed class BattleAiPreferences
 
     public static bool IsHealer(UnitDefinition definition)
     {
-        return definition.HasAnyAttackType(UnitAttackType.Heal, UnitAttackType.Cure, UnitAttackType.Revive);
+        return new UnitAttacks(definition.Attack, definition.SecondaryAttack).HasAnyAttackType(UnitAttackType.Heal, UnitAttackType.Cure, UnitAttackType.Revive);
     }
 
     public static bool IsCaster(UnitDefinition definition)
     {
-        return definition.Attack.Reach == UnitAttackReach.All && !IsHealer(definition);
+        return definition.Attack.Reach.Area is UnitAttackArea.All && !IsHealer(definition);
     }
 
     public int Apply(int score, BattleUnit target, UnitAttackDefinition attack)

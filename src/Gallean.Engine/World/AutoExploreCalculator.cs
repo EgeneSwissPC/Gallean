@@ -58,7 +58,7 @@ internal static class AutoExploreCalculator
             return AutoExploreResult.NothingLeft.Instance;
         }
 
-        WorldPathMap? pathMap = plan.GetPathMap(stack.Position, seen, profile, interceptingCells: null);
+        WorldPathMap? pathMap = plan.GetPathMap(stack.Position, seen, profile, interceptingCells: null, context.Globals);
 
         if (pathMap is null)
         {

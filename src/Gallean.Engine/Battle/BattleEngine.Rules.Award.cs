@@ -29,7 +29,7 @@ internal partial class BattleEngine
                 {
                     int experience = GetExperienceGained(unit, leaderBonusPercent, sideBonusPercent);
 
-                    yield return CreateExperienceGainedEvent(unit, unitExperience, experience);
+                    yield return CreateExperienceGainedEvent(state, unit, unitExperience, experience);
                 }
             }
         }
@@ -43,17 +43,39 @@ internal partial class BattleEngine
             return Math.Max(1, experience);
         }
 
-        private BattleEvent CreateExperienceGainedEvent(BattleUnit unit, UnitExperience unitExperience, int experience)
+        private BattleEvent CreateExperienceGainedEvent(
+            BattleState state,
+            BattleUnit unit,
+            UnitExperience unitExperience,
+            int experience)
         {
             if (unitExperience.NextLevel > 0 && unitExperience.Current + experience >= unitExperience.NextLevel)
             {
-                if (unit.IsActive())
+                if (unit.IsActive() || Context.Globals.AllowRetreatedUnitsToUpgrade)
                 {
                     BattleUnitUpgrade? upgrade = upgradeResolver.UpgradeUnit(unit);
 
                     if (upgrade is not null)
                     {
-                        return new BattleUnitUpgradedEvent(unit.Id, unit.DefinitionId, upgrade.DefinitionId, upgrade.Level, upgrade.Hitpoints, upgrade.MaxHitpoints);
+                        if (Context.Globals.KeepExperienceAfterUpgrade)
+                        {
+                            UnitDefinition upgradedDefinition = Context.Definitions.GetUnit(upgrade.DefinitionId);
+                            BattleUnit upgradedUnit = unit with
+                            {
+                                DefinitionId = upgrade.DefinitionId,
+                                Level = upgrade.Level,
+                                Modifiers = UnitNativeModifierCalculator.GetModifiers(upgradedDefinition, unit.Modifiers)
+                            };
+                            UnitExperience upgradedExperience = Context.UnitStats.GetBattleUnitExperience(state.WithUnit(upgradedUnit), unit.Id);
+                            int overflow = unitExperience.Current + experience - unitExperience.NextLevel;
+                            int newExperience = Math.Clamp(overflow, 0, Math.Max(0, upgradedExperience.NextLevel - 1));
+
+                            return new BattleUnitUpgradedEvent(unit.Id, unit.DefinitionId, upgrade.DefinitionId, upgrade.Level, upgrade.Hitpoints, upgrade.MaxHitpoints, newExperience);
+                        }
+                        else
+                        {
+                            return new BattleUnitUpgradedEvent(unit.Id, unit.DefinitionId, upgrade.DefinitionId, upgrade.Level, upgrade.Hitpoints, upgrade.MaxHitpoints, 0);
+                        }
                     }
                 }
 

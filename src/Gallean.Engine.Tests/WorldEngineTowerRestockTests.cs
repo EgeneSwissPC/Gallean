@@ -287,8 +287,8 @@ public sealed class WorldEngineTowerRestockTests
     [Test]
     public void RealSpellPoolTest()
     {
-        GlobalDatabase globalDb = GlobalDatabaseLoader.Load(RiseOfTheElves.GlobalDatabasePath);
-        ImmutableArray<WorldSpellDefinition> pool = TowerRestockCalculator.GetPool(new GameDefinitionProvider(globalDb));
+        GlobalDatabase globalDb = GlobalDatabaseLoader.Load(GameDataCommon.Path);
+        ImmutableArray<WorldSpellDefinition> pool = TowerRestockCalculator.GetPool(new GameDefinitionProvider(globalDb, modId: null));
 
         Assert.That(pool, Has.Length.EqualTo(120));
 

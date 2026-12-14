@@ -13,6 +13,7 @@ public enum BattleCommandError
     ItemNotUsable,
     ItemTargetInvalid,
     ItemUserNotLeader,
+    ItemUserTransformed,
     MissingLeaderAbility,
     NoActiveBattle,
     NotUnitTurn,
@@ -28,7 +29,6 @@ public enum BattleCommandError
     TargetNotInBattle,
     TargetNotReachable,
     UnitAlreadyRetreating,
-    UnitAlreadyTransformed,
     UnitAlreadyWaited,
     UnitModifierAlreadyApplied,
     UnitRetreatNotAllowed

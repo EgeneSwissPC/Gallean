@@ -6,7 +6,7 @@ namespace Gallean.Client;
 internal sealed record CapitalBuildingViewModel(
     AssetSpriteKey.BuildingIcon IconKey,
     string Name,
-    string Description,
+    TextSpans Description,
     IReadOnlyList<CapitalBuildingUnitViewModel> Units)
 {
     public bool HasUnits => Units.Count > 0;
@@ -17,6 +17,7 @@ internal sealed record CapitalBuildingViewModel(
         IGameTextProvider texts)
     {
         WorldPlayerBuildingDefinition building = definitions.GetPlayerBuilding(buildingId);
+        GlobalText description = texts.GetGlobalText(building.DescriptionTextId);
         List<CapitalBuildingUnitViewModel> units = [];
 
         foreach (UnitDefinitionId unitId in building.UnitIds)
@@ -26,15 +27,15 @@ internal sealed record CapitalBuildingViewModel(
             if (unit is not null)
             {
                 units.Add(new CapitalBuildingUnitViewModel(
-                    new AssetSpriteKey.UnitPortrait(unit.Id),
+                    new AssetSpriteKey.UnitPortrait(unit.Id) { ModId = definitions.ModId },
                     texts.GetGlobalText(unit.NameTextId).Text));
             }
         }
 
         return new CapitalBuildingViewModel(
-            new AssetSpriteKey.BuildingIcon(buildingId),
+            new AssetSpriteKey.BuildingIcon(buildingId) { ModId = definitions.ModId },
             texts.GetGlobalText(building.NameTextId).Text,
-            texts.GetGlobalText(building.DescriptionTextId).Text,
+            GlobalTextFormatter.Format(description),
             units);
     }
 

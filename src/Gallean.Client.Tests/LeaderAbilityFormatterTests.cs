@@ -1,5 +1,6 @@
 using Gallean.Common;
 using Gallean.Engine;
+using Gallean.Entities.GameData;
 
 namespace Gallean.Client.Tests;
 
@@ -8,8 +9,8 @@ public sealed class LeaderAbilityFormatterTests
     [Test]
     public void OriginalNamesTest()
     {
-        GameLoader gameLoader = new(new RandomProvider(0));
-        (_, IGameTextProvider texts, _) = gameLoader.LoadCampaigns(Language.English);
+        GameLoader gameLoader = new(new RandomProvider(0), GameDataCommon.Path, mod: null);
+        (_, IGameTextProvider texts, _, _) = gameLoader.LoadCampaigns(Language.English);
 
         LeaderAbility abilities =
             LeaderAbility.Incorruptible |

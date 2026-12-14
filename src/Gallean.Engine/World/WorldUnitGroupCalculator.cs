@@ -75,6 +75,8 @@ internal static class WorldUnitGroupCalculator
             newState, target,
             LeaderEquipmentCalculator.UpdateUnitModifiers(newTargetUnits, targetEquipment, definitions));
 
+        newState = UnitWorldModifierCalculator.UpdateUnitModifiers(newState, definitions);
+        newState = UnitGroupModifierCalculator.UpdateUnitModifiers(newState, definitions);
         newState = FortificationCalculator.UpdateUnitModifiers(newState, definitions);
 
         error = null;
@@ -124,6 +126,8 @@ internal static class WorldUnitGroupCalculator
         }
 
         newState = WithUnits(state, group, newUnits);
+        newState = UnitWorldModifierCalculator.UpdateUnitModifiers(newState, definitions);
+        newState = UnitGroupModifierCalculator.UpdateUnitModifiers(newState, definitions);
 
         return true;
     }

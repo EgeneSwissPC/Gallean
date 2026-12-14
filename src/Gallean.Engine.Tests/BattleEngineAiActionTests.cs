@@ -52,7 +52,7 @@ public sealed class BattleEngineAiActionTests
                 Type = UnitAttackType.TransformEnemy,
                 Source = UnitAttackSource.Mind,
                 Level = 1,
-                SmallTransformUnitId = transformUnitId
+                TransformUnitIds = [transformUnitId]
             }
         };
     }
@@ -83,6 +83,14 @@ public sealed class BattleEngineAiActionTests
         return TestHelpers.SimpleItemDefinition(new ItemDefinitionId(id), category) with
         {
             Effect = effect
+        };
+    }
+
+    private static ItemDefinition AttackItemDefinition(string id, ItemCategory category, UnitAttackDefinition attack)
+    {
+        return TestHelpers.SimpleItemDefinition(new ItemDefinitionId(id), category) with
+        {
+            Effect = new AttackItemEffect(attack.Id)
         };
     }
 
@@ -465,7 +473,7 @@ public sealed class BattleEngineAiActionTests
             Attack = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("attacker"), initiative: 50, damage: 0, accuracy: 100, reach: UnitAttackReach.Any) with
             {
                 Type = UnitAttackType.TransformSelf,
-                SmallTransformUnitId = beastDefinition.Id
+                TransformUnitIds = [beastDefinition.Id]
             }
         };
         UnitDefinition defenderDefinition = TestHelpers.SimpleUnitDefinition("defender", maxHitpoints: 20, initiative: 40, damage: 5);
@@ -782,7 +790,7 @@ public sealed class BattleEngineAiActionTests
         BattleUnit transformer = Unit(0, transformerDefinition.Id, BattleSide.Attacker, hitpoints: 30);
         BattleUnit strong = Unit(1, beastDefinition.Id, BattleSide.Defender, hitpoints: 50) with
         {
-            StatusEffects = [new BattleTransformStatusEffect(BattleTransformType.Transform, strongDefinition.Id, 1, [], null)]
+            StatusEffects = [new BattleTransformStatusEffect(BattleTransformType.Transform, strongDefinition.Id, 1, null)]
         };
         BattleUnit weak = Unit(2, weakDefinition.Id, BattleSide.Defender, hitpoints: 10);
 
@@ -819,7 +827,7 @@ public sealed class BattleEngineAiActionTests
         BattleUnit transformer = Unit(0, transformerDefinition.Id, BattleSide.Attacker, hitpoints: 30);
         BattleUnit strong = Unit(1, strongDefinition.Id, BattleSide.Defender, hitpoints: 50) with
         {
-            StatusEffects = [new BattleTransformStatusEffect(BattleTransformType.LevelDrain, veteranDefinition.Id, 1, [], null)]
+            StatusEffects = [new BattleTransformStatusEffect(BattleTransformType.LevelDrain, veteranDefinition.Id, 1, null)]
         };
         BattleUnit weak = Unit(2, weakDefinition.Id, BattleSide.Defender, hitpoints: 10);
 
@@ -1083,7 +1091,10 @@ public sealed class BattleEngineAiActionTests
         UnitDefinition dragonDefinition = FireDefinition("dragon", damage: 5);
         UnitModifierDefinition modifier = TestHelpers.SimpleModifier("fire-ward") with
         {
-            Wards = [new UnitAttackSourceWard(UnitAttackSource.Fire, UnitWardCategory.Once)]
+            Effects = TestHelpers.SimpleModifierEffects() with
+            {
+                Wards = [new UnitAttackSourceWard(UnitAttackSource.Fire, UnitWardCategory.Once)]
+            }
         };
         ItemDefinition potion = PotionDefinition("potion", ItemCategory.PotionTemporaryBoost, new TemporaryBoostItemEffect(modifier.Id));
 
@@ -1326,7 +1337,7 @@ public sealed class BattleEngineAiActionTests
     public void WardHealAttackTest()
     {
         UnitWard ward = new UnitAttackSourceWard(UnitAttackSource.Fire, UnitWardCategory.Once);
-        UnitModifierDefinition wardModifier = TestHelpers.SimpleModifier("fireward") with { Wards = [ward] };
+        UnitModifierDefinition wardModifier = TestHelpers.SimpleModifier("fireward") with { Effects = TestHelpers.SimpleModifierEffects() with { Wards = [ward] } };
         UnitDefinition healerDefinition = TestHelpers.SimpleUnitDefinition("healer", maxHitpoints: 30, initiative: 50, damage: 0) with
         {
             Attack = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("healer-ward"), initiative: 50, damage: 0, accuracy: 100, reach: UnitAttackReach.Any) with
@@ -1376,7 +1387,10 @@ public sealed class BattleEngineAiActionTests
     public void WaitSimpleTest()
     {
         UnitDefinition attackerDefinition = TestHelpers.SimpleUnitDefinition("attacker", maxHitpoints: 100, initiative: 60, damage: 15);
-        UnitDefinition healerDefinition = SupportDefinition("healer", UnitAttackType.Heal, heal: 20, summonUnitId: null);
+        UnitDefinition healerDefinition = SupportDefinition("healer", UnitAttackType.Heal, heal: 20, summonUnitId: null) with
+        {
+            Wards = [new UnitAttackSourceWard(UnitAttackSource.Weapon, UnitWardCategory.Always)]
+        };
         UnitDefinition defenderDefinition = TestHelpers.SimpleUnitDefinition("defender", maxHitpoints: 20, initiative: 40, damage: 5);
 
         BattleUnit attacker = Unit(0, attackerDefinition.Id, BattleSide.Attacker, hitpoints: 100);
@@ -1503,7 +1517,10 @@ public sealed class BattleEngineAiActionTests
     public void WaitSmallHealTest()
     {
         UnitDefinition attackerDefinition = TestHelpers.SimpleUnitDefinition("attacker", maxHitpoints: 100, initiative: 60, damage: 15);
-        UnitDefinition healerDefinition = SupportDefinition("healer", UnitAttackType.Heal, heal: 10, summonUnitId: null);
+        UnitDefinition healerDefinition = SupportDefinition("healer", UnitAttackType.Heal, heal: 10, summonUnitId: null) with
+        {
+            Wards = [new UnitAttackSourceWard(UnitAttackSource.Weapon, UnitWardCategory.Always)]
+        };
         UnitDefinition defenderDefinition = TestHelpers.SimpleUnitDefinition("defender", maxHitpoints: 20, initiative: 40, damage: 5);
 
         BattleUnit attacker = Unit(0, attackerDefinition.Id, BattleSide.Attacker, hitpoints: 100);
@@ -1533,7 +1550,10 @@ public sealed class BattleEngineAiActionTests
     public void WaitWoundedTargetTest()
     {
         UnitDefinition attackerDefinition = TestHelpers.SimpleUnitDefinition("attacker", maxHitpoints: 100, initiative: 60, damage: 15);
-        UnitDefinition healerDefinition = SupportDefinition("healer", UnitAttackType.Heal, heal: 20, summonUnitId: null);
+        UnitDefinition healerDefinition = SupportDefinition("healer", UnitAttackType.Heal, heal: 20, summonUnitId: null) with
+        {
+            Wards = [new UnitAttackSourceWard(UnitAttackSource.Weapon, UnitWardCategory.Always)]
+        };
         UnitDefinition defenderDefinition = TestHelpers.SimpleUnitDefinition("defender", maxHitpoints: 40, initiative: 40, damage: 5);
 
         BattleUnit attacker = Unit(0, attackerDefinition.Id, BattleSide.Attacker, hitpoints: 100);
@@ -1563,7 +1583,10 @@ public sealed class BattleEngineAiActionTests
     public void WaitAttacksTwiceTest()
     {
         UnitDefinition attackerDefinition = TestHelpers.SimpleUnitDefinition("attacker", maxHitpoints: 100, initiative: 60, damage: 15) with { AttacksTwice = true };
-        UnitDefinition healerDefinition = SupportDefinition("healer", UnitAttackType.Heal, heal: 20, summonUnitId: null);
+        UnitDefinition healerDefinition = SupportDefinition("healer", UnitAttackType.Heal, heal: 20, summonUnitId: null) with
+        {
+            Wards = [new UnitAttackSourceWard(UnitAttackSource.Weapon, UnitWardCategory.Always)]
+        };
         UnitDefinition defenderDefinition = TestHelpers.SimpleUnitDefinition("defender", maxHitpoints: 20, initiative: 40, damage: 5);
 
         BattleUnit attacker = Unit(0, attackerDefinition.Id, BattleSide.Attacker, hitpoints: 100);
@@ -1603,7 +1626,10 @@ public sealed class BattleEngineAiActionTests
     public void WaitWoundedAttackerTest()
     {
         UnitDefinition attackerDefinition = TestHelpers.SimpleUnitDefinition("attacker", maxHitpoints: 100, initiative: 60, damage: 15);
-        UnitDefinition healerDefinition = SupportDefinition("healer", UnitAttackType.Heal, heal: 20, summonUnitId: null);
+        UnitDefinition healerDefinition = SupportDefinition("healer", UnitAttackType.Heal, heal: 20, summonUnitId: null) with
+        {
+            Wards = [new UnitAttackSourceWard(UnitAttackSource.Weapon, UnitWardCategory.Always)]
+        };
         UnitDefinition defenderDefinition = TestHelpers.SimpleUnitDefinition("defender", maxHitpoints: 20, initiative: 40, damage: 5);
 
         BattleUnit attacker = Unit(0, attackerDefinition.Id, BattleSide.Attacker, hitpoints: 5);
@@ -1634,7 +1660,10 @@ public sealed class BattleEngineAiActionTests
     {
         UnitDefinition attackerDefinition = TestHelpers.SimpleUnitDefinition("attacker", maxHitpoints: 100, initiative: 60, damage: 15);
         UnitDefinition guardDefinition = TestHelpers.SimpleUnitDefinition("guard", maxHitpoints: 100, initiative: 10, damage: 5);
-        UnitDefinition healerDefinition = SupportDefinition("healer", UnitAttackType.Heal, heal: 20, summonUnitId: null);
+        UnitDefinition healerDefinition = SupportDefinition("healer", UnitAttackType.Heal, heal: 20, summonUnitId: null) with
+        {
+            Wards = [new UnitAttackSourceWard(UnitAttackSource.Weapon, UnitWardCategory.Always)]
+        };
         UnitDefinition defenderDefinition = TestHelpers.SimpleUnitDefinition("defender", maxHitpoints: 20, initiative: 40, damage: 5) with
         {
             Attack = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("defender"), initiative: 40, damage: 5, accuracy: 100, reach: UnitAttackReach.Adjacent)
@@ -1665,7 +1694,10 @@ public sealed class BattleEngineAiActionTests
     [Test]
     public void WaitHealTest()
     {
-        UnitDefinition healerDefinition = SupportDefinition("healer", UnitAttackType.Heal, heal: 10, summonUnitId: null);
+        UnitDefinition healerDefinition = SupportDefinition("healer", UnitAttackType.Heal, heal: 10, summonUnitId: null) with
+        {
+            Wards = [new UnitAttackSourceWard(UnitAttackSource.Weapon, UnitWardCategory.Always)]
+        };
         UnitDefinition allyDefinition = TestHelpers.SimpleUnitDefinition("ally", maxHitpoints: 25, initiative: 40, damage: 5);
         UnitDefinition defenderDefinition = TestHelpers.SimpleUnitDefinition("defender", maxHitpoints: 100, initiative: 30, damage: 10);
 
@@ -1805,6 +1837,326 @@ public sealed class BattleEngineAiActionTests
             new BattleUnitAttackHitEvent(leader.Id, defender.Id, leaderDefinition.Attack.Id, 120),
             new BattleUnitTurnEndingEvent(leader.Id),
             new BattleUnitTurnEndedEvent(leader.Id),
+            new BattleUnitTurnStartedEvent(new BattleUnitTurn(defender.Id, BattleUnitTurnType.Normal))
+        ]);
+    }
+
+    [Test]
+    public void HealerTargetTest()
+    {
+        UnitDefinition attackerDefinition = TestHelpers.SimpleUnitDefinition("attacker", maxHitpoints: 100, initiative: 50, damage: 5);
+        UnitDefinition fighterDefinition = TestHelpers.SimpleUnitDefinition("fighter", maxHitpoints: 20, initiative: 40, damage: 1);
+        UnitDefinition healerDefinition = TestHelpers.SimpleUnitDefinition("healer", maxHitpoints: 30, initiative: 30, damage: 0) with
+        {
+            Attack = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("healer"), initiative: 30, damage: 0, accuracy: 100, reach: UnitAttackReach.All) with
+            {
+                Type = UnitAttackType.Heal,
+                Heal = 10
+            }
+        };
+
+        BattleUnit attacker = Unit(0, attackerDefinition.Id, BattleSide.Attacker, hitpoints: 100);
+        BattleUnit fighter = Unit(1, fighterDefinition.Id, BattleSide.Defender, hitpoints: 20);
+        BattleUnit healer = Unit(2, healerDefinition.Id, BattleSide.Defender, hitpoints: 30);
+
+        BattleEngine engine = new TestBattleEngineBuilder()
+            .WithDefinition(attackerDefinition)
+            .WithDefinition(fighterDefinition)
+            .WithDefinition(healerDefinition)
+            .WithAttacker(attacker, GridPosition.FrontCenter)
+            .WithDefender(fighter, GridPosition.FrontCenter)
+            .WithDefender(healer, GridPosition.BackCenter)
+            .Build();
+
+        engine.CheckCommand(new BattleAiActionCommand(CanUseItems: true), [
+            new BattleUnitAttackEvent(attacker.Id, new BattleAttackUnitTarget(healer.Id), [attackerDefinition.Attack.Id]),
+            new BattleUnitAttackedEvent(attacker.Id, healer.Id, attackerDefinition.Attack.Id),
+            new BattleUnitAttackHitEvent(attacker.Id, healer.Id, attackerDefinition.Attack.Id, 5),
+            new BattleUnitTurnEndingEvent(attacker.Id),
+            new BattleUnitTurnEndedEvent(attacker.Id),
+            new BattleUnitTurnStartedEvent(new BattleUnitTurn(fighter.Id, BattleUnitTurnType.Normal))
+        ]);
+    }
+
+    [Test]
+    public void SummonOrbTest()
+    {
+        UnitDefinition leaderDefinition = LeaderDefinition("leader", damage: 10) with { LeaderAbilities = LeaderAbility.OrbUse };
+        UnitDefinition summonedDefinition = TestHelpers.SimpleUnitDefinition("summoned", maxHitpoints: 20, initiative: 35, damage: 8);
+        UnitDefinition defenderDefinition = TestHelpers.SimpleUnitDefinition("defender", maxHitpoints: 300, initiative: 40, damage: 50);
+        UnitAttackDefinition summonAttack = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("summon"), initiative: 50, damage: 0, accuracy: 100, reach: UnitAttackReach.Any) with
+        {
+            Type = UnitAttackType.Summon,
+            SummonUnitIds = [summonedDefinition.Id]
+        };
+        ItemDefinition orb = AttackItemDefinition("orb", ItemCategory.Orb, summonAttack);
+
+        BattleUnit leader = Unit(0, leaderDefinition.Id, BattleSide.Attacker, hitpoints: 100);
+        BattleUnit defender = Unit(1, defenderDefinition.Id, BattleSide.Defender, hitpoints: 300);
+
+        BattleEngine engine = new TestBattleEngineBuilder()
+            .WithDefinition(leaderDefinition)
+            .WithDefinition(summonedDefinition)
+            .WithDefinition(defenderDefinition)
+            .WithDefinition(summonAttack)
+            .WithDefinition(orb)
+            .WithAttacker(leader, GridPosition.FrontBottom)
+            .WithDefender(defender, GridPosition.FrontBottom)
+            .WithItem(new BattleItem(BattleSide.Attacker, LeaderEquipmentSlot.Battle1, orb.Id, Charges: null, Used: false))
+            .Build();
+
+        BattleUnitId summonedId = new(2);
+
+        engine.CheckCommand(new BattleAiActionCommand(CanUseItems: true), [
+            new BattleItemUsedEvent(BattleSide.Attacker, LeaderEquipmentSlot.Battle1, orb.Id, leader.Id, new BattleAttackTileTarget(BattleSide.Attacker, GridPosition.FrontCenter)),
+            new BattleUnitSummonedEvent(summonedId, summonedDefinition.Id, BattleSide.Attacker, GridPosition.FrontCenter, 20, 1, leader.Id),
+            new BattleUnitTurnEndingEvent(leader.Id),
+            new BattleUnitTurnEndedEvent(leader.Id),
+            new BattleUnitTurnStartedEvent(new BattleUnitTurn(defender.Id, BattleUnitTurnType.Normal))
+        ]);
+    }
+
+    [Test]
+    public void SummonOrbSamePowerTest()
+    {
+        UnitDefinition leaderDefinition = LeaderDefinition("leader", damage: 10) with { LeaderAbilities = LeaderAbility.OrbUse };
+        UnitDefinition summonedDefinition = TestHelpers.SimpleUnitDefinition("summoned", maxHitpoints: 20, initiative: 35, damage: 8);
+        UnitDefinition defenderDefinition = TestHelpers.SimpleUnitDefinition("defender", maxHitpoints: 100, initiative: 40, damage: 10);
+        UnitAttackDefinition summonAttack = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("summon"), initiative: 50, damage: 0, accuracy: 100, reach: UnitAttackReach.Any) with
+        {
+            Type = UnitAttackType.Summon,
+            SummonUnitIds = [summonedDefinition.Id]
+        };
+        ItemDefinition orb = AttackItemDefinition("orb", ItemCategory.Orb, summonAttack);
+
+        BattleUnit leader = Unit(0, leaderDefinition.Id, BattleSide.Attacker, hitpoints: 100);
+        BattleUnit defender = Unit(1, defenderDefinition.Id, BattleSide.Defender, hitpoints: 100);
+
+        BattleEngine engine = new TestBattleEngineBuilder()
+            .WithDefinition(leaderDefinition)
+            .WithDefinition(summonedDefinition)
+            .WithDefinition(defenderDefinition)
+            .WithDefinition(summonAttack)
+            .WithDefinition(orb)
+            .WithAttacker(leader, GridPosition.FrontBottom)
+            .WithDefender(defender, GridPosition.FrontBottom)
+            .WithItem(new BattleItem(BattleSide.Attacker, LeaderEquipmentSlot.Battle1, orb.Id, Charges: null, Used: false))
+            .Build();
+
+        engine.CheckCommand(new BattleAiActionCommand(CanUseItems: true), [
+            new BattleUnitAttackEvent(leader.Id, new BattleAttackUnitTarget(defender.Id), [leaderDefinition.Attack.Id]),
+            new BattleUnitAttackedEvent(leader.Id, defender.Id, leaderDefinition.Attack.Id),
+            new BattleUnitAttackHitEvent(leader.Id, defender.Id, leaderDefinition.Attack.Id, 10),
+            new BattleUnitTurnEndingEvent(leader.Id),
+            new BattleUnitTurnEndedEvent(leader.Id),
+            new BattleUnitTurnStartedEvent(new BattleUnitTurn(defender.Id, BattleUnitTurnType.Normal))
+        ]);
+    }
+
+    [Test]
+    public void SummonOrbForbiddenTest()
+    {
+        UnitDefinition leaderDefinition = LeaderDefinition("leader", damage: 10) with { LeaderAbilities = LeaderAbility.OrbUse };
+        UnitDefinition summonedDefinition = TestHelpers.SimpleUnitDefinition("summoned", maxHitpoints: 20, initiative: 35, damage: 8);
+        UnitDefinition defenderDefinition = TestHelpers.SimpleUnitDefinition("defender", maxHitpoints: 300, initiative: 40, damage: 50);
+        UnitAttackDefinition summonAttack = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("summon"), initiative: 50, damage: 0, accuracy: 100, reach: UnitAttackReach.Any) with
+        {
+            Type = UnitAttackType.Summon,
+            SummonUnitIds = [summonedDefinition.Id]
+        };
+        ItemDefinition orb = AttackItemDefinition("orb", ItemCategory.Orb, summonAttack);
+
+        BattleUnit leader = Unit(0, leaderDefinition.Id, BattleSide.Attacker, hitpoints: 100);
+        BattleUnit defender = Unit(1, defenderDefinition.Id, BattleSide.Defender, hitpoints: 300);
+
+        BattleEngine engine = new TestBattleEngineBuilder()
+            .WithDefinition(leaderDefinition)
+            .WithDefinition(summonedDefinition)
+            .WithDefinition(defenderDefinition)
+            .WithDefinition(summonAttack)
+            .WithDefinition(orb)
+            .WithAttacker(leader, GridPosition.FrontBottom)
+            .WithDefender(defender, GridPosition.FrontBottom)
+            .WithItem(new BattleItem(BattleSide.Attacker, LeaderEquipmentSlot.Battle1, orb.Id, Charges: null, Used: false))
+            .Build();
+
+        engine.CheckCommand(new BattleAiActionCommand(CanUseItems: false), [
+            new BattleUnitAttackEvent(leader.Id, new BattleAttackUnitTarget(defender.Id), [leaderDefinition.Attack.Id]),
+            new BattleUnitAttackedEvent(leader.Id, defender.Id, leaderDefinition.Attack.Id),
+            new BattleUnitAttackHitEvent(leader.Id, defender.Id, leaderDefinition.Attack.Id, 10),
+            new BattleUnitTurnEndingEvent(leader.Id),
+            new BattleUnitTurnEndedEvent(leader.Id),
+            new BattleUnitTurnStartedEvent(new BattleUnitTurn(defender.Id, BattleUnitTurnType.Normal))
+        ]);
+    }
+
+    [Test]
+    public void DamageTalismanTest()
+    {
+        UnitDefinition leaderDefinition = LeaderDefinition("leader", damage: 10) with { LeaderAbilities = LeaderAbility.TalismanUse };
+        UnitDefinition strongDefinition = TestHelpers.SimpleUnitDefinition("strong", maxHitpoints: 300, initiative: 40, damage: 50);
+        UnitDefinition weakDefinition = TestHelpers.SimpleUnitDefinition("weak", maxHitpoints: 20, initiative: 30, damage: 1);
+        UnitAttackDefinition fireAttack = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("fire"), initiative: 50, damage: 25, accuracy: 100, reach: UnitAttackReach.All) with
+        {
+            Source = UnitAttackSource.Fire
+        };
+        ItemDefinition talisman = AttackItemDefinition("talisman", ItemCategory.Talisman, fireAttack);
+
+        BattleUnit leader = Unit(0, leaderDefinition.Id, BattleSide.Attacker, hitpoints: 100);
+        BattleUnit strong = Unit(1, strongDefinition.Id, BattleSide.Defender, hitpoints: 300);
+        BattleUnit weak = Unit(2, weakDefinition.Id, BattleSide.Defender, hitpoints: 20);
+
+        BattleEngine engine = new TestBattleEngineBuilder()
+            .WithDefinition(leaderDefinition)
+            .WithDefinition(strongDefinition)
+            .WithDefinition(weakDefinition)
+            .WithDefinition(fireAttack)
+            .WithDefinition(talisman)
+            .WithAttacker(leader, GridPosition.FrontBottom)
+            .WithDefender(strong, GridPosition.FrontBottom)
+            .WithDefender(weak, GridPosition.BackBottom)
+            .WithItem(new BattleItem(BattleSide.Attacker, LeaderEquipmentSlot.Battle1, talisman.Id, Charges: 5, Used: false))
+            .Build();
+
+        engine.CheckCommand(new BattleAiActionCommand(CanUseItems: true), [
+            new BattleItemUsedEvent(BattleSide.Attacker, LeaderEquipmentSlot.Battle1, talisman.Id, leader.Id, new BattleAttackUnitTarget(weak.Id)),
+            new BattleUnitAttackedEvent(leader.Id, weak.Id, fireAttack.Id),
+            new BattleUnitAttackHitEvent(leader.Id, weak.Id, fireAttack.Id, 25),
+            new BattleUnitDiedEvent(weak.Id),
+            new BattleUnitAttackedEvent(leader.Id, strong.Id, fireAttack.Id),
+            new BattleUnitAttackHitEvent(leader.Id, strong.Id, fireAttack.Id, 25),
+            new BattleUnitTurnEndingEvent(leader.Id),
+            new BattleUnitTurnEndedEvent(leader.Id),
+            new BattleUnitTurnStartedEvent(new BattleUnitTurn(strong.Id, BattleUnitTurnType.Normal))
+        ]);
+    }
+
+    [Test]
+    public void ParalyzeTalismanTest()
+    {
+        UnitDefinition leaderDefinition = LeaderDefinition("leader", damage: 10) with { LeaderAbilities = LeaderAbility.TalismanUse };
+        UnitDefinition strongDefinition = TestHelpers.SimpleUnitDefinition("strong", maxHitpoints: 300, initiative: 30, damage: 50);
+        UnitDefinition weakDefinition = TestHelpers.SimpleUnitDefinition("weak", maxHitpoints: 50, initiative: 40, damage: 1);
+        UnitAttackDefinition paralyzeAttack = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("paralyze"), initiative: 50, damage: 0, accuracy: 100, reach: UnitAttackReach.Any) with
+        {
+            Type = UnitAttackType.Paralyze,
+            Source = UnitAttackSource.Mind,
+            Level = 1
+        };
+        ItemDefinition talisman = AttackItemDefinition("talisman", ItemCategory.Talisman, paralyzeAttack);
+
+        BattleUnit leader = Unit(0, leaderDefinition.Id, BattleSide.Attacker, hitpoints: 100);
+        BattleUnit strong = Unit(1, strongDefinition.Id, BattleSide.Defender, hitpoints: 300);
+        BattleUnit weak = Unit(2, weakDefinition.Id, BattleSide.Defender, hitpoints: 50);
+
+        BattleEngine engine = new TestBattleEngineBuilder()
+            .WithDefinition(leaderDefinition)
+            .WithDefinition(strongDefinition)
+            .WithDefinition(weakDefinition)
+            .WithDefinition(paralyzeAttack)
+            .WithDefinition(talisman)
+            .WithAttacker(leader, GridPosition.FrontBottom)
+            .WithDefender(strong, GridPosition.FrontBottom)
+            .WithDefender(weak, GridPosition.FrontCenter)
+            .WithItem(new BattleItem(BattleSide.Attacker, LeaderEquipmentSlot.Battle1, talisman.Id, Charges: 5, Used: false))
+            .Build();
+
+        engine.CheckCommand(new BattleAiActionCommand(CanUseItems: true), [
+            new BattleItemUsedEvent(BattleSide.Attacker, LeaderEquipmentSlot.Battle1, talisman.Id, leader.Id, new BattleAttackUnitTarget(strong.Id)),
+            new BattleUnitAttackedEvent(leader.Id, strong.Id, paralyzeAttack.Id),
+            new BattleUnitAttackHitEvent(leader.Id, strong.Id, paralyzeAttack.Id, 0),
+            new BattleUnitEffectAppliedEvent(leader.Id, strong.Id, new BattleParalyzeStatusEffect(1)),
+            new BattleUnitTurnEndingEvent(leader.Id),
+            new BattleUnitTurnEndedEvent(leader.Id),
+            new BattleUnitTurnStartedEvent(new BattleUnitTurn(weak.Id, BattleUnitTurnType.Normal))
+        ]);
+    }
+
+    [Test]
+    public void KillBeforeTalismanTest()
+    {
+        UnitDefinition leaderDefinition = LeaderDefinition("leader", damage: 10) with { LeaderAbilities = LeaderAbility.TalismanUse };
+        UnitDefinition strongDefinition = TestHelpers.SimpleUnitDefinition("strong", maxHitpoints: 300, initiative: 40, damage: 50);
+        UnitDefinition weakDefinition = TestHelpers.SimpleUnitDefinition("weak", maxHitpoints: 10, initiative: 30, damage: 1);
+        UnitAttackDefinition paralyzeAttack = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("paralyze"), initiative: 50, damage: 0, accuracy: 100, reach: UnitAttackReach.Any) with
+        {
+            Type = UnitAttackType.Paralyze,
+            Source = UnitAttackSource.Mind,
+            Level = 1
+        };
+        ItemDefinition talisman = AttackItemDefinition("talisman", ItemCategory.Talisman, paralyzeAttack);
+
+        BattleUnit leader = Unit(0, leaderDefinition.Id, BattleSide.Attacker, hitpoints: 100);
+        BattleUnit strong = Unit(1, strongDefinition.Id, BattleSide.Defender, hitpoints: 300);
+        BattleUnit weak = Unit(2, weakDefinition.Id, BattleSide.Defender, hitpoints: 10);
+
+        BattleEngine engine = new TestBattleEngineBuilder()
+            .WithDefinition(leaderDefinition)
+            .WithDefinition(strongDefinition)
+            .WithDefinition(weakDefinition)
+            .WithDefinition(paralyzeAttack)
+            .WithDefinition(talisman)
+            .WithAttacker(leader, GridPosition.FrontBottom)
+            .WithDefender(strong, GridPosition.FrontBottom)
+            .WithDefender(weak, GridPosition.FrontCenter)
+            .WithItem(new BattleItem(BattleSide.Attacker, LeaderEquipmentSlot.Battle1, talisman.Id, Charges: 5, Used: false))
+            .Build();
+
+        engine.CheckCommand(new BattleAiActionCommand(CanUseItems: true), [
+            new BattleUnitAttackEvent(leader.Id, new BattleAttackUnitTarget(weak.Id), [leaderDefinition.Attack.Id]),
+            new BattleUnitAttackedEvent(leader.Id, weak.Id, leaderDefinition.Attack.Id),
+            new BattleUnitAttackHitEvent(leader.Id, weak.Id, leaderDefinition.Attack.Id, 10),
+            new BattleUnitDiedEvent(weak.Id),
+            new BattleUnitTurnEndingEvent(leader.Id),
+            new BattleUnitTurnEndedEvent(leader.Id),
+            new BattleUnitTurnStartedEvent(new BattleUnitTurn(strong.Id, BattleUnitTurnType.Normal))
+        ]);
+    }
+
+    [Test]
+    public void TransformedAttacksTest()
+    {
+        UnitAttackDefinition bite = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("bite"), initiative: 50, damage: 9, accuracy: 100, reach: UnitAttackReach.Any);
+        UnitDefinition humanDefinition = TestHelpers.SimpleUnitDefinition("human", maxHitpoints: 30, initiative: 50, damage: 0) with
+        {
+            Attack = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("human"), initiative: 50, damage: 0, accuracy: 100, reach: UnitAttackReach.Any) with
+            {
+                Type = UnitAttackType.TransformSelf,
+                TransformUnitIds = [new UnitDefinitionId("wolf")]
+            }
+        };
+        UnitDefinition wolfDefinition = TestHelpers.SimpleUnitDefinition("wolf", maxHitpoints: 50, initiative: 50, damage: 0) with
+        {
+            Attack = TestHelpers.SimpleAttack(new UnitAttackDefinitionId("wolf"), initiative: 50, damage: 0, accuracy: 100, reach: UnitAttackReach.Any) with
+            {
+                Type = UnitAttackType.TransformSelf,
+                TransformUnitIds = [humanDefinition.Id],
+                AlternativeAttackId = bite.Id
+            }
+        };
+        UnitDefinition defenderDefinition = TestHelpers.SimpleUnitDefinition("defender", maxHitpoints: 20, initiative: 40, damage: 5);
+
+        BattleUnit attacker = Unit(0, wolfDefinition.Id, BattleSide.Attacker, hitpoints: 50) with
+        {
+            StatusEffects = [new BattleTransformStatusEffect(BattleTransformType.TransformSelf, humanDefinition.Id, 1, null)]
+        };
+        BattleUnit defender = Unit(1, defenderDefinition.Id, BattleSide.Defender, hitpoints: 20);
+
+        BattleEngine engine = new TestBattleEngineBuilder()
+            .WithDefinition(humanDefinition)
+            .WithDefinition(wolfDefinition)
+            .WithDefinition(defenderDefinition)
+            .WithDefinition(bite)
+            .WithAttacker(attacker, new GridPosition(0, 0))
+            .WithDefender(defender, new GridPosition(0, 0))
+            .Build();
+
+        engine.CheckCommand(new BattleAiActionCommand(CanUseItems: true), [
+            new BattleUnitAttackEvent(attacker.Id, new BattleAttackUnitTarget(defender.Id), [bite.Id]),
+            new BattleUnitAttackedEvent(attacker.Id, defender.Id, bite.Id),
+            new BattleUnitAttackHitEvent(attacker.Id, defender.Id, bite.Id, 9),
+            new BattleUnitTurnEndingEvent(attacker.Id),
+            new BattleUnitTurnEndedEvent(attacker.Id),
             new BattleUnitTurnStartedEvent(new BattleUnitTurn(defender.Id, BattleUnitTurnType.Normal))
         ]);
     }

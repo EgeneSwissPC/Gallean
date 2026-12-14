@@ -32,11 +32,12 @@ public sealed class AiBattleBench
     // difficulty: the game difficulty both sides fight at. It sets the computer players' accuracy and experience
     // bonuses, so it is fixed here instead of taken from the host map (S099 is Very hard, generated maps Average).
     // Made by ScenarioLibrary.CreateBattleBench (the game tables are internal to the engine).
-    internal AiBattleBench(GlobalDatabase globalDb, CampaignDatabase campaignDb, ScenarioDatabase scenarioDb, string hostMapId, WorldDifficulty difficulty = WorldDifficulty.Average)
+    // globals and modId: the library's game rules and mod (defaults = the base game).
+    internal AiBattleBench(GlobalDatabase globalDb, CampaignDatabase campaignDb, ScenarioDatabase scenarioDb, string hostMapId, WorldDifficulty difficulty = WorldDifficulty.Average, GlobalVariables? globals = null, ModId? modId = null)
     {
-        definitions = new GameDefinitionProvider(globalDb);
-        globals = new GlobalVariables();
-        scenario = ScenarioLoader.Load(globalDb, scenarioDb, campaignDb, new ScenarioId(hostMapId), definitions, globals);
+        definitions = new GameDefinitionProvider(globalDb, modId);
+        this.globals = globals ?? new GlobalVariables();
+        scenario = ScenarioLoader.Load(globalDb, scenarioDb, campaignDb, new ScenarioId(hostMapId), definitions, this.globals);
 
         // Both sides are computer players, so the difficulty bonuses (accuracy, experience) are the same for both.
         scenario = scenario with
@@ -86,17 +87,17 @@ public sealed class AiBattleBench
     // A bench on a small generated map with every playable race (each with its capital), the neutrals, a city and
     // an army to copy, so any race or the neutrals can own an army and every capital works. No built-in map has
     // all five races. Made with the map editor's code (CustomMap + CustomMapStore), like a player's own map.
-    internal static AiBattleBench CreateWithGeneratedHost(GlobalDatabase globalDb, CampaignDatabase campaignDb, WorldDifficulty difficulty = WorldDifficulty.Average)
+    internal static AiBattleBench CreateWithGeneratedHost(GlobalDatabase globalDb, CampaignDatabase campaignDb, WorldDifficulty difficulty = WorldDifficulty.Average, GlobalVariables? globals = null, ModId? modId = null)
     {
-        CustomMap map = CreateHostMap(new GameDefinitionProvider(globalDb));
+        CustomMap map = CreateHostMap(new GameDefinitionProvider(globalDb, modId));
         string directory = Path.Combine(Path.GetTempPath(), "gallean-battle-host-" + Guid.NewGuid().ToString("N"));
 
         try
         {
-            CustomMapStore store = new(directory, globalDb, campaignDb);
+            CustomMapStore store = new(directory, globalDb, campaignDb, globals);
             store.Save(map);
 
-            return new AiBattleBench(globalDb, campaignDb, store.LoadDatabase(GeneratedHostId), GeneratedHostId, difficulty);
+            return new AiBattleBench(globalDb, campaignDb, store.LoadDatabase(GeneratedHostId), GeneratedHostId, difficulty, globals, modId);
         }
         finally
         {
@@ -634,7 +635,7 @@ public sealed class AiBattleBench
         foreach ((WorldUnit unit, _) in grid.GetUnits())
         {
             UnitDefinition definition = definitions.GetUnit(unit.DefinitionId);
-            grid = grid.Replace(unit, unit with { Hitpoints = UnitStatsCalculator.GetStats(definition, unit.Level, unit.Modifiers, definitions, globals).MaxHitpoints });
+            grid = grid.Replace(unit, unit with { Hitpoints = UnitStatsCalculator.GetStats(definition, unit.Level, unit.Hitpoints, unit.Modifiers, definitions, globals).MaxHitpoints });
         }
 
         ImmutableArray<WorldItem>.Builder cargo = ImmutableArray.CreateBuilder<WorldItem>();

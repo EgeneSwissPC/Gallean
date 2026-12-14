@@ -103,19 +103,19 @@ public sealed class BattleHealModeTests
         {
             foreach (AssetAnimationKey.BattleUnitPose pose in new[] { AssetAnimationKey.BattleUnitPose.Attack, AssetAnimationKey.BattleUnitPose.Hit, AssetAnimationKey.BattleUnitPose.Idle })
             {
-                metadataBuilder.WithAnimation(new AssetAnimationKey.BattleUnit(id, pose, side), unitMetadata);
+                metadataBuilder.WithAnimation(new AssetAnimationKey.BattleUnit(id, pose, side) { ModId = null }, unitMetadata);
             }
         }
 
         for (int variant = 0; variant < 4; variant++)
         {
-            metadataBuilder.WithSprite(new AssetSpriteKey.BattleCorpse(IsLarge: false, Variant: variant), new AssetSpriteMetadata(Width: 44, Height: 28, PixelWidth: 44, PixelHeight: 28, OffsetX: -22, OffsetY: -20, Additive: false));
+            metadataBuilder.WithSprite(new AssetSpriteKey.BattleCorpse(IsLarge: false, Variant: variant) { ModId = null }, new AssetSpriteMetadata(Width: 44, Height: 28, PixelWidth: 44, PixelHeight: 28, OffsetX: -22, OffsetY: -20, Additive: false));
         }
 
-        metadataBuilder.WithAnimation(new AssetAnimationKey.BattleEffect.Death(UnitDeathAnimation.Human, IsLarge: false), new AssetAnimationMetadata(FrameCount: 26, Width: 4, Height: 4, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null));
+        metadataBuilder.WithAnimation(new AssetAnimationKey.BattleEffect.Death(UnitDeathAnimation.Human, IsLarge: false) { ModId = null }, new AssetAnimationMetadata(FrameCount: 26, Width: 4, Height: 4, OffsetX: 0, OffsetY: 0, TriggerFrame: null, SecondTriggerFrame: null));
 
         GameViewModel gameViewModel = new TestGameViewModelBuilder().WithAssets(assets).Build();
-        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, metadataBuilder.Build(), NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0)], isLooping: true), new RandomProvider(0));
+        BattleScreenViewModel viewModel = new(gameModel, battle, gameViewModel, metadataBuilder.Build(), NullAssetPreloader.Instance, MusicQueue.Create([new AssetSoundKey.BattleMusic(Variant: 0) { ModId = null }], isLooping: true), new RandomProvider(0));
         gameViewModel.OpenScreen(viewModel);
         await viewModel.CompleteTransitionAsync();
 

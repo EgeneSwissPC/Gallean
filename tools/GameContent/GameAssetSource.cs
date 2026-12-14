@@ -36,9 +36,9 @@ public sealed class GameAssetSource : IAssetSource<ReadOnlyMemory<byte>>, IGameA
         GameImages units = GameImages.Load(gameFiles.ImagesRoot, "IsoUnit.ff", cache);
         GameImages interfaceImages = GameImages.Load(gameFiles.InterfaceRoot, "Interf.ff", cache);
 
-        GlobalDatabase globalDatabase = GlobalDatabaseLoader.Load(RiseOfTheElves.GlobalDatabasePath);
-        ScenarioDatabase scenarioDatabase = ScenarioDatabaseLoader.Load(RiseOfTheElves.ScenarioDatabasePath);
-        CampaignDatabase campaignDatabase = CampaignDatabaseLoader.Load(RiseOfTheElves.CampaignDatabasePath);
+        GlobalDatabase globalDatabase = GlobalDatabaseLoader.Load(GameDataCommon.Path);
+        ScenarioDatabase scenarioDatabase = ScenarioDatabaseLoader.Load(GameDataCommon.Path);
+        CampaignDatabase campaignDatabase = CampaignDatabaseLoader.Load(GameDataCommon.Path);
         GameDatabase database = new(globalDatabase, campaignDatabase);
         GameGraphicsResolver graphicsResolver = new(database, units, battleUnits);
         GameMusicSource? musicSource = GameMusicSource.TryLoad(gameFiles.MusicRoot);
@@ -99,6 +99,11 @@ public sealed class GameAssetSource : IAssetSource<ReadOnlyMemory<byte>>, IGameA
         return null;
     }
 
+    public AssetColorTable? TryGetSpriteColorTable(AssetSpriteKey key)
+    {
+        return null;
+    }
+
     public AssetAnimation? TryGetAnimation(AssetAnimationKey key)
     {
         return cache.GetOrAddAnimation(key, BuildAnimation);
@@ -131,6 +136,11 @@ public sealed class GameAssetSource : IAssetSource<ReadOnlyMemory<byte>>, IGameA
     }
 
     public IReadOnlyList<AssetSpriteLayer>? TryGetAnimationLayer(AssetAnimationKey key, AssetSpriteLayerType type)
+    {
+        return null;
+    }
+
+    public AssetColorTable? TryGetAnimationColorTable(AssetAnimationKey key)
     {
         return null;
     }

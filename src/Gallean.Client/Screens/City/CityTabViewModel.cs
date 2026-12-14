@@ -261,7 +261,7 @@ internal sealed partial class CityTabViewModel
             {
                 ItemDefinition definition = GameModel.Definitions.GetItem(item.DefinitionId);
 
-                Game.PlaySound(ItemSoundResolver.ResolveWorld(definition.Category));
+                Game.PlaySound(ItemSoundResolver.ResolveWorld(definition.Category, GameModel.ModId));
             }
 
             RefreshView();
@@ -440,7 +440,7 @@ internal sealed partial class CityTabViewModel
             {
                 WorldCommandError? unitError = GetActionError(type, unit);
 
-                if (unitError is WorldCommandError.InsufficientResources)
+                if (unitError is WorldCommandError.InsufficientResources or WorldCommandError.LeaderDead)
                 {
                     details = WorldCommandErrorFormatter.Format(unitError.Value);
 
@@ -589,7 +589,7 @@ internal sealed partial class CityTabViewModel
     {
         if (await TryDispatchWorldActionAsync(new WorldHealUnitCommand(group, unit.Id)))
         {
-            AssetSoundKey.BattleEffect.Potion soundKey = new(AssetSoundKey.BattleEffect.PotionType.Heal);
+            AssetSoundKey.BattleEffect.Potion soundKey = new(AssetSoundKey.BattleEffect.PotionType.Heal) { ModId = GameModel.ModId };
 
             Game.PlaySound(soundKey);
         }
@@ -599,7 +599,7 @@ internal sealed partial class CityTabViewModel
     {
         if (await TryDispatchWorldActionAsync(new WorldResurrectUnitCommand(group, unit.Id)))
         {
-            AssetSoundKey.BattleEffect.Potion soundKey = new(AssetSoundKey.BattleEffect.PotionType.Revive);
+            AssetSoundKey.BattleEffect.Potion soundKey = new(AssetSoundKey.BattleEffect.PotionType.Revive) { ModId = GameModel.ModId };
 
             Game.PlaySound(soundKey);
         }
@@ -702,7 +702,7 @@ internal sealed partial class CityTabViewModel
                 {
                     if (await TryDispatchWorldActionAsync(new WorldUpgradeCityCommand(city.Id)))
                     {
-                        Game.PlaySound(new AssetSoundKey.CityGrow());
+                        Game.PlaySound(new AssetSoundKey.CityGrow { ModId = GameModel.ModId });
                     }
 
                     RefreshView();
@@ -904,7 +904,7 @@ internal sealed partial class CityTabViewModel
         WorldUseItemCommand command = new(new WorldUnitGroup.Stack(stack.Id), item.Id, null);
         WorldCommandResult commandResult = GameModel.World.DryRunCommand(command);
 
-        return commandResult.Error is not (WorldCommandError.MissingLeaderAbility or WorldCommandError.UnitDead);
+        return commandResult.Error is not (WorldCommandError.MissingLeaderAbility or WorldCommandError.LeaderDead);
     }
 
     private WorldUseItemCommand? BuildUseItemCommand(InventorySlotReference source, UnitGridSlotReference target)
@@ -1068,7 +1068,7 @@ internal sealed partial class CityTabViewModel
         {
             ItemDefinition definition = GameModel.Definitions.GetItem(item.DefinitionId);
 
-            Game.PlaySound(ItemSoundResolver.ResolveWorld(definition.Category));
+            Game.PlaySound(ItemSoundResolver.ResolveWorld(definition.Category, GameModel.ModId));
             Screen.Close();
         }
         else
@@ -1303,8 +1303,8 @@ internal sealed partial class CityTabViewModel
     {
         return fortification switch
         {
-            WorldCapital capital => new AssetSpriteKey.CapitalImage(WorldState.Players[capital.OwnerId].Race),
-            WorldCity city => new AssetSpriteKey.CityImage(city.DefinitionId.Level),
+            WorldCapital capital => new AssetSpriteKey.CapitalImage(WorldState.Players[capital.OwnerId].Race) { ModId = GameModel.ModId },
+            WorldCity city => new AssetSpriteKey.CityImage(city.DefinitionId.Level) { ModId = GameModel.ModId },
             WorldRuin => null
         };
     }

@@ -21,7 +21,7 @@ internal sealed partial class GameViewModel
 
     private async Task OpenBattleSandboxCoreAsync(AbstractScreenViewModel? returnTo, string? testAiId)
     {
-        CustomMapStore? store = gameLoader.CreateMapStore();
+        CustomMapStore? store = BaseGameLoader.CreateMapStore();
 
         if (store is null)
         {
@@ -36,10 +36,10 @@ internal sealed partial class GameViewModel
         {
             (GameModel editorGame, MapEditorLibrary library, AiBattleBench bench) = await RunAsync(() =>
             {
-                IGameDefinitionProvider definitions = gameLoader.CreateDefinitions();
+                IGameDefinitionProvider definitions = BaseGameLoader.CreateDefinitions();
                 CustomMap host = AiBattleBench.CreateHostMap(definitions);
 
-                return (CreateEditorGame(store, host, definitions), MapEditorLibrary.Load(store, definitions), gameLoader.CreateBattleBench());
+                return (CreateEditorGame(store, host, definitions), MapEditorLibrary.Load(store, definitions), BaseGameLoader.CreateBattleBench());
             });
 
             BattleSandboxScreenViewModel sandbox = new(this, editorGame, library, bench, new BattleArmyStore(BattleSandboxScreenViewModel.ArmiesDirectory)) { ReturnTo = returnTo };
@@ -77,7 +77,7 @@ internal sealed partial class GameViewModel
             AiBattleBench.StartWatch(session);
             BattleModel battle = gameModel.ActiveBattle ?? throw new InvalidOperationException("The battle did not start.");
 
-            screen = new BattleScreenViewModel(gameModel, battle, this, assets, AssetPreloader, WorldScreenViewModel.BuildBattleMusicQueue(random), random)
+            screen = new BattleScreenViewModel(gameModel, battle, this, assets, AssetPreloader, WorldScreenViewModel.BuildBattleMusicQueue(random, gameModel.ModId), random)
             {
                 SandboxWatch = new BattleSandboxWatch(attacker.AiId, defender.AiId, bench.WatchStartRound)
             };

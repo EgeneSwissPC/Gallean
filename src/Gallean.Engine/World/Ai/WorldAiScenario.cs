@@ -288,7 +288,12 @@ internal sealed class WorldAiScenario(IEngineContext engine)
             ScenarioEventStackToCityCondition => [],
             ScenarioEventItemToLocationCondition itemToLocation => [itemToLocation.Item],
             ScenarioEventStackExistenceCondition => [],
-            ScenarioEventVariableInRangeCondition => []
+            ScenarioEventVariableInRangeCondition => [],
+            ScenarioEventOwningResourceCondition => [],
+            ScenarioEventGameModeCondition => [],
+            ScenarioEventPlayerTypeCondition => [],
+            ScenarioEventVariableComparisonCondition => [],
+            ScenarioEventScriptCondition => []
         };
     }
 
@@ -312,7 +317,12 @@ internal sealed class WorldAiScenario(IEngineContext engine)
             ScenarioEventStackToCityCondition stackToCity => [.. ForStacks(stackToCity.Stack, state), .. ForFortification(stackToCity.Fortification, state)],
             ScenarioEventItemToLocationCondition itemToLocation => ForItem(itemToLocation.Item, state),
             ScenarioEventStackExistenceCondition stackExistence => ForStacks(stackExistence.Stack, state),
-            ScenarioEventVariableInRangeCondition => []
+            ScenarioEventVariableInRangeCondition => [],
+            ScenarioEventOwningResourceCondition => [],
+            ScenarioEventGameModeCondition => [],
+            ScenarioEventPlayerTypeCondition => [],
+            ScenarioEventVariableComparisonCondition => [],
+            ScenarioEventScriptCondition => []
         };
     }
 

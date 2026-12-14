@@ -8,13 +8,24 @@ internal partial class BattleEngine
         {
             BattleUnit unit = state.GetUnit(unitId);
 
-            state = state.WithUnit(unit with
+            BattleUnit settledUnit = unit with
             {
+                Modifiers = unit.Modifiers.RemoveAll(modifier => modifier.Source is UnitModifierSource.Attack or UnitModifierSource.Chance or UnitModifierSource.Pick),
                 StatusEffects = unit.StatusEffects.RemoveAll(effect => !IsRetained(effect))
+            };
+
+            BattleState settledState = state.WithUnit(settledUnit);
+            UnitStats stats = Context.UnitStats.GetBattleUnitStats(settledState, unitId);
+
+            state = settledState.WithUnit(settledUnit with
+            {
+                Hitpoints = Math.Min(settledUnit.Hitpoints, stats.MaxHitpoints)
             });
         }
 
-        return state with { Outcome = new BattleOutcome(ev.WinningSide) };
+        state = state with { Outcome = new BattleOutcome(ev.WinningSide) };
+
+        return UnitGroupModifierCalculator.UpdateUnitModifiers(state, Context.Definitions);
 
         static bool IsRetained(BattleAbstractStatusEffect effect)
         {

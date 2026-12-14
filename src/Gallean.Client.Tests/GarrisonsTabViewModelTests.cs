@@ -206,7 +206,7 @@ public sealed class GarrisonsTabViewModelTests
         using (Assert.EnterMultipleScope())
         {
             Assert.That(zeta.Units.Select(unit => unit.UnitId.Value), Is.EquivalentTo(new[] { "zeta-wounded", "zeta-dead", "zeta-healthy" }), "Dead units stay in the line.");
-            Assert.That((knight.LevelText, knight.FaceKey), Is.EqualTo(("3", new AssetSpriteKey.UnitFace(new UnitDefinitionId("knight")))));
+            Assert.That((knight.LevelText, knight.FaceKey), Is.EqualTo(("3", new AssetSpriteKey.UnitFace(new UnitDefinitionId("knight")) { ModId = null })));
             Assert.That((wounded.Hitpoints, wounded.MaxHitpoints, wounded.IsWounded, wounded.IsAlive), Is.EqualTo((30, 50, true, true)));
             Assert.That((dead.IsAlive, dead.IsWounded), Is.EqualTo((false, false)), "Dead is greyed, not wounded.");
             Assert.That(wounded.ToolTip, Is.EqualTo("Soldier, level 1: 30 / 50 hit points"));

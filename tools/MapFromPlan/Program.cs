@@ -43,15 +43,10 @@ if (positional.Count < 2)
 
 JsonObject plan = JsonNode.Parse(File.ReadAllText(positional[0]), documentOptions: new System.Text.Json.JsonDocumentOptions { CommentHandling = System.Text.Json.JsonCommentHandling.Skip, AllowTrailingCommas = true })!.AsObject();
 // The game data through the engine's scenario library, with the maps directory as its editor maps folder.
-ScenarioLibrary library = new(new RandomProvider(0), new ScenarioLibraryConfiguration(
-    RiseOfTheElves.GlobalDatabasePath,
-    RiseOfTheElves.ScenarioDatabasePath,
-    RiseOfTheElves.CampaignDatabasePath,
-    ImmutableDictionary<Language, ScenarioLibraryLanguageConfiguration>.Empty,
-    positional[1]));
+ScenarioLibrary library = new(new RandomProvider(0), GameDataCommon.Path, modId: null) { CustomMapsDirectory = positional[1] };
 IGameDefinitionProvider definitions = library.CreateDefinitions();
 CustomMapStore store = library.CreateMapStore()!;
-GameNames names = new(RiseOfTheElves.GlobalDatabasePath, store, definitions);
+GameNames names = new(GameDataCommon.Path, store, definitions);
 Generator generator = new(plan, definitions, names);
 System.Diagnostics.Stopwatch watch = System.Diagnostics.Stopwatch.StartNew();
 CustomMap map = generator.Generate(mapId ?? store.NextId());

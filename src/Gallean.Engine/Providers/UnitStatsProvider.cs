@@ -12,7 +12,7 @@ public sealed class UnitStatsProvider(
     public UnitStats GetBattleUnitStats(BattleState state, BattleUnitId unitId)
     {
         BattleUnit unit = state.GetUnit(unitId);
-        UnitStats stats = UnitStatsCalculator.GetStats(definitions.GetUnit(unit.DefinitionId), unit.Level, unit.Modifiers, definitions, globals);
+        UnitStats stats = UnitStatsCalculator.GetStats(definitions.GetUnit(unit.DefinitionId), unit.Level, unit.Hitpoints, unit.Modifiers, definitions, globals);
         BattleArmorEffects armorEffects = new(ShatteredArmor: 0, FortificationArmor: 0, IsDefending: false);
 
         foreach (BattleAbstractStatusEffect effect in unit.StatusEffects)
@@ -51,15 +51,15 @@ public sealed class UnitStatsProvider(
     private int GetRestoredMaxHitpoints(BattleUnit unit, BattleTransformStatusEffect transform)
     {
         UnitDefinition definition = definitions.GetUnit(transform.RestoreDefinitionId);
-        UnitStats stats = UnitStatsCalculator.GetStats(definition, transform.RestoreLevel, unit.Modifiers, definitions, globals);
+        ImmutableArray<UnitModifier> modifiers = UnitNativeModifierCalculator.GetModifiers(definition, unit.Modifiers);
 
-        return stats.MaxHitpoints;
+        return UnitStatsCalculator.GetMaxHitpoints(definition, transform.RestoreLevel, modifiers, definitions, globals);
     }
 
     public int GetBattleUnitInitiative(BattleState state, BattleUnitId unitId, int roll)
     {
         BattleUnit unit = state.GetUnit(unitId);
-        UnitStats stats = UnitStatsCalculator.GetStats(definitions.GetUnit(unit.DefinitionId), unit.Level, unit.Modifiers, definitions, globals);
+        UnitStats stats = UnitStatsCalculator.GetStats(definitions.GetUnit(unit.DefinitionId), unit.Level, unit.Hitpoints, unit.Modifiers, definitions, globals);
 
         return GetBattleInitiative(unit, stats.Initiative + roll);
     }
@@ -133,12 +133,19 @@ public sealed class UnitStatsProvider(
         };
     }
 
+    public UnitAttacks GetBattleUnitAttacks(BattleState state, BattleUnitId unitId)
+    {
+        BattleUnit unit = state.GetUnit(unitId);
+
+        return UnitStatsCalculator.GetAttacks(definitions.GetUnit(unit.DefinitionId), unit.Level, unit.Hitpoints, unit.Modifiers, definitions, globals);
+    }
+
     public UnitAttackStats GetBattleAttackStats(BattleState state, BattleUnitId unitId, UnitAttackDefinition attack)
     {
         BattleUnit unit = state.GetUnit(unitId);
         UnitDefinition definition = definitions.GetUnit(unit.DefinitionId);
 
-        UnitAttackStats stats = GetAttackStats(definition, unit.Level, unit.Modifiers, attack);
+        UnitAttackStats stats = GetAttackStats(definition, unit.Level, unit.Hitpoints, unit.Modifiers, attack);
 
         int damageChange = 0;
 
@@ -175,17 +182,23 @@ public sealed class UnitStatsProvider(
         };
     }
 
-    private UnitAttackStats GetAttackStats(UnitDefinition definition, int level, ImmutableArray<UnitModifier> modifiers, UnitAttackDefinition attack)
+    private UnitAttackStats GetAttackStats(
+        UnitDefinition definition,
+        int level,
+        int hitpoints,
+        ImmutableArray<UnitModifier> modifiers,
+        UnitAttackDefinition attack)
     {
         LeaderAbility abilities = UnitStatsCalculator.GetLeaderAbilities(definition, modifiers, definitions);
+        UnitAttacks attacks = UnitStatsCalculator.GetAttacks(definition, level, hitpoints, modifiers, definitions, globals);
 
-        if (attack.Id == definition.Attack.Id || attack.Id == definition.Attack.AlternativeAttackId)
+        if (attack.Id == attacks.Attack.Id || attack.Id == attacks.Attack.AlternativeAttackId)
         {
-            return UnitAttackStatsCalculator.CalculateForUnit(definition, attack, level, modifiers, abilities, definitions, globals);
+            return UnitAttackStatsCalculator.CalculateForUnit(definition, attack, level, hitpoints, modifiers, abilities, definitions, globals);
         }
-        else if (attack.Id == definition.SecondaryAttack?.Id)
+        else if (attack.Id == attacks.SecondaryAttack?.Id)
         {
-            return UnitAttackStatsCalculator.CalculateForUnit(definition, attack, level, [], abilities, definitions, globals);
+            return UnitAttackStatsCalculator.CalculateForUnitSecondaryAttack(definition, attack, level, hitpoints, modifiers, abilities, definitions, globals);
         }
         else
         {
@@ -204,7 +217,14 @@ public sealed class UnitStatsProvider(
     {
         BattleUnit unit = state.GetUnit(unitId);
 
-        return UnitStatsCalculator.GetLeadership(definitions.GetUnit(unit.DefinitionId), unit.Modifiers, definitions);
+        return UnitStatsCalculator.GetLeadership(definitions.GetUnit(unit.DefinitionId), unit.Level, unit.Modifiers, definitions);
+    }
+
+    public ImmutableArray<UnitWard> GetBattleUnitWards(BattleState state, BattleUnitId unitId)
+    {
+        BattleUnit unit = state.GetUnit(unitId);
+
+        return BattleUnitWardCalculator.GetWards(unit, definitions, globals);
     }
 
     public UnitExperience GetBattleUnitExperience(BattleState state, BattleUnitId unitId)
@@ -227,12 +247,17 @@ public sealed class UnitStatsProvider(
 
     public UnitStats GetWorldUnitStats(WorldUnit unit)
     {
-        return UnitStatsCalculator.GetStats(definitions.GetUnit(unit.DefinitionId), unit.Level, unit.Modifiers, definitions, globals);
+        return UnitStatsCalculator.GetStats(definitions.GetUnit(unit.DefinitionId), unit.Level, unit.Hitpoints, unit.Modifiers, definitions, globals);
+    }
+
+    public UnitAttacks GetWorldUnitAttacks(WorldUnit unit)
+    {
+        return UnitStatsCalculator.GetAttacks(definitions.GetUnit(unit.DefinitionId), unit.Level, unit.Hitpoints, unit.Modifiers, definitions, globals);
     }
 
     public UnitAttackStats GetWorldAttackStats(WorldUnit unit, UnitAttackDefinition attack)
     {
-        return GetAttackStats(definitions.GetUnit(unit.DefinitionId), unit.Level, unit.Modifiers, attack);
+        return GetAttackStats(definitions.GetUnit(unit.DefinitionId), unit.Level, unit.Hitpoints, unit.Modifiers, attack);
     }
 
     public LeaderAbility GetWorldUnitAbilities(WorldUnit unit)
@@ -242,12 +267,12 @@ public sealed class UnitStatsProvider(
 
     public int GetWorldUnitLeadership(WorldUnit unit)
     {
-        return UnitStatsCalculator.GetLeadership(definitions.GetUnit(unit.DefinitionId), unit.Modifiers, definitions);
+        return UnitStatsCalculator.GetLeadership(definitions.GetUnit(unit.DefinitionId), unit.Level, unit.Modifiers, definitions);
     }
 
     public ImmutableArray<UnitWard> GetWorldUnitWards(WorldUnit unit)
     {
-        return UnitStatsCalculator.GetWards(definitions.GetUnit(unit.DefinitionId), unit.Modifiers, definitions);
+        return WorldUnitWardCalculator.GetWards(unit, definitions, globals);
     }
 
     public UnitExperience GetWorldUnitExperience(WorldUnit unit)
@@ -266,10 +291,10 @@ public sealed class UnitStatsProvider(
             if (definition.Leadership is > 0)
             {
                 return new StackStats(
-                    UnitStatsCalculator.GetMaxMovementPoints(definition, unit.Level, unit.Modifiers, definitions, globals),
-                    UnitStatsCalculator.GetLeadership(definition, unit.Modifiers, definitions),
-                    UnitStatsCalculator.GetVisionRadius(definition, unit.Modifiers, definitions, globals),
-                    UnitStatsCalculator.GetNegotiate(definition, unit.Level, definitions));
+                    UnitStatsCalculator.GetMaxMovementPoints(definition, unit.Level, unit.Hitpoints, unit.Modifiers, definitions, globals),
+                    UnitStatsCalculator.GetLeadership(definition, unit.Level, unit.Modifiers, definitions),
+                    UnitStatsCalculator.GetVisionRadius(definition, unit.Level, unit.Modifiers, definitions, globals),
+                    UnitStatsCalculator.GetNegotiate(definition, unit.Level, unit.Modifiers, definitions));
             }
         }
 
