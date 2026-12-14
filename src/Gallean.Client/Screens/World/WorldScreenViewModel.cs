@@ -1756,7 +1756,7 @@ internal sealed partial class WorldScreenViewModel :
             ICommandResult<WorldCommandError, WorldEvent, WorldGetRodInfoCommand.Result> rodInfo =
                 GameModel.World.DryRunCommand(new WorldGetRodInfoCommand(selected.Id));
 
-            StackActions = WorldStackActionsViewModel.Create(WorldState, selected, GameModel.Definitions, GameModel.Stats, rodInfo.Data, CanUseSpellItems(selected));
+            StackActions = WorldStackActionsViewModel.Create(WorldState, selected, GameModel.Definitions, GameModel.Stats, rodInfo.Data, CanUseSpellItems(selected), HasMoveOrder(selected) || IsExploring(selected.Id));
         }
         else
         {

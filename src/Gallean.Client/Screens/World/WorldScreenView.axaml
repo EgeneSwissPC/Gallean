@@ -442,7 +442,7 @@
                           <local:AnchorPanel Classes="world-caption-anchor" IsVisible="{Binding #ActionSlot.IsPointerOver}">
                             <StackPanel Classes="world-caption">
                               <local:OutlinedTextBlock Classes="world-caption" Text="{Binding Label}" />
-                              <Border Classes="keycap">
+                              <Border Classes="keycap" IsVisible="{Binding Hotkey, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
                                 <TextBlock Text="{Binding Hotkey}" />
                               </Border>
                             </StackPanel>
@@ -487,7 +487,7 @@
                       </local:AnchorPanel>
                     </Panel>
                     <Panel>
-                      <local:HotkeyHint Text="{local:Text 'L'}">
+                      <local:HotkeyHint Text="{Binding #Screen.((local:WorldScreenViewModel)DataContext).ExploreHotkey, FallbackValue=''}">
                         <Button x:Name="ExploreButton"
                                 Classes="socket world card"
                                 Classes.active="{Binding IsExploring}"
@@ -499,7 +499,7 @@
                         <StackPanel Classes="world-caption">
                           <local:OutlinedTextBlock Classes="world-caption" Text="{local:Text 'Explore'}" IsVisible="{Binding #ExploreButton.IsEnabled}" />
                           <local:OutlinedTextBlock Classes="world-caption" Text="{local:Text 'No more land this army can reach'}" IsVisible="{Binding !#ExploreButton.IsEnabled}" />
-                          <Border Classes="keycap">
+                          <Border Classes="keycap" IsVisible="{Binding #Screen.((local:WorldScreenViewModel)DataContext).ExploreHotkey, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}">
                             <TextBlock Text="{local:Text 'L'}" />
                           </Border>
                         </StackPanel>
@@ -507,7 +507,7 @@
                     </Panel>
                     <!-- Gallean Upgrade: auto rod (docs/auto-rod.md), rod planters only. -->
                     <Panel IsVisible="{Binding IsRodPlanter}">
-                      <local:HotkeyHint Text="{local:Text 'R'}">
+                      <local:HotkeyHint Text="{Binding #Screen.((local:WorldScreenViewModel)DataContext).AutoRodHotkey, FallbackValue=''}">
                         <Button x:Name="AutoRodButton"
                                 Classes="socket world card"
                                 Classes.active="{Binding IsAutoRodding}"
@@ -519,7 +519,7 @@
                         <StackPanel Classes="world-caption">
                           <local:OutlinedTextBlock Classes="world-caption" Text="{local:Text 'Auto rod'}" IsVisible="{Binding #AutoRodButton.IsEnabled}" />
                           <local:OutlinedTextBlock Classes="world-caption" Text="{local:Text 'No rod jobs or land left'}" IsVisible="{Binding !#AutoRodButton.IsEnabled}" />
-                          <Border Classes="keycap">
+                          <Border Classes="keycap" IsVisible="{Binding #Screen.((local:WorldScreenViewModel)DataContext).AutoRodHotkey, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}">
                             <TextBlock Text="{local:Text 'R'}" />
                           </Border>
                         </StackPanel>

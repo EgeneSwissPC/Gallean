@@ -6942,7 +6942,7 @@ public sealed class WorldScreenViewModelTests
         Assert.That(world.StackActions, Is.EqualTo(new WorldStackActionsViewModel(
             [
                 new WorldStackActionItemViewModel("Learn a new ability (1)", IconMoniker.LearnAbility, "L", IsAvailable: true, IsHighlighted: true, new WorldStackAction.LearnAbility(stack.Id)),
-                new WorldStackActionItemViewModel("Plant rod", IconMoniker.PlantRod, "R", IsAvailable: false, IsHighlighted: false, new WorldStackAction.CreateRod(stack.Id)),
+                new WorldStackActionItemViewModel("Plant rod", IconMoniker.PlantRod, "", IsAvailable: false, IsHighlighted: false, new WorldStackAction.CreateRod(stack.Id)),
                 new WorldStackActionItemViewModel("Destroy rod", IconMoniker.DestroyRod, "Shift+R", IsAvailable: false, IsHighlighted: false, new WorldStackAction.DestroyRod(stack.Id))
             ])));
         Assert.That(world.InspectStackCommand.CanExecute(null), Is.True);
@@ -7070,7 +7070,7 @@ public sealed class WorldScreenViewModelTests
 
         Assert.That(world.StackActions, Is.EqualTo(new WorldStackActionsViewModel(
             [
-                new WorldStackActionItemViewModel("Plant rod", IconMoniker.PlantRod, "R", IsAvailable: false, IsHighlighted: false, new WorldStackAction.CreateRod(nearRod.Id)),
+                new WorldStackActionItemViewModel("Plant rod", IconMoniker.PlantRod, "", IsAvailable: false, IsHighlighted: false, new WorldStackAction.CreateRod(nearRod.Id)),
                 new WorldStackActionItemViewModel("Destroy rod", IconMoniker.DestroyRod, "Shift+R", IsAvailable: true, IsHighlighted: true, new WorldStackAction.DestroyRod(nearRod.Id))
             ])));
 
@@ -7078,7 +7078,7 @@ public sealed class WorldScreenViewModelTests
 
         Assert.That(world.StackActions, Is.EqualTo(new WorldStackActionsViewModel(
             [
-                new WorldStackActionItemViewModel("Plant rod", IconMoniker.PlantRod, "R", IsAvailable: false, IsHighlighted: false, new WorldStackAction.CreateRod(inCity.Id)),
+                new WorldStackActionItemViewModel("Plant rod", IconMoniker.PlantRod, "", IsAvailable: false, IsHighlighted: false, new WorldStackAction.CreateRod(inCity.Id)),
                 new WorldStackActionItemViewModel("Destroy rod", IconMoniker.DestroyRod, "Shift+R", IsAvailable: false, IsHighlighted: false, new WorldStackAction.DestroyRod(inCity.Id))
             ])));
     }

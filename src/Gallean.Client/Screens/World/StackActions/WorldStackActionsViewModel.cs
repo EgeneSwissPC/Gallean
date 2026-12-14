@@ -28,7 +28,8 @@ internal sealed record WorldStackActionsViewModel(IReadOnlyList<WorldStackAction
         IGameDefinitionProvider definitions,
         IUnitStatsProvider stats,
         WorldGetRodInfoCommand.Result? rodInfo,
-        bool canUseSpellItems)
+        bool canUseSpellItems,
+        bool hasMoveOrder = false)
     {
         (WorldUnit leader, GridPosition _, UnitDefinition _) = stack.GetLeader(definitions);
         LeaderAbility leaderAbilities = stats.GetWorldUnitAbilities(leader);
@@ -37,7 +38,8 @@ internal sealed record WorldStackActionsViewModel(IReadOnlyList<WorldStackAction
 
         if (HasOwnAdjacentStack(world, stack))
         {
-            items.Add(new WorldStackActionItemViewModel(Tr("Exchange"), IconMoniker.Exchange, Tr("X"), IsAvailable: true, IsHighlighted: true, new WorldStackAction.Exchange(stack.Id)));
+            // Gallean Upgrade (v0.21.0 merge Q3): X cancels an army's order first, so Exchange shows no key then.
+            items.Add(new WorldStackActionItemViewModel(Tr("Exchange"), IconMoniker.Exchange, hasMoveOrder ? string.Empty : Tr("X"), IsAvailable: true, IsHighlighted: true, new WorldStackAction.Exchange(stack.Id)));
         }
 
         if (stack.PendingLeaderUpgrades > 0)
@@ -47,7 +49,8 @@ internal sealed record WorldStackActionsViewModel(IReadOnlyList<WorldStackAction
 
         if (canUseSpellItems)
         {
-            items.Add(new WorldStackActionItemViewModel(Tr("Scrolls and staffs"), IconMoniker.Magic, Tr("I"), IsAvailable: true, IsHighlighted: false, new WorldStackAction.SpellItems(stack.Id)));
+            // Gallean Upgrade (v0.21.0 merge Q3): I is our Cities list.
+            items.Add(new WorldStackActionItemViewModel(Tr("Scrolls and staffs"), IconMoniker.Magic, Tr("Shift+I"), IsAvailable: true, IsHighlighted: false, new WorldStackAction.SpellItems(stack.Id)));
         }
 
         if (leaderAbilities.HasFlag(LeaderAbility.Rod))
@@ -55,7 +58,8 @@ internal sealed record WorldStackActionsViewModel(IReadOnlyList<WorldStackAction
             bool canPlant = rodInfo is not null && rodInfo.PlantPositions.Length > 0;
             bool canDestroy = rodInfo is not null && rodInfo.RemovePositions.Length > 0;
 
-            items.Add(new WorldStackActionItemViewModel(Tr("Plant rod"), IconMoniker.PlantRod, Tr("R"), canPlant, IsHighlighted: false, new WorldStackAction.CreateRod(stack.Id)));
+            // Gallean Upgrade (v0.21.0 merge Q3): R plants only while planting is possible, else it is our auto rod.
+            items.Add(new WorldStackActionItemViewModel(Tr("Plant rod"), IconMoniker.PlantRod, canPlant ? Tr("R") : string.Empty, canPlant, IsHighlighted: false, new WorldStackAction.CreateRod(stack.Id)));
             items.Add(new WorldStackActionItemViewModel(Tr("Destroy rod"), IconMoniker.DestroyRod, Tr("Shift+R"), canDestroy, canDestroy, new WorldStackAction.DestroyRod(stack.Id)));
         }
 

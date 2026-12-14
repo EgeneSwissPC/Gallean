@@ -168,8 +168,7 @@ internal sealed partial class WorldVisual : AbstractAnimatedVisual
 
             if (commands.Length > 0)
             {
-                IRelayCommand? command = Array.Find(commands, candidate => candidate.CanExecute(null));
-                command?.Execute(null);
+                ResolveHotkeyCommand(commands)?.Execute(null);
 
                 e.Handled = true;
             }
@@ -180,12 +179,6 @@ internal sealed partial class WorldVisual : AbstractAnimatedVisual
             else if (GetHotkeyStackIndex(e.Key, e.KeyModifiers) is { } stackIndex)
             {
                 SelectStackItem(stackIndex);
-
-                e.Handled = true;
-            }
-            else if (GetHotkeyStackAction(e.Key, e.KeyModifiers) is { } matches)
-            {
-                ActivateStackAction(matches);
 
                 e.Handled = true;
             }
@@ -205,25 +198,15 @@ internal sealed partial class WorldVisual : AbstractAnimatedVisual
         }
     }
 
-    private void ActivateStackAction(Func<WorldStackAction, bool> matches)
-    {
-        WorldStackActionsViewModel? actions = ViewModel.StackActions;
-
-        if (actions is not null)
-        {
-            foreach (WorldStackActionItemViewModel item in actions.Items)
-            {
-                if (matches(item.Action) && ViewModel.ActivateStackActionCommand.CanExecute(item.Action))
-                {
-                    ViewModel.ActivateStackActionCommand.Execute(item.Action);
-                }
-            }
-        }
-    }
-
     private IRelayCommand[] GetHotkeyCommands(Key key, KeyModifiers modifiers)
     {
         return GetHotkeyCommands(ViewModel, key, modifiers);
+    }
+
+    // The command a key runs now: the first of its chain that can run (null when none can; the key is still taken).
+    internal static IRelayCommand? ResolveHotkeyCommand(IRelayCommand[] commands)
+    {
+        return Array.Find(commands, candidate => candidate.CanExecute(null));
     }
 
     internal static IRelayCommand[] GetHotkeyCommands(WorldScreenViewModel viewModel, Key key, KeyModifiers modifiers)
@@ -250,7 +233,9 @@ internal sealed partial class WorldVisual : AbstractAnimatedVisual
             // Gallean Upgrade: M = world map (docs/world-map-overlay.md), continue path moved to G (go).
             (Key.M, KeyModifiers.None) => [ViewModel.ToggleWorldMapCommand],
             (Key.G, KeyModifiers.None) => [ViewModel.ContinuePathCommand],
-            (Key.X, KeyModifiers.None) => [ViewModel.CancelMoveOrderCommand],
+            // Gallean Upgrade (v0.21.0 merge Q3): X / L / R fall through between our features and upstream's army
+            // actions (WorldScreenViewModel.ContextKeys.cs): the first command that can run wins.
+            (Key.X, KeyModifiers.None) => [ViewModel.CancelMoveOrderCommand, ViewModel.ExchangeByKeyCommand],
             (Key.O, KeyModifiers.None) => [ViewModel.SelectNextOrderedStackCommand],
             (Key.O, KeyModifiers.Shift) => [ViewModel.SelectPreviousOrderedStackCommand],
             (Key.Space, KeyModifiers.None) => [ViewModel.FastForwardCommand],
@@ -261,30 +246,19 @@ internal sealed partial class WorldVisual : AbstractAnimatedVisual
             (Key.B, KeyModifiers.None) => [ViewModel.OpenSpellbookCommand],
             (Key.U or Key.J, KeyModifiers.None) => [ViewModel.OpenQuestCommand],
             (Key.P, KeyModifiers.None) => [ViewModel.OpenStackCommand],
-            // Gallean Upgrade: cities list.
+            // Gallean Upgrade: cities list; upstream's Scrolls and staffs moved to Shift+I.
             (Key.I, KeyModifiers.None) => [ViewModel.OpenCitiesCommand],
+            (Key.I, KeyModifiers.Shift) => [ViewModel.SpellItemsByKeyCommand],
             // Gallean Upgrade: finances list (docs/finances-overview.md).
             (Key.F, KeyModifiers.None) => [ViewModel.OpenFinancesCommand],
             // Gallean Upgrade: armies list (docs/armies-overview.md; U/J stay Quests).
             (Key.K, KeyModifiers.None) => [ViewModel.OpenArmiesCommand],
-            // Gallean Upgrade: auto explore (L = look around).
-            (Key.L, KeyModifiers.None) => [ViewModel.ToggleAutoExploreCommand],
-            // Gallean Upgrade: auto rod (R = rod, docs/auto-rod.md).
-            (Key.R, KeyModifiers.None) => [ViewModel.ToggleAutoRodCommand],
+            // Gallean Upgrade: auto explore (L = look around) after upstream's Learn ability while it is lit.
+            (Key.L, KeyModifiers.None) => [ViewModel.LearnAbilityByKeyCommand, ViewModel.ToggleAutoExploreCommand],
+            // Gallean Upgrade: auto rod (R = rod, docs/auto-rod.md) after upstream's Plant rod when it is possible here.
+            (Key.R, KeyModifiers.None) => [ViewModel.CreateRodByKeyCommand, ViewModel.ToggleAutoRodCommand],
+            (Key.R, KeyModifiers.Shift) => [ViewModel.DestroyRodByKeyCommand],
             _ => []
-        };
-    }
-
-    private static Func<WorldStackAction, bool>? GetHotkeyStackAction(Key key, KeyModifiers modifiers)
-    {
-        return (key, modifiers) switch
-        {
-            (Key.X, KeyModifiers.None) => action => action is WorldStackAction.Exchange,
-            (Key.L, KeyModifiers.None) => action => action is WorldStackAction.LearnAbility,
-            (Key.I, KeyModifiers.None) => action => action is WorldStackAction.SpellItems,
-            (Key.R, KeyModifiers.None) => action => action is WorldStackAction.CreateRod,
-            (Key.R, KeyModifiers.Shift) => action => action is WorldStackAction.DestroyRod,
-            _ => null
         };
     }
 

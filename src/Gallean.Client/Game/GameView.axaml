@@ -78,6 +78,10 @@
         <Style Selector="ItemsControl#ScreenHost.hints local|HotkeyHint[(local|ScreenPanel.IsTopmost)=True] /template/ Panel#PART_Hint">
           <Setter Property="IsVisible" Value="True" />
         </Style>
+        <!-- Gallean Upgrade: no keycap while the hint has no key (HotkeyHint :no-key). -->
+        <Style Selector="ItemsControl#ScreenHost.hints local|HotkeyHint:no-key /template/ Panel#PART_Hint">
+          <Setter Property="IsVisible" Value="False" />
+        </Style>
         <Style Selector="ItemsControl#ScreenHost > ContentPresenter.backdrop">
           <Setter Property="Effect">
             <BlurEffect Radius="30" />
