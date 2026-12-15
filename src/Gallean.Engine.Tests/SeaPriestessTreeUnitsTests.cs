@@ -4,7 +4,7 @@ using Gallean.Entities.GameData;
 namespace Gallean.Engine.Tests;
 
 // Gallean Upgrade: the Sea Priestess upgrade tree (Pearl Priestess, Siren, Abbess of the Deep, Tide Chantress, Wreck
-// Singer, Coral Gorgon, Pearl Hierophant, Mother of Tides) ships as new neutral sea units with their own attack rows, stats copied from the Empire healer line and the Mermaid
+// Singer, Coral Gorgon, Pearl Hierophant, Mother of Tides, Dirge Siren) ships as new neutral sea units with their own attack rows, stats copied from the Empire healer line and the Mermaid
 // (design: ~/work/gallean-tools/art/units/water-support/TREE.md). The water race doesn't exist yet, so no upgrade links.
 public sealed class SeaPriestessTreeUnitsTests
 {
@@ -16,6 +16,7 @@ public sealed class SeaPriestessTreeUnitsTests
     private static readonly UnitDefinitionId CoralGorgon = new("g000uu5976");
     private static readonly UnitDefinitionId PearlHierophant = new("g000uu5977");
     private static readonly UnitDefinitionId MotherOfTides = new("g000uu5978");
+    private static readonly UnitDefinitionId DirgeSiren = new("g000uu5979");
     private static readonly UnitDefinitionId Medusa = new("g000uu5025");
     private static readonly UnitDefinitionId Hierophant = new("g000uu0150");
     private static readonly UnitDefinitionId Prophetess = new("g000uu0151");
@@ -42,6 +43,7 @@ public sealed class SeaPriestessTreeUnitsTests
     [TestCase("g000uu5976", 3)]
     [TestCase("g000uu5977", 4)]
     [TestCase("g000uu5978", 4)]
+    [TestCase("g000uu5979", 4)]
     public void NeutralSeaSoldiersTest(string id, int level)
     {
         UnitDefinition unit = definitions.GetUnit(new UnitDefinitionId(id));
@@ -113,6 +115,27 @@ public sealed class SeaPriestessTreeUnitsTests
         Assert.That(singer.SecondaryAttack.Source, Is.EqualTo(UnitAttackSource.Mind));
         Assert.That(singer.SecondaryAttack.Accuracy, Is.EqualTo(35));
         Assert.That(definitions.GetUnit(Siren).SecondaryAttack!.Accuracy, Is.EqualTo(30));
+    }
+
+    [Test]
+    public void DirgeSirenHitsAllEnemiesAndParalysesTest()
+    {
+        UnitDefinition dirge = definitions.GetUnit(DirgeSiren);
+        UnitDefinition mermaid = definitions.GetUnit(Mermaid);
+
+        AssertStats(DirgeSiren, Hierophant, hitpoints: 125);
+        Assert.That(dirge.Attack.Type, Is.EqualTo(UnitAttackType.Damage));
+        Assert.That(dirge.Attack.Source, Is.EqualTo(UnitAttackSource.Water));
+        Assert.That(dirge.Attack.Damage, Is.EqualTo(30));
+        Assert.That(dirge.Attack.Reach, Is.EqualTo(mermaid.Attack.Reach));
+        Assert.That(dirge.SecondaryAttack, Is.Not.Null);
+        Assert.That(dirge.SecondaryAttack!.Id, Is.Not.EqualTo(mermaid.SecondaryAttack!.Id));
+        Assert.That(dirge.SecondaryAttack.Id, Is.Not.EqualTo(definitions.GetUnit(WreckSinger).SecondaryAttack!.Id));
+        Assert.That(dirge.SecondaryAttack.Type, Is.EqualTo(UnitAttackType.Paralyze));
+        Assert.That(dirge.SecondaryAttack.Source, Is.EqualTo(UnitAttackSource.Mind));
+        Assert.That(dirge.SecondaryAttack.Accuracy, Is.EqualTo(40));
+        Assert.That(definitions.GetUnit(WreckSinger).SecondaryAttack!.Accuracy, Is.EqualTo(35));
+        Assert.That(definitions.GetUnit(WreckSinger).Attack.Damage, Is.EqualTo(25));
     }
 
     [Test]
