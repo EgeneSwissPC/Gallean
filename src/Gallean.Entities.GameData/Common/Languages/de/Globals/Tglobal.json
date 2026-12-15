@@ -1784,6 +1784,12 @@
       "CONTEXT": null
     },
     {
+      "TXT_ID": "x000tg9986",
+      "TEXT": "Dirge Siren",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
       "TXT_ID": "x000tg2212",
       "TEXT": "Ork-Champion",
       "VERIFIED": false,
@@ -2668,6 +2674,12 @@
     {
       "TXT_ID": "x000tg9985",
       "TEXT": "The eldest of the sea's singers carries the tide in a glass. When she raises it, the water washes over the whole party, closing wounds and rinsing away poison and curses.",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tg9987",
+      "TEXT": "Once she sang for the drowned; now her song is a scream. It strikes every foe with the cold of the deep and often leaves them frozen where they stand.",
       "VERIFIED": false,
       "CONTEXT": null
     },
