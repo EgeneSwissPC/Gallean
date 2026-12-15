@@ -1760,6 +1760,30 @@
       "CONTEXT": null
     },
     {
+      "TXT_ID": "x000tg9978",
+      "TEXT": "Wreck Singer",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tg9980",
+      "TEXT": "Coral Gorgon",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tg9982",
+      "TEXT": "Pearl Hierophant",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tg9984",
+      "TEXT": "Mother of Tides",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
       "TXT_ID": "x000tg2212",
       "TEXT": "Ork-Champion",
       "VERIFIED": false,
@@ -2620,6 +2644,30 @@
     {
       "TXT_ID": "x000tg9977",
       "TEXT": "She sings the tide in. Its gentle swell washes over the whole party and eases the wounds of every warrior at once.",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tg9979",
+      "TEXT": "She sang ships onto the reefs and wears what the sea gave back. Her song strikes every foe with the cold of the deep and can bind them where they stand.",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tg9981",
+      "TEXT": "Coral grows where her gaze has rested. She hurls the weight of the sea at every foe, and some of them never move again, turned to stone.",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tg9983",
+      "TEXT": "The highest of the pearl shrines' keepers. Her crozier mends the gravest wounds of one warrior, and through the rite of the deep she calls the fallen back to life.",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tg9985",
+      "TEXT": "The eldest of the sea's singers carries the tide in a glass. When she raises it, the water washes over the whole party, closing wounds and rinsing away poison and curses.",
       "VERIFIED": false,
       "CONTEXT": null
     },

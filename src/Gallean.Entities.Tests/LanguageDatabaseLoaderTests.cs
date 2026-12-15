@@ -36,13 +36,13 @@ public sealed class LanguageDatabaseLoaderTests
         Assert.That(other.TextScenarios, Is.Empty);
     }
 
-    [TestCase("cs", 2306, 251, 70)]
-    [TestCase("de", 2306, 251, 63)]
-    [TestCase("es", 2306, 251, 58)]
-    [TestCase("fr", 2306, 251, 51)]
-    [TestCase("it", 2306, 251, 58)]
-    [TestCase("pl", 2306, 251, 86)]
-    [TestCase("ru", 2307, 251, 111)]
+    [TestCase("cs", 2314, 251, 70)]
+    [TestCase("de", 2314, 251, 63)]
+    [TestCase("es", 2314, 251, 58)]
+    [TestCase("fr", 2314, 251, 51)]
+    [TestCase("it", 2314, 251, 58)]
+    [TestCase("pl", 2314, 251, 86)]
+    [TestCase("ru", 2315, 251, 111)]
     public void LanguagesTest(string code, int textGlobals, int textLeaders, int scenarioInfos)
     {
         GlobalDatabaseIndex globalDb = GlobalDatabaseLoader.LoadIndex(GameDataCommon.Path);

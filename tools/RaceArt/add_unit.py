@@ -16,8 +16,10 @@ unit.json example:
   "unit": {"HIT_POINT": 120},         # optional: unit fields to change last
   "name_id": "x000tg9990", "desc_id": "x000tg9991",
   "name": {"en": "Tide Warden", "ru": "Страж прилива"},
-  "desc": {"en": "...", "ru": "..."}  # languages without a text get the English one
-}
+  "desc": {"en": "...", "ru": "..."}, # languages without a text get the English one
+  "after": {"unit": "g000uu5974", "name": "x000tg9976", "desc": "x000tg9977"}
+}                                     # optional: insert the unit row / name / description text rows after these
+                                      #   rows instead of after the copied ones (keeps a series of units in order)
 Rows are inserted textually right after the rows they copy, keeping each file's formatting (CRLF, indent),
 so the diff stays small. Prints which tests count texts (LanguageDatabaseLoaderTests) and need +2 per
 language. The art pack is separate (pack_render.py).
@@ -57,13 +59,16 @@ def set_field(obj, key, value):
     return new
 
 
-def insert_copy(path, key, source, transform):
+def insert_copy(path, key, source, transform, after=None):
     s = open(path, encoding="utf-8", newline="").read()
     a, b = obj_span(s, key, source)
+    row = transform(s[a:b])
+    if after:
+        a, b = obj_span(s, key, after)
     line_start = s.rindex("\n", 0, a) + 1
     indent = s[line_start:a]
     newline = "\r\n" if "\r\n" in s else "\n"
-    s = s[:b] + "," + newline + indent + transform(s[a:b]) + s[b:]
+    s = s[:b] + "," + newline + indent + row + s[b:]
     json.loads(s)
     open(path, "w", encoding="utf-8", newline="").write(s)
 
@@ -127,7 +132,8 @@ def main(root, spec_path):
         for k, v in (spec.get("unit") or {}).items():
             row = set_field(row, k, v)
         return row
-    insert_copy(units, "UNIT_ID", source["UNIT_ID"], make_unit)
+    after = spec.get("after") or {}
+    insert_copy(units, "UNIT_ID", source["UNIT_ID"], make_unit, after.get("unit"))
 
     texts = [os.path.join(g, "Tglobal.json")] + sorted(glob.glob(os.path.join(root, DATA, "Languages", "*", "Globals", "Tglobal.json")))
     for path in texts:
@@ -139,7 +145,7 @@ def main(root, spec_path):
             def make_text(row, text=text, text_id=text_id):
                 row = re.sub(r'("TXT_ID": )"[^"]*"', lambda m: m.group(1) + json.dumps(text_id), row, count=1)
                 return set_field(row, "TEXT", text)
-            insert_copy(path, "TXT_ID", source_id, make_text)
+            insert_copy(path, "TXT_ID", source_id, make_text, after.get(key))
     print(f"added {uid} (copy of {clone}{', stats of ' + spec['stats_from'] if stats else ''}), attack {attack_id}"
           f"{', secondary ' + attack2_id if attack2_id and attack2_id != 'g000000000' else ''}, "
           f"texts in {len(texts)} files")
