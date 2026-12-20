@@ -3699,6 +3699,7 @@ public sealed class ScenarioLoaderTests
                 "Character Pearl Hierophant",
                 "Character Mother of Tides",
                 "Character Dirge Siren",
+                "Character Abyssal Gorgon",
                 "Character Master Thug",
                 "Character Giant Spider",
                 "Character Hierophant",

@@ -1790,6 +1790,12 @@
       "CONTEXT": null
     },
     {
+      "TXT_ID": "x000tg9988",
+      "TEXT": "Abyssal Gorgon",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
       "TXT_ID": "x000tg2212",
       "TEXT": "Orc Champion",
       "VERIFIED": false,
@@ -2680,6 +2686,12 @@
     {
       "TXT_ID": "x000tg9987",
       "TEXT": "Once she sang for the drowned; now her song is a scream. It strikes every foe with the cold of the deep and often leaves them frozen where they stand.",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tg9989",
+      "TEXT": "The coral of the deepest trenches grows at her command. Her gaze drags the crushing dark of the abyss over every foe, and those it holds too long are left as grey stone on the sea floor.",
       "VERIFIED": false,
       "CONTEXT": null
     },
