@@ -6842,6 +6842,36 @@
       "CONTEXT": null
     },
     {
+      "TXT_ID": "x000tge001",
+      "TEXT": "Sea Priestess",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tge003",
+      "TEXT": "Brine Witch",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tge005",
+      "TEXT": "Reef Harpooner",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tge007",
+      "TEXT": "Shark Brute",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tge009",
+      "TEXT": "Leviathan King",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
       "TXT_ID": "x000tg2828",
       "TEXT": "The Merman lies in wait of lost sailors, capturing and devouring the defenseless at sea.",
       "VERIFIED": false,
@@ -6850,6 +6880,36 @@
     {
       "TXT_ID": "x000tg9991",
       "TEXT": "A warrior of the deep who guards the drowned shrines. He leaves the water only to drive his coral trident through those who come too close.",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tge002",
+      "TEXT": "A young keeper of the drowned shrines. She raises her shell to the light of the deep, and its glow closes the wounds of one warrior at a time.",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tge004",
+      "TEXT": "She speaks to the cold currents through a staff of driftwood and bone. At her call the sea rises and strikes every foe at once.",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tge006",
+      "TEXT": "He stalks the outer reefs and hurls his barbed harpoon at any foe on the field; the next one is in his hand before the first has struck.",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tge008",
+      "TEXT": "Half shark, half wall of muscle. He takes up two places in the line and brings his spiked club down on whoever stands in front of him.",
+      "VERIFIED": false,
+      "CONTEXT": null
+    },
+    {
+      "TXT_ID": "x000tge010",
+      "TEXT": "The crowned lord of the deep, who guards the sea folk's holy places. One swing of his anchor calls up a wave that crushes every foe on the field.",
       "VERIFIED": false,
       "CONTEXT": null
     },
